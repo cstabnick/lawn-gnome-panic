@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { buildPrefab, buildPrefabInstances, createDrop } from '@lawn/prefabs';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Cell, Pickup, Theme, World } from '../types';
+import { FLOOR_FOR_THEME } from '../sim/grid';
 
 export interface StageView {
   group: THREE.Group;
@@ -114,8 +115,11 @@ export function buildStage(scene: THREE.Scene, world: World): StageView {
     mesh.receiveShadow = true;
     group.add(mesh);
   };
-  addFloor(cellsWhere((ch) => ch === ','), PAVING);
-  addFloor(cellsWhere((ch) => ch === '_'), CONCRETE);
+  // An upturned pot ('u') on a paved or concrete theme sits on that theme's floor too.
+  const themeFloor = FLOOR_FOR_THEME[theme];
+  const onFloor = (ch: string, floor: string) => ch === floor || (ch === 'u' && themeFloor === floor);
+  addFloor(cellsWhere((ch) => onFloor(ch, ',')), PAVING);
+  addFloor(cellsWhere((ch) => onFloor(ch, '_')), CONCRETE);
 
   // ---- Water: a dark plane below ground level, with mud banks where it meets land.
   const waterCells = cellsWhere((ch) => ch === '~');
@@ -180,6 +184,57 @@ export function buildStage(scene: THREE.Scene, world: World): StageView {
     }
   }
 
+  // ---- Tall grass 'g': 5 to 7 thin blades per cell, leaning a little. The ground under them is the normal grass.
+  const bladeGeo = own(new THREE.ConeGeometry(0.06, 1, 4));
+  bladeGeo.translate(0, 0.5, 0); // base on the ground, tip at height 1 (scaled per blade below)
+  const bladeMat = std({ color: 0x4f7f36, roughness: 0.9 });
+  const bladeMatrices: THREE.Matrix4[] = [];
+  const bladeEuler = new THREE.Euler();
+  const bladeQuat = new THREE.Quaternion();
+  const bladePos = new THREE.Vector3();
+  const bladeScale = new THREE.Vector3();
+  for (const [c, r] of cellsWhere((ch) => ch === 'g')) {
+    const count = 5 + Math.floor(hash(c, r) * 3);
+    for (let k = 0; k < count; k++) {
+      const jx = hash(c * 3 + k, r + 11);
+      const jz = hash(c + 7, r * 3 + k);
+      const h = 0.45 + 0.3 * hash(c + k * 5.3, r * 2 + k);
+      bladeEuler.set((jz - 0.5) * 0.4, hash(k, c + r) * Math.PI * 2, (jx - 0.5) * 0.4);
+      bladeMatrices.push(new THREE.Matrix4().compose(
+        bladePos.set(c + 0.12 + 0.76 * jx, 0, r + 0.12 + 0.76 * jz),
+        bladeQuat.setFromEuler(bladeEuler),
+        bladeScale.set(1, h, 1),
+      ));
+    }
+  }
+  const blades = instanced(bladeGeo, bladeMat, bladeMatrices, false);
+  if (blades) blades.receiveShadow = true;
+
+  // ---- Upturned flower pots 'u': a hide spot. The pot is flipped rim-down, its rim 1 cm above the floor.
+  const potCells = cellsWhere((ch) => ch === 'u');
+  if (potCells.length) {
+    try {
+      const proto = buildPrefab('flower-pot');
+      const size = new THREE.Box3().setFromObject(proto).getSize(new THREE.Vector3());
+      const s = 0.85 / (Math.max(size.x, size.z) || 1);
+      const flip = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
+      const scale = new THREE.Vector3(s, s, s);
+      proto.quaternion.copy(flip);
+      proto.scale.copy(scale);
+      proto.updateMatrixWorld(true);
+      const lift = 0.01 - new THREE.Box3().setFromObject(proto).min.y;
+      const pots = buildPrefabInstances('flower-pot', potCells.map(([c, r]) =>
+        new THREE.Matrix4().compose(new THREE.Vector3(c + 0.5, lift, r + 0.5), flip, scale)));
+      pots.traverse((o) => { if (o instanceof THREE.Mesh) o.castShadow = true; });
+      group.add(pots);
+    } catch {
+      // Fallback: a terracotta pot, wide at the bottom (the rim on the ground), narrow at the top.
+      const potGeo = own(new THREE.CylinderGeometry(0.2, 0.3, 0.4, 12));
+      instanced(potGeo, std({ color: 0xb4572e, roughness: 0.8 }),
+        potCells.map(([c, r]) => at(c + 0.5, 0.21, r + 0.5)), true);
+    }
+  }
+
   // ---- Props built from prefabs, scaled so the footprint is `width` across. Falls back to a box.
   const propLayer = (id: string, cells: Cell[], width: number, fallback: { size: [number, number, number]; color: number }) => {
     if (!cells.length) return;
@@ -208,7 +263,8 @@ export function buildStage(scene: THREE.Scene, world: World): StageView {
   const black = std({ color: 0x151515, roughness: 0.6 });
   const doorBody = boxGeo(0.96, 1.85, 0.96);
   const doorBand = boxGeo(0.98, 0.15, 0.98);
-  const doorBar = boxGeo(0.1, 0.15, 0.02);
+  // 0.13 tall: the bars' tops stop 1 cm under the band and wall tops (y 2.0), so no top faces share a plane.
+  const doorBar = boxGeo(0.1, 0.13, 0.02);
   const doors: DoorState[] = doorCells.map(([c, r]) => {
     const root = new THREE.Group();
     root.position.set(c + 0.5, 0, r + 0.5);
@@ -220,7 +276,7 @@ export function buildStage(scene: THREE.Scene, world: World): StageView {
     root.add(body, band);
     for (const x of [-0.3, 0, 0.3]) {
       const bar = new THREE.Mesh(doorBar, black);
-      bar.position.set(x, 1.925, 0.5);
+      bar.position.set(x, 1.915, 0.495);
       root.add(bar);
     }
     group.add(root);

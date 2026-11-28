@@ -4,7 +4,7 @@ import { getMyGnome } from '@lawn/gnome';
 import { CAMERA, SAVE_KEY } from './config';
 import type { GameEvent, MusicName, StageDef, StageId, World } from './types';
 import { STAGES, STAGE_ORDER } from './sim/stages';
-import { createWorld, stepWorld } from './sim/world';
+import { actContext, createWorld, stepWorld } from './sim/world';
 import { buildStage, type StageView } from './view/stageView';
 import { createActors, type ActorsView } from './view/actors';
 import { createBossView, type BossView } from './view/bossView';
@@ -135,6 +135,9 @@ export function bootHedgeProtocol(): void {
         case 'locked': audio.sfx('locked'); break;
         case 'throw': audio.sfx('throw'); break;
         case 'noise': audio.sfx('land'); break;
+        case 'hide': audio.sfx('land'); break;
+        case 'unhide': audio.sfx('step'); break;
+        case 'found': audio.sfx('alert'); break;
         case 'radio': pendingRadio.push(e.call); break;
         case 'bossStomp': audio.sfx('stomp'); break;
         case 'bossSweep': audio.sfx('sweep'); break;
@@ -201,6 +204,7 @@ export function bootHedgeProtocol(): void {
         const events = stepWorld(world, inp, dt);
         handleEvents(events);
         hud.update(world);
+        input.setActLabel(actContext(world));
         if (pendingRadio.length && playing) void radio(pendingRadio.shift()!);
       }
     }

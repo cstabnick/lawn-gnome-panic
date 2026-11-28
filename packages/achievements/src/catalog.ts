@@ -2507,6 +2507,11 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   },
   // ---- Metal Gnome ----
   {
+    id: 'hedge-protocol-pot', game: 'hedge-protocol', gameTitle: 'Metal Gnome',
+    title: 'Nobody Home', description: 'Wait out a Metal Gnome alert hidden under a flower pot until the troopers give up.',
+    reward: { slot: 'head', prefabId: 'hp-pot-helm', label: 'Upturned Pot Helm' },
+  },
+  {
     id: 'hedge-protocol-ghost', game: 'hedge-protocol', gameTitle: 'Metal Gnome',
     title: 'Garden Ghost', description: 'Clear a stage in Metal Gnome with no alerts.',
     reward: { slot: 'head', prefabId: 'hp-ghost-hood', label: 'Ghost Hood' },

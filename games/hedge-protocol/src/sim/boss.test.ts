@@ -22,7 +22,7 @@ function makeWorld(): World {
     stage, cols, rows, tiles: grid.map((l) => l.split('')), time: 0,
     player: {
       x: 10.5, z: 12.5, facing: 0, vx: 0, vz: 0, hp: 6, maxHp: 6, pose: 'stand',
-      pebbles: 4, hasKey: false, invuln: 0, dead: false,
+      pebbles: 4, hasKey: false, hideCell: null, invuln: 0, dead: false,
     },
     guards: [], pebbles: [], noises: [], pickups: [], exit: { x: 1.5, z: 1.5 },
     phase: 'sneaking', phaseTimer: 0, lastSeen: null,

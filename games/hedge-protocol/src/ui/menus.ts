@@ -5,8 +5,8 @@ import type { StageDef, World } from '../types';
 export interface TitleChoice { action: 'new' | 'continue' }
 
 const STYLE_ID = 'hp-menu-style';
-const KEY_CONTROLS = 'Move WASD/stick · Crawl C · Still Q (hold) · Bonk/Use E · Throw F · Radio R · Pause Esc';
-const TOUCH_CONTROLS = 'Left thumb: move · STILL (hold) to freeze as an ornament · BONK to knock out or use · Tap to advance calls';
+const KEY_CONTROLS = 'Move WASD/stick · Crawl C · Still Q (hold) · Bonk/Use E · Hide E (at a pot) · Throw F · Radio R · Pause Esc';
+const TOUCH_CONTROLS = 'Left thumb: move · STILL (hold) to freeze as an ornament · BONK to knock out or use · HIDE under pots (the BONK button) · crawl through tall grass · Tap to advance calls';
 const CONTROLS = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? TOUCH_CONTROLS : KEY_CONTROLS;
 const QUIPS = [
   'Cracked, not shattered. Glue up and go again.',

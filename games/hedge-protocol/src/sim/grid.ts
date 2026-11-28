@@ -6,7 +6,8 @@ export const FLOOR_FOR_THEME: Record<Theme, string> = {
   drain: '.', patio: ',', shed: '_', greenhouse: '_', pit: '.',
 };
 
-const FLOORS = new Set(['.', ',', '_']);
+/** Cells anyone can walk on: the floors, tall grass and pot hide spots. */
+const FLOORS = new Set(['.', ',', '_', 'g', 'u']);
 const SIGHT_BLOCKERS = new Set(['#', 'h', 'c', 'p', 'D']);
 const MOVE_BLOCKERS = new Set(['#', 'h', 'c', 'p', 'D', '~', 'b']);
 

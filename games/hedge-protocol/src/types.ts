@@ -10,6 +10,9 @@ export type StageId = 'drain' | 'patio' | 'shed' | 'greenhouse' | 'pit';
  *   'c' crate (blocks movement and sight)  'p' flower pot (blocks movement and sight)
  *   '~' water (blocks movement, not sight) 'b' bench / table (blocks movement, not sight)
  *   'D' locked door (blocks movement and sight until the player has the key; then opens to floor)
+ *   'g' tall grass (blocks nothing; a crawling player inside it is hidden beyond GUARD.grassCrawlRange, a standing one
+ *       is seen at GUARD.grassFactor of the range)
+ *   'u' upturned flower pot, a hide spot (blocks nothing; press act within reach to duck under it)
  *   Markers (the cell is floor underneath; the floor kind is taken from the stage theme's default floor):
  *   '@' player start   'X' exit   'K' keycard   'P' pebble pickup   'G' glaze ration
  */
@@ -28,7 +31,14 @@ export interface GuardDef {
   facing?: number;
   /** Camera sweep half-width in radians (default 0.9). */
   sweep?: number;
+  /** Seconds to stand at each waypoint (index-matched to route; missing entries use GUARD.waypointPause). */
+  pauses?: number[];
+  /** Yaw to turn and look at while standing at each waypoint (index-matched; null or missing = keep facing). */
+  looks?: (number | null)[];
 }
+
+/** What the act button would do right now (for its label): open a door, hide under a pot, leave the pot, or bonk. */
+export type ActContext = 'bonk' | 'open' | 'hide' | 'leave';
 
 export interface RadioTrigger {
   /** Cell the trigger is centred on. */
@@ -91,9 +101,14 @@ export interface Guard {
   baseFacing: number;
   sweep: number;
   sweepT: number;
+  /** Per-waypoint pause seconds and look yaw, copied from the GuardDef (filled with defaults to route length). */
+  pauses: number[];
+  looks: (number | null)[];
+  /** True when this guard saw the player duck under a pot: it walks to the pot and pulls them out. */
+  sawHide: boolean;
 }
 
-export type Pose = 'stand' | 'crawl' | 'ornament';
+export type Pose = 'stand' | 'crawl' | 'ornament' | 'hidden';
 
 export interface Player {
   x: number;
@@ -107,6 +122,8 @@ export interface Player {
   pose: Pose;
   pebbles: number;
   hasKey: boolean;
+  /** The 'u' cell the player is hiding under (pose 'hidden'), or null. */
+  hideCell: Cell | null;
   /** Seconds of invulnerability left. */
   invuln: number;
   dead: boolean;
@@ -200,6 +217,10 @@ export type GameEvent =
   | { type: 'radio'; call: string }
   | { type: 'exit' }
   | { type: 'ornamentDodge'; guardId: string }
+  /** The player ducked under a pot / came out / was pulled out by a guard who saw them hide. */
+  | { type: 'hide' }
+  | { type: 'unhide' }
+  | { type: 'found'; guardId: string }
   | { type: 'bossWindup'; next: 'stomp' | 'sweep' | 'charge' }
   | { type: 'bossStomp'; x: number; z: number }
   | { type: 'bossSweep' }

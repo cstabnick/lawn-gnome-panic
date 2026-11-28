@@ -2,7 +2,8 @@
 import { prefabIconElement } from '@lawn/prefabs';
 import { GUARD, SECURITY_CAM } from '../config';
 import { blocksMove, tileAt } from '../sim/grid';
-import type { World } from '../types';
+import { actContext } from '../sim/world';
+import type { ActContext, World } from '../types';
 
 export interface Hud {
   update(world: World): void;
@@ -119,6 +120,17 @@ export function createHud(ui: HTMLElement): Hud {
   let lastPebbles = -1;
   let lastKey: boolean | null = null;
   let lastPose = '';
+
+  // Desktop-only prompt: the key that does the thing in front of the player.
+  const AMBER = '#ffcf5a';
+  const hintEl = touch ? null : div(root, {
+    position: 'absolute', left: '50%', bottom: 'calc(env(safe-area-inset-bottom) + 16px)',
+    transform: 'translateX(-50%)', display: 'none', padding: '2px 10px',
+    border: '1px solid #3f3', background: 'rgba(0, 20, 0, 0.5)', fontFamily: 'ui-monospace, Consolas, "Courier New", monospace',
+    fontSize: '13px', letterSpacing: '0.12em', whiteSpace: 'nowrap',
+  });
+  let lastHint = '';
+  const HINT_TEXT: Record<ActContext, string> = { bonk: '', open: 'E · OPEN', hide: 'E · HIDE', leave: 'E · LEAVE' };
 
   // Stage card.
   let card: HTMLElement | null = null;
@@ -280,12 +292,24 @@ export function createHud(ui: HTMLElement): Hud {
       lastKey = p.hasKey;
       keyWrap.style.display = p.hasKey ? 'flex' : 'none';
     }
-    const pose = p.pose === 'crawl' ? 'CRAWL' : p.pose === 'ornament' ? 'STILL' : '';
+    const pose = p.pose === 'crawl' ? 'CRAWL' : p.pose === 'ornament' ? 'STILL' : p.pose === 'hidden' ? 'HIDDEN' : '';
     if (pose !== lastPose) {
       lastPose = pose;
       poseTag.textContent = pose;
       poseTag.style.display = pose ? 'block' : 'none';
+      const hiddenTag = pose === 'HIDDEN';
+      poseTag.style.color = hiddenTag ? AMBER : '';
+      poseTag.style.borderColor = hiddenTag ? AMBER : '';
     }
+  }
+
+  function updateHint(world: World): void {
+    if (!hintEl) return;
+    const text = HINT_TEXT[actContext(world)];
+    if (text === lastHint) return;
+    lastHint = text;
+    hintEl.textContent = text;
+    hintEl.style.display = text ? 'block' : 'none';
   }
 
   return {
@@ -293,6 +317,7 @@ export function createHud(ui: HTMLElement): Hud {
       updateLife(world);
       updateBanner(world);
       updateBottom(world);
+      updateHint(world);
       drawRadar(world);
     },
 

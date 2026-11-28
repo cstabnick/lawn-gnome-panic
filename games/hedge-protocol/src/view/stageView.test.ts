@@ -15,9 +15,17 @@ const GRID = [
   '........',
 ];
 
-function makeWorld(theme: Theme): World {
+// 8 x 4, with tall grass ('g') and upturned pots ('u') and a start ('@').
+const HIDE_GRID = [
+  '#gu@,_h.',
+  'g.u.....',
+  '..gu....',
+  '........',
+];
+
+function makeWorld(theme: Theme, grid: string[] = GRID): World {
   const stage: StageDef = {
-    id: 'drain', title: 'Test', subtitle: 'Test grid', theme, grid: GRID, guards: [], radio: [], marks: {},
+    id: 'drain', title: 'Test', subtitle: 'Test grid', theme, grid, guards: [], radio: [], marks: {},
   };
   const parsed = parseGrid(stage);
   return {
@@ -28,7 +36,7 @@ function makeWorld(theme: Theme): World {
     time: 0,
     player: {
       x: parsed.start.x, z: parsed.start.z, facing: 0, vx: 0, vz: 0, hp: 6, maxHp: 6,
-      pose: 'stand', pebbles: 4, hasKey: false, invuln: 0, dead: false,
+      pose: 'stand', pebbles: 4, hasKey: false, hideCell: null, invuln: 0, dead: false,
     },
     guards: [],
     pebbles: [],
@@ -79,5 +87,17 @@ describe('buildStage', () => {
       stage.update(world, 0.3);
     }).not.toThrow();
     stage.dispose();
+  });
+
+  it('builds a grid with tall grass and upturned pots, and disposes', () => {
+    for (const theme of ['drain', 'patio'] as Theme[]) {
+      const scene = new THREE.Scene();
+      const world = makeWorld(theme, HIDE_GRID);
+      const stage = buildStage(scene, world);
+      expect(stage.group.children.length).toBeGreaterThan(0);
+      expect(() => stage.update(world, 1 / 60)).not.toThrow();
+      stage.dispose();
+      expect(scene.children).not.toContain(stage.group);
+    }
   });
 });

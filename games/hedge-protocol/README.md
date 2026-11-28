@@ -9,6 +9,9 @@ Metal Gnome is the boss.
 - Fixed high-angle follow camera, trooper vision cones, suspicion → **Alert** → **Evasion** → back to sneaking.
 - Crawl (smaller view range), stand still as a lawn ornament (troopers ignore statues unless close), throw pebbles to
   draw troopers off, bonk them from behind. Keycard doors, security cameras, glaze rations.
+- Hide fast: crawl through tall grass and a trooper walks right past; duck under an upturned flower pot with the act
+  button (a trooper who watched you do it lifts the pot). Troopers walk set loops and stop to look at set spots; a
+  chasing trooper goes to where he last saw you, so breaking the line of sight ends an alert.
 - Radio calls with talking heads (Gaffer Bramblewick, Tansy Wirewick) and scripted cutscenes with mutter voices.
 - Boss: dodge the stomp ring, blade sweep and charge; after each attack the exhaust vent opens: throw pebbles into it.
 
@@ -31,7 +34,7 @@ touch controls.
 | Move | WASD / arrows | left stick | left-side joystick |
 | Crawl (toggle) | C | B | CRAWL |
 | Stand still as an ornament (hold) | Q | LB / RT | STILL |
-| Bonk / use door | E / Space | A | BONK |
+| Bonk / use door / hide under a pot / come out | E / Space | A | BONK (relabels to OPEN, HIDE, LEAVE) |
 | Throw pebble | F | X | THROW |
 | Radio | R | Y | RADIO |
 | Pause | Esc / P | Start | II |

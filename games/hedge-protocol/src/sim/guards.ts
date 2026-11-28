@@ -1,4 +1,5 @@
-// Guard and security-camera AI: patrol, vision cone, suspicion, the alert phases, chase, search, bonks.
+// Guard and security-camera AI: patrol, vision cone, suspicion, the alert phases, chase, search, bonks,
+// and pulling a player out from under a flower pot.
 // Pure simulation: no three.js, no DOM.
 import { ALERT, GUARD, PLAYER, SECURITY_CAM, TILE } from '../config';
 import type { GameEvent, Guard, StageDef, Vec2, World } from '../types';
@@ -21,8 +22,6 @@ const LOOK_SPIN = 1.5;
 const DODGE_COOLDOWN = 5;
 /** Half-angle of the bonk arc in front of the player, radians. */
 const BONK_ARC = 1.2;
-/** Chase range and angle multipliers. */
-const CHASE_RANGE_FACTOR = 1.5;
 /** Suspicion needed to raise the alert while evading. */
 const EVASION_SUSPICION = 0.35;
 
@@ -60,16 +59,29 @@ export function createGuards(stage: StageDef): Guard[] {
       baseFacing: facing,
       sweep: def.sweep ?? 0.9,
       sweepT: 0,
+      pauses: route.map((_, i) => def.pauses?.[i] ?? GUARD.waypointPause),
+      looks: route.map((_, i) => def.looks?.[i] ?? null),
+      sawHide: false,
     };
   });
 }
 
-/** Sight range for this guard's kind, reduced by the player's pose. */
+/** True if the player's cell is tall grass ('g'). */
+function playerInGrass(world: World): boolean {
+  const p = world.player;
+  const [c, r] = cellAt(p.x, p.z);
+  return tileAt(world, c, r) === 'g';
+}
+
+/** Sight range for this guard's kind, reduced by the player's pose and the grass they stand in. */
 function sightRange(world: World, g: Guard): number {
-  let range = g.kind === 'camera' ? SECURITY_CAM.viewRange : GUARD.viewRange;
-  if (world.player.pose === 'crawl') range *= GUARD.crawlFactor;
-  else if (world.player.pose === 'ornament') range *= GUARD.ornamentFactor;
-  return range;
+  const base = g.kind === 'camera' ? SECURITY_CAM.viewRange : GUARD.viewRange;
+  const pose = world.player.pose;
+  const grass = playerInGrass(world);
+  if (pose === 'crawl') return grass ? GUARD.grassCrawlRange : base * GUARD.crawlFactor;
+  if (pose === 'ornament') return base * GUARD.ornamentFactor;
+  if (grass) return base * GUARD.grassFactor;
+  return base;
 }
 
 function sightHalfAngle(g: Guard): number {
@@ -85,11 +97,16 @@ function inCone(world: World, g: Guard, range: number, halfAngle: number): boole
   return lineOfSight(world, g.x, g.z, p.x, p.z);
 }
 
-/** True if this guard can see the player right now (range, cone, line of sight, pose factors). */
+/**
+ * True if this guard can see the player right now. No one sees during the start grace, nobody sees a player
+ * hiding under a pot, and a chasing guard sees only inside a forward cone.
+ */
 export function canSeePlayer(world: World, guard: Guard): boolean {
   if (guard.mode === 'stunned' || world.player.dead) return false;
+  if (world.time < GUARD.startGrace) return false;
+  if (world.player.pose === 'hidden') return false;
   if (guard.mode === 'chase') {
-    return inCone(world, guard, sightRange(world, guard) * CHASE_RANGE_FACTOR, Math.PI);
+    return inCone(world, guard, sightRange(world, guard) * GUARD.chaseRangeFactor, GUARD.chaseHalfAngle);
   }
   return inCone(world, guard, sightRange(world, guard), sightHalfAngle(guard));
 }
@@ -106,7 +123,8 @@ function checkOrnamentDodge(world: World, g: Guard, events: GameEvent[]): void {
 }
 
 /**
- * Builds suspicion while the guard sees the player, drains it otherwise.
+ * Builds suspicion while the guard sees the player (and remembers where), drains it otherwise.
+ * A suspicious guard that loses the player with enough suspicion walks to where it last saw them.
  * Returns true when suspicion has reached the level that raises the alert.
  */
 function updateSuspicion(world: World, g: Guard, dt: number, events: GameEvent[]): boolean {
@@ -117,12 +135,16 @@ function updateSuspicion(world: World, g: Guard, dt: number, events: GameEvent[]
     const d = dist(g.x, g.z, p.x, p.z);
     const closeness = range > 0 ? Math.min(1, Math.max(0, 1 - d / range)) : 0;
     const wasZero = g.suspicion <= 0;
-    g.suspicion = Math.min(1, g.suspicion + GUARD.suspicionRate * dt * (1 + 2 * closeness));
+    g.suspicion = Math.min(1, g.suspicion + GUARD.suspicionRate * dt * (1 + 1.5 * closeness));
+    g.target = { x: p.x, z: p.z };
     if (g.mode !== 'suspicious') g.mode = 'suspicious';
     if (wasZero) events.push({ type: 'suspicious', guardId: g.id });
   } else {
     g.suspicion = Math.max(0, g.suspicion - GUARD.suspicionDecay * dt);
-    if (g.suspicion === 0 && g.mode === 'suspicious') {
+    if (g.mode === 'suspicious' && g.suspicion >= GUARD.investigateAt && g.target) {
+      g.mode = 'investigate';
+      g.wait = 0;
+    } else if (g.suspicion === 0 && g.mode === 'suspicious') {
       g.mode = world.phase === 'sneaking' ? 'patrol' : 'search';
     }
   }
@@ -161,16 +183,23 @@ function nearestRouteIndex(g: Guard): number {
   return best;
 }
 
+/**
+ * Patrol: walk to waypoint i, stand for pauses[i] seconds while turning to looks[i], then go on to i + 1.
+ * The routeIndex already points at the next waypoint during the pause, so the look is the previous one.
+ */
 function stepPatrol(world: World, g: Guard, dt: number): void {
+  const n = g.route.length;
   const wp = g.route[g.routeIndex];
   if (!wp) return;
   if (g.wait > 0) {
     g.wait = Math.max(0, g.wait - dt);
+    const look = g.looks[(g.routeIndex - 1 + n) % n];
+    if (typeof look === 'number') turnTowards(g, look, TURN_RATE * dt);
     return;
   }
   if (walkTo(world, g, wp.x, wp.z, GUARD.walkSpeed, dt, TURN_RATE)) {
-    g.wait = GUARD.waypointPause;
-    g.routeIndex = (g.routeIndex + 1) % g.route.length;
+    g.wait = g.pauses[g.routeIndex] ?? GUARD.waypointPause;
+    g.routeIndex = (g.routeIndex + 1) % n;
   }
 }
 
@@ -195,13 +224,28 @@ function stepInvestigate(world: World, g: Guard, dt: number): void {
   }
 }
 
+/**
+ * Chase. While the guard sees the player it runs at them and can hit. Once the sight is broken it runs to
+ * world.lastSeen, and switches to search when it gets there. It never homes in on a player it cannot see.
+ */
 function stepChase(world: World, g: Guard, dt: number, events: GameEvent[]): void {
   const p = world.player;
-  g.target = { x: p.x, z: p.z };
-  walkTo(world, g, p.x, p.z, GUARD.chaseSpeed, dt, CHASE_TURN_RATE);
-  if (!p.dead && g.hitCooldown <= 0 && dist(g.x, g.z, p.x, p.z) <= GUARD.catchRange) {
-    hurtPlayer(world, GUARD.hitDamage, events);
-    g.hitCooldown = GUARD.hitCooldown;
+  if (g.seesPlayer) {
+    g.target = { x: p.x, z: p.z };
+    world.lastSeen = { x: p.x, z: p.z };
+    walkTo(world, g, p.x, p.z, GUARD.chaseSpeed, dt, CHASE_TURN_RATE);
+    if (!p.dead && g.hitCooldown <= 0 && dist(g.x, g.z, p.x, p.z) <= GUARD.catchRange) {
+      hurtPlayer(world, GUARD.hitDamage, events);
+      g.hitCooldown = GUARD.hitCooldown;
+    }
+    return;
+  }
+  const t: Vec2 = world.lastSeen ?? { x: g.x, z: g.z };
+  g.target = { x: t.x, z: t.z };
+  if (walkTo(world, g, t.x, t.z, GUARD.chaseSpeed, dt, CHASE_TURN_RATE)) {
+    g.mode = 'search';
+    g.target = null;
+    g.wait = 0;
   }
 }
 
@@ -235,10 +279,49 @@ function stepSearch(world: World, g: Guard, dt: number): void {
   if (walkTo(world, g, t.x, t.z, GUARD.investigateSpeed, dt, TURN_RATE)) pickSearchPoint(world, g);
 }
 
+/** Raises the alert: the phase becomes 'alert' and every walking guard chases. */
+function raiseAlert(world: World, guardId: string, events: GameEvent[]): void {
+  const p = world.player;
+  events.push({ type: 'alert', guardId });
+  world.stats.alerts++;
+  world.phase = 'alert';
+  world.phaseTimer = ALERT.alertTime;
+  world.lastSeen = { x: p.x, z: p.z };
+  for (const g of world.guards) {
+    if (!isWalker(g) || g.mode === 'stunned') continue;
+    g.mode = 'chase';
+    g.target = null;
+    g.suspicion = 0;
+  }
+}
+
+/** A guard that saw the player hide walks to the pot and pulls them out: found, hurt, and the alert. */
+function foundPlayer(world: World, g: Guard, events: GameEvent[]): void {
+  const p = world.player;
+  events.push({ type: 'found', guardId: g.id });
+  p.pose = 'stand';
+  p.hideCell = null;
+  for (const other of world.guards) other.sawHide = false;
+  hurtPlayer(world, 1, events);
+  raiseAlert(world, g.id, events);
+}
+
+/** Walks a guard that saw the player hide to the centre of the pot. */
+function stepFindHidden(world: World, g: Guard, dt: number, events: GameEvent[]): void {
+  const cell = world.player.hideCell;
+  if (!cell) { g.sawHide = false; return; }
+  const c = cellCenter(cell);
+  walkTo(world, g, c.x, c.z, GUARD.chaseSpeed, dt, CHASE_TURN_RATE);
+  if (dist(g.x, g.z, c.x, c.z) <= GUARD.findRange) foundPlayer(world, g, events);
+}
+
 /** Advances every guard and the world's alert phase by dt seconds, pushing events. */
 export function stepGuards(world: World, dt: number, events: GameEvent[]): void {
   const p = world.player;
   const alertNow = world.phase === 'alert';
+  // Timers run faster while the player is hidden under a pot.
+  const timerBoost = p.pose === 'hidden' ? GUARD.hiddenTimerBoost : 1;
+  if (p.pose !== 'hidden') for (const g of world.guards) g.sawHide = false;
   let raisedBy: Guard | null = null;
   let seenNow = false;
 
@@ -265,6 +348,7 @@ export function stepGuards(world: World, dt: number, events: GameEvent[]): void 
 
     if (g.mode === 'stunned') {
       g.seesPlayer = false;
+      g.sawHide = false;
       g.stun -= dt;
       if (g.stun <= 0) {
         g.stun = 0;
@@ -289,23 +373,13 @@ export function stepGuards(world: World, dt: number, events: GameEvent[]): void 
 
   // Pass 2: alert phase transitions.
   if (raisedBy) {
-    events.push({ type: 'alert', guardId: raisedBy.id });
-    world.stats.alerts++;
-    world.phase = 'alert';
-    world.phaseTimer = ALERT.alertTime;
-    world.lastSeen = { x: p.x, z: p.z };
-    for (const g of world.guards) {
-      if (!isWalker(g) || g.mode === 'stunned') continue;
-      g.mode = 'chase';
-      g.target = null;
-      g.suspicion = 0;
-    }
+    raiseAlert(world, raisedBy.id, events);
   } else if (world.phase === 'alert') {
     if (seenNow) {
       world.phaseTimer = ALERT.alertTime;
       world.lastSeen = { x: p.x, z: p.z };
     } else {
-      world.phaseTimer -= dt;
+      world.phaseTimer -= dt * timerBoost;
       if (world.phaseTimer <= 0) {
         events.push({ type: 'evasion' });
         world.phase = 'evasion';
@@ -316,7 +390,7 @@ export function stepGuards(world: World, dt: number, events: GameEvent[]): void 
       }
     }
   } else if (world.phase === 'evasion') {
-    world.phaseTimer -= dt;
+    world.phaseTimer -= dt * timerBoost;
     if (world.phaseTimer <= 0) {
       events.push({ type: 'sneaking' });
       world.phase = 'sneaking';
@@ -334,6 +408,7 @@ export function stepGuards(world: World, dt: number, events: GameEvent[]): void 
   // Pass 3: movement by mode.
   for (const g of world.guards) {
     if (!isWalker(g) || g.mode === 'stunned') continue;
+    if (g.sawHide) { stepFindHidden(world, g, dt, events); continue; }
     switch (g.mode) {
       case 'patrol': stepPatrol(world, g, dt); break;
       case 'suspicious': turnTowards(g, yawTo(g.x, g.z, p.x, p.z), 6 * dt); break;
@@ -341,6 +416,23 @@ export function stepGuards(world: World, dt: number, events: GameEvent[]): void 
       case 'chase': stepChase(world, g, dt, events); break;
       case 'search': stepSearch(world, g, dt); break;
     }
+  }
+}
+
+/**
+ * Called by world.ts the frame the player ducks under a pot. Each walking guard that saw them a moment ago and is
+ * within seeHideRange walks over to pull them out (see stepGuards).
+ */
+export function onPlayerHide(world: World): void {
+  const p = world.player;
+  if (p.pose !== 'hidden') return;
+  for (const g of world.guards) {
+    if (!isWalker(g) || g.mode === 'stunned') continue;
+    if (!g.seesPlayer) continue;
+    if (dist(g.x, g.z, p.x, p.z) > GUARD.seeHideRange) continue;
+    g.sawHide = true;
+    g.mode = 'chase';
+    g.target = null;
   }
 }
 

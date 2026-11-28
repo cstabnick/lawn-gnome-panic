@@ -3,6 +3,23 @@ import type { PrefabDef } from '../types';
 
 export const HEDGE_PROTOCOL: PrefabDef[] = [
   {
+    id: 'hp-pot-helm', name: 'Upturned Pot Helm', category: 'armor', uses: ['wear-head'],
+    tags: ['pot', 'flowerpot', 'terracotta', 'helm', 'helmet', 'hide', 'hat', 'head', 'reward'], emoji: [],
+    about: 'Metal Gnome: the Upturned Pot Helm, a small terracotta flower pot worn upside down with a chipped rim and a drainage hole on top. Achievement reward for Nobody Home.',
+    examine: [
+      'A small terracotta flower pot worn upside down, its rim chipped in two places and a round drainage hole on top.',
+      'Neatline saying: check under every pot. Neatline practice: check under the first three, then get bored.',
+      'Tip: duck under a pot before the trooper rounds the corner. A pot that moves is a pot that gets lifted.',
+      'Joke: the hole on top is for ventilation, and also for the one trooper who keeps posting acorns through it.',
+      'Faint soil rings still circle the inside, from the seedling that lived here before the gnome did.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.12, 0.16, 0.17], at: [0, 0.085, 0], c: 'terracotta', seg: 12 },
+      { s: 'ring', d: [0.165, 0.022], at: [0, 0.01, 0], rot: [90, 0, 0], c: 'terracotta', seg: 12 },
+      { s: 'cyl', d: [0.03, 0.03, 0.012], at: [0, 0.172, 0], c: 'dirt', seg: 8 },
+    ],
+  },
+  {
     id: 'hp-balaclava', name: 'Infiltration Mask', category: 'armor', uses: ['wear-head'],
     tags: ['balaclava', 'hood', 'mask', 'knit', 'black', 'sneak', 'hat', 'head', 'reward'], emoji: [],
     about: 'Metal Gnome: the Infiltration Mask, a snug black knitted hood with a dark band and a lighter eye slit at the front. Achievement reward for Nobody Saw a Thing.',

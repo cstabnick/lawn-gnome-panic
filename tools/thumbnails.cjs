@@ -13,6 +13,19 @@ const root = path.join(__dirname, '..');
  * optional `prepare(page)` that runs after load (click through menus) before the wait. Aim for gameplay, not menus.
  */
 const SHOTS = {
+  // Straight into the patio stage; Esc closes each opening radio call so the shot shows troopers and vision cones.
+  'hedge-protocol': {
+    suffix: '?stage=patio&skip',
+    wait: 2,
+    prepare: async (page) => {
+      for (let i = 0; i < 40; i++) {
+        const text = await page.evaluate(() => document.getElementById('ui')?.innerText ?? '');
+        if (/Tap or Enter/.test(text)) await page.keyboard.press('Escape');
+        else if (/LIFE/.test(text) && i > 4) break;
+        await new Promise((r) => setTimeout(r, 500));
+      }
+    },
+  },
   // #hole=N skips the title and tees off on hole N.
   'gnome-golf': { suffix: '#hole=3', wait: 12 },
   // Tap the flour sack three times and press Next, so the thumbnail shows the stir step (960x540 layout).

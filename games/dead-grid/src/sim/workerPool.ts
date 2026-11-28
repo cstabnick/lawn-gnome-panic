@@ -21,7 +21,7 @@ export interface SimEvalRunner {
 export function getDefaultWorkerCount(): number {
   if (typeof Worker === 'undefined') return 1;
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
-  return Math.max(1, Math.min(cores, 16));
+  return Math.max(1, Math.min(cores, 32));
 }
 
 const yieldTick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
@@ -58,7 +58,7 @@ function createSingleThreadRunner(existingSim?: DeadGridSim): SimEvalRunner {
 }
 
 export function createWorkerPool(workerCount?: number, fallbackSim?: DeadGridSim): SimEvalRunner {
-  const count = Math.max(1, Math.min(16, Math.round(workerCount ?? getDefaultWorkerCount())));
+  const count = Math.max(1, Math.min(32, Math.round(workerCount ?? getDefaultWorkerCount())));
   if (typeof Worker === 'undefined' || count <= 1 || fallbackSim) {
     return createSingleThreadRunner(fallbackSim);
   }

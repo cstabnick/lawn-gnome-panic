@@ -279,4 +279,33 @@ describe('Dead Grid Scenario Sweep & ML Optimizer', () => {
       expect(res.best.meanFitness).toBeGreaterThanOrEqual(res.baseline.meanFitness);
     }
   });
+
+  it('supports seedsN > 12 and generations > 12 without capping and reports accurate progress total', async () => {
+    const sim = await createSim(707, DEFAULT_PARAMS);
+    let lastDone = 0;
+    let lastTotal = 0;
+    const res = await runEvolutionaryOptimizer(
+      {
+        baseParams: { ...DEFAULT_PARAMS, initialHumans: 120, initialZombies: 80, initialAnimals: 20 },
+        tunedKeys: ['cooperationBias'],
+        generations: 14,
+        popSizeM: 3,
+        seedsN: 15,
+        baseSeed: 707,
+        ticks: 2,
+        objective: 'balanced',
+        strategy: 'lhs-random',
+        fastGrid: true,
+        sim,
+      },
+      (done, total) => {
+        lastDone = done;
+        lastTotal = total;
+      },
+    );
+    expect(res.seeds.length).toBe(15);
+    expect(res.history.length).toBe(14);
+    expect(lastTotal).toBe((1 + 14 * (3 - 1)) * 15);
+    expect(lastDone).toBe(lastTotal);
+  }, 15000);
 });

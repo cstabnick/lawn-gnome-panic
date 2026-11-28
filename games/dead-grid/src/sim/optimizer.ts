@@ -753,7 +753,7 @@ export async function runEvolutionaryOptimizer(
   const seeds = buildSeedList(opts.baseSeed, opts.seedsN);
   const defs = TUNABLE_PARAMS.filter((d) => opts.tunedKeys.includes(d.key));
   const dCount = Math.max(1, defs.length);
-  const total = (1 + opts.generations * opts.popSizeM) * seeds.length;
+  const total = (1 + opts.generations * Math.max(0, opts.popSizeM - 1)) * seeds.length;
   let done = 0;
   const t0 = performance.now();
 
@@ -867,8 +867,8 @@ export async function runEvolutionaryOptimizer(
             nextCandidates.push(cand);
           }
         } else if (surrogate && obsFit.length >= 2) {
-          // Generate K=256 mutated/crossover candidates and rank via WebGPU/CPU RBF+UCB surrogate
-          const poolK = 256;
+          // Generate K mutated/crossover candidates and rank via WebGPU/CPU RBF+UCB surrogate
+          const poolK = Math.max(256, needed * 4);
           const poolParams: SimParams[] = [];
           const poolVecs = new Float32Array(poolK * dCount);
           const seenKeys = new Set<string>([candidateKey(elites[0].params, defs)]);

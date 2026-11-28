@@ -182,10 +182,10 @@ export class OptimizerModal {
     // Common N, M, Ticks, Objective row
     const commonRow = document.createElement('div');
     commonRow.className = 'dg-opt-grid';
-    this.seedsInput = this.makeNumField(commonRow, 'Seeds (N)', 3, 1, 12);
-    this.valuesInput = this.makeNumField(commonRow, 'Values / Pop (M)', 6, 3, 16);
-    this.ticksInput = this.makeNumField(commonRow, 'Ticks / Run', 120, 40, 600);
-    this.gensInput = this.makeNumField(commonRow, 'Generations', 4, 2, 12);
+    this.seedsInput = this.makeNumField(commonRow, 'Seeds (N)', 3, 1, 1000);
+    this.valuesInput = this.makeNumField(commonRow, 'Values / Pop (M)', 6, 2, 500);
+    this.ticksInput = this.makeNumField(commonRow, 'Ticks / Run', 120, 10, 10000);
+    this.gensInput = this.makeNumField(commonRow, 'Generations', 4, 1, 500);
 
     const objWrap = document.createElement('label');
     objWrap.className = 'dg-opt-field';
@@ -308,7 +308,7 @@ export class OptimizerModal {
     hmYWrap.appendChild(this.hmParamYSelect);
 
     this.heatmapControls.append(hmXWrap, hmYWrap);
-    this.hmGridInput = this.makeNumField(this.heatmapControls, 'Grid Size (K×K)', 5, 4, 10);
+    this.hmGridInput = this.makeNumField(this.heatmapControls, 'Grid Size (K×K)', 5, 2, 32);
     card.appendChild(this.heatmapControls);
 
     // ML Controls (Strategy + Parameter Checkboxes)
@@ -375,6 +375,8 @@ export class OptimizerModal {
       ['8', '8 Workers'],
       ['12', '12 Workers'],
       ['16', '16 Workers'],
+      ['24', '24 Workers'],
+      ['32', '32 Workers'],
     ];
     for (const [val, label] of threadOpts) {
       const o = document.createElement('option');
@@ -622,13 +624,13 @@ export class OptimizerModal {
     this.exportBtn.disabled = true;
     this.progressBar.style.width = '0%';
 
-    const seedsN = Math.max(1, Math.min(12, parseInt(this.seedsInput.value, 10) || 3));
-    const stepsM = Math.max(3, Math.min(16, parseInt(this.valuesInput.value, 10) || 6));
-    const ticks = Math.max(40, Math.min(600, parseInt(this.ticksInput.value, 10) || 120));
-    const gens = Math.max(2, Math.min(12, parseInt(this.gensInput.value, 10) || 4));
+    const seedsN = Math.max(1, Math.min(1000, parseInt(this.seedsInput.value, 10) || 3));
+    const stepsM = Math.max(2, Math.min(500, parseInt(this.valuesInput.value, 10) || 6));
+    const ticks = Math.max(10, Math.min(10000, parseInt(this.ticksInput.value, 10) || 120));
+    const gens = Math.max(1, Math.min(500, parseInt(this.gensInput.value, 10) || 4));
     const objective = this.objSelect.value as FitnessObjectiveId;
     const customWeights = objective === 'custom' ? { ...this.customWeights } : undefined;
-    const workers = Math.max(1, Math.min(16, parseInt(this.threadsSelect.value, 10) || getDefaultWorkerCount()));
+    const workers = Math.max(1, Math.min(32, parseInt(this.threadsSelect.value, 10) || getDefaultWorkerCount()));
     const useGpuSurrogate = this.gpuSurrogateCheck.checked;
     const fastGrid = this.fastGridCheck.checked;
 
@@ -670,7 +672,7 @@ export class OptimizerModal {
         const paramY = this.hmParamYSelect.value as TunableKey;
         const defX = TUNABLE_PARAMS.find((p) => p.key === paramX)!;
         const defY = TUNABLE_PARAMS.find((p) => p.key === paramY)!;
-        const gridK = Math.max(4, Math.min(10, parseInt(this.hmGridInput.value, 10) || 5));
+        const gridK = Math.max(2, Math.min(32, parseInt(this.hmGridInput.value, 10) || 5));
 
         const res = await run2DHeatmap(
           {

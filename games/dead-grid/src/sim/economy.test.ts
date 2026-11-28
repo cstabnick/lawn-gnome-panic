@@ -75,6 +75,7 @@ describe('Dead Grid Economy & Loot Tables', () => {
     const stats = sim.readStats();
     expect(stats.settlements).toBeGreaterThan(0);
     expect(stats.globalWealth).toBeGreaterThan(0);
+    expect(stats.tradeVolume).toBeGreaterThan(0);
     expect(stats.avgPriceFood).toBeGreaterThan(0);
     expect(stats.avgPriceWater).toBeGreaterThan(0);
     expect(stats.avgPriceGear).toBeGreaterThan(0);
@@ -83,5 +84,34 @@ describe('Dead Grid Economy & Loot Tables', () => {
     const factions = sim.readFactions();
     expect(factions.length).toBeGreaterThan(0);
     expect(factions[0].wealth).toBeGreaterThan(0);
+    expect(factions.some((f) => f.tradeVol > 0)).toBe(true);
+  });
+
+  it('scales banditry and raids with wealth when wealthBanditry is increased', async () => {
+    const simLow = await createSim(1337, {
+      ...DEFAULT_PARAMS,
+      initialHumans: 6000,
+      initialZombies: 1000,
+      banditry: 0.1,
+      wealthBanditry: 0.0,
+      disasterRate: 0,
+    });
+    simLow.step(500);
+    const lowStats = simLow.readStats();
+    const lowEvents = simLow.drainEvents().filter((e) => e.type === 5).length;
+
+    const simHigh = await createSim(1337, {
+      ...DEFAULT_PARAMS,
+      initialHumans: 6000,
+      initialZombies: 1000,
+      banditry: 0.1,
+      wealthBanditry: 1.5,
+      disasterRate: 0,
+    });
+    simHigh.step(500);
+    const highStats = simHigh.readStats();
+    const highEvents = simHigh.drainEvents().filter((e) => e.type === 5).length;
+
+    expect(highStats.pdDefects + highEvents * 50).toBeGreaterThan(lowStats.pdDefects + lowEvents * 50);
   });
 });

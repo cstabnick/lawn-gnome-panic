@@ -256,6 +256,14 @@ async function main(): Promise<void> {
         stratRecip: stats.stratRecip,
         stratDefect: stats.stratDefect,
         activeFires: stats.activeFires,
+        indWater: stats.indWater,
+        indWorkshops: stats.indWorkshops,
+        indClinics: stats.indClinics,
+        indGenerators: stats.indGenerators,
+        indOutput: stats.indOutput,
+        caravansCompleted: stats.caravansCompleted,
+        indNextTier: stats.indTowers + stats.indRadios + stats.indGreenhouses,
+        warsActive: stats.warsActive,
       });
       if (history.length > 1000) history.shift();
       priceHistory.push({

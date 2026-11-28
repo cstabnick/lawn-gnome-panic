@@ -7,7 +7,8 @@ export const MAX_EVENTS = 64;
 
 export type GridSize = 512 | 768 | 1024;
 export type WaterStyle = 0 | 1 | 2 | 3; // 0=Coastal, 1=River Valleys, 2=Archipelago, 3=Arid Basin
-export type OverlayMode = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0=Standard, 1=Territory, 2=Loot, 3=Noise, 4=Topography, 5=Nations, 6=Water
+export type OverlayMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7; // 0=Standard, 1=Territory, 2=Loot, 3=Noise, 4=Topography, 5=Nations, 6=Water, 7=Industry & Trade
+export const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
 export type BrushTool =
   | 'inspect'
   | 'zombies'
@@ -171,6 +172,7 @@ export interface SimParams {
   hordeHearing: number;
   settlementGrowth: number;
   banditry: number;
+  wealthBanditry: number;
   cooperationBias: number;
   zombieMigration: number;
   roadDecayRate: number;
@@ -179,6 +181,8 @@ export interface SimParams {
   disasterRate: number;
   fireSpreadRate: number;
   geneticMutationRate: number;
+  seasonStrength: number;
+  warIntensity: number;
   initialHumans: number;
   initialZombies: number;
   initialAnimals: number;
@@ -199,16 +203,19 @@ export const DEFAULT_PARAMS: SimParams = {
   hordeHearing: 1.0,
   settlementGrowth: 1.0,
   banditry: 0.22,
+  wealthBanditry: 0.30,
   cooperationBias: 0.65,
-  zombieMigration: 0.2,
+  zombieMigration: 0.25,
   roadDecayRate: 0.35,
   roadBuildCost: 1.0,
   waterFlowRate: 0.65,
   disasterRate: 0.25,
   fireSpreadRate: 0.45,
   geneticMutationRate: 0.15,
-  initialHumans: 3000,
-  initialZombies: 14000,
+  seasonStrength: 1.0,
+  warIntensity: 1.0,
+  initialHumans: 3500,
+  initialZombies: 10000,
   initialAnimals: 2500,
   cityDensity: 1.0,
   lootTable: DEFAULT_LOOT_TABLE,
@@ -225,7 +232,7 @@ export const PRESETS: PresetDef[] = [
   {
     id: 'classic',
     label: 'Classic Chernarus',
-    description: '512x512 coast, 14k zombies, 3k humans, 2.5k wildlife.',
+    description: '512x512 coast, 10k zombies, 3.5k humans, 2.5k wildlife.',
     params: { ...DEFAULT_PARAMS },
   },
   {
@@ -238,10 +245,12 @@ export const PRESETS: PresetDef[] = [
       waterStyle: 1,
       cooperationBias: 0.85,
       banditry: 0.1,
+      wealthBanditry: 0.2,
       settlementGrowth: 1.4,
       roadBuildCost: 0.6,
+      zombieMigration: 0.35,
       initialHumans: 7500,
-      initialZombies: 6000,
+      initialZombies: 8000,
       initialAnimals: 3000,
     },
   },
@@ -282,10 +291,11 @@ export const PRESETS: PresetDef[] = [
       humanSpeed: 0.54,
       hungerRate: 0.6,
       thirstRate: 0.6,
-      settlementGrowth: 1.5,
-      zombieMigration: 0.6,
-      initialZombies: 18000,
-      initialHumans: 2800,
+      settlementGrowth: 1.6,
+      zombieMigration: 0.45,
+      wealthBanditry: 0.25,
+      initialZombies: 14000,
+      initialHumans: 3200,
     },
   },
   {
@@ -323,10 +333,11 @@ export const PRESETS: PresetDef[] = [
     params: {
       ...DEFAULT_PARAMS,
       waterStyle: 1,
-      initialHumans: 2500,
-      initialZombies: 2000,
-      initialAnimals: 8000,
+      initialHumans: 2800,
+      initialZombies: 2500,
+      initialAnimals: 7000,
       settlementGrowth: 1.4,
+      wealthBanditry: 0.15,
     },
   },
   {
@@ -339,9 +350,10 @@ export const PRESETS: PresetDef[] = [
       lootRespawnRate: 0.35,
       hungerRate: 1.4,
       thirstRate: 1.6,
-      banditry: 0.78,
-      cooperationBias: 0.25,
-      initialZombies: 8000,
+      banditry: 0.72,
+      wealthBanditry: 0.75,
+      cooperationBias: 0.30,
+      initialZombies: 6500,
       initialHumans: 4500,
     },
   },
@@ -449,6 +461,21 @@ export interface SimStats {
   stratRecip: number;
   stratDefect: number;
   activeFires: number;
+  indWater: number;
+  indWorkshops: number;
+  indClinics: number;
+  indGenerators: number;
+  indOutput: number;
+  season: number;
+  caravansActive: number;
+  caravansCompleted: number;
+  caravansAmbushed: number;
+  indTowers: number;
+  indRadios: number;
+  indGreenhouses: number;
+  warsActive: number;
+  battlesWon: number;
+  alliedDispatches: number;
 }
 
 export interface FactionInfo {
@@ -473,6 +500,14 @@ export interface FactionInfo {
   priceWater: number;
   priceGear: number;
   priceMats: number;
+  indWater: number;
+  indWorkshop: number;
+  indClinic: number;
+  indPower: number;
+  indTower: number;
+  indRadio: number;
+  indGreenhouse: number;
+  warTarget: number;
 }
 
 export interface RepublicInfo {
@@ -585,6 +620,14 @@ interface SimWasmExports extends WebAssembly.Exports {
   getFacPriceWaterPtr(): number;
   getFacPriceGearPtr(): number;
   getFacPriceMatsPtr(): number;
+  getFacIndWaterPtr(): number;
+  getFacIndWorkshopPtr(): number;
+  getFacIndClinicPtr(): number;
+  getFacIndPowerPtr(): number;
+  getFacIndTowerPtr(): number;
+  getFacIndRadioPtr(): number;
+  getFacIndGreenhousePtr(): number;
+  getFacWarTargetPtr(): number;
 
   getAgKindPtr(): number;
   getAgSubkindPtr(): number;
@@ -688,6 +731,14 @@ export class DeadGridSim {
   private readonly facPriceWater: Float32Array;
   private readonly facPriceGear: Float32Array;
   private readonly facPriceMats: Float32Array;
+  private readonly facIndWater: Uint8Array;
+  private readonly facIndWorkshop: Uint8Array;
+  private readonly facIndClinic: Uint8Array;
+  private readonly facIndPower: Uint8Array;
+  private readonly facIndTower: Uint8Array;
+  private readonly facIndRadio: Uint8Array;
+  private readonly facIndGreenhouse: Uint8Array;
+  private readonly facWarTarget: Uint8Array;
 
   readonly agKind: Uint8Array;
   readonly agSubkind: Uint8Array;
@@ -723,7 +774,7 @@ export class DeadGridSim {
     const buf = ex.memory.buffer;
 
     this.cfgView = new Float32Array(buf, ex.getCfgPtr(), 64);
-    this.statsView = new Int32Array(buf, ex.getStatsPtr(), 48);
+    this.statsView = new Int32Array(buf, ex.getStatsPtr(), 64);
     this.eventsView = new Int32Array(buf, ex.getEventsPtr(), MAX_EVENTS * 4);
 
     const maxGridN = 1024 * 1024;
@@ -768,6 +819,14 @@ export class DeadGridSim {
     this.facPriceWater = new Float32Array(buf, ex.getFacPriceWaterPtr(), MAX_FACTIONS);
     this.facPriceGear = new Float32Array(buf, ex.getFacPriceGearPtr(), MAX_FACTIONS);
     this.facPriceMats = new Float32Array(buf, ex.getFacPriceMatsPtr(), MAX_FACTIONS);
+    this.facIndWater = new Uint8Array(buf, ex.getFacIndWaterPtr(), MAX_FACTIONS);
+    this.facIndWorkshop = new Uint8Array(buf, ex.getFacIndWorkshopPtr(), MAX_FACTIONS);
+    this.facIndClinic = new Uint8Array(buf, ex.getFacIndClinicPtr(), MAX_FACTIONS);
+    this.facIndPower = new Uint8Array(buf, ex.getFacIndPowerPtr(), MAX_FACTIONS);
+    this.facIndTower = new Uint8Array(buf, ex.getFacIndTowerPtr(), MAX_FACTIONS);
+    this.facIndRadio = new Uint8Array(buf, ex.getFacIndRadioPtr(), MAX_FACTIONS);
+    this.facIndGreenhouse = new Uint8Array(buf, ex.getFacIndGreenhousePtr(), MAX_FACTIONS);
+    this.facWarTarget = new Uint8Array(buf, ex.getFacWarTargetPtr(), MAX_FACTIONS);
 
     this.agKind = new Uint8Array(buf, ex.getAgKindPtr(), MAX_AGENTS);
     this.agSubkind = new Uint8Array(buf, ex.getAgSubkindPtr(), MAX_AGENTS);
@@ -820,6 +879,9 @@ export class DeadGridSim {
     this.cfgView[19] = p.disasterRate;
     this.cfgView[20] = p.fireSpreadRate;
     this.cfgView[21] = p.geneticMutationRate;
+    this.cfgView[22] = p.wealthBanditry;
+    this.cfgView[23] = p.seasonStrength;
+    this.cfgView[24] = p.warIntensity;
     this.applyLootTable(p.lootTable ?? DEFAULT_LOOT_TABLE);
   }
 
@@ -948,6 +1010,21 @@ export class DeadGridSim {
       stratRecip: s[40],
       stratDefect: s[41],
       activeFires: s[42],
+      indWater: s[43],
+      indWorkshops: s[44],
+      indClinics: s[45],
+      indGenerators: s[46],
+      indOutput: s[47],
+      season: s[48],
+      caravansActive: s[49],
+      caravansCompleted: s[50],
+      caravansAmbushed: s[51],
+      indTowers: s[52],
+      indRadios: s[53],
+      indGreenhouses: s[54],
+      warsActive: s[55],
+      battlesWon: s[56],
+      alliedDispatches: s[57],
     };
   }
 
@@ -978,6 +1055,14 @@ export class DeadGridSim {
         priceWater: Math.round(this.facPriceWater[f] * 100) / 100,
         priceGear: Math.round(this.facPriceGear[f] * 100) / 100,
         priceMats: Math.round(this.facPriceMats[f] * 100) / 100,
+        indWater: this.facIndWater[f],
+        indWorkshop: this.facIndWorkshop[f],
+        indClinic: this.facIndClinic[f],
+        indPower: this.facIndPower[f],
+        indTower: this.facIndTower[f],
+        indRadio: this.facIndRadio[f],
+        indGreenhouse: this.facIndGreenhouse[f],
+        warTarget: this.facWarTarget[f] < MAX_FACTIONS ? this.facWarTarget[f] : -1,
       });
     }
     return out;
@@ -1028,6 +1113,17 @@ export class DeadGridSim {
         text = `Day ${Math.floor(tick / 200)}: ${dNames[argA] ?? 'Disaster'} struck!`;
       } else if (type === 11) {
         text = `Day ${Math.floor(tick / 200)}: ${name} terraformed wetlands`;
+      } else if (type === 12) {
+        const indNames = ['Water Purifier', 'Scrap Workshop', 'Field Clinic', 'Generator Mill', 'Watchtower', 'Radio Tower', 'Greenhouse'];
+        text = `Day ${Math.floor(tick / 200)}: ${name} built ${indNames[argB] ?? 'Industry'}`;
+      } else if (type === 13) {
+        text = `Day ${Math.floor(tick / 200)}: ${name} caravan reached ${settlementName(argB, this.seed)}`;
+      } else if (type === 14) {
+        text = `Day ${Math.floor(tick / 200)}: Raiders ambushed ${name} caravan!`;
+      } else if (type === 15) {
+        text = `Day ${Math.floor(tick / 200)}: ${name} declared war on ${settlementName(argB, this.seed)}!`;
+      } else if (type === 16) {
+        text = `Day ${Math.floor(tick / 200)}: ${name} sent allied troops to ${settlementName(argB, this.seed)}`;
       }
       if (text) out.push({ tick, type, argA, argB, text });
     }

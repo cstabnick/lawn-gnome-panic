@@ -1779,6 +1779,34 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     title: 'Jolly Glazing', description: 'Defeat Slink with another gnome in online co-op.',
     reward: { slot: 'back', prefabId: 'hose-coil-cloak', label: 'Hose-Coil Cloak' },
   },
+  // ---- Metal Gnome ----
+  {
+    id: 'hedge-protocol-ghost', game: 'hedge-protocol', gameTitle: 'Metal Gnome',
+    title: 'Garden Ghost', description: 'Clear a stage in Metal Gnome with no alerts.',
+    reward: { slot: 'head', prefabId: 'hp-ghost-hood', label: 'Ghost Hood' },
+  },
+  {
+    id: 'hedge-protocol-ornament', game: 'hedge-protocol', gameTitle: 'Metal Gnome',
+    title: 'Just a Statue', description: 'Fool troopers 10 times by standing still as an ornament in Metal Gnome.',
+    target: 10,
+    reward: { slot: 'neck', prefabId: 'hp-ornament-medal', label: 'Ornament Medal' },
+  },
+  {
+    id: 'hedge-protocol-bonk', game: 'hedge-protocol', gameTitle: 'Metal Gnome',
+    title: 'Lights Out', description: 'Bonk 25 troopers in Metal Gnome.',
+    target: 25,
+    reward: { slot: 'hand', prefabId: 'hp-pebble-sling', label: 'Pebble Sling' },
+  },
+  {
+    id: 'hedge-protocol-lawnstrider', game: 'hedge-protocol', gameTitle: 'Metal Gnome',
+    title: 'Uncut', description: 'Topple the Metal Gnome in Metal Gnome.',
+    reward: { slot: 'back', prefabId: 'hp-mower-cog-cape', label: 'Mower-Cog Cape' },
+  },
+  {
+    id: 'hedge-protocol-perfect', game: 'hedge-protocol', gameTitle: 'Metal Gnome',
+    title: 'Nobody Saw a Thing', description: 'Finish the whole Metal Gnome mission with no alerts.',
+    reward: { slot: 'head', prefabId: 'hp-balaclava', label: 'Infiltration Mask', exclusive: true },
+  },
   // ---- Aether Board ----
   {
     id: 'aether-board-gate',

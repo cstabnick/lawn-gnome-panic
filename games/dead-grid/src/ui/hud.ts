@@ -1,6 +1,7 @@
 import {
   ETHOS_NAMES,
   PRESETS,
+  SEASON_NAMES,
   TIER_NAMES,
   WATER_STYLE_NAMES,
   type AgentInspection,
@@ -54,6 +55,14 @@ export interface HistorySample {
   stratRecip: number;
   stratDefect: number;
   activeFires: number;
+  indWater: number;
+  indWorkshops: number;
+  indClinics: number;
+  indGenerators: number;
+  indOutput: number;
+  caravansCompleted: number;
+  indNextTier: number;
+  warsActive: number;
 }
 
 export interface HudCallbacks {
@@ -258,7 +267,7 @@ export class Hud {
       ['pd', "Prisoner's Dilemma"],
       ['genetics', 'Genetics & Trust'],
       ['resources', 'Inventory Avg'],
-      ['nations', 'Nations & Roads'],
+      ['nations', 'Nations & Industry'],
     ];
     for (const [id, label] of tabs) {
       const tb = document.createElement('button');
@@ -359,15 +368,138 @@ export class Hud {
     }
   }
 
+  private makeCard(parent: HTMLElement, title: string, collapsible = false, defaultOpen = true): HTMLElement {
+    if (collapsible) {
+      const det = document.createElement('details');
+      det.className = 'dg-card';
+      det.open = defaultOpen;
+      const sum = document.createElement('summary');
+      sum.className = 'dg-sec-title dg-card-summary';
+      sum.textContent = title;
+      det.appendChild(sum);
+      const body = document.createElement('div');
+      body.className = 'dg-card-body';
+      det.appendChild(body);
+      parent.appendChild(det);
+      return body;
+    }
+    const card = document.createElement('div');
+    card.className = 'dg-card';
+    const head = document.createElement('div');
+    head.className = 'dg-sec-title';
+    head.textContent = title;
+    card.appendChild(head);
+    parent.appendChild(card);
+    return card;
+  }
+
   private buildLabDrawer(): void {
     const d = this.labDrawer;
 
-    // Scenarios
-    const pHead = document.createElement('div');
-    pHead.className = 'dg-sec-title';
-    pHead.textContent = 'Scenarios';
-    d.appendChild(pHead);
+    // Header + Mobile Scroll Lock toggle
+    const labBar = document.createElement('div');
+    labBar.className = 'dg-lab-head';
+    const labTitle = document.createElement('span');
+    labTitle.className = 'dg-sec-title';
+    labTitle.textContent = 'Experiment Lab';
 
+    const lockBtn = document.createElement('button');
+    lockBtn.type = 'button';
+    lockBtn.className = 'dg-chip dg-lock-btn';
+    lockBtn.textContent = '🔓 Sliders Active';
+    lockBtn.title = 'Lock sliders to scroll effortlessly on touchscreens';
+    lockBtn.addEventListener('click', () => {
+      const locked = d.classList.toggle('dg-scroll-lock');
+      lockBtn.classList.toggle('active', locked);
+      lockBtn.textContent = locked ? '🔒 Scroll Lock' : '🔓 Sliders Active';
+    });
+    labBar.append(labTitle, lockBtn);
+    d.appendChild(labBar);
+
+    // 1. New World & Population (at the very top!)
+    const worldCard = this.makeCard(d, 'New World & Population');
+
+    const seedRow = document.createElement('div');
+    seedRow.className = 'dg-seed-row';
+    this.seedInput = document.createElement('input');
+    this.seedInput.type = 'number';
+    this.seedInput.className = 'dg-input';
+    this.seedInput.value = String(this.seed);
+    this.seedInput.ariaLabel = 'World Seed';
+
+    const randBtn = document.createElement('button');
+    randBtn.type = 'button';
+    randBtn.className = 'dg-btn';
+    randBtn.textContent = '🎲';
+    randBtn.title = 'Random Seed';
+    randBtn.addEventListener('click', () => {
+      this.seed = Math.floor(1 + Math.random() * 999999);
+      this.seedInput.value = String(this.seed);
+      this.cb.onResetWorld(this.seed, { ...this.params });
+    });
+
+    const regenBtn = document.createElement('button');
+    regenBtn.type = 'button';
+    regenBtn.className = 'dg-btn dg-btn-primary';
+    regenBtn.textContent = 'New World';
+    regenBtn.addEventListener('click', () => {
+      const parsed = parseInt(this.seedInput.value, 10);
+      this.seed = Number.isFinite(parsed) && parsed > 0 ? parsed : 1337;
+      this.cb.onResetWorld(this.seed, { ...this.params });
+    });
+    seedRow.append(this.seedInput, randBtn, regenBtn);
+    worldCard.appendChild(seedRow);
+
+    const selRow = document.createElement('div');
+    selRow.className = 'dg-btn-grid';
+
+    this.gridSelect = document.createElement('select');
+    this.gridSelect.className = 'dg-select';
+    for (const sz of [512, 768, 1024] as GridSize[]) {
+      const opt = document.createElement('option');
+      opt.value = String(sz);
+      opt.textContent = `${sz}×${sz} Grid`;
+      if (sz === this.params.gridSize) opt.selected = true;
+      this.gridSelect.appendChild(opt);
+    }
+    this.gridSelect.addEventListener('change', () => {
+      this.params.gridSize = Number(this.gridSelect.value) as GridSize;
+    });
+
+    this.waterSelect = document.createElement('select');
+    this.waterSelect.className = 'dg-select';
+    WATER_STYLE_NAMES.forEach((name, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = name;
+      if (idx === this.params.waterStyle) opt.selected = true;
+      this.waterSelect.appendChild(opt);
+    });
+    this.waterSelect.addEventListener('change', () => {
+      this.params.waterStyle = Number(this.waterSelect.value) as WaterStyle;
+    });
+
+    selRow.append(this.gridSelect, this.waterSelect);
+    worldCard.appendChild(selRow);
+
+    this.addSlider(worldCard, 'initialHumans', 'Init Humans', 0, 80000, 500, (v) => v.toLocaleString());
+    this.addSlider(worldCard, 'initialZombies', 'Init Zombies', 0, 150000, 1000, (v) => v.toLocaleString());
+    this.addSlider(worldCard, 'initialAnimals', 'Init Animals', 0, 30000, 500, (v) => v.toLocaleString());
+
+    // 2. High-Impact Settings
+    const hiCard = this.makeCard(d, 'High-Impact Rules');
+    this.addSlider(hiCard, 'cooperationBias', 'PD Coop Bias', 0, 1.0, 0.05, (v) => `${Math.round(v * 100)}%`);
+    this.addSlider(hiCard, 'banditry', 'Banditry %', 0, 1.0, 0.05, (v) => `${Math.round(v * 100)}%`);
+    this.addSlider(hiCard, 'wealthBanditry', 'Wealth → Banditry', 0, 2.0, 0.05, (v) => `${v.toFixed(2)}x`);
+    this.addSlider(hiCard, 'zombieSpeed', 'Zombie Speed', 0.1, 1.0, 0.02, (v) => v.toFixed(2));
+    this.addSlider(hiCard, 'humanSpeed', 'Human Speed', 0.2, 1.0, 0.02, (v) => v.toFixed(2));
+    this.addSlider(hiCard, 'infectionChance', 'Infection %', 0, 1.0, 0.05, (v) => `${Math.round(v * 100)}%`);
+    this.addSlider(hiCard, 'settlementGrowth', 'Society Growth', 0.2, 2.5, 0.1, (v) => `${v.toFixed(1)}x`);
+    this.addSlider(hiCard, 'seasonStrength', 'Seasons (0=Off)', 0, 2.0, 0.1, (v) => (v < 0.05 ? 'Off' : `${v.toFixed(1)}x`));
+    this.addSlider(hiCard, 'warIntensity', 'War Intensity', 0, 2.0, 0.1, (v) => (v < 0.05 ? 'Peace' : `${v.toFixed(1)}x`));
+
+    // 3. Scenarios
+    const scCard = this.makeCard(d, 'Scenarios', true, window.innerWidth >= 840);
     const pGrid = document.createElement('div');
     pGrid.className = 'dg-btn-grid';
     for (const p of PRESETS) {
@@ -382,14 +514,10 @@ export class Hud {
       });
       pGrid.appendChild(b);
     }
-    d.appendChild(pGrid);
+    scCard.appendChild(pGrid);
 
-    // Overlays
-    const oHead = document.createElement('div');
-    oHead.className = 'dg-sec-title';
-    oHead.textContent = 'Map Overlay';
-    d.appendChild(oHead);
-
+    // 4. Map Overlay & Paint Tools
+    const ovCard = this.makeCard(d, 'Map Overlay & Tools', true, true);
     const oGrid = document.createElement('div');
     oGrid.className = 'dg-btn-grid';
     const overlays: [OverlayMode, string][] = [
@@ -400,6 +528,7 @@ export class Hud {
       [4, 'Topography'],
       [5, 'Nations'],
       [6, 'Water'],
+      [7, 'Industry'],
     ];
     for (const [mode, label] of overlays) {
       const b = document.createElement('button');
@@ -414,13 +543,7 @@ export class Hud {
       this.overlayBtns.set(mode, b);
       oGrid.appendChild(b);
     }
-    d.appendChild(oGrid);
-
-    // Paint / Brush Tools
-    const bHead = document.createElement('div');
-    bHead.className = 'dg-sec-title';
-    bHead.textContent = 'Paint / Inspect Tool';
-    d.appendChild(bHead);
+    ovCard.appendChild(oGrid);
 
     const bGrid = document.createElement('div');
     bGrid.className = 'dg-btn-grid';
@@ -455,122 +578,35 @@ export class Hud {
       this.brushBtns.set(tool, b);
       bGrid.appendChild(b);
     }
-    d.appendChild(bGrid);
+    ovCard.appendChild(bGrid);
 
-    this.addLocalSlider(d, 'Brush Radius', 3, 45, 1, this.brushRadius, (v) => `${v}t`, (v) => {
+    this.addLocalSlider(ovCard, 'Brush Radius', 3, 45, 1, this.brushRadius, (v) => `${v}t`, (v) => {
       this.brushRadius = v;
       this.cb.onBrushChange(this.activeBrush, this.brushRadius, this.brushCount);
     });
-    this.addLocalSlider(d, 'Brush Density', 10, 800, 10, this.brushCount, (v) => `${v}`, (v) => {
+    this.addLocalSlider(ovCard, 'Brush Density', 10, 800, 10, this.brushCount, (v) => `${v}`, (v) => {
       this.brushCount = v;
       this.cb.onBrushChange(this.activeBrush, this.brushRadius, this.brushCount);
     });
 
-    // Live Rules
-    const sHead = document.createElement('div');
-    sHead.className = 'dg-sec-title';
-    sHead.textContent = 'Live Simulation Rules';
-    d.appendChild(sHead);
+    // 5. Advanced Rules (collapsible, closed on mobile by default)
+    const advCard = this.makeCard(d, 'Advanced Simulation Rules', true, window.innerWidth >= 840);
+    this.addSlider(advCard, 'animalSpeed', 'Animal Speed', 0.2, 1.0, 0.02, (v) => v.toFixed(2));
+    this.addSlider(advCard, 'hungerRate', 'Hunger Drain', 0.2, 2.5, 0.1, (v) => `${v.toFixed(1)}x`);
+    this.addSlider(advCard, 'thirstRate', 'Thirst Drain', 0.2, 2.5, 0.1, (v) => `${v.toFixed(1)}x`);
+    this.addSlider(advCard, 'lootRespawnRate', 'Loot Respawn', 0, 2.5, 0.1, (v) => `${v.toFixed(1)}x`);
+    this.addSlider(advCard, 'hordeHearing', 'Noise Hearing', 0.2, 2.5, 0.1, (v) => `${v.toFixed(1)}x`);
+    this.addSlider(advCard, 'cityDensity', 'City Density', 0.4, 1.8, 0.1, (v) => `${v.toFixed(1)}x`);
+    this.addSlider(advCard, 'roadDecayRate', 'Road Decay', 0, 1.5, 0.05, (v) => `${v.toFixed(2)}x`);
+    this.addSlider(advCard, 'roadBuildCost', 'Road Cost', 0.25, 2.5, 0.05, (v) => `${v.toFixed(2)}x`);
+    this.addSlider(advCard, 'waterFlowRate', 'Water Flow', 0, 2.0, 0.05, (v) => `${v.toFixed(2)}x`);
+    this.addSlider(advCard, 'disasterRate', 'Disaster Rate', 0, 2.0, 0.05, (v) => `${v.toFixed(2)}x`);
+    this.addSlider(advCard, 'fireSpreadRate', 'Fire Spread', 0, 1.5, 0.05, (v) => `${v.toFixed(2)}x`);
+    this.addSlider(advCard, 'geneticMutationRate', 'Gene Mutation', 0, 0.5, 0.02, (v) => `${Math.round(v * 100)}%`);
+    this.addSlider(advCard, 'zombieMigration', 'Edge Migration', 0, 1.5, 0.1, (v) => `${v.toFixed(1)}x`);
 
-    this.addSlider(d, 'zombieSpeed', 'Zombie Speed', 0.1, 1.0, 0.02, (v) => v.toFixed(2));
-    this.addSlider(d, 'humanSpeed', 'Human Speed', 0.2, 1.0, 0.02, (v) => v.toFixed(2));
-    this.addSlider(d, 'animalSpeed', 'Animal Speed', 0.2, 1.0, 0.02, (v) => v.toFixed(2));
-    this.addSlider(d, 'infectionChance', 'Infection %', 0, 1.0, 0.05, (v) => `${Math.round(v * 100)}%`);
-    this.addSlider(d, 'hungerRate', 'Hunger Drain', 0.2, 2.5, 0.1, (v) => `${v.toFixed(1)}x`);
-    this.addSlider(d, 'thirstRate', 'Thirst Drain', 0.2, 2.5, 0.1, (v) => `${v.toFixed(1)}x`);
-    this.addSlider(d, 'lootRespawnRate', 'Loot Respawn', 0, 2.5, 0.1, (v) => `${v.toFixed(1)}x`);
-    this.addSlider(d, 'hordeHearing', 'Noise Hearing', 0.2, 2.5, 0.1, (v) => `${v.toFixed(1)}x`);
-    this.addSlider(d, 'settlementGrowth', 'Society Growth', 0.2, 2.5, 0.1, (v) => `${v.toFixed(1)}x`);
-    this.addSlider(d, 'banditry', 'Banditry %', 0, 1.0, 0.05, (v) => `${Math.round(v * 100)}%`);
-    this.addSlider(d, 'cooperationBias', 'PD Coop Bias', 0, 1.0, 0.05, (v) => `${Math.round(v * 100)}%`);
-    this.addSlider(d, 'roadDecayRate', 'Road Decay', 0, 1.5, 0.05, (v) => `${v.toFixed(2)}x`);
-    this.addSlider(d, 'roadBuildCost', 'Road Cost', 0.25, 2.5, 0.05, (v) => `${v.toFixed(2)}x`);
-    this.addSlider(d, 'waterFlowRate', 'Water Flow', 0, 2.0, 0.05, (v) => `${v.toFixed(2)}x`);
-    this.addSlider(d, 'disasterRate', 'Disaster Rate', 0, 2.0, 0.05, (v) => `${v.toFixed(2)}x`);
-    this.addSlider(d, 'fireSpreadRate', 'Fire Spread', 0, 1.5, 0.05, (v) => `${v.toFixed(2)}x`);
-    this.addSlider(d, 'geneticMutationRate', 'Gene Mutation', 0, 0.5, 0.02, (v) => `${Math.round(v * 100)}%`);
-    this.addSlider(d, 'zombieMigration', 'Edge Migration', 0, 1.5, 0.1, (v) => `${v.toFixed(1)}x`);
-
-    // World Generator
-    const wHead = document.createElement('div');
-    wHead.className = 'dg-sec-title';
-    wHead.textContent = 'World & Sandbox Generator';
-    d.appendChild(wHead);
-
-    const selRow = document.createElement('div');
-    selRow.className = 'dg-btn-grid';
-
-    this.gridSelect = document.createElement('select');
-    this.gridSelect.className = 'dg-select';
-    for (const sz of [512, 768, 1024] as GridSize[]) {
-      const opt = document.createElement('option');
-      opt.value = String(sz);
-      opt.textContent = `${sz}×${sz} Grid`;
-      if (sz === this.params.gridSize) opt.selected = true;
-      this.gridSelect.appendChild(opt);
-    }
-    this.gridSelect.addEventListener('change', () => {
-      this.params.gridSize = Number(this.gridSelect.value) as GridSize;
-    });
-
-    this.waterSelect = document.createElement('select');
-    this.waterSelect.className = 'dg-select';
-    WATER_STYLE_NAMES.forEach((name, idx) => {
-      const opt = document.createElement('option');
-      opt.value = String(idx);
-      opt.textContent = name;
-      if (idx === this.params.waterStyle) opt.selected = true;
-      this.waterSelect.appendChild(opt);
-    });
-    this.waterSelect.addEventListener('change', () => {
-      this.params.waterStyle = Number(this.waterSelect.value) as WaterStyle;
-    });
-
-    selRow.append(this.gridSelect, this.waterSelect);
-    d.appendChild(selRow);
-
-    this.addSlider(d, 'initialHumans', 'Init Humans', 0, 80000, 500, (v) => v.toLocaleString());
-    this.addSlider(d, 'initialZombies', 'Init Zombies', 0, 150000, 1000, (v) => v.toLocaleString());
-    this.addSlider(d, 'initialAnimals', 'Init Animals', 0, 30000, 500, (v) => v.toLocaleString());
-    this.addSlider(d, 'cityDensity', 'City Density', 0.4, 1.8, 0.1, (v) => `${v.toFixed(1)}x`);
-
-    const seedRow = document.createElement('div');
-    seedRow.className = 'dg-seed-row';
-    this.seedInput = document.createElement('input');
-    this.seedInput.type = 'number';
-    this.seedInput.className = 'dg-input';
-    this.seedInput.value = String(this.seed);
-    this.seedInput.ariaLabel = 'World Seed';
-
-    const randBtn = document.createElement('button');
-    randBtn.type = 'button';
-    randBtn.className = 'dg-btn';
-    randBtn.textContent = '🎲';
-    randBtn.title = 'Random Seed';
-    randBtn.addEventListener('click', () => {
-      this.seed = Math.floor(1 + Math.random() * 999999);
-      this.seedInput.value = String(this.seed);
-      this.cb.onResetWorld(this.seed, { ...this.params });
-    });
-
-    const regenBtn = document.createElement('button');
-    regenBtn.type = 'button';
-    regenBtn.className = 'dg-btn active';
-    regenBtn.textContent = 'New World';
-    regenBtn.addEventListener('click', () => {
-      const parsed = parseInt(this.seedInput.value, 10);
-      this.seed = Number.isFinite(parsed) && parsed > 0 ? parsed : 1337;
-      this.cb.onResetWorld(this.seed, { ...this.params });
-    });
-    seedRow.append(this.seedInput, randBtn, regenBtn);
-    d.appendChild(seedRow);
-
-    // Scenario Save / Export / Import
-    const scHead = document.createElement('div');
-    scHead.className = 'dg-sec-title';
-    scHead.textContent = 'Save / Export Scenarios';
-    d.appendChild(scHead);
-
+    // 6. Save / Export Scenarios
+    const ioCard = this.makeCard(d, 'Save / Export Scenarios', true, false);
     const saveRow = document.createElement('div');
     saveRow.className = 'dg-seed-row';
     this.scenarioNameInput = document.createElement('input');
@@ -588,7 +624,7 @@ export class Hud {
       this.renderSavedList(list);
     });
     saveRow.append(this.scenarioNameInput, saveBtn);
-    d.appendChild(saveRow);
+    ioCard.appendChild(saveRow);
 
     const ioRow = document.createElement('div');
     ioRow.className = 'dg-btn-grid';
@@ -635,11 +671,11 @@ export class Hud {
     importBtn.addEventListener('click', () => importFile.click());
 
     ioRow.append(exportBtn, importBtn, importFile);
-    d.appendChild(ioRow);
+    ioCard.appendChild(ioRow);
 
     this.savedListEl = document.createElement('div');
     this.savedListEl.className = 'dg-saved-list';
-    d.appendChild(this.savedListEl);
+    ioCard.appendChild(this.savedListEl);
     this.renderSavedList(loadSavedScenarios());
   }
 
@@ -670,6 +706,61 @@ export class Hud {
     }
   }
 
+  private bindTouchScrollGuard(
+    input: HTMLInputElement,
+    val: HTMLSpanElement,
+    fmt: (v: number) => string,
+    onCommit: (num: number) => void,
+  ): void {
+    let startX = 0;
+    let startY = 0;
+    let startVal = input.value;
+    let scrollGuarded = false;
+
+    input.addEventListener(
+      'touchstart',
+      (e) => {
+        const t = e.touches[0];
+        if (!t) return;
+        startX = t.clientX;
+        startY = t.clientY;
+        startVal = input.value;
+        scrollGuarded = false;
+      },
+      { passive: true },
+    );
+
+    input.addEventListener(
+      'touchmove',
+      (e) => {
+        const t = e.touches[0];
+        if (!t) return;
+        const dx = Math.abs(t.clientX - startX);
+        const dy = Math.abs(t.clientY - startY);
+        if (dy > 6 && dy > dx * 1.1) {
+          scrollGuarded = true;
+          if (input.value !== startVal) {
+            input.value = startVal;
+            const restored = parseFloat(startVal);
+            val.textContent = fmt(restored);
+            onCommit(restored);
+          }
+        }
+      },
+      { passive: true },
+    );
+
+    input.addEventListener('input', () => {
+      if (scrollGuarded) {
+        input.value = startVal;
+        return;
+      }
+      const num = parseFloat(input.value);
+      val.textContent = fmt(num);
+      onCommit(num);
+    });
+  }
+
   private addLocalSlider(
     parent: HTMLElement,
     label: string,
@@ -697,11 +788,7 @@ export class Hud {
     input.max = String(max);
     input.step = String(step);
     input.value = String(initial);
-    input.addEventListener('input', () => {
-      const num = parseFloat(input.value);
-      val.textContent = fmt(num);
-      onChange(num);
-    });
+    this.bindTouchScrollGuard(input, val, fmt, onChange);
     wrap.append(top, input);
     parent.appendChild(wrap);
   }
@@ -732,10 +819,8 @@ export class Hud {
     input.max = String(max);
     input.step = String(step);
     input.value = String(this.params[key]);
-    input.addEventListener('input', () => {
-      const num = parseFloat(input.value);
+    this.bindTouchScrollGuard(input, val, fmt, (num) => {
       (this.params[key] as number) = num;
-      val.textContent = fmt(num);
       this.cb.onParamsChange({ ...this.params });
     });
 
@@ -746,13 +831,18 @@ export class Hud {
 
   updateStats(stats: SimStats, history: HistorySample[]): void {
     this.lastHistory = history;
+    const seaIcons = ['🌸', '☀️', '🍂', '❄️'];
+    const seaPill = this.params.seasonStrength > 0.01
+      ? `<span class="dg-stat">${seaIcons[stats.season] ?? '🌸'} <b>${SEASON_NAMES[stats.season] ?? 'Spring'}</b></span>`
+      : '';
     this.statsEl.innerHTML = `
       <span class="dg-stat"><b>Day ${stats.day}</b> <small>t:${stats.tick}</small></span>
+      ${seaPill}
       <span class="dg-stat dg-s">Hum <b>${stats.humans.toLocaleString()}</b></span>
       <span class="dg-stat dg-z">Zomb <b>${stats.zombies.toLocaleString()}</b></span>
       <span class="dg-stat dg-a">Wild <b>${stats.animals.toLocaleString()}</b></span>
       <span class="dg-stat dg-f">Soc <b>${stats.settlements}</b> · Rep <b>${stats.republics}</b></span>
-      <span class="dg-stat dg-i">Roads <b>${stats.roadTiles.toLocaleString()}</b></span>
+      <span class="dg-stat dg-i">Car <b>${stats.caravansActive}</b> · Wars <b>${stats.warsActive}</b></span>
     `;
     this.drawSparkline(history);
     if (this.graphsModal.classList.contains('open')) {
@@ -909,8 +999,8 @@ export class Hud {
       nations: [
         { label: 'Territory Tiles', color: '#57ab5a', pick: (s) => s.territoryTiles },
         { label: 'Road Tiles', color: '#c9d1d9', pick: (s) => s.roadTiles },
-        { label: 'Roads Built', color: '#539bf5', pick: (s) => s.roadsBuilt * 20 },
-        { label: 'Republics', color: '#ffd33d', pick: (s) => s.republics * 500 },
+        { label: 'Industry Tiers ×50', color: '#ff9f43', pick: (s) => (s.indWater + s.indWorkshops + s.indClinics + s.indGenerators + s.indNextTier) * 50 },
+        { label: 'Caravans ×20', color: '#ffd33d', pick: (s) => s.caravansCompleted * 20 },
       ],
     };
 
@@ -982,96 +1072,126 @@ export class Hud {
     const st = document.createElement('style');
     st.id = 'dg-styles';
     st.textContent = `
-      .dg-root { position: fixed; inset: 0; pointer-events: none; font-size: 12px; }
+      .dg-root { position: fixed; inset: 0; pointer-events: none; font-size: 12px; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
       .dg-topbar {
         pointer-events: auto;
         display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-        padding: calc(6px + env(safe-area-inset-top)) 10px 6px 10px;
-        background: rgba(13, 17, 23, 0.90);
-        border-bottom: 1px solid #30363d;
-        backdrop-filter: blur(6px);
+        padding: calc(6px + env(safe-area-inset-top)) 12px 6px 12px;
+        background: rgba(12, 16, 23, 0.88);
+        border-bottom: 1px solid rgba(99, 125, 161, 0.25);
+        backdrop-filter: blur(14px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
       }
       .dg-brand { display: flex; align-items: baseline; gap: 6px; margin-right: 4px; }
       .dg-title { font-weight: 800; letter-spacing: 0.08em; color: #f0f6fc; font-size: 13px; }
-      .dg-sub { font-size: 10px; color: #8b949e; }
-      .dg-stats { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 180px; }
-      .dg-stat { color: #c9d1d9; white-space: nowrap; }
-      .dg-stat.dg-s b { color: #539bf5; }
-      .dg-stat.dg-z b { color: #e5534b; }
-      .dg-stat.dg-a b { color: #e0b852; }
-      .dg-stat.dg-i b { color: #d6d63f; }
-      .dg-stat.dg-f b { color: #57ab5a; }
-      .dg-controls { display: flex; flex-wrap: wrap; gap: 4px; }
+      .dg-sub { font-size: 10px; color: #79c0ff; font-weight: 600; }
+      .dg-stats { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 180px; }
+      .dg-stat {
+        color: #c9d1d9; white-space: nowrap;
+        background: rgba(255, 255, 255, 0.04); padding: 3px 7px; border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .dg-stat.dg-s b { color: #58a6ff; }
+      .dg-stat.dg-z b { color: #f85149; }
+      .dg-stat.dg-a b { color: #e3b341; }
+      .dg-stat.dg-i b { color: #d29922; }
+      .dg-stat.dg-f b { color: #56d364; }
+      .dg-controls { display: flex; flex-wrap: wrap; gap: 5px; }
       .dg-btn, .dg-chip {
-        min-height: 44px; min-width: 44px; padding: 0 9px;
-        background: #161b22; color: #e6edf3;
-        border: 1px solid #30363d; border-radius: 6px;
+        min-height: 44px; min-width: 44px; padding: 0 10px;
+        background: rgba(24, 31, 42, 0.9); color: #e6edf3;
+        border: 1px solid rgba(99, 125, 161, 0.28); border-radius: 8px;
         font: inherit; font-weight: 600; cursor: pointer;
+        transition: border-color 0.15s, background 0.15s, transform 0.1s;
       }
       .dg-spd-btn { min-width: 38px; padding: 0 7px; font-size: 11px; }
-      .dg-chip { min-height: 36px; font-size: 11px; padding: 4px 8px; }
-      .dg-btn:hover, .dg-chip:hover { border-color: #58a6ff; }
-      .dg-btn.active, .dg-chip.active { background: #1f6feb; border-color: #58a6ff; color: #fff; }
+      .dg-chip { min-height: 36px; font-size: 11px; padding: 4px 9px; }
+      .dg-btn:hover, .dg-chip:hover { border-color: #58a6ff; background: rgba(34, 45, 62, 0.95); }
+      .dg-btn:active, .dg-chip:active { transform: scale(0.98); }
+      .dg-btn.active, .dg-chip.active { background: linear-gradient(135deg, #1f6feb, #388bfd); border-color: #79c0ff; color: #fff; }
+      .dg-btn-primary { background: linear-gradient(135deg, #238636, #2ea043); border-color: #56d364; color: #fff; }
+      .dg-btn-primary:hover { background: linear-gradient(135deg, #2ea043, #3fb950); border-color: #7ee787; }
       .dg-drawer {
         pointer-events: auto;
         position: fixed; top: 64px; bottom: calc(10px + env(safe-area-inset-bottom));
-        width: 280px; max-width: 84vw;
-        background: rgba(13, 17, 23, 0.93);
-        border: 1px solid #30363d; border-radius: 8px;
-        padding: 10px; overflow-y: auto;
-        display: none; flex-direction: column; gap: 8px;
+        width: 300px; max-width: 88vw;
+        background: rgba(13, 18, 26, 0.88);
+        border: 1px solid rgba(99, 125, 161, 0.25); border-radius: 12px;
+        padding: 12px 22px 24px 12px;
+        overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+        backdrop-filter: blur(14px);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        display: none; flex-direction: column; gap: 10px;
+        scrollbar-width: thin; scrollbar-color: rgba(88, 166, 255, 0.35) transparent;
       }
       .dg-drawer.open { display: flex; }
+      .dg-drawer.dg-scroll-lock .dg-slider input[type="range"] { pointer-events: none; opacity: 0.55; }
       .dg-lab { left: 10px; }
-      .dg-telemetry { right: 10px; width: 290px; }
-      .dg-sec-title { font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #8b949e; }
-      .dg-btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
-      .dg-slider { display: flex; flex-direction: column; gap: 2px; }
+      .dg-telemetry { right: 10px; width: 300px; padding: 12px; }
+      .dg-lab-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .dg-lock-btn { min-height: 30px; padding: 2px 8px; font-size: 11px; }
+      .dg-card {
+        background: rgba(22, 29, 40, 0.72);
+        border: 1px solid rgba(99, 125, 161, 0.2); border-radius: 10px;
+        padding: 10px; display: flex; flex-direction: column; gap: 8px;
+      }
+      .dg-card-summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+      .dg-card-summary::after { content: '▾'; font-size: 11px; color: #8b949e; }
+      details.dg-card:not([open]) .dg-card-summary::after { content: '▸'; }
+      .dg-card-body { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+      .dg-sec-title { font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: #8b949e; }
+      .dg-btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+      .dg-slider { display: flex; flex-direction: column; gap: 4px; touch-action: pan-y; }
       .dg-slider-top { display: flex; justify-content: space-between; color: #c9d1d9; font-size: 11px; }
-      .dg-slider-val { color: #58a6ff; font-variant-numeric: tabular-nums; }
-      .dg-slider input[type="range"] { width: 100%; accent-color: #58a6ff; height: 22px; }
-      .dg-seed-row { display: flex; gap: 4px; align-items: center; }
+      .dg-slider-val { color: #79c0ff; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .dg-slider input[type="range"] { width: 100%; accent-color: #58a6ff; height: 24px; margin: 0; cursor: pointer; }
+      .dg-seed-row { display: flex; gap: 5px; align-items: center; }
       .dg-input, .dg-select {
-        flex: 1; min-width: 0; height: 40px; padding: 0 8px;
-        background: #0d1117; color: #e6edf3; border: 1px solid #30363d; border-radius: 6px;
+        flex: 1; min-width: 0; height: 40px; padding: 0 9px;
+        background: rgba(11, 15, 22, 0.9); color: #e6edf3;
+        border: 1px solid rgba(99, 125, 161, 0.3); border-radius: 8px;
         font: inherit;
       }
       .dg-saved-list { display: flex; flex-direction: column; gap: 4px; }
       .dg-saved-row { display: flex; gap: 4px; }
       .dg-saved-load { flex: 1; text-align: left; }
-      .dg-spark { width: 100%; height: 96px; border: 1px solid #30363d; border-radius: 6px; }
-      .dg-event-log { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #c9d1d9; }
-      .dg-ev { padding: 4px 6px; background: #161b22; border-radius: 4px; border-left: 2px solid #58a6ff; }
+      .dg-spark { width: 100%; height: 96px; border: 1px solid rgba(99, 125, 161, 0.25); border-radius: 8px; }
+      .dg-event-log { display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: #c9d1d9; }
+      .dg-ev { padding: 5px 8px; background: rgba(22, 29, 40, 0.85); border-radius: 6px; border-left: 2px solid #58a6ff; }
       .dg-inspector {
         pointer-events: auto;
         position: fixed; left: 50%; transform: translateX(-50%);
         bottom: calc(10px + env(safe-area-inset-bottom));
         min-width: 260px; max-width: 92vw;
-        background: rgba(13, 17, 23, 0.94); border: 1px solid #30363d; border-radius: 8px;
-        padding: 8px 12px; display: none; flex-direction: column; gap: 3px;
+        background: rgba(13, 18, 26, 0.92); border: 1px solid rgba(99, 125, 161, 0.3); border-radius: 10px;
+        backdrop-filter: blur(12px);
+        padding: 10px 14px; display: none; flex-direction: column; gap: 4px;
       }
       .dg-inspector.open { display: flex; }
       .dg-ins-head { display: flex; justify-content: space-between; color: #ffd33d; }
       .dg-ins-tile { color: #8b949e; margin-top: 2px; }
       .dg-help {
         pointer-events: auto; position: fixed; inset: 0;
-        background: rgba(0, 0, 0, 0.7); display: none; align-items: center; justify-content: center; padding: 16px;
+        background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px);
+        display: none; align-items: center; justify-content: center; padding: 14px;
         z-index: 20;
       }
       .dg-help.open { display: flex; }
       .dg-help-card, .dg-graph-card {
-        width: 100%; max-width: 440px; background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+        width: 100%; max-width: 440px; background: rgba(18, 24, 34, 0.96);
+        border: 1px solid rgba(99, 125, 161, 0.3); border-radius: 12px;
         padding: 16px; color: #e6edf3; line-height: 1.45;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
       }
-      .dg-graph-card { max-width: 720px; display: flex; flex-direction: column; gap: 10px; }
+      .dg-graph-card { max-width: 740px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
       .dg-graph-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-      .dg-graph-canvas { width: 100%; height: auto; border: 1px solid #30363d; border-radius: 6px; cursor: crosshair; }
+      .dg-graph-canvas { width: 100%; height: auto; border: 1px solid rgba(99, 125, 161, 0.25); border-radius: 8px; cursor: crosshair; }
       .dg-graph-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; }
       .dg-graph-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
       .dg-graph-readout { font-size: 11px; color: #8b949e; }
       .dg-help-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
       @media (max-width: 720px) {
-        .dg-drawer { top: 108px; }
+        .dg-drawer { top: 108px; width: 90vw; max-width: 90vw; }
       }
     `;
     document.head.appendChild(st);

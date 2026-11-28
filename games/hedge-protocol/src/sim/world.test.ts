@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { PLAYER } from '../config';
+import { GUARD, PLAYER } from '../config';
 import type { GameEvent, InputState, StageDef, World } from '../types';
-import { createWorld, hurtPlayer, stepWorld } from './world';
+import { actContext, createWorld, hurtPlayer, stepWorld } from './world';
 
 function input(over: Partial<InputState> = {}): InputState {
   return {
@@ -162,3 +162,97 @@ describe('hurtPlayer', () => {
     expect(events).toContainEqual({ type: 'dead' });
   });
 });
+
+describe('pot hiding', () => {
+  // Start at col 1 row 1 (centre 1.5, 1.5); the pot 'u' is directly to the right at col 2 row 1.
+  const POT = [
+    '##########',
+    '#@u......#',
+    '#........#',
+    '#........#',
+    '##########',
+  ];
+  // Door right next to the start.
+  const DOOR_NEAR = [
+    '##########',
+    '#@D......#',
+    '#........#',
+    '##########',
+  ];
+
+  it('actContext is hide next to the pot, bonk away from it, leave while hidden, open next to a door', () => {
+    const w = createWorld(stage(POT));
+    expect(actContext(w)).toBe('hide');
+    w.player.x = 6.5;
+    expect(actContext(w)).toBe('bonk');
+    w.player.x = 1.5;
+    act(w);
+    expect(actContext(w)).toBe('leave');
+    const d = createWorld(stage(DOOR_NEAR));
+    expect(actContext(d)).toBe('open');
+  });
+
+  it('act next to the pot hides the player under it', () => {
+    const w = createWorld(stage(POT));
+    w.time = GUARD.startGrace + 1;
+    const events = stepWorld(w, input({ actPressed: true }), 0.016);
+    expect(w.player.pose).toBe('hidden');
+    expect(w.player.hideCell).toEqual([2, 1]);
+    expect(w.player.x).toBeCloseTo(2.5, 5);
+    expect(w.player.z).toBeCloseTo(1.5, 5);
+    expect(events).toContainEqual({ type: 'hide' });
+  });
+
+  it('while hidden, move input below 0.5 does nothing', () => {
+    const w = createWorld(stage(POT));
+    act(w);
+    const x0 = w.player.x;
+    const events = run(w, input({ moveX: 0.3 }), 0.5);
+    expect(w.player.pose).toBe('hidden');
+    expect(w.player.x).toBe(x0);
+    expect(w.player.vx).toBe(0);
+    expect(events.some((e) => e.type === 'unhide')).toBe(false);
+  });
+
+  it('while hidden, move input above 0.5 comes out with an unhide event', () => {
+    const w = createWorld(stage(POT));
+    act(w);
+    const events = stepWorld(w, input({ moveX: 1 }), 0.016);
+    expect(w.player.pose).not.toBe('hidden');
+    expect(w.player.hideCell).toBeNull();
+    expect(events).toContainEqual({ type: 'unhide' });
+  });
+
+  it('act while hidden comes out and does not bonk or hide again', () => {
+    const w = createWorld(stage(POT));
+    act(w);
+    const events = stepWorld(w, input({ actPressed: true }), 0.016);
+    expect(w.player.pose).toBe('stand');
+    expect(w.player.hideCell).toBeNull();
+    expect(events).toContainEqual({ type: 'unhide' });
+    expect(events.some((e) => e.type === 'hide' || e.type === 'bonk')).toBe(false);
+  });
+
+  it('while hidden, throwPressed does not throw', () => {
+    const w = createWorld(stage(POT));
+    act(w);
+    const before = w.player.pebbles;
+    const events = stepWorld(w, input({ throwPressed: true }), 0.016);
+    expect(w.player.pebbles).toBe(before);
+    expect(events.some((e) => e.type === 'throw')).toBe(false);
+  });
+
+  it('the pose input (crawl / ornament) does not replace hidden', () => {
+    const w = createWorld(stage(POT));
+    act(w);
+    stepWorld(w, input({ crawl: true }), 0.016);
+    expect(w.player.pose).toBe('hidden');
+    stepWorld(w, input({ ornament: true }), 0.016);
+    expect(w.player.pose).toBe('hidden');
+  });
+});
+
+/** Presses act once to hide under the pot next to the start. */
+function act(w: World): void {
+  stepWorld(w, input({ actPressed: true }), 0.016);
+}

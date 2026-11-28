@@ -1,6 +1,6 @@
 // Keyboard, gamepad and on-screen touch input, merged into one InputState per read().
 // The key state (createKeyState) is pure so it can be tested in node; createInput wires it to the DOM.
-import type { InputState } from './types';
+import type { ActContext, InputState } from './types';
 
 export type InputMode = 'play' | 'scene' | 'menu';
 
@@ -9,6 +9,8 @@ export interface Input {
   read(): InputState;
   /** Touch controls show the play buttons in 'play', a SKIP button and tap-to-advance in 'scene', nothing in 'menu'. */
   setMode(mode: InputMode): void;
+  /** Relabels the touch act button for what it would do now (BONK / HIDE / LEAVE / OPEN). Cheap to call every frame. */
+  setActLabel(ctx: ActContext): void;
   dispose(): void;
 }
 
@@ -137,6 +139,7 @@ const BTN_CSS = 'position:absolute;box-sizing:border-box;display:flex;align-item
   + 'border-radius:50%;border:2px solid #7dffa0;background:rgba(8,32,18,0.55);color:#d8ffe4;'
   + 'font:700 14px ui-monospace,Consolas,monospace;letter-spacing:1px;touch-action:none;user-select:none;'
   + '-webkit-user-select:none;-webkit-tap-highlight-color:transparent;pointer-events:auto;';
+const ACT_LABELS: Record<ActContext, string> = { bonk: 'BONK', open: 'OPEN', hide: 'HIDE', leave: 'LEAVE' };
 const BTN_IDLE = 'rgba(8,32,18,0.55)';
 const BTN_ACTIVE = 'rgba(125,255,160,0.5)';
 
@@ -145,6 +148,8 @@ interface Touch {
   state(): { moveX: number; moveZ: number; ornament: boolean };
   /** Shows the crawl button as active or idle. */
   syncCrawl(on: boolean): void;
+  /** Relabels the BONK button for the act context. */
+  setActLabel(ctx: ActContext): void;
   /** Shows the controls that belong to a mode. */
   setMode(mode: InputMode): void;
   dispose(): void;
@@ -239,7 +244,7 @@ function buildTouch(ui: HTMLElement, keys: KeyState): Touch {
   button('II', 48, safe('left', 72) + safe('top', 64), 14, () => keys.press('pause'));
 
   // Thumb arc, bottom right.
-  button('BONK', 80, `${safe('right', 12)}${safe('bottom', 12)}`, 14, () => keys.press('act'));
+  const bonkBtn = button('BONK', 80, `${safe('right', 12)}${safe('bottom', 12)}`, 14, () => keys.press('act'));
   button('THROW', 64, `${safe('right', 104)}${safe('bottom', 24)}`, 14, () => keys.press('throw'));
   const crawlBtn = button('CRAWL', 64, `${safe('right', 24)}${safe('bottom', 104)}`, 12, () => keys.toggleCrawl());
   crawlBtn.style.background = BTN_IDLE;
@@ -258,6 +263,7 @@ function buildTouch(ui: HTMLElement, keys: KeyState): Touch {
   });
 
   let crawlShown = false;
+  let actLabel: ActContext | null = null;
 
   return {
     state() {
@@ -267,6 +273,13 @@ function buildTouch(ui: HTMLElement, keys: KeyState): Touch {
       if (on === crawlShown) return;
       crawlShown = on;
       crawlBtn.style.background = on ? BTN_ACTIVE : BTN_IDLE;
+    },
+    setActLabel(ctx) {
+      if (ctx === actLabel) return;
+      actLabel = ctx;
+      const amber = ctx === 'hide' || ctx === 'leave';
+      bonkBtn.textContent = ACT_LABELS[ctx];
+      bonkBtn.style.borderColor = amber ? '#ffcf5a' : '#7dffa0';
     },
     setMode(mode) {
       root.style.display = mode === 'menu' ? 'none' : '';
@@ -361,6 +374,9 @@ export function createInput(ui: HTMLElement): Input {
       });
       touch?.syncCrawl(state.crawl);
       return state;
+    },
+    setActLabel(ctx) {
+      touch?.setActLabel(ctx);
     },
     setMode(next) {
       mode = next;

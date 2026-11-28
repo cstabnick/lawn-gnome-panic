@@ -26,22 +26,39 @@ export const PLAYER = {
 } as const;
 
 export const GUARD = {
-  walkSpeed: 1.6,
+  walkSpeed: 1.3,
   chaseSpeed: 3.3,
   /** Speed while walking to a noise or searching. */
   investigateSpeed: 2.2,
   radius: 0.3,
-  viewRange: 6,
+  viewRange: 4.5,
   /** Half-angle of the vision cone, radians. */
-  viewHalfAngle: 0.62,
+  viewHalfAngle: 0.55,
   /** View range multiplier when the player crawls. */
-  crawlFactor: 0.6,
+  crawlFactor: 0.55,
+  /** View range multiplier when the player stands in tall grass ('g'). */
+  grassFactor: 0.6,
+  /** A player crawling in tall grass is seen only this close, in world units. */
+  grassCrawlRange: 1.2,
+  /** Seconds at the start of a stage when no guard can see the player. */
+  startGrace: 2,
+  /** While chasing: view range multiplier and cone half-angle (radians). Not all-seeing: a broken line of sight loses you. */
+  chaseRangeFactor: 1.4,
+  chaseHalfAngle: 1.3,
+  /** Suspicion at which a suspicious guard walks over to look (below 1 he only stares). */
+  investigateAt: 0.5,
+  /** A guard who sees the player duck under a pot within this range walks over and pulls them out. */
+  seeHideRange: 3,
+  /** Distance to the pot at which that guard finds the player. */
+  findRange: 0.9,
+  /** Alert and evasion timers run this many times faster while the player is hidden under a pot. */
+  hiddenTimerBoost: 2,
   /** View range multiplier when the player stands still as a lawn ornament. */
   ornamentFactor: 0.3,
   /** Suspicion gained per second while seeing the player (1 = alert). Faster when close. */
-  suspicionRate: 0.9,
+  suspicionRate: 0.6,
   /** Suspicion lost per second while not seeing the player. */
-  suspicionDecay: 0.5,
+  suspicionDecay: 0.4,
   /** How far a guard hears a landed pebble. */
   hearRange: 6,
   /** Seconds a bonked guard stays down. */
@@ -65,9 +82,9 @@ export const SECURITY_CAM = {
 
 export const ALERT = {
   /** Seconds of alert after the player was last seen, before evasion. */
-  alertTime: 10,
+  alertTime: 7,
   /** Seconds of evasion before guards go back to patrol. */
-  evasionTime: 12,
+  evasionTime: 9,
 } as const;
 
 /** Fixed high-angle follow camera (top-down at a tilt). */

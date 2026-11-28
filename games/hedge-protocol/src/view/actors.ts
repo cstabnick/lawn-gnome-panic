@@ -105,6 +105,23 @@ export function createActors(scene: THREE.Scene, world: World, playerLook: Gnome
   const playerModel = createGnomeModel(playerLook);
   castAll(playerModel.object);
   group.add(playerModel.object);
+  // Peeking eyes under the rim of the pot the player is hiding under. Built once; shown while 'hidden'.
+  const eyes = new THREE.Group();
+  eyes.visible = false;
+  const eyeWhite = own(new THREE.MeshBasicMaterial({ color: 0xf4f4f4 }));
+  const eyePupil = own(new THREE.MeshBasicMaterial({ color: 0x0a0a0a }));
+  const eyeGeo = own(new THREE.SphereGeometry(0.035, 10, 8));
+  const pupilGeo = own(new THREE.SphereGeometry(0.015, 8, 6));
+  for (const x of [-0.1, 0.1]) {
+    const eye = new THREE.Mesh(eyeGeo, eyeWhite);
+    eye.position.set(x, 0, 0.4);
+    const pupil = new THREE.Mesh(pupilGeo, eyePupil);
+    pupil.position.set(0, 0, 0.025);
+    eye.add(pupil);
+    eyes.add(eye);
+  }
+  eyes.position.y = 0.06;
+  group.add(eyes);
   const playerState: PlayerState = {
     position: new THREE.Vector3(),
     velocity: new THREE.Vector3(),
@@ -275,7 +292,9 @@ export function createActors(scene: THREE.Scene, world: World, playerLook: Gnome
   };
 
   const coneColour = (guard: Guard): { colour: number; opacity: number; visible: boolean } => {
-    if (guard.mode === 'stunned' || guard.mode === 'chase') return { colour: 0xff3030, opacity: 0.35, visible: false };
+    if (guard.mode === 'stunned') return { colour: 0xff3030, opacity: 0.35, visible: false };
+    // A chasing guard's cone is red and drawn at the longer chase range and wider chase angle (see update).
+    if (guard.mode === 'chase') return { colour: 0xff3030, opacity: 0.35, visible: true };
     const opacity = guard.seesPlayer ? 0.35 : 0.22;
     const colour = guard.mode === 'suspicious' ? 0xffa040 : 0xfff2a0;
     return { colour, opacity, visible: true };
@@ -308,8 +327,15 @@ export function createActors(scene: THREE.Scene, world: World, playerLook: Gnome
     playerModel.rig.rotation.x = playerCrouch * 1.25;
     playerModel.rig.position.y = -0.3 * playerCrouch;
 
+    // Hidden under a pot: the gnome is gone and a pair of eyes peeks out, blinking every 3 s.
+    const cell = p.pose === 'hidden' ? p.hideCell : null;
     // Hurt flash: blink while invulnerable.
-    playerModel.object.visible = p.invuln > 0 ? Math.floor(clock / 0.08) % 2 === 0 : true;
+    playerModel.object.visible = cell === null && (p.invuln > 0 ? Math.floor(clock / 0.08) % 2 === 0 : true);
+    eyes.visible = cell !== null;
+    if (cell) {
+      eyes.position.set(cell[0] + 0.5, 0.06, cell[1] + 0.5);
+      eyes.scale.y = clock % 3 < 0.12 ? 0.1 : 1;
+    }
   };
 
   const updateTrooper = (entry: TrooperEntry, guard: Guard, dt: number): void => {
@@ -387,6 +413,11 @@ export function createActors(scene: THREE.Scene, world: World, playerLook: Gnome
         cone.material.color.setHex(look.colour);
         cone.material.opacity = look.opacity;
         cone.mesh.visible = look.visible;
+        if (guard.kind === 'guard') {
+          const chasing = guard.mode === 'chase';
+          cone.range = GUARD.viewRange * (chasing ? GUARD.chaseRangeFactor : 1);
+          cone.halfAngle = chasing ? GUARD.chaseHalfAngle : GUARD.viewHalfAngle;
+        }
         if (look.visible) updateCone(cone, guard, world);
 
         updateMarks(mark, guard, dt);

@@ -18,6 +18,15 @@ signatures for every file below.
 | Epic | Done when | Issues |
 |---|---|---|
 | 1 | `npm run build -w games/hedge-protocol`, `npm test -w games/hedge-protocol`, prefab/achievement tests, smoke | 13 (A-M), all parallel |
+| 2 (stealth pass) | the same, plus a scripted play-through of the drain with no instant alert | 5 (A-E), all parallel |
+
+Epic 2 fixes play-testing problems: troopers saw the player on the first frame, and chasing troopers saw all round so an
+alert never ended. Foundation by the planner: the 'g' (tall grass) and 'u' (upturned pot) tiles, the 'hidden' pose,
+patrol `pauses` / `looks`, `ActContext`, the hide / unhide / found events, new GUARD tuning, the stubs, the app
+wiring, and the Nobody Home achievement with its Upturned Pot Helm reward. Issues (full text in
+`docs/roadmaps/hedge-protocol/epic-2/`): A guards (fair detection, chase loses you, patrol stops, pulled out of a pot),
+B world (hide / leave action, `actContext`), C stages (four redesigned stages with a safe start), D view (grass, pots,
+peeking eyes, chase cones), E UI and radio (button labels, HIDDEN tag, desktop prompt, grass and pot calls).
 
 Issues (full text in `docs/roadmaps/hedge-protocol/epic-1/`):
 

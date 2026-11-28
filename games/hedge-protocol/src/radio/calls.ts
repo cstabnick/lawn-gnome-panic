@@ -25,9 +25,25 @@ export const RADIO: Record<string, RadioCall> = {
   'drain-guards': {
     id: 'drain-guards',
     lines: [
-      { who: 'gaffer', text: 'Two troopers on the bank. One is bored, the other is worse. Stay out of both their lines.' },
-      { who: 'tansy', text: 'Their cones are green on the map. Stay in the shadows where the green is not.' },
-      { who: 'gaffer', text: 'Stand still when they look, Garden Snake. Stillness is the best disguise a gnome has.' },
+      { who: 'gaffer', text: 'Two troopers walking set loops along the bank. Learn the loops before you move.' },
+      { who: 'tansy', text: 'Each one stops at the corners to stare somewhere. Watch which way they face when they stop.' },
+      { who: 'gaffer', text: 'Move while they stare the other way, Garden Snake. A trooper cannot look two directions at once.' },
+    ],
+  },
+  'drain-grass': {
+    id: 'drain-grass',
+    lines: [
+      { who: 'tansy', text: 'Tall grass along the bank. Crawl into it and a trooper can walk right past you.' },
+      { who: 'gaffer', text: 'Standing up in it only half hides you. Stay low or stay out of sight.' },
+      { who: 'tansy', text: 'Crawl in, wait for the boots to pass, then crawl out the far side. Patience is the trick.' },
+    ],
+  },
+  'drain-hide': {
+    id: 'drain-hide',
+    lines: [
+      { who: 'gaffer', text: 'Upturned flower pots on the ledge. Stand beside one and press act to duck under it.' },
+      { who: 'tansy', text: 'A trooper who did not see you go under will not look. One who did will lift the pot.' },
+      { who: 'gaffer', text: 'Come out by moving or pressing act again. Do not sit there counting your blessings.' },
     ],
   },
   'patio-start': {
@@ -100,6 +116,7 @@ export const RADIO: Record<string, RadioCall> = {
     lines: [
       { who: 'gaffer', text: 'Keep to the dry ledge and the troopers keep to their boots. Simple.' },
       { who: 'tansy', text: 'Remember the pebble trick. A noise pulls them off, then you slip past.' },
+      { who: 'gaffer', text: 'Grass hides a crawling gnome, and the pots hide anyone. Each trooper stops at the corners too.' },
     ],
   },
   'hint-patio': {
@@ -107,6 +124,7 @@ export const RADIO: Record<string, RadioCall> = {
     lines: [
       { who: 'tansy', text: 'Stay in the dark under the benches. The lamps only shine on the paving.' },
       { who: 'gaffer', text: 'Watch the camera. Move when its back is to you, and not one moment before.' },
+      { who: 'tansy', text: 'Tall grass by the hedge is a good place to crawl while the camera sweeps.' },
     ],
   },
   'hint-shed': {
@@ -114,6 +132,7 @@ export const RADIO: Record<string, RadioCall> = {
     lines: [
       { who: 'tansy', text: 'Keycard is in the side room. Pick it up, then take it to the door.' },
       { who: 'gaffer', text: 'Mind the polish. It is sticky, and sticky gnomes get caught.' },
+      { who: 'tansy', text: 'Overturned pots by the shelves. Press act beside one if a trooper comes in.' },
     ],
   },
   'hint-greenhouse': {
@@ -121,6 +140,7 @@ export const RADIO: Record<string, RadioCall> = {
     lines: [
       { who: 'gaffer', text: 'Stay behind the seed trays. The troopers only look at what moves.' },
       { who: 'tansy', text: 'Troopers always salute before they look. Use the salute to slip past.' },
+      { who: 'gaffer', text: 'The pots along the glass will hide you too. Duck under one and let them walk by.' },
     ],
   },
   'hint-pit': {

@@ -1,9 +1,9 @@
 // The world: player movement, poses, pickups, doors, pebbles, radio triggers, exit and damage.
 // Pure simulation: no three.js, no DOM.
 import { GUARD, PLAYER } from '../config';
-import type { Cell, GameEvent, InputState, Pebble, StageDef, World } from '../types';
+import type { ActContext, Cell, GameEvent, InputState, Pebble, StageDef, World } from '../types';
 import { FLOOR_FOR_THEME, blocksSight, cellAt, cellCenter, moveCircle, parseGrid, tileAt, yawTo } from './grid';
-import { createGuards, hearNoise, stepGuards, tryBonk } from './guards';
+import { createGuards, hearNoise, onPlayerHide, stepGuards, tryBonk } from './guards';
 import { createBoss, hitBoss, stepBoss } from './boss';
 
 export function createWorld(stage: StageDef): World {
@@ -11,7 +11,7 @@ export function createWorld(stage: StageDef): World {
   return {
     stage, cols: g.cols, rows: g.rows, tiles: g.tiles, time: 0,
     player: { x: g.start.x, z: g.start.z, facing: Math.PI, vx: 0, vz: 0, hp: PLAYER.maxHp, maxHp: PLAYER.maxHp,
-      pose: 'stand', pebbles: PLAYER.startPebbles, hasKey: false, invuln: 0, dead: false },
+      pose: 'stand', pebbles: PLAYER.startPebbles, hasKey: false, hideCell: null, invuln: 0, dead: false },
     guards: createGuards(stage), pebbles: [], noises: [], pickups: g.pickups, exit: g.exit,
     phase: 'sneaking', phaseTimer: 0, lastSeen: null,
     stats: { alerts: 0, bonks: 0, ornamentDodges: 0, hurt: 0, time: 0 },
@@ -38,6 +38,23 @@ function nearestDoor(world: World): Cell | null {
   return best;
 }
 
+/** The 'u' pot cell among the 3x3 cells around the player within reach (closest first), or null. */
+function nearestPot(world: World): Cell | null {
+  const p = world.player;
+  const [pc, pr] = cellAt(p.x, p.z);
+  let best: Cell | null = null;
+  let bestD = Infinity;
+  for (let r = pr - 1; r <= pr + 1; r++) {
+    for (let c = pc - 1; c <= pc + 1; c++) {
+      if (tileAt(world, c, r) !== 'u') continue;
+      const centre = cellCenter([c, r]);
+      const d = dist(p.x, p.z, centre.x, centre.z);
+      if (d <= PLAYER.reach + 0.2 && d < bestD) { best = [c, r]; bestD = d; }
+    }
+  }
+  return best;
+}
+
 /** Advances the world by dt seconds with this frame's input. Returns the events of the frame. */
 export function stepWorld(world: World, input: InputState, dt: number): GameEvent[] {
   const events: GameEvent[] = [];
@@ -48,11 +65,28 @@ export function stepWorld(world: World, input: InputState, dt: number): GameEven
   world.stats.time += dt;
   p.invuln = Math.max(0, p.invuln - dt);
 
-  // Pose.
-  p.pose = input.ornament ? 'ornament' : input.crawl ? 'crawl' : 'stand';
+  // Hidden under a pot: act or a real move input (over 0.5) comes out; the act press is used up by that.
+  let act = input.actPressed;
+  if (p.pose === 'hidden') {
+    if (act || Math.hypot(input.moveX, input.moveZ) > 0.5) {
+      p.pose = 'stand';
+      p.hideCell = null;
+      for (const g of world.guards) g.sawHide = false;
+      events.push({ type: 'unhide' });
+      act = false;
+    }
+  }
+
+  // Pose (a hidden player keeps the 'hidden' pose and does not move).
+  if (p.pose === 'hidden') {
+    p.vx = 0;
+    p.vz = 0;
+  } else {
+    p.pose = input.ornament ? 'ornament' : input.crawl ? 'crawl' : 'stand';
+  }
 
   // Move (a lawn ornament does not move at all).
-  if (p.pose === 'ornament') {
+  if (p.pose === 'hidden' || p.pose === 'ornament') {
     p.vx = 0;
     p.vz = 0;
   } else {
@@ -69,8 +103,9 @@ export function stepWorld(world: World, input: InputState, dt: number): GameEven
     if (mx !== 0 || mz !== 0) p.facing = yawTo(0, 0, mx, mz);
   }
 
-  // Pickups.
+  // Pickups (not while hidden).
   for (const pk of world.pickups) {
+    if (p.pose === 'hidden') break;
     if (pk.taken) continue;
     if (dist(p.x, p.z, pk.x, pk.z) > PLAYER.reach + 0.2) continue;
     pk.taken = true;
@@ -80,9 +115,10 @@ export function stepWorld(world: World, input: InputState, dt: number): GameEven
     events.push({ type: 'pickup', kind: pk.kind });
   }
 
-  // Act: open a door, or bonk a guard.
-  if (input.actPressed) {
+  // Act (not while hidden): open a door, duck under a pot, or bonk a guard.
+  if (act && p.pose !== 'hidden') {
     const door = nearestDoor(world);
+    const pot = door ? null : nearestPot(world);
     if (door) {
       if (p.hasKey) {
         world.tiles[door[1]][door[0]] = FLOOR_FOR_THEME[world.stage.theme];
@@ -90,13 +126,23 @@ export function stepWorld(world: World, input: InputState, dt: number): GameEven
       } else {
         events.push({ type: 'locked', cell: door });
       }
+    } else if (pot) {
+      const centre = cellCenter(pot);
+      p.x = centre.x;
+      p.z = centre.z;
+      p.pose = 'hidden';
+      p.hideCell = pot;
+      p.vx = 0;
+      p.vz = 0;
+      events.push({ type: 'hide' });
+      onPlayerHide(world);
     } else {
       tryBonk(world, events);
     }
   }
 
-  // Throw a pebble.
-  if (input.throwPressed && p.pebbles > 0 && p.pose !== 'ornament') {
+  // Throw a pebble (not while hidden or as an ornament).
+  if (input.throwPressed && p.pebbles > 0 && p.pose !== 'ornament' && p.pose !== 'hidden') {
     p.pebbles--;
     const boss = world.boss;
     let tx: number, tz: number;
@@ -167,6 +213,14 @@ export function stepWorld(world: World, input: InputState, dt: number): GameEven
   }
 
   return events;
+}
+
+/** What the act button would do right now, for the button label and the HUD prompt. */
+export function actContext(world: World): ActContext {
+  if (world.player.pose === 'hidden') return 'leave';
+  if (nearestDoor(world)) return 'open';
+  if (nearestPot(world)) return 'hide';
+  return 'bonk';
 }
 
 /** Damages the player (respects invuln), pushing 'hurt' and 'dead'. Used by guards.ts and boss.ts. */

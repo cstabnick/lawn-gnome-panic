@@ -19,9 +19,17 @@ export function createTrophies(ui: HTMLElement): Trophies {
     }
   };
 
+  /** Set when the player hides during an alert or evasion; unlocks 'Nobody Home' if still hidden when sneaking resumes. */
+  let hidDuringAlert = false;
+
   return {
     onEvent(e: GameEvent, world: World): void {
-      void world;
+      if (e.type === 'hide') hidDuringAlert = world.phase !== 'sneaking';
+      else if (e.type === 'unhide' || e.type === 'found') hidDuringAlert = false;
+      else if (e.type === 'sneaking' && hidDuringAlert && world.player.pose === 'hidden') {
+        hidDuringAlert = false;
+        run(() => tracker.unlock('hedge-protocol-pot'));
+      }
       if (e.type === 'ornamentDodge') run(() => tracker.increment('hedge-protocol-ornament'));
       else if (e.type === 'bonk') run(() => tracker.increment('hedge-protocol-bonk'));
       else if (e.type === 'bossDown') run(() => tracker.unlock('hedge-protocol-lawnstrider'));

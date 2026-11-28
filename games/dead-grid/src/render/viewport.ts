@@ -1,7 +1,9 @@
 import {
+  CHILD_MATURITY_AGE,
   DeadGridSim,
   MAX_FACTIONS,
   TIER_NAMES,
+  type BaseInfo,
   type FactionInfo,
   type OverlayMode,
   type RepublicInfo,
@@ -128,7 +130,12 @@ export class Viewport {
     this.clampCamera();
   }
 
-  render(sim: DeadGridSim, factions: FactionInfo[], republics: RepublicInfo[] = []): void {
+  render(
+    sim: DeadGridSim,
+    factions: FactionInfo[],
+    republics: RepublicInfo[] = [],
+    bases: BaseInfo[] = [],
+  ): void {
     if (sim.gridW !== this.gridW || sim.gridH !== this.gridH) {
       this.syncWorldSize(sim.gridW, sim.gridH);
     }
@@ -213,6 +220,7 @@ export class Viewport {
         } else {
           // Human
           const inf = sim.agInfection[i] > 0;
+          const isChild = sim.agAge[i] < CHILD_MATURITY_AGE;
           const soc = sim.agSocial[i];
           const grp = sim.agGroup[i];
           ctx.fillStyle = inf
@@ -222,15 +230,73 @@ export class Viewport {
               : soc === 1
                 ? '#a8d8ff'
                 : '#f0f6fc';
+          const r = isChild ? radius * 0.62 : radius;
           ctx.beginPath();
-          ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
           ctx.fill();
-          if (sim.agInvGear[i] >= 35) {
+          if (isChild) {
+            ctx.strokeStyle = '#9be9a8';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          } else if (sim.agInvGear[i] >= 35) {
             ctx.strokeStyle = '#0d1117';
             ctx.lineWidth = 1.2;
             ctx.stroke();
           }
         }
+      }
+    }
+
+    // Non-city solo stashes, hideouts & small group bases
+    if (this.zoom >= 2.2 && bases.length > 0) {
+      for (const b of bases) {
+        const bp = this.worldToScreen(b.x + 0.5, b.y + 0.5);
+        if (bp.x < -60 || bp.x > w + 60 || bp.y < -30 || bp.y > h + 30) continue;
+        const sz = Math.max(3.5, Math.min(8, this.zoom * 0.35));
+        ctx.save();
+        ctx.lineWidth = 1.5;
+        if (b.kind === 1) {
+          // Amber diamond for Solo Stash
+          ctx.fillStyle = b.abandoned ? 'rgba(216, 168, 66, 0.45)' : 'rgba(216, 168, 66, 0.9)';
+          ctx.strokeStyle = '#0b0e12';
+          ctx.beginPath();
+          ctx.moveTo(bp.x, bp.y - sz);
+          ctx.lineTo(bp.x + sz, bp.y);
+          ctx.lineTo(bp.x, bp.y + sz);
+          ctx.lineTo(bp.x - sz, bp.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (b.kind === 2) {
+          // Orange triangle for Solo Hideout
+          ctx.fillStyle = b.abandoned ? 'rgba(232, 136, 72, 0.45)' : 'rgba(232, 136, 72, 0.95)';
+          ctx.strokeStyle = '#0b0e12';
+          ctx.beginPath();
+          ctx.moveTo(bp.x, bp.y - sz * 1.1);
+          ctx.lineTo(bp.x + sz, bp.y + sz * 0.85);
+          ctx.lineTo(bp.x - sz, bp.y + sz * 0.85);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Cyan-green square for Group Base
+          ctx.fillStyle = b.abandoned ? 'rgba(80, 224, 200, 0.45)' : 'rgba(80, 224, 200, 0.92)';
+          ctx.strokeStyle = '#0b0e12';
+          ctx.fillRect(bp.x - sz, bp.y - sz, sz * 2, sz * 2);
+          ctx.strokeRect(bp.x - sz, bp.y - sz, sz * 2, sz * 2);
+        }
+        if (this.zoom >= 4.5 && b.kind === 3 && !b.abandoned) {
+          const lbl = `Camp #${b.ownerId} · ${b.pop}`;
+          ctx.font = '600 10px ui-sans-serif, system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const tw = ctx.measureText(lbl).width;
+          ctx.fillStyle = 'rgba(11, 14, 18, 0.78)';
+          ctx.fillRect(bp.x - tw / 2 - 4, bp.y - sz - 14, tw + 8, 14);
+          ctx.fillStyle = '#80f0dc';
+          ctx.fillText(lbl, bp.x, bp.y - sz - 7);
+        }
+        ctx.restore();
       }
     }
 

@@ -3,9 +3,11 @@ import { SIM_WASM_BASE64 } from '../wasm/simBytes';
 export const MAX_AGENTS = 262144;
 export const MAX_FACTIONS = 32;
 export const MAX_REPUBLICS = 8;
+export const MAX_BASES = 512;
 export const MAX_EVENTS = 64;
+export const CHILD_MATURITY_AGE = 250;
 
-export type GridSize = 512 | 768 | 1024;
+export type GridSize = 256 | 512 | 768 | 1024;
 export type WaterStyle = 0 | 1 | 2 | 3; // 0=Coastal, 1=River Valleys, 2=Archipelago, 3=Arid Basin
 export type OverlayMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7; // 0=Standard, 1=Territory, 2=Loot, 3=Noise, 4=Topography, 5=Nations, 6=Water, 7=Industry & Trade
 export const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
@@ -101,6 +103,7 @@ export const HUMAN_ARCHETYPES = ['Scavenger', 'Builder', 'Guard', 'Trader', 'Rai
 export const ZOMBIE_SUBKINDS = ['Walker', 'Runner', 'Pack Alpha'] as const;
 export const ANIMAL_SUBKINDS = ['Deer', 'Wolf', 'Boar'] as const;
 export const SOCIAL_TIERS = ['Solo', 'Small Group', 'Society'] as const;
+export const BASE_KIND_NAMES = ['None', 'Solo Stash', 'Solo Hideout', 'Group Base'] as const;
 
 export const AGENT_STATES = [
   'Roaming',
@@ -183,6 +186,7 @@ export interface SimParams {
   geneticMutationRate: number;
   seasonStrength: number;
   warIntensity: number;
+  birthRate: number;
   initialHumans: number;
   initialZombies: number;
   initialAnimals: number;
@@ -205,7 +209,7 @@ export const DEFAULT_PARAMS: SimParams = {
   banditry: 0.22,
   wealthBanditry: 0.30,
   cooperationBias: 0.65,
-  zombieMigration: 0.25,
+  zombieMigration: 0.05,
   roadDecayRate: 0.35,
   roadBuildCost: 1.0,
   waterFlowRate: 0.65,
@@ -214,6 +218,7 @@ export const DEFAULT_PARAMS: SimParams = {
   geneticMutationRate: 0.15,
   seasonStrength: 1.0,
   warIntensity: 1.0,
+  birthRate: 1.0,
   initialHumans: 3500,
   initialZombies: 10000,
   initialAnimals: 2500,
@@ -292,7 +297,7 @@ export const PRESETS: PresetDef[] = [
       hungerRate: 0.6,
       thirstRate: 0.6,
       settlementGrowth: 1.6,
-      zombieMigration: 0.45,
+      zombieMigration: 0.15,
       wealthBanditry: 0.25,
       initialZombies: 14000,
       initialHumans: 3200,
@@ -476,6 +481,26 @@ export interface SimStats {
   warsActive: number;
   battlesWon: number;
   alliedDispatches: number;
+  stashes: number;
+  groupBases: number;
+  children: number;
+  totalBirths: number;
+}
+
+export interface BaseInfo {
+  id: number;
+  kind: number;
+  kindName: string;
+  x: number;
+  y: number;
+  ownerId: number;
+  hp: number;
+  pop: number;
+  food: number;
+  water: number;
+  gear: number;
+  mats: number;
+  abandoned: boolean;
 }
 
 export interface FactionInfo {
@@ -543,6 +568,7 @@ export interface TileInspection {
   gear: number;
   scent: number;
   claimFactionId: number;
+  base: BaseInfo | null;
 }
 
 export interface AgentInspection {
@@ -569,6 +595,8 @@ export interface AgentInspection {
   trust: number;
   infection: number;
   age: number;
+  isChild: boolean;
+  homeBaseId: number;
   strategyName: string;
   adaptTrust: number;
   recentBetrayals: number;
@@ -651,6 +679,17 @@ interface SimWasmExports extends WebAssembly.Exports {
   getAgPdStrategyPtr(): number;
   getAgPdMemPtr(): number;
   getAgAdaptTrustPtr(): number;
+  getBaseKindPtr(): number;
+  getBaseHpPtr(): number;
+  getBaseXPtr(): number;
+  getBaseYPtr(): number;
+  getBaseFoodPtr(): number;
+  getBaseWaterPtr(): number;
+  getBaseGearPtr(): number;
+  getBaseMatsPtr(): number;
+  getBasePopPtr(): number;
+  getBaseOwnerPtr(): number;
+  getAgHomeBasePtr(): number;
 
   generateWorld(seed: number, size: number, waterStyle: number): void;
   stepTicks(count: number): void;
@@ -762,6 +801,18 @@ export class DeadGridSim {
   readonly agPdStrategy: Uint8Array;
   readonly agPdMem: Uint8Array;
   readonly agAdaptTrust: Int8Array;
+  readonly agHomeBase: Int16Array;
+
+  private readonly baseKind: Uint8Array;
+  private readonly baseHp: Uint8Array;
+  private readonly baseX: Uint16Array;
+  private readonly baseY: Uint16Array;
+  private readonly baseFood: Uint16Array;
+  private readonly baseWater: Uint16Array;
+  private readonly baseGear: Uint16Array;
+  private readonly baseMats: Uint16Array;
+  private readonly basePop: Uint16Array;
+  private readonly baseOwner: Int32Array;
 
   seed = 1337;
   gridW = 512;
@@ -850,6 +901,18 @@ export class DeadGridSim {
     this.agPdStrategy = new Uint8Array(buf, ex.getAgPdStrategyPtr(), MAX_AGENTS);
     this.agPdMem = new Uint8Array(buf, ex.getAgPdMemPtr(), MAX_AGENTS);
     this.agAdaptTrust = new Int8Array(buf, ex.getAgAdaptTrustPtr(), MAX_AGENTS);
+    this.agHomeBase = new Int16Array(buf, ex.getAgHomeBasePtr(), MAX_AGENTS);
+
+    this.baseKind = new Uint8Array(buf, ex.getBaseKindPtr(), MAX_BASES);
+    this.baseHp = new Uint8Array(buf, ex.getBaseHpPtr(), MAX_BASES);
+    this.baseX = new Uint16Array(buf, ex.getBaseXPtr(), MAX_BASES);
+    this.baseY = new Uint16Array(buf, ex.getBaseYPtr(), MAX_BASES);
+    this.baseFood = new Uint16Array(buf, ex.getBaseFoodPtr(), MAX_BASES);
+    this.baseWater = new Uint16Array(buf, ex.getBaseWaterPtr(), MAX_BASES);
+    this.baseGear = new Uint16Array(buf, ex.getBaseGearPtr(), MAX_BASES);
+    this.baseMats = new Uint16Array(buf, ex.getBaseMatsPtr(), MAX_BASES);
+    this.basePop = new Uint16Array(buf, ex.getBasePopPtr(), MAX_BASES);
+    this.baseOwner = new Int32Array(buf, ex.getBaseOwnerPtr(), MAX_BASES);
   }
 
   get frameRgba(): Uint8ClampedArray {
@@ -882,6 +945,7 @@ export class DeadGridSim {
     this.cfgView[22] = p.wealthBanditry;
     this.cfgView[23] = p.seasonStrength;
     this.cfgView[24] = p.warIntensity;
+    this.cfgView[25] = p.birthRate ?? 1.0;
     this.applyLootTable(p.lootTable ?? DEFAULT_LOOT_TABLE);
   }
 
@@ -1025,7 +1089,36 @@ export class DeadGridSim {
       warsActive: s[55],
       battlesWon: s[56],
       alliedDispatches: s[57],
+      stashes: s[58],
+      groupBases: s[59],
+      children: s[60],
+      totalBirths: s[61],
     };
+  }
+
+  readBases(): BaseInfo[] {
+    const out: BaseInfo[] = [];
+    for (let b = 0; b < MAX_BASES; b++) {
+      const k = this.baseKind[b];
+      if (k === 0) continue;
+      const ownerId = this.baseOwner[b];
+      out.push({
+        id: b,
+        kind: k,
+        kindName: BASE_KIND_NAMES[k] ?? 'Stash',
+        x: this.baseX[b],
+        y: this.baseY[b],
+        ownerId,
+        hp: this.baseHp[b],
+        pop: this.basePop[b],
+        food: this.baseFood[b],
+        water: this.baseWater[b],
+        gear: this.baseGear[b],
+        mats: this.baseMats[b],
+        abandoned: ownerId < 0,
+      });
+    }
+    return out;
   }
 
   readFactions(): FactionInfo[] {
@@ -1124,6 +1217,12 @@ export class DeadGridSim {
         text = `Day ${Math.floor(tick / 200)}: ${name} declared war on ${settlementName(argB, this.seed)}!`;
       } else if (type === 16) {
         text = `Day ${Math.floor(tick / 200)}: ${name} sent allied troops to ${settlementName(argB, this.seed)}`;
+      } else if (type === 17) {
+        const bName = BASE_KIND_NAMES[argA] ?? 'Stash';
+        text = `Day ${Math.floor(tick / 200)}: Survivors established a ${bName}`;
+      } else if (type === 18) {
+        if (argA === 2) text = `Day ${Math.floor(tick / 200)}: A child was born in ${settlementName(argB, this.seed)}`;
+        else text = `Day ${Math.floor(tick / 200)}: A child was born to survivors`;
       }
       if (text) out.push({ tick, type, argA, argB, text });
     }
@@ -1137,6 +1236,30 @@ export class DeadGridSim {
     const idx = ty * this.gridW + tx;
     const t = this.tileType[idx];
     const claim = this.factionClaim[idx];
+    let tileBase: BaseInfo | null = null;
+    for (let b = 0; b < MAX_BASES; b++) {
+      const k = this.baseKind[b];
+      if (k === 0) continue;
+      if (Math.abs(this.baseX[b] - tx) <= 2 && Math.abs(this.baseY[b] - ty) <= 2) {
+        const ownerId = this.baseOwner[b];
+        tileBase = {
+          id: b,
+          kind: k,
+          kindName: BASE_KIND_NAMES[k] ?? 'Stash',
+          x: this.baseX[b],
+          y: this.baseY[b],
+          ownerId,
+          hp: this.baseHp[b],
+          pop: this.basePop[b],
+          food: this.baseFood[b],
+          water: this.baseWater[b],
+          gear: this.baseGear[b],
+          mats: this.baseMats[b],
+          abandoned: ownerId < 0,
+        };
+        break;
+      }
+    }
     return {
       x: tx,
       y: ty,
@@ -1151,6 +1274,7 @@ export class DeadGridSim {
       gear: this.lootGear[idx],
       scent: this.scentHeat[idx],
       claimFactionId: claim > 0 ? claim - 1 : -1,
+      base: tileBase,
     };
   }
 
@@ -1192,6 +1316,8 @@ export class DeadGridSim {
       trust: (p >> 12) & 15,
       infection: this.agInfection[idx],
       age: this.agAge[idx],
+      isChild: k === 1 && this.agAge[idx] < CHILD_MATURITY_AGE,
+      homeBaseId: this.agHomeBase[idx],
       strategyName: k === 1 ? (PD_STRATEGY_NAMES[this.agPdStrategy[idx]] ?? 'Tit-for-Tat') : 'N/A',
       adaptTrust: this.agAdaptTrust[idx],
       recentBetrayals: (this.agPdMem[idx] >> 3) & 7,

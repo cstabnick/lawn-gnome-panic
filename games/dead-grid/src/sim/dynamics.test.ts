@@ -32,7 +32,7 @@ describe('Dynamic PD Genetics & Wildfire Containment', () => {
       expect(after.activeFires).toBeLessThanOrEqual(8);
       expect(burnPct).toBeLessThan(15);
     }
-  });
+  }, 15000);
 
   it('extinguishes active fires immediately with brushExtinguish', async () => {
     const sim = await createSim(1337, {

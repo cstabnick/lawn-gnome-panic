@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createSim, DEFAULT_PARAMS } from './bridge';
 import {
+  exportGridSweep2DCsv,
   exportOptimizerJson,
   exportSweepCsv,
   runEvolutionaryOptimizer,
+  runGridSweep2D,
   runParameterSweep,
+  TUNABLE_PARAMS,
 } from './optimizer';
 
 describe('Dead Grid Scenario Sweep & ML Optimizer', () => {
@@ -62,5 +65,39 @@ describe('Dead Grid Scenario Sweep & ML Optimizer', () => {
 
     const json = exportOptimizerJson(res);
     expect(JSON.parse(json).objective).toBe('thriving');
+    expect(TUNABLE_PARAMS.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it('runs a 2D parameter grid sweep and exports 2D CSV', async () => {
+    const sim = await createSim(303, DEFAULT_PARAMS);
+    const res = await runGridSweep2D({
+      baseParams: {
+        ...DEFAULT_PARAMS,
+        initialHumans: 500,
+        initialZombies: 500,
+        initialAnimals: 200,
+      },
+      paramKeyX: 'cooperationBias',
+      minX: 0.2,
+      maxX: 0.8,
+      stepsMX: 2,
+      paramKeyY: 'banditry',
+      minY: 0.1,
+      maxY: 0.5,
+      stepsMY: 2,
+      seedsN: 1,
+      baseSeed: 303,
+      ticks: 40,
+      objective: 'balanced',
+      sim,
+    });
+
+    expect(res.grid.length).toBe(2);
+    expect(res.grid[0].length).toBe(2);
+    expect(res.best.summary.meanFitness).toBeGreaterThan(0);
+
+    const csv = exportGridSweep2DCsv(res);
+    expect(csv).toContain('cooperationBias,banditry,meanFitness');
+    expect(csv.split('\n').length).toBe(5);
   });
 });

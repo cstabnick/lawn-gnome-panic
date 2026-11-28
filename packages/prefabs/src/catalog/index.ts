@@ -222,6 +222,7 @@ import { GTA_STORY_ACT3 } from './gta-story-act3';
 import { GTA_STORY_GEAR3 } from './gta-story-gear3';
 import { GTA_STORY_ACT4 } from './gta-story-act4';
 import { GTA_STORY_GEAR4 } from './gta-story-gear4';
+import { HEDGE_PROTOCOL } from './hedge-protocol';
 
 export const CATALOG: readonly PrefabDef[] = [
   ...WEAPONS, ...ARMOR, ...CONSUMABLES, ...MATERIALS, ...TRINKETS, ...DOCUMENTS, ...TOOLS, ...FURNITURE, ...PROPS, ...BOWLING, ...CASINO, ...GNOMEOKEMON,
@@ -271,4 +272,5 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_MOLES, ...GTA_LOAMDEEP, ...GTA_LOAMDEEP_HOME, ...GTA_UNDERSPAN, ...GTA_FLOCK, ...GTA_SOCIETIES_GEAR,
   ...GTA_DEWDROP,
   ...GTA_STORY_ACT12, ...GTA_STORY_GEAR, ...GTA_STORY_ACT3, ...GTA_STORY_GEAR3, ...GTA_STORY_ACT4, ...GTA_STORY_GEAR4,
+  ...HEDGE_PROTOCOL,
 ];

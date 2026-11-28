@@ -111,7 +111,7 @@ export class EconomyModal {
     tblWrap.className = 'dg-econ-tbl-wrap';
     const tbl = document.createElement('table');
     tbl.className = 'dg-econ-tbl';
-    tbl.innerHTML = `<thead><tr><th>Society</th><th>Pop</th><th>Wealth</th><th>Trade</th><th>Stock (F/W/M)</th><th>Prices (F/W/G/M)</th></tr></thead>`;
+    tbl.innerHTML = `<thead><tr><th>Society</th><th>Pop</th><th>Wealth</th><th>Trade</th><th>Stock (F/W/M)</th><th>Industry (Base / Adv)</th><th>Prices (F/W/G/M)</th></tr></thead>`;
     this.tableBody = document.createElement('tbody');
     tbl.appendChild(this.tableBody);
     tblWrap.appendChild(tbl);
@@ -247,6 +247,8 @@ export class EconomyModal {
     this.kpiEl.innerHTML = `
       <span>Global Wealth: <b>${stats.globalWealth.toLocaleString()}</b></span>
       <span>Trade Vol: <b>${stats.tradeVolume.toLocaleString()}</b></span>
+      <span>Caravans: <b>${stats.caravansActive}</b> active · <b>${stats.caravansCompleted}</b> done · <b>${stats.caravansAmbushed}</b> ambushed</span>
+      <span>Base Ind: <b>${stats.indWater}</b>💧 <b>${stats.indWorkshops}</b>🔧 <b>${stats.indClinics}</b>🏥 <b>${stats.indGenerators}</b>⚡ · Adv: <b>${stats.indTowers}</b>🗼 <b>${stats.indRadios}</b>📡 <b>${stats.indGreenhouses}</b>🌿</span>
       <span>Avg Prices — Food: <b style="color:#57ab5a">${stats.avgPriceFood.toFixed(1)}</b> · Water: <b style="color:#539bf5">${stats.avgPriceWater.toFixed(1)}</b> · Gear: <b style="color:#e0b852">${stats.avgPriceGear.toFixed(1)}</b> · Mats: <b style="color:#c9d1d9">${stats.avgPriceMats.toFixed(1)}</b></span>
     `;
 
@@ -261,6 +263,7 @@ export class EconomyModal {
           <td>${f.wealth.toLocaleString()}</td>
           <td>${f.tradeVol}</td>
           <td>${f.food}/${f.water}/${f.materials}</td>
+          <td>${f.indWater}/${f.indWorkshop}/${f.indClinic}/${f.indPower} · ${f.indTower}/${f.indRadio}/${f.indGreenhouse}</td>
           <td>${f.priceFood.toFixed(1)}/${f.priceWater.toFixed(1)}/${f.priceGear.toFixed(1)}/${f.priceMats.toFixed(1)}</td>
         </tr>`,
       )

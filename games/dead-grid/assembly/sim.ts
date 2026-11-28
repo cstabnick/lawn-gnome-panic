@@ -69,6 +69,16 @@ const FAC_PRICE_WATER: usize = 0x00B500; // 32 * f32 (128 B)
 const FAC_PRICE_GEAR: usize  = 0x00B580; // 32 * f32 (128 B)
 const FAC_PRICE_MATS: usize  = 0x00B600; // 32 * f32 (128 B)
 const FAC_TRADE_VOL: usize   = 0x00B680; // 32 * u32 (128 B)
+const FAC_IND_WATER: usize   = 0x00B700; // 32 * u8 (32 B) - Water Purifiers / Wells
+const FAC_IND_WORKSHOP: usize = 0x00B720; // 32 * u8 (32 B) - Scrap Workshops / Forges
+const FAC_IND_CLINIC: usize  = 0x00B740; // 32 * u8 (32 B) - Field Clinics
+const FAC_IND_POWER: usize   = 0x00B760; // 32 * u8 (32 B) - Generators / Mills
+const FAC_IND_TOWER: usize   = 0x00B780; // 32 * u8 (32 B) - Watchtowers
+const FAC_IND_RADIO: usize   = 0x00B7A0; // 32 * u8 (32 B) - Radio Towers
+const FAC_IND_GREENHOUSE: usize = 0x00B7C0; // 32 * u8 (32 B) - Greenhouses
+const FAC_WAR_TARGET: usize  = 0x00B7E0; // 32 * u8 (32 B, 255 = at peace)
+const FAC_UNDER_SIEGE: usize = 0x00B800; // 32 * u8 (32 B)
+const FAC_CARAVAN_CD: usize  = 0x00B820; // 32 * u8 (32 B)
 const LOOT_TABLE_PTR: usize  = 0x00BC00; // 14 biomes * 4 f32 (food, water, gear, respawn)
 
 const TILE_TYPE: usize      = 0x010000; // 1048576 * u8 (1 MB)
@@ -117,7 +127,8 @@ const FIRE_HEAT: usize      = 0x1AD0000; // 1048576 * u8 (1 MB -> 0x1BD0000)
 const BURN_COOLDOWN: usize  = 0x1BD0000; // 1048576 * u8 (1 MB -> 0x1CD0000)
 const AG_PD_STRATEGY: usize = 0x1CD0000; // 262144 * u8 (256 KB -> 0x1D10000)
 const AG_PD_MEM: usize      = 0x1D10000; // 262144 * u8 (256 KB -> 0x1D50000)
-const AG_ADAPT_TRUST: usize = 0x1D50000; // 262144 * i8 (256 KB -> 0x1D90000 < 512 pages)
+const AG_ADAPT_TRUST: usize = 0x1D50000; // 262144 * i8 (256 KB -> 0x1D90000)
+const AG_MISSION_FAC: usize = 0x1D90000; // 262144 * u8 (256 KB -> 0x1DD0000 < 512 pages)
 
 // ---- Tile types ----
 const TILE_WATER: u8      = 0;
@@ -214,6 +225,9 @@ const CFG_WATER_FLOW: i32        = 18;
 const CFG_DISASTER_RATE: i32     = 19;
 const CFG_FIRE_SPREAD: i32       = 20;
 const CFG_GENETIC_MUTATION: i32  = 21;
+const CFG_WEALTH_BANDITRY: i32   = 22;
+const CFG_SEASONS: i32           = 23;
+const CFG_WAR_INTENSITY: i32     = 24;
 
 // Stats indices (i32[48])
 const ST_TICK: i32           = 0;
@@ -259,6 +273,21 @@ const ST_STRAT_COOP: i32      = 39;
 const ST_STRAT_RECIP: i32     = 40;
 const ST_STRAT_DEFECT: i32    = 41;
 const ST_ACTIVE_FIRES: i32    = 42;
+const ST_IND_WATER: i32       = 43;
+const ST_IND_WORKSHOPS: i32   = 44;
+const ST_IND_CLINICS: i32     = 45;
+const ST_IND_GENERATORS: i32  = 46;
+const ST_IND_OUTPUT: i32      = 47;
+const ST_SEASON: i32          = 48;
+const ST_CARAVANS_ACTIVE: i32 = 49;
+const ST_CARAVANS_COMPLETED: i32 = 50;
+const ST_CARAVANS_AMBUSHED: i32 = 51;
+const ST_IND_TOWERS: i32      = 52;
+const ST_IND_RADIOS: i32      = 53;
+const ST_IND_GREENHOUSES: i32 = 54;
+const ST_WARS_ACTIVE: i32     = 55;
+const ST_BATTLES_WON: i32     = 56;
+const ST_ALLIED_DISPATCH: i32 = 57;
 
 // Event types
 const EVT_FOUNDED: i32         = 1;
@@ -272,6 +301,11 @@ const EVT_REPUBLIC_FORMED: i32 = 8;
 const EVT_REPUBLIC_JOINED: i32 = 9;
 const EVT_DISASTER: i32        = 10;
 const EVT_TERRAFORM: i32       = 11;
+const EVT_INDUSTRY: i32        = 12;
+const EVT_CARAVAN: i32         = 13;
+const EVT_CARAVAN_AMBUSH: i32  = 14;
+const EVT_WAR_DECLARED: i32    = 15;
+const EVT_ALLIES_SENT: i32     = 16;
 
 // ---- Pointer getters ----
 export function getCfgPtr(): usize { return CFG_PTR; }
@@ -318,6 +352,14 @@ export function getFacPriceFoodPtr(): usize { return FAC_PRICE_FOOD; }
 export function getFacPriceWaterPtr(): usize { return FAC_PRICE_WATER; }
 export function getFacPriceGearPtr(): usize { return FAC_PRICE_GEAR; }
 export function getFacPriceMatsPtr(): usize { return FAC_PRICE_MATS; }
+export function getFacIndWaterPtr(): usize { return FAC_IND_WATER; }
+export function getFacIndWorkshopPtr(): usize { return FAC_IND_WORKSHOP; }
+export function getFacIndClinicPtr(): usize { return FAC_IND_CLINIC; }
+export function getFacIndPowerPtr(): usize { return FAC_IND_POWER; }
+export function getFacIndTowerPtr(): usize { return FAC_IND_TOWER; }
+export function getFacIndRadioPtr(): usize { return FAC_IND_RADIO; }
+export function getFacIndGreenhousePtr(): usize { return FAC_IND_GREENHOUSE; }
+export function getFacWarTargetPtr(): usize { return FAC_WAR_TARGET; }
 
 export function getAgKindPtr(): usize { return AG_KIND; }
 export function getAgSubkindPtr(): usize { return AG_SUBKIND; }
@@ -377,6 +419,20 @@ let freeCursor: i32 = 0;
 
 @inline function cfg(idx: i32): f32 {
   return load<f32>(CFG_PTR + (<usize>idx << 2));
+}
+
+@inline function wealthPressure(): f32 {
+  return clampF(<f32>stat(ST_GLOBAL_WEALTH) / 8000.0, 0.0, 1.0);
+}
+
+@inline function effectiveBanditry(): f32 {
+  const wb = cfg(CFG_WEALTH_BANDITRY);
+  const mult = wb > 0.0 ? wb : 0.0;
+  return clampF(cfg(CFG_BANDITRY) + mult * wealthPressure() * 0.45, 0.0, 0.95);
+}
+
+@inline function currentSeason(tick: i32): i32 {
+  return cfg(CFG_SEASONS) > 0.01 ? ((tick / 400) & 3) : 0;
 }
 
 @inline function stat(idx: i32): i32 {
@@ -649,6 +705,7 @@ function spawnAgent(
   store<u8>(AG_PD_STRATEGY + u, <u8>randInt(6));
   store<u8>(AG_PD_MEM + u, 0);
   store<i8>(AG_ADAPT_TRUST + u, 0);
+  store<u8>(AG_MISSION_FAC + u, 255);
   return slot;
 }
 
@@ -693,6 +750,20 @@ function seedTileLoot(i: i32, t: u8): void {
   store<u8>(LOOT_WATER + <usize>i, <u8>w);
   store<u8>(LOOT_GEAR + <usize>i, <u8>g);
 }
+function findNearestPassable(tx: i32, ty: i32): i32 {
+  for (let ring = 0; ring < 10; ring++) {
+    const r = ring == 0 ? 1 : (ring == 1 ? 2 : (ring == 2 ? 3 : (ring == 3 ? 4 : (ring == 4 ? 6 : (ring == 5 ? 9 : (ring == 6 ? 14 : (ring == 7 ? 22 : (ring == 8 ? 34 : 52))))))));
+    for (let dir = 0; dir < 8; dir++) {
+      const dx = (dir == 0 || dir == 4 || dir == 6) ? r : ((dir == 1 || dir == 5 || dir == 7) ? -r : 0);
+      const dy = (dir == 2 || dir == 4 || dir == 5) ? r : ((dir == 3 || dir == 6 || dir == 7) ? -r : 0);
+      const nx = clampI(tx + dx, 1, gridW - 2);
+      const ny = clampI(ty + dy, 1, gridH - 2);
+      if (isPassable(tileAt(nx, ny))) return ny * gridW + nx;
+    }
+  }
+  return -1;
+}
+
 function findSpawnTile(preferA: u8, preferB: u8): i32 {
   for (let attempt = 0; attempt < 36; attempt++) {
     const x = 4 + randInt(gridW - 8);
@@ -707,7 +778,8 @@ function findSpawnTile(preferA: u8, preferB: u8): i32 {
     const y = 4 + randInt(gridH - 8);
     if (isPassable(tileAt(x, y))) return y * gridW + x;
   }
-  return (gridH >> 1) * gridW + (gridW >> 1);
+  const near = findNearestPassable(gridW >> 1, gridH >> 1);
+  return near >= 0 ? near : (gridH >> 1) * gridW + (gridW >> 1);
 }
 
 export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
@@ -724,13 +796,14 @@ export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
   if (rngState == 0) rngState = 0x9E3779B9;
 
   // Clear state tables
-  memory.fill(STATS_PTR, 0, 192);
+  memory.fill(STATS_PTR, 0, 256);
   memory.fill(EVENTS_PTR, 0, MAX_EVENTS * 16);
   memory.fill(FAC_ACTIVE, 0, 0x0820);
   memory.fill(GRP_ACTIVE, 0, 0x1000);
   memory.fill(REP_ACTIVE, 0, 0x0260);
   memory.fill(FAC_REPUBLIC, 255, MAX_FACTIONS);
-  memory.fill(FAC_WEALTH, 0, 0x0300);
+  memory.fill(FAC_WEALTH, 0, 0x0440);
+  memory.fill(FAC_WAR_TARGET, 255, MAX_FACTIONS);
   memory.fill(FACTION_CLAIM, 0, <usize>gridN);
   memory.fill(ROAD_COND, 0, <usize>gridN);
   memory.fill(WATER_DEPTH, 0, <usize>gridN);
@@ -743,6 +816,7 @@ export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
   memory.fill(AG_PD_STRATEGY, 0, MAX_AGENTS);
   memory.fill(AG_PD_MEM, 0, MAX_AGENTS);
   memory.fill(AG_ADAPT_TRUST, 0, MAX_AGENTS);
+  memory.fill(AG_MISSION_FAC, 255, MAX_AGENTS);
   activeLimit = 0;
   freeCursor = 0;
 
@@ -900,57 +974,123 @@ export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
   for (let i = 0; i < initZ; i++) {
     const pos = i % 5 == 0
       ? findSpawnTile(TILE_GRASS, TILE_ROAD)
-      : findSpawnTile(TILE_CITY, TILE_TOWN);
+      : (i % 3 == 0 ? findSpawnTile(TILE_TOWN, TILE_INDUSTRIAL) : findSpawnTile(TILE_CITY, TILE_TOWN));
     const zx = <f32>(pos % gridW) + randF();
     const zy = <f32>(pos / gridW) + randF();
     const sub: u8 = i % 15 == 0 ? ZOM_ALPHA : (i % 4 == 0 ? ZOM_RUNNER : ZOM_WALKER);
     spawnAgent(KIND_ZOMBIE, sub, zx, zy, <u8>(75 + randInt(40)), 60, 60, 0, 0, 0, 0, 0, SOC_SOLO, 0xFFFF, 0);
   }
 
-  for (let i = 0; i < initH; i++) {
-    const pos = i % 3 == 0
-      ? findSpawnTile(TILE_BEACH, TILE_ROAD)
-      : findSpawnTile(TILE_GRASS, TILE_TOWN);
-    const hx = <f32>(pos % gridW) + randF();
-    const hy = <f32>(pos / gridW) + randF();
-    const isRaider = randF() < banditProb;
-    const arch: u8 = isRaider ? ARCH_RAIDER : <u8>randInt(6);
-    const coop = clampI(<i32>((randF() * 0.7 + coopBias * 0.45) * 15.0) - (isRaider ? 5 : 0), 0, 15);
-    const brave = randInt(16);
-    const greed = isRaider ? 10 + randInt(6) : randInt(13);
-    const trust = clampI(<i32>((randF() * 0.7 + coopBias * 0.35) * 15.0), 0, 15);
-    const slot = spawnAgent(
-      KIND_HUMAN,
-      arch,
-      hx,
-      hy,
-      100,
-      <u8>(78 + randInt(22)),
-      <u8>(78 + randInt(22)),
-      <u8>(2 + randInt(4)),
-      <u8>(2 + randInt(4)),
-      <u8>(8 + randInt(18)),
-      <u8>randInt(2),
-      <u8>randInt(3),
-      SOC_SOLO,
-      0xFFFF,
-      packPersonality(coop, brave, greed, trust),
-    );
-    if (slot >= 0) {
-      let strat: u8 = STRAT_TFT;
-      const sr = randF();
-      if (isRaider) {
-        strat = sr < 0.55 ? STRAT_OPPORTUNIST : (sr < 0.80 ? STRAT_GRUDGER : STRAT_PAVLOV);
-      } else {
-        const cb = clampF(coopBias, 0.0, 1.0);
-        if (sr < 0.16 + cb * 0.12) strat = STRAT_TFT;
-        else if (sr < 0.30 + cb * 0.22) strat = STRAT_GEN_TFT;
-        else if (sr < 0.48 + cb * 0.14) strat = STRAT_PAVLOV;
-        else if (sr < 0.68) strat = STRAT_GRUDGER;
-        else if (sr < 0.85 - cb * 0.08) strat = STRAT_OPPORTUNIST;
-        else strat = STRAT_ALTRUIST;
+  let spawnedH = 0;
+  const targetGroupedH = <i32>(<f32>initH * 0.6);
+  while (spawnedH < initH) {
+    const useBand = spawnedH < targetGroupedH && (initH - spawnedH) >= 4;
+    if (useBand) {
+      const anchor = (spawnedH & 1) == 0
+        ? findSpawnTile(TILE_FARM, TILE_BEACH)
+        : findSpawnTile(TILE_GRASS, TILE_ROAD);
+      const ax = anchor % gridW;
+      const ay = anchor / gridW;
+      const bandSize = clampI(5 + randInt(6), 2, initH - spawnedH);
+      const gSlot = findFreeGroupSlot(1, ax, ay);
+      const bandSoc: u8 = gSlot >= 0 ? SOC_GROUP : SOC_SOLO;
+      const bandGrp: u16 = gSlot >= 0 ? <u16>gSlot : 0xFFFF;
+      if (gSlot >= 0) store<u16>(GRP_POP + (<usize>gSlot << 1), <u16>bandSize);
+
+      for (let m = 0; m < bandSize; m++) {
+        let hx: f32 = <f32>ax + randF();
+        let hy: f32 = <f32>ay + randF();
+        for (let t = 0; t < 6; t++) {
+          const cx = clampI(ax + randInt(7) - 3, 2, gridW - 3);
+          const cy = clampI(ay + randInt(7) - 3, 2, gridH - 3);
+          if (isPassable(tileAt(cx, cy))) {
+            hx = <f32>cx + randF();
+            hy = <f32>cy + randF();
+            break;
+          }
+        }
+        const arch: u8 = <u8>randInt(4); // Scavenger, Builder, Guard, Trader
+        const coop = clampI(<i32>((randF() * 0.65 + coopBias * 0.45) * 15.0), 0, 15);
+        const brave = randInt(16);
+        const greed = randInt(11);
+        const trust = clampI(<i32>((randF() * 0.65 + coopBias * 0.35) * 15.0), 0, 15);
+        const slot = spawnAgent(
+          KIND_HUMAN,
+          arch,
+          hx,
+          hy,
+          100,
+          <u8>(78 + randInt(22)),
+          <u8>(78 + randInt(22)),
+          <u8>(2 + randInt(4)),
+          <u8>(2 + randInt(4)),
+          <u8>(10 + randInt(18)),
+          <u8>randInt(2),
+          <u8>randInt(3),
+          bandSoc,
+          bandGrp,
+          packPersonality(coop, brave, greed, trust),
+        );
+        if (slot >= 0) {
+          let strat: u8 = STRAT_TFT;
+          const sr = randF();
+          const cb = clampF(coopBias, 0.0, 1.0);
+          if (sr < 0.16 + cb * 0.12) strat = STRAT_TFT;
+          else if (sr < 0.30 + cb * 0.22) strat = STRAT_GEN_TFT;
+          else if (sr < 0.48 + cb * 0.14) strat = STRAT_PAVLOV;
+          else if (sr < 0.68) strat = STRAT_GRUDGER;
+          else if (sr < 0.85 - cb * 0.08) strat = STRAT_OPPORTUNIST;
+          else strat = STRAT_ALTRUIST;
+          store<u8>(AG_PD_STRATEGY + <usize>slot, strat);
+        }
+        spawnedH++;
       }
-      store<u8>(AG_PD_STRATEGY + <usize>slot, strat);
+    } else {
+      const pos = spawnedH % 3 == 0
+        ? findSpawnTile(TILE_BEACH, TILE_ROAD)
+        : findSpawnTile(TILE_GRASS, TILE_TOWN);
+      const hx = <f32>(pos % gridW) + randF();
+      const hy = <f32>(pos / gridW) + randF();
+      const isRaider = randF() < banditProb;
+      const arch: u8 = isRaider ? ARCH_RAIDER : <u8>randInt(6);
+      const coop = clampI(<i32>((randF() * 0.7 + coopBias * 0.45) * 15.0) - (isRaider ? 5 : 0), 0, 15);
+      const brave = randInt(16);
+      const greed = isRaider ? 10 + randInt(6) : randInt(13);
+      const trust = clampI(<i32>((randF() * 0.7 + coopBias * 0.35) * 15.0), 0, 15);
+      const slot = spawnAgent(
+        KIND_HUMAN,
+        arch,
+        hx,
+        hy,
+        100,
+        <u8>(78 + randInt(22)),
+        <u8>(78 + randInt(22)),
+        <u8>(2 + randInt(4)),
+        <u8>(2 + randInt(4)),
+        <u8>(8 + randInt(18)),
+        <u8>randInt(2),
+        <u8>randInt(3),
+        SOC_SOLO,
+        0xFFFF,
+        packPersonality(coop, brave, greed, trust),
+      );
+      if (slot >= 0) {
+        let strat: u8 = STRAT_TFT;
+        const sr = randF();
+        if (isRaider) {
+          strat = sr < 0.55 ? STRAT_OPPORTUNIST : (sr < 0.80 ? STRAT_GRUDGER : STRAT_PAVLOV);
+        } else {
+          const cb = clampF(coopBias, 0.0, 1.0);
+          if (sr < 0.16 + cb * 0.12) strat = STRAT_TFT;
+          else if (sr < 0.30 + cb * 0.22) strat = STRAT_GEN_TFT;
+          else if (sr < 0.48 + cb * 0.14) strat = STRAT_PAVLOV;
+          else if (sr < 0.68) strat = STRAT_GRUDGER;
+          else if (sr < 0.85 - cb * 0.08) strat = STRAT_OPPORTUNIST;
+          else strat = STRAT_ALTRUIST;
+        }
+        store<u8>(AG_PD_STRATEGY + <usize>slot, strat);
+      }
+      spawnedH++;
     }
   }
 
@@ -1016,6 +1156,16 @@ function updateScentAndLoot(tick: i32): void {
 
   const respawnRate = cfg(CFG_LOOT_RESPAWN);
   if (respawnRate > 0.01) {
+    const sea = currentSeason(tick);
+    const seaStr = cfg(CFG_SEASONS);
+    let farmSeaMult: f32 = 1.0;
+    let waterSeaMult: f32 = 1.0;
+    if (seaStr > 0.01) {
+      if (sea == 0) waterSeaMult = 1.15;
+      else if (sea == 1) farmSeaMult = 1.20;
+      else if (sea == 2) farmSeaMult = 1.35;
+      else if (sea == 3) farmSeaMult = clampF(1.0 - 0.60 * seaStr, 0.15, 1.0);
+    }
     const stride = 128;
     const phase = tick & 127;
     const prob = <i32>(respawnRate * 40.0);
@@ -1026,7 +1176,7 @@ function updateScentAndLoot(tick: i32): void {
       if (<i32>(randU32() & 255) >= <i32>(<f32>prob * rMult)) continue;
       if (t == TILE_FARM) {
         const curF = load<u8>(LOOT_FOOD + <usize>i);
-        if (curF < 55) store<u8>(LOOT_FOOD + <usize>i, <u8>clampI(curF + <i32>(10.0 * lootMult(t, 0)), 0, 255));
+        if (curF < 55) store<u8>(LOOT_FOOD + <usize>i, <u8>clampI(curF + <i32>(10.0 * lootMult(t, 0) * farmSeaMult), 0, 255));
       } else if (t == TILE_TOWN || t == TILE_CITY) {
         const curF = load<u8>(LOOT_FOOD + <usize>i);
         if (curF < 36) store<u8>(LOOT_FOOD + <usize>i, <u8>clampI(curF + <i32>(6.0 * lootMult(t, 0)), 0, 255));
@@ -1039,7 +1189,7 @@ function updateScentAndLoot(tick: i32): void {
         if (curG < 80) store<u8>(LOOT_GEAR + <usize>i, <u8>clampI(curG + <i32>(12.0 * lootMult(t, 2)), 0, 255));
       } else if (t == TILE_BEACH || t == TILE_SWAMP) {
         const curW = load<u8>(LOOT_WATER + <usize>i);
-        if (curW < 45) store<u8>(LOOT_WATER + <usize>i, <u8>clampI(curW + <i32>(8.0 * lootMult(t, 1)), 0, 255));
+        if (curW < 45) store<u8>(LOOT_WATER + <usize>i, <u8>clampI(curW + <i32>(8.0 * lootMult(t, 1) * waterSeaMult), 0, 255));
       }
     }
   }
@@ -1094,7 +1244,7 @@ function tryFoundSociety(leaderIdx: i32, x: i32, y: i32): void {
     const fy = <i32>load<u16>(FAC_Y + (<usize>f << 1));
     const dx = fx - x;
     const dy = fy - y;
-    if (dx * dx + dy * dy < 36 * 36) return;
+    if (dx * dx + dy * dy < 28 * 28) return;
   }
 
   let slot = -1;
@@ -1126,7 +1276,7 @@ function tryFoundSociety(leaderIdx: i32, x: i32, y: i32): void {
   if (allies < 3) return;
 
   const u = <usize>slot;
-  const banditProb = cfg(CFG_BANDITRY);
+  const banditProb = effectiveBanditry();
   const ethos: u8 = randF() < banditProb ? ETHOS_RAIDER : (randInt(2) == 0 ? ETHOS_COOP : ETHOS_FORT);
   store<u8>(FAC_ACTIVE + u, 1);
   store<u8>(FAC_LEVEL + u, 1);
@@ -1143,24 +1293,33 @@ function tryFoundSociety(leaderIdx: i32, x: i32, y: i32): void {
 
   for (let o = 0; o < MAX_FACTIONS; o++) {
     const oEthos = load<u8>(FAC_ETHOS + <usize>o);
-    const rel: i8 = (ethos == ETHOS_RAIDER || oEthos == ETHOS_RAIDER) ? -60 : 25;
+    let rel: i8 = 25;
+    if (ethos == ETHOS_RAIDER && oEthos == ETHOS_RAIDER) rel = 15;
+    else if (ethos == ETHOS_RAIDER || oEthos == ETHOS_RAIDER) rel = -60;
     store<i8>(FAC_REL + <usize>(slot * MAX_FACTIONS + o), rel);
     store<i8>(FAC_REL + <usize>(o * MAX_FACTIONS + slot), rel);
   }
 
-  for (let dy = -2; dy <= 2; dy++) {
+  const leaderSoc = load<u8>(AG_SOCIAL + <usize>leaderIdx);
+  const leaderGrp = load<u16>(AG_GROUP + (<usize>leaderIdx << 1));
+
+  for (let dy = -3; dy <= 3; dy++) {
     const ny = by + dy;
     if (ny < 0 || ny >= hashH) continue;
-    for (let dx = -2; dx <= 2; dx++) {
+    for (let dx = -3; dx <= 3; dx++) {
       const nx = bx + dx;
       if (nx < 0 || nx >= hashW) continue;
       let cur = load<i32>(HASH_HEAD + (<usize>(ny * hashW + nx) << 2));
       let guard = 0;
       while (cur >= 0 && guard < 16) {
         guard++;
-        if (load<u8>(AG_KIND + <usize>cur) == KIND_HUMAN && load<u8>(AG_SOCIAL + <usize>cur) != SOC_SOCIETY) {
-          store<u8>(AG_SOCIAL + <usize>cur, SOC_SOCIETY);
-          store<u16>(AG_GROUP + (<usize>cur << 1), <u16>slot);
+        if (load<u8>(AG_KIND + <usize>cur) == KIND_HUMAN) {
+          const cSoc = load<u8>(AG_SOCIAL + <usize>cur);
+          const sameBand = leaderSoc == SOC_GROUP && cSoc == SOC_GROUP && load<u16>(AG_GROUP + (<usize>cur << 1)) == leaderGrp;
+          if (sameBand || (abs(dx) <= 2 && abs(dy) <= 2 && cSoc != SOC_SOCIETY)) {
+            store<u8>(AG_SOCIAL + <usize>cur, SOC_SOCIETY);
+            store<u16>(AG_GROUP + (<usize>cur << 1), <u16>slot);
+          }
         }
         cur = load<i32>(AG_NEXT + (<usize>cur << 2));
       }
@@ -1202,7 +1361,12 @@ function decidePD(idx: i32, otherIdx: i32): bool {
   const betrayals = (mem >> 3) & 7;
 
   const desp = (<i32>load<u8>(AG_HUNGER + u) < 25 || <i32>load<u8>(AG_THIRST + u) < 25) ? -4 : 0;
-  const base = coop + (trust >> 1) - (greed >> 1) + (adapt >> 2) + (otherRep >> 4) + desp + randInt(5) - 2;
+  const wb = cfg(CFG_WEALTH_BANDITRY);
+  let wealthTempt = 0;
+  if (wb > 0.01 && (greed >= 8 || strat == STRAT_OPPORTUNIST || load<u8>(AG_SUBKIND + u) == ARCH_RAIDER)) {
+    wealthTempt = <i32>(wb * wealthPressure() * 4.5);
+  }
+  const base = coop + (trust >> 1) - (greed >> 1) + (adapt >> 2) + (otherRep >> 4) + desp - wealthTempt + randInt(5) - 2;
   let score = base;
 
   if (strat == STRAT_TFT) {
@@ -1279,8 +1443,12 @@ function resolvePrisonersDilemma(a: i32, b: i32): void {
     store<u8>(AG_INV_WATER + ua, <u8>(totW >> 1));
     store<u8>(AG_INV_WATER + ub, <u8>(totW - (totW >> 1)));
 
-    // Form small roving group if both solo
-    if (load<u8>(AG_SOCIAL + ua) == SOC_SOLO && load<u8>(AG_SOCIAL + ub) == SOC_SOLO) {
+    // Group formation, joining, merging & society recruitment on mutual cooperation
+    const socA = load<u8>(AG_SOCIAL + ua);
+    const socB = load<u8>(AG_SOCIAL + ub);
+    const grpA = load<u16>(AG_GROUP + (ua << 1));
+    const grpB = load<u16>(AG_GROUP + (ub << 1));
+    if (socA == SOC_SOLO && socB == SOC_SOLO) {
       const gx = <i32>load<f32>(AG_X + (ua << 2));
       const gy = <i32>load<f32>(AG_Y + (ua << 2));
       const g = findFreeGroupSlot(1, gx, gy);
@@ -1289,7 +1457,48 @@ function resolvePrisonersDilemma(a: i32, b: i32): void {
         store<u8>(AG_SOCIAL + ub, SOC_GROUP);
         store<u16>(AG_GROUP + (ua << 1), <u16>g);
         store<u16>(AG_GROUP + (ub << 1), <u16>g);
+        store<u16>(GRP_POP + (<usize>g << 1), 2);
         pushEvent(EVT_GROUP_FORMED, g, (gx << 10) | gy);
+      }
+    } else if (socA == SOC_SOLO && socB == SOC_GROUP && <i32>grpB < MAX_GROUPS && load<u8>(GRP_ACTIVE + <usize>grpB) != 0) {
+      const popB = load<u16>(GRP_POP + (<usize>grpB << 1));
+      if (popB < 16) {
+        store<u8>(AG_SOCIAL + ua, SOC_GROUP);
+        store<u16>(AG_GROUP + (ua << 1), grpB);
+        store<u16>(GRP_POP + (<usize>grpB << 1), popB + 1);
+      }
+    } else if (socB == SOC_SOLO && socA == SOC_GROUP && <i32>grpA < MAX_GROUPS && load<u8>(GRP_ACTIVE + <usize>grpA) != 0) {
+      const popA = load<u16>(GRP_POP + (<usize>grpA << 1));
+      if (popA < 16) {
+        store<u8>(AG_SOCIAL + ub, SOC_GROUP);
+        store<u16>(AG_GROUP + (ub << 1), grpA);
+        store<u16>(GRP_POP + (<usize>grpA << 1), popA + 1);
+      }
+    } else if (socA == SOC_GROUP && socB == SOC_GROUP && grpA != grpB && <i32>grpA < MAX_GROUPS && <i32>grpB < MAX_GROUPS) {
+      if (load<u8>(GRP_ACTIVE + <usize>grpA) != 0 && load<u8>(GRP_ACTIVE + <usize>grpB) != 0) {
+        const popA = load<u16>(GRP_POP + (<usize>grpA << 1));
+        const popB = load<u16>(GRP_POP + (<usize>grpB << 1));
+        if (popA + popB <= 18) {
+          if (popA >= popB) {
+            store<u16>(AG_GROUP + (ub << 1), grpA);
+            store<u16>(GRP_POP + (<usize>grpA << 1), popA + 1);
+            if (popB > 0) store<u16>(GRP_POP + (<usize>grpB << 1), popB - 1);
+          } else {
+            store<u16>(AG_GROUP + (ua << 1), grpB);
+            store<u16>(GRP_POP + (<usize>grpB << 1), popB + 1);
+            if (popA > 0) store<u16>(GRP_POP + (<usize>grpA << 1), popA - 1);
+          }
+        }
+      }
+    } else if (socA != SOC_SOCIETY && socB == SOC_SOCIETY && <i32>grpB < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>grpB) != 0) {
+      if (load<u16>(FAC_POP + (<usize>grpB << 1)) < 180 && (load<u8>(FAC_ETHOS + <usize>grpB) != ETHOS_RAIDER || load<u8>(AG_SUBKIND + ua) == ARCH_RAIDER)) {
+        store<u8>(AG_SOCIAL + ua, SOC_SOCIETY);
+        store<u16>(AG_GROUP + (ua << 1), grpB);
+      }
+    } else if (socB != SOC_SOCIETY && socA == SOC_SOCIETY && <i32>grpA < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>grpA) != 0) {
+      if (load<u16>(FAC_POP + (<usize>grpA << 1)) < 180 && (load<u8>(FAC_ETHOS + <usize>grpA) != ETHOS_RAIDER || load<u8>(AG_SUBKIND + ub) == ARCH_RAIDER)) {
+        store<u8>(AG_SOCIAL + ub, SOC_SOCIETY);
+        store<u16>(AG_GROUP + (ub << 1), grpA);
       }
     }
     store<u8>(AG_STATE + ua, STATE_TRADE);
@@ -1445,10 +1654,14 @@ function stepHuman(i: i32, tick: i32): void {
     else if (ad < 0) store<i8>(AG_ADAPT_TRUST + u, <i8>(ad + 1));
   }
 
-  // Hunger & Thirst demands
+  // Hunger & Thirst demands (with optional seasonal modifiers)
   if ((tick & 7) == (i & 7)) {
-    hunger -= <i32>Mathf.max(1.0, cfg(CFG_HUNGER_RATE) * 1.8);
-    thirst -= <i32>Mathf.max(1.0, cfg(CFG_THIRST_RATE) * 2.2);
+    const sea = currentSeason(tick);
+    const seaStr = cfg(CFG_SEASONS);
+    const hSea: f32 = (sea == 3 && seaStr > 0.01) ? 1.0 + 0.30 * seaStr : 1.0;
+    const tSea: f32 = (sea == 1 && seaStr > 0.01) ? 1.0 + 0.25 * seaStr : 1.0;
+    hunger -= <i32>Mathf.max(1.0, cfg(CFG_HUNGER_RATE) * 1.8 * hSea);
+    thirst -= <i32>Mathf.max(1.0, cfg(CFG_THIRST_RATE) * 2.2 * tSea);
     if (hunger < 38 && food > 0) {
       food--;
       hunger = clampI(hunger + 46, 0, 100);
@@ -1559,6 +1772,14 @@ function stepHuman(i: i32, tick: i32): void {
   let zCount = 0;
   let nearPrey = -1;
   let nearPreyD2: f32 = 81.0;
+  let nearHuman = -1;
+  let nearHumanD2: f32 = 144.0;
+  let nearEnemyHuman = -1;
+  let nearEnemyD2: f32 = 64.0;
+  let nearCaravan = -1;
+  let nearCaravanD2: f32 = 36.0;
+  const missionFac = load<u8>(AG_MISSION_FAC + u);
+  const prevState = load<u8>(AG_STATE + u);
 
   if (((tick + i) & 1) == 0) {
     const bx = tx >> 2;
@@ -1586,13 +1807,30 @@ function stepHuman(i: i32, tick: i32): void {
               const oy = load<f32>(AG_Y + (<usize>cur << 2)) - ay;
               const d2 = ox * ox + oy * oy;
               if (d2 < nearPreyD2) { nearPreyD2 = d2; nearPrey = cur; }
-            } else if (k == KIND_HUMAN && cd == 0 && ((tick + i) & 15) == 0) {
+            } else if (k == KIND_HUMAN) {
+              const ox = load<f32>(AG_X + (<usize>cur << 2)) - ax;
+              const oy = load<f32>(AG_Y + (<usize>cur << 2)) - ay;
+              const d2 = ox * ox + oy * oy;
               const oSoc = load<u8>(AG_SOCIAL + <usize>cur);
               const oGrp = load<u16>(AG_GROUP + (<usize>cur << 1));
-              if (soc != oSoc || grp != oGrp || soc == SOC_SOLO) {
-                const ox = load<f32>(AG_X + (<usize>cur << 2)) - ax;
-                const oy = load<f32>(AG_Y + (<usize>cur << 2)) - ay;
-                if (ox * ox + oy * oy < 16.0) {
+              const oState = load<u8>(AG_STATE + <usize>cur);
+              if (sub == ARCH_RAIDER && soc == SOC_SOLO && oState == STATE_TRADE && d2 < nearCaravanD2) {
+                nearCaravanD2 = d2;
+                nearCaravan = cur;
+              }
+              if (soc == SOC_SOCIETY && oSoc == SOC_SOCIETY && grp != oGrp && <i32>grp < MAX_FACTIONS && <i32>oGrp < MAX_FACTIONS) {
+                const rel = <i32>load<i8>(FAC_REL + <usize>(<i32>grp * MAX_FACTIONS + <i32>oGrp));
+                if (rel <= -30 && d2 < nearEnemyD2) {
+                  nearEnemyD2 = d2;
+                  nearEnemyHuman = cur;
+                }
+              }
+              if (soc == SOC_SOLO && d2 < nearHumanD2) {
+                nearHumanD2 = d2;
+                nearHuman = cur;
+              }
+              if (cd == 0 && ((tick + i) & 3) == 0 && d2 < 36.0 && prevState != STATE_TRADE && prevState != STATE_RAID) {
+                if (soc != oSoc || grp != oGrp || soc == SOC_SOLO) {
                   resolvePrisonersDilemma(i, cur);
                   cd = 16;
                 }
@@ -1619,17 +1857,23 @@ function stepHuman(i: i32, tick: i32): void {
     const dy = zy - ay;
     const dist = Mathf.sqrt(nearZD2) + 0.001;
     const brave = (<i32>load<u16>(AG_PERSONALITY + (u << 1)) >> 4) & 15;
-    const overwhelmed = (zCount >= 3 + (brave >> 2) && gear < 40) || hp < 28;
+    const overwhelmed = (zCount >= 2 + (brave >> 2) && gear < 30) || (zCount >= 4 + (brave >> 2) && gear < 55) || hp < 30;
     if (overwhelmed) {
       state = STATE_FLEE;
-      vx = -(dx / dist) * spd * 1.15;
-      vy = -(dy / dist) * spd * 1.15;
+      if (prevState != STATE_FLEE || ((tick + i) & 7) == 0) {
+        const fvx = -(dx / dist) * spd * 1.15;
+        const fvy = -(dy / dist) * spd * 1.15;
+        if (prevState != STATE_FLEE || isPassable(tileAt(<i32>clampF(ax + fvx, 1.0, <f32>(gridW - 2)), <i32>clampF(ay + fvy, 1.0, <f32>(gridH - 2))))) {
+          vx = fvx;
+          vy = fvy;
+        }
+      }
     } else {
       state = STATE_FIGHT;
       const range: f32 = 2.0 + <f32>gear * 0.06;
       if (dist <= range) {
         if (cd == 0) {
-          const dmg = 20 + (gear >> 1);
+          const dmg = 24 + ((gear * 3) >> 2);
           const zHp = <i32>load<u8>(AG_HP + <usize>nearZ) - dmg;
           if (zHp <= 0) {
             store<u8>(AG_KIND + <usize>nearZ, KIND_DEAD);
@@ -1650,6 +1894,135 @@ function stepHuman(i: i32, tick: i32): void {
         vy = (dy / dist) * spd * 0.85;
       }
     }
+  } else if (((tick + i) & 1) == 1 && prevState == STATE_FLEE && (vx != 0.0 || vy != 0.0)) {
+    state = STATE_FLEE;
+  } else if (nearCaravan >= 0) {
+    state = STATE_RAID;
+    const cx = load<f32>(AG_X + (<usize>nearCaravan << 2));
+    const cy = load<f32>(AG_Y + (<usize>nearCaravan << 2));
+    const dx = cx - ax;
+    const dy = cy - ay;
+    const dist = Mathf.sqrt(nearCaravanD2) + 0.001;
+    if (dist <= 2.2) {
+      if (cd == 0) {
+        const dmg = 24 + (gear >> 2);
+        const cHp = <i32>load<u8>(AG_HP + <usize>nearCaravan) - dmg;
+        if (cHp <= 0) {
+          store<u8>(AG_KIND + <usize>nearCaravan, KIND_DEAD);
+          addStat(ST_DEATHS, 1);
+          addStat(ST_CARAVANS_AMBUSHED, 1);
+          food = clampI(food + 4, 0, 25);
+          water = clampI(water + 4, 0, 25);
+          gear = clampI(gear + 12, 0, 100);
+          pushEvent(EVT_CARAVAN_AMBUSH, <i32>load<u16>(AG_GROUP + (<usize>nearCaravan << 1)), (tx << 10) | ty);
+        } else {
+          store<u8>(AG_HP + <usize>nearCaravan, <u8>cHp);
+        }
+        cd = 8;
+      }
+      vx = 0.0; vy = 0.0;
+    } else {
+      vx = (dx / dist) * spd * 1.1;
+      vy = (dy / dist) * spd * 1.1;
+    }
+  } else if (nearEnemyHuman >= 0) {
+    state = STATE_FIGHT;
+    const ex = load<f32>(AG_X + (<usize>nearEnemyHuman << 2));
+    const ey = load<f32>(AG_Y + (<usize>nearEnemyHuman << 2));
+    const dx = ex - ax;
+    const dy = ey - ay;
+    const dist = Mathf.sqrt(nearEnemyD2) + 0.001;
+    if (dist <= 2.2) {
+      if (cd == 0) {
+        const dmg = 18 + (gear >> 2);
+        const eHp = <i32>load<u8>(AG_HP + <usize>nearEnemyHuman) - dmg;
+        if (eHp <= 0) {
+          store<u8>(AG_KIND + <usize>nearEnemyHuman, KIND_DEAD);
+          addStat(ST_DEATHS, 1);
+          addStat(ST_BATTLES_WON, 1);
+        } else {
+          store<u8>(AG_HP + <usize>nearEnemyHuman, <u8>eHp);
+        }
+        cd = 8;
+      }
+      vx = 0.0; vy = 0.0;
+    } else {
+      vx = (dx / dist) * spd * 0.95;
+      vy = (dy / dist) * spd * 0.95;
+    }
+  } else if (soc == SOC_SOCIETY && <i32>missionFac < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>missionFac) != 0 && (prevState == STATE_TRADE || prevState == STATE_RAID || prevState == STATE_GUARD)) {
+    const mx = <f32>load<u16>(FAC_X + (<usize>missionFac << 1));
+    const my = <f32>load<u16>(FAC_Y + (<usize>missionFac << 1));
+    const dxM = mx - ax;
+    const dyM = my - ay;
+    const dM2 = dxM * dxM + dyM * dyM;
+    if (prevState == STATE_TRADE) {
+      state = STATE_TRADE;
+      if (dM2 <= 36.0) {
+        const radioBonus: f32 = 1.0 + <f32>load<u8>(FAC_IND_RADIO + <usize>grp) * 0.15;
+        const repA = load<u8>(FAC_REPUBLIC + <usize>grp);
+        const repB = load<u8>(FAC_REPUBLIC + <usize>missionFac);
+        const sameRep = repA < <u8>MAX_REPUBLICS && repA == repB;
+        const wGain: f32 = (sameRep ? 28.0 : 18.0) * radioBonus;
+        store<f32>(FAC_WEALTH + (<usize>grp << 2), load<f32>(FAC_WEALTH + (<usize>grp << 2)) + wGain);
+        store<f32>(FAC_WEALTH + (<usize>missionFac << 2), load<f32>(FAC_WEALTH + (<usize>missionFac << 2)) + wGain);
+        store<u32>(FAC_TRADE_VOL + (<usize>grp << 2), load<u32>(FAC_TRADE_VOL + (<usize>grp << 2)) + 25);
+        store<u32>(FAC_TRADE_VOL + (<usize>missionFac << 2), load<u32>(FAC_TRADE_VOL + (<usize>missionFac << 2)) + 25);
+        addStat(ST_TRADE_VOL, 25);
+        addStat(ST_CARAVANS_COMPLETED, 1);
+        if ((randU32() & 3) == 0) pushEvent(EVT_CARAVAN, <i32>grp, <i32>missionFac);
+        store<u8>(AG_MISSION_FAC + u, 255);
+        state = STATE_RETURN;
+      } else if (((tick + i) & 7) == 0 || (vx == 0.0 && vy == 0.0)) {
+        const d = Mathf.sqrt(dM2) + 0.001;
+        const tvx = (dxM / d) * spd;
+        const tvy = (dyM / d) * spd;
+        if (isPassable(tileAt(<i32>clampF(ax + tvx, 1.0, <f32>(gridW - 2)), <i32>clampF(ay + tvy, 1.0, <f32>(gridH - 2))))) {
+          vx = tvx; vy = tvy;
+        }
+      }
+    } else if (prevState == STATE_RAID) {
+      state = STATE_RAID;
+      if (dM2 <= 64.0) {
+        store<u8>(FAC_UNDER_SIEGE + <usize>missionFac, 40);
+        if (cd == 0) {
+          const ew = load<f32>(FAC_WEALTH + (<usize>missionFac << 2));
+          if (ew > 10.0) {
+            store<f32>(FAC_WEALTH + (<usize>missionFac << 2), ew - 10.0);
+            store<f32>(FAC_WEALTH + (<usize>grp << 2), load<f32>(FAC_WEALTH + (<usize>grp << 2)) + 10.0);
+          }
+          cd = 20;
+        }
+        if (dM2 <= 9.0) {
+          store<u8>(AG_MISSION_FAC + u, 255);
+          state = STATE_RETURN;
+        }
+      }
+      if (state == STATE_RAID && (((tick + i) & 7) == 0 || (vx == 0.0 && vy == 0.0))) {
+        const d = Mathf.sqrt(dM2) + 0.001;
+        const rvx = (dxM / d) * spd * 1.05;
+        const rvy = (dyM / d) * spd * 1.05;
+        if (isPassable(tileAt(<i32>clampF(ax + rvx, 1.0, <f32>(gridW - 2)), <i32>clampF(ay + rvy, 1.0, <f32>(gridH - 2))))) {
+          vx = rvx; vy = rvy;
+        }
+      }
+    } else {
+      // Allied reinforcement defending missionFac
+      if (load<u8>(FAC_UNDER_SIEGE + <usize>missionFac) == 0) {
+        store<u8>(AG_MISSION_FAC + u, 255);
+        state = STATE_RETURN;
+      } else {
+        state = STATE_GUARD;
+        if (dM2 > 36.0 && (((tick + i) & 7) == 0 || (vx == 0.0 && vy == 0.0))) {
+          const d = Mathf.sqrt(dM2) + 0.001;
+          const gvx = (dxM / d) * spd * 1.05;
+          const gvy = (dyM / d) * spd * 1.05;
+          if (isPassable(tileAt(<i32>clampF(ax + gvx, 1.0, <f32>(gridW - 2)), <i32>clampF(ay + gvy, 1.0, <f32>(gridH - 2))))) {
+            vx = gvx; vy = gvy;
+          }
+        }
+      }
+    }
   } else if (nearPrey >= 0) {
     state = STATE_HUNT;
     const px = load<f32>(AG_X + (<usize>nearPrey << 2));
@@ -1662,15 +2035,21 @@ function stepHuman(i: i32, tick: i32): void {
         const aHp = <i32>load<u8>(AG_HP + <usize>nearPrey) - (18 + (gear >> 2));
         if (aHp <= 0) {
           store<u8>(AG_KIND + <usize>nearPrey, KIND_DEAD);
+          addStat(ST_ANIMALS, -1);
           food = clampI(food + 5, 0, 25);
         } else {
           store<u8>(AG_HP + <usize>nearPrey, <u8>aHp);
         }
         cd = 8;
       }
-    } else {
-      vx = (dx / dist) * spd;
-      vy = (dy / dist) * spd;
+      vx = 0.0; vy = 0.0;
+    } else if (prevState != STATE_HUNT || ((tick + i) & 3) == 0) {
+      const hvx = (dx / dist) * spd;
+      const hvy = (dy / dist) * spd;
+      if (prevState != STATE_HUNT || isPassable(tileAt(<i32>clampF(ax + hvx, 1.0, <f32>(gridW - 2)), <i32>clampF(ay + hvy, 1.0, <f32>(gridH - 2))))) {
+        vx = hvx;
+        vy = hvy;
+      }
     }
   } else if (soc == SOC_SOCIETY) {
     const fx = <f32>load<u16>(FAC_X + (<usize>grp << 1));
@@ -1678,12 +2057,18 @@ function stepHuman(i: i32, tick: i32): void {
     const dxH = fx - ax;
     const dyH = fy - ay;
     const dH2 = dxH * dxH + dyH * dyH;
-    if ((food >= 4 || water >= 4) && dH2 > 25.0) {
+    if (((food >= 4 || water >= 4) && dH2 > 25.0) || dH2 > 1600.0) {
       state = STATE_RETURN;
-      const d = Mathf.sqrt(dH2) + 0.001;
-      vx = (dxH / d) * spd;
-      vy = (dyH / d) * spd;
-    } else if (dH2 <= 25.0 && (food > 1 || water > 1)) {
+      if (prevState != STATE_RETURN || ((tick + i) & 15) == 0) {
+        const d = Mathf.sqrt(dH2) + 0.001;
+        const rvx = (dxH / d) * spd;
+        const rvy = (dyH / d) * spd;
+        if (prevState != STATE_RETURN || isPassable(tileAt(<i32>clampF(ax + rvx, 1.0, <f32>(gridW - 2)), <i32>clampF(ay + rvy, 1.0, <f32>(gridH - 2))))) {
+          vx = rvx;
+          vy = rvy;
+        }
+      }
+    } else if (dH2 <= 25.0) {
       if (food > 1) {
         const dep = food - 1; food = 1;
         const p = FAC_FOOD + (<usize>grp << 2);
@@ -1694,19 +2079,87 @@ function stepHuman(i: i32, tick: i32): void {
         const pW = FAC_WATER + (<usize>grp << 2);
         store<f32>(pW, load<f32>(pW) + <f32>(depW * 3));
       }
-      const pM = FAC_MATS + (<usize>grp << 2);
-      store<f32>(pM, load<f32>(pM) + 1.0 + <f32>mats);
-      mats = 0;
+      if (mats > 0) {
+        const pM = FAC_MATS + (<usize>grp << 2);
+        store<f32>(pM, load<f32>(pM) + 1.0 + <f32>mats);
+        mats = 0;
+      }
+      // Basic survival industry benefits at settlement hub
+      const indW = <i32>load<u8>(FAC_IND_WATER + <usize>grp);
+      const indShop = <i32>load<u8>(FAC_IND_WORKSHOP + <usize>grp);
+      const indClin = <i32>load<u8>(FAC_IND_CLINIC + <usize>grp);
+      if (indW > 0 && water < 3) water = 3;
+      if (indShop > 0 && gear < 45 + indShop * 10) gear = clampI(gear + 4, 0, 100);
+      if (indClin > 0) {
+        if (inf > 0) { inf = 0; store<u8>(AG_INFECTION + u, 0); }
+        if (hp < 100) hp = clampI(hp + 10, 0, 100);
+        if (meds < 2 && (randU32() & 7) == 0) meds++;
+      }
       state = STATE_GUARD;
     } else if (sub == ARCH_SCAVENGER || hunger < 65 || thirst < 65) {
       state = STATE_SCAVENGE;
     } else {
       state = STATE_GUARD;
     }
+  } else if (soc == SOC_GROUP) {
+    const gx = <f32>load<u16>(GRP_X + (<usize>grp << 1));
+    const gy = <f32>load<u16>(GRP_Y + (<usize>grp << 1));
+    const dxG = gx - ax;
+    const dyG = gy - ay;
+    const dG2 = dxG * dxG + dyG * dyG;
+    if (dG2 > 81.0) {
+      state = STATE_RETURN;
+      if (prevState != STATE_RETURN || ((tick + i) & 15) == 0) {
+        const d = Mathf.sqrt(dG2) + 0.001;
+        const rvx = (dxG / d) * spd * 0.95;
+        const rvy = (dyG / d) * spd * 0.95;
+        if (prevState != STATE_RETURN || isPassable(tileAt(<i32>clampF(ax + rvx, 1.0, <f32>(gridW - 2)), <i32>clampF(ay + rvy, 1.0, <f32>(gridH - 2))))) {
+          vx = rvx;
+          vy = rvy;
+        }
+      }
+    } else {
+      state = STATE_SCAVENGE;
+    }
+    if ((tick + i) % 64 == 0 && zCount == 0 && curTile != TILE_CITY) {
+      tryFoundSociety(i, tx, ty);
+    }
   } else {
     state = STATE_SCAVENGE;
-    if ((tick + i) % 100 == 0 && zCount == 0 && curTile != TILE_CITY) {
+    if (nearHuman >= 0 && sub != ARCH_RAIDER && (<i32>load<u16>(AG_PERSONALITY + (u << 1)) & 15) >= 4) {
+      const hx = load<f32>(AG_X + (<usize>nearHuman << 2));
+      const hy = load<f32>(AG_Y + (<usize>nearHuman << 2));
+      const dx = hx - ax;
+      const dy = hy - ay;
+      const d = Mathf.sqrt(dx * dx + dy * dy) + 0.001;
+      if (d > 2.2) {
+        vx = (dx / d) * spd * 0.9;
+        vy = (dy / d) * spd * 0.9;
+      }
+    }
+    if ((tick + i) % 64 == 0 && zCount == 0 && curTile != TILE_CITY) {
       tryFoundSociety(i, tx, ty);
+    }
+    if (sub == ARCH_RAIDER && cd == 0 && cfg(CFG_WEALTH_BANDITRY) > 0.01) {
+      for (let f = 0; f < MAX_FACTIONS; f++) {
+        const uf = <usize>f;
+        if (load<u8>(FAC_ACTIVE + uf) == 0) continue;
+        const w = load<f32>(FAC_WEALTH + (uf << 2));
+        if (w <= 60.0) continue;
+        const fx = <f32>load<u16>(FAC_X + (uf << 1));
+        const fy = <f32>load<u16>(FAC_Y + (uf << 1));
+        const dxF = fx - ax;
+        const dyF = fy - ay;
+        if (dxF * dxF + dyF * dyF <= 25.0) {
+          const steal: f32 = w >= 15.0 ? 15.0 : w;
+          store<f32>(FAC_WEALTH + (uf << 2), w - steal);
+          food = clampI(food + 2, 0, 25);
+          gear = clampI(gear + 4, 0, 100);
+          cd = 24;
+          state = STATE_RAID;
+          break;
+        }
+      }
     }
   }
 
@@ -1717,8 +2170,67 @@ function stepHuman(i: i32, tick: i32): void {
     const dtx = tgtX - ax;
     const dty = tgtY - ay;
     if (dtx * dtx + dty * dty < 9.0 || (tick + i) % 75 == 0) {
-      const nx = clampI(tx + randInt(57) - 28, 2, gridW - 3);
-      const ny = clampI(ty + randInt(57) - 28, 2, gridH - 3);
+      let nx = clampI(tx + randInt(57) - 28, 2, gridW - 3);
+      let ny = clampI(ty + randInt(57) - 28, 2, gridH - 3);
+      if (soc == SOC_SOCIETY && <i32>grp < MAX_FACTIONS) {
+        const fx = <i32>load<u16>(FAC_X + (<usize>grp << 1));
+        const fy = <i32>load<u16>(FAC_Y + (<usize>grp << 1));
+        const rad = state == STATE_GUARD ? 12 : 28;
+        for (let tr = 0; tr < 4; tr++) {
+          const cx = clampI(fx + randInt(rad * 2 + 1) - rad, 2, gridW - 3);
+          const cy = clampI(fy + randInt(rad * 2 + 1) - rad, 2, gridH - 3);
+          if (isPassable(tileAt(cx, cy))) { nx = cx; ny = cy; break; }
+        }
+      } else if (soc == SOC_GROUP && <i32>grp < MAX_GROUPS) {
+        const gx = <i32>load<u16>(GRP_X + (<usize>grp << 1));
+        const gy = <i32>load<u16>(GRP_Y + (<usize>grp << 1));
+        nx = clampI(gx + randInt(29) - 14, 2, gridW - 3);
+        ny = clampI(gy + randInt(29) - 14, 2, gridH - 3);
+      } else if (soc == SOC_SOLO && sub == ARCH_RAIDER && cfg(CFG_WEALTH_BANDITRY) > 0.01 && randF() < 0.70) {
+        let bestX = -1;
+        let bestY = -1;
+        let bestW: f32 = 40.0;
+        for (let f = 0; f < MAX_FACTIONS; f++) {
+          const uf = <usize>f;
+          if (load<u8>(FAC_ACTIVE + uf) == 0) continue;
+          const fx = <i32>load<u16>(FAC_X + (uf << 1));
+          const fy = <i32>load<u16>(FAC_Y + (uf << 1));
+          const d2 = (fx - tx) * (fx - tx) + (fy - ty) * (fy - ty);
+          const w = load<f32>(FAC_WEALTH + (uf << 2));
+          if (d2 < 10000 && w > bestW) { bestW = w; bestX = fx; bestY = fy; }
+        }
+        if (bestX >= 0) {
+          nx = clampI(bestX + randInt(9) - 4, 2, gridW - 3);
+          ny = clampI(bestY + randInt(9) - 4, 2, gridH - 3);
+        }
+      } else if (soc == SOC_SOLO && sub != ARCH_RAIDER && (<i32>load<u16>(AG_PERSONALITY + (u << 1)) & 15) >= 4 && randF() < 0.65) {
+        let bestX = -1;
+        let bestY = -1;
+        let bestD2 = 18225;
+        for (let f = 0; f < MAX_FACTIONS; f++) {
+          if (load<u8>(FAC_ACTIVE + <usize>f) == 0 || load<u8>(FAC_ETHOS + <usize>f) == ETHOS_RAIDER) continue;
+          const maxR2 = load<u8>(FAC_IND_RADIO + <usize>f) > 0 ? 18225 : 8100;
+          const fx = <i32>load<u16>(FAC_X + (<usize>f << 1));
+          const fy = <i32>load<u16>(FAC_Y + (<usize>f << 1));
+          const d2 = (fx - tx) * (fx - tx) + (fy - ty) * (fy - ty);
+          if (d2 < maxR2 && d2 < bestD2) { bestD2 = d2; bestX = fx; bestY = fy; }
+        }
+        if (bestX < 0) {
+          bestD2 = 4225;
+          for (let g = 0; g < MAX_GROUPS; g++) {
+            if (load<u8>(GRP_ACTIVE + <usize>g) == 0 || load<u8>(GRP_KIND + <usize>g) != 1) continue;
+            if (load<u16>(GRP_POP + (<usize>g << 1)) >= 14) continue;
+            const gx = <i32>load<u16>(GRP_X + (<usize>g << 1));
+            const gy = <i32>load<u16>(GRP_Y + (<usize>g << 1));
+            const d2 = (gx - tx) * (gx - tx) + (gy - ty) * (gy - ty);
+            if (d2 < bestD2) { bestD2 = d2; bestX = gx; bestY = gy; }
+          }
+        }
+        if (bestX >= 0) {
+          nx = clampI(bestX + randInt(13) - 6, 2, gridW - 3);
+          ny = clampI(bestY + randInt(13) - 6, 2, gridH - 3);
+        }
+      }
       store<u16>(AG_TARGET_X + (u << 1), <u16>nx);
       store<u16>(AG_TARGET_Y + (u << 1), <u16>ny);
       const d = Mathf.sqrt(<f32>((nx - tx) * (nx - tx) + (ny - ty) * (ny - ty))) + 0.001;
@@ -1731,7 +2243,25 @@ function stepHuman(i: i32, tick: i32): void {
     }
   }
 
-  if (vx != 0.0 || vy != 0.0) {
+  if (!isPassable(tileAt(tx, ty))) {
+    const land = findNearestPassable(tx, ty);
+    if (land >= 0) {
+      const lx = land % gridW;
+      const ly = land / gridW;
+      const dxL = <f32>lx + 0.5 - ax;
+      const dyL = <f32>ly + 0.5 - ay;
+      const dL = Mathf.sqrt(dxL * dxL + dyL * dyL) + 0.001;
+      if (dL <= 1.6) {
+        ax = <f32>lx + 0.5;
+        ay = <f32>ly + 0.5;
+      } else {
+        vx = (dxL / dL) * spd * 0.8;
+        vy = (dyL / dL) * spd * 0.8;
+        ax = clampF(ax + vx, 1.0, <f32>(gridW - 2));
+        ay = clampF(ay + vy, 1.0, <f32>(gridH - 2));
+      }
+    }
+  } else if (vx != 0.0 || vy != 0.0) {
     const nx = clampF(ax + vx, 1.0, <f32>(gridW - 2));
     const ny = clampF(ay + vy, 1.0, <f32>(gridH - 2));
     const ntx = <i32>nx;
@@ -1743,7 +2273,25 @@ function stepHuman(i: i32, tick: i32): void {
     } else if (isPassable(tileAt(tx, nty))) {
       ay = ny;
     } else {
-      vx = -vx; vy = -vy;
+      // Tangential wall-following instead of 180-degree ping-pong reversal
+      const sign: f32 = (i & 1) == 0 ? 1.0 : -1.0;
+      const tx1 = -vy * sign;
+      const ty1 = vx * sign;
+      const t1x = clampF(ax + tx1, 1.0, <f32>(gridW - 2));
+      const t1y = clampF(ay + ty1, 1.0, <f32>(gridH - 2));
+      const t2x = clampF(ax - tx1, 1.0, <f32>(gridW - 2));
+      const t2y = clampF(ay - ty1, 1.0, <f32>(gridH - 2));
+      if (isPassable(tileAt(<i32>t1x, <i32>t1y))) {
+        vx = tx1; vy = ty1; ax = t1x; ay = t1y;
+      } else if (isPassable(tileAt(<i32>t2x, <i32>t2y))) {
+        vx = -tx1; vy = -ty1; ax = t2x; ay = t2y;
+      } else {
+        const ang = randF() * 6.283;
+        vx = Mathf.cos(ang) * spd * 0.7;
+        vy = Mathf.sin(ang) * spd * 0.7;
+      }
+      store<u16>(AG_TARGET_X + (u << 1), <u16>clampI(<i32>(ax + vx * 12.0), 2, gridW - 3));
+      store<u16>(AG_TARGET_Y + (u << 1), <u16>clampI(<i32>(ay + vy * 12.0), 2, gridH - 3));
     }
   }
 
@@ -1776,7 +2324,9 @@ function stepZombie(i: i32, tick: i32): void {
 
   let nearPrey = -1;
   let nearD2: f32 = 169.0;
+  let nearScore: f32 = 269.0;
   let packLeader = -1;
+  let nearLeaderD2: f32 = 144.0;
 
   if (((tick + i) & 1) == 0) {
     const bx = tx >> 2;
@@ -1796,9 +2346,18 @@ function stepZombie(i: i32, tick: i32): void {
             const ox = load<f32>(AG_X + (<usize>cur << 2)) - ax;
             const oy = load<f32>(AG_Y + (<usize>cur << 2)) - ay;
             const d2 = ox * ox + oy * oy;
-            if (d2 < nearD2) { nearD2 = d2; nearPrey = cur; }
+            if (k == KIND_HUMAN || d2 < 12.25) {
+              const score = d2 + (k == KIND_ANIMAL ? 150.0 : 0.0);
+              if (score < nearScore) { nearScore = score; nearD2 = d2; nearPrey = cur; }
+            }
           } else if (k == KIND_ZOMBIE && cur != i && load<u8>(AG_SUBKIND + <usize>cur) == ZOM_ALPHA) {
-            packLeader = cur;
+            const ox = load<f32>(AG_X + (<usize>cur << 2)) - ax;
+            const oy = load<f32>(AG_Y + (<usize>cur << 2)) - ay;
+            const d2 = ox * ox + oy * oy;
+            if (d2 < nearLeaderD2) {
+              nearLeaderD2 = d2;
+              packLeader = cur;
+            }
           }
           cur = load<i32>(AG_NEXT + (<usize>cur << 2));
         }
@@ -1806,7 +2365,9 @@ function stepZombie(i: i32, tick: i32): void {
     }
   }
 
-  const spd = cfg(CFG_ZOMBIE_SPEED) * (sub == ZOM_RUNNER ? 1.35 : (sub == ZOM_ALPHA ? 1.15 : 0.9));
+  const seaNow = currentSeason(tick);
+  const zSeaMult: f32 = (seaNow == 3 && cfg(CFG_SEASONS) > 0.01) ? 0.85 : 1.0;
+  const spd = cfg(CFG_ZOMBIE_SPEED) * zSeaMult * (sub == ZOM_RUNNER ? 1.35 : (sub == ZOM_ALPHA ? 1.15 : 0.9));
   let vx: f32 = load<f32>(AG_VX + (u << 2));
   let vy: f32 = load<f32>(AG_VY + (u << 2));
   let state: u8 = STATE_SHAMBLE;
@@ -1822,7 +2383,8 @@ function stepZombie(i: i32, tick: i32): void {
       if (cd == 0) {
         const pKind = load<u8>(AG_KIND + <usize>nearPrey);
         const pGear = pKind == KIND_HUMAN ? <i32>load<u8>(AG_INV_GEAR + <usize>nearPrey) : 0;
-        const dmg = clampI(16 - (pGear >> 3), 5, 18);
+        const pSoc = pKind == KIND_HUMAN ? <i32>load<u8>(AG_SOCIAL + <usize>nearPrey) : 0;
+        const dmg = clampI(15 - (pGear >> 3) - (pSoc > 0 ? 3 : 0), 4, 16);
         const pHp = <i32>load<u8>(AG_HP + <usize>nearPrey) - dmg;
         if (pHp <= 0) {
           if (pKind == KIND_HUMAN && randF() < cfg(CFG_INFECTION_CHANCE)) {
@@ -1835,10 +2397,11 @@ function stepZombie(i: i32, tick: i32): void {
           } else {
             store<u8>(AG_KIND + <usize>nearPrey, KIND_DEAD);
             addStat(ST_DEATHS, 1);
+            if (pKind == KIND_ANIMAL) addStat(ST_ANIMALS, -1);
           }
         } else {
           store<u8>(AG_HP + <usize>nearPrey, <u8>pHp);
-          if (pKind == KIND_HUMAN && load<u8>(AG_INFECTION + <usize>nearPrey) == 0 && randF() < cfg(CFG_INFECTION_CHANCE) * 0.65) {
+          if (pKind == KIND_HUMAN && load<u8>(AG_INFECTION + <usize>nearPrey) == 0 && randF() < cfg(CFG_INFECTION_CHANCE) * 0.40) {
             store<u8>(AG_INFECTION + <usize>nearPrey, 1);
           }
         }
@@ -1850,7 +2413,7 @@ function stepZombie(i: i32, tick: i32): void {
       vy = (dy / dist) * spd;
     }
   } else if (packLeader >= 0 && sub != ZOM_ALPHA) {
-    // Pack cohesion: follow nearby Pack Alpha
+    // Pack cohesion: follow nearest Pack Alpha
     state = STATE_CHASE;
     const lx = load<f32>(AG_X + (<usize>packLeader << 2));
     const ly = load<f32>(AG_Y + (<usize>packLeader << 2));
@@ -1860,6 +2423,9 @@ function stepZombie(i: i32, tick: i32): void {
     if (d > 2.5) {
       vx = (dx / d) * spd * 0.8;
       vy = (dy / d) * spd * 0.8;
+    } else {
+      vx *= 0.5;
+      vy *= 0.5;
     }
     if (load<u8>(AG_SOCIAL + u) == SOC_SOLO) {
       store<u8>(AG_SOCIAL + u, SOC_GROUP);
@@ -1891,7 +2457,25 @@ function stepZombie(i: i32, tick: i32): void {
     }
   }
 
-  if (vx != 0.0 || vy != 0.0) {
+  if (!isPassable(tileAt(tx, ty))) {
+    const land = findNearestPassable(tx, ty);
+    if (land >= 0) {
+      const lx = land % gridW;
+      const ly = land / gridW;
+      const dxL = <f32>lx + 0.5 - ax;
+      const dyL = <f32>ly + 0.5 - ay;
+      const dL = Mathf.sqrt(dxL * dxL + dyL * dyL) + 0.001;
+      if (dL <= 1.6) {
+        ax = <f32>lx + 0.5;
+        ay = <f32>ly + 0.5;
+      } else {
+        vx = (dxL / dL) * spd * 0.8;
+        vy = (dyL / dL) * spd * 0.8;
+        ax = clampF(ax + vx, 1.0, <f32>(gridW - 2));
+        ay = clampF(ay + vy, 1.0, <f32>(gridH - 2));
+      }
+    }
+  } else if (vx != 0.0 || vy != 0.0) {
     const nx = clampF(ax + vx, 1.0, <f32>(gridW - 2));
     const ny = clampF(ay + vy, 1.0, <f32>(gridH - 2));
     const ntx = <i32>nx;
@@ -1905,8 +2489,27 @@ function stepZombie(i: i32, tick: i32): void {
         const claim = <i32>load<u8>(FACTION_CLAIM + <usize>(nty * gridW + ntx));
         if (claim > 0) pushEvent(EVT_HORDE_BREACH, claim - 1, (ntx << 10) | nty);
       }
+    } else if (isPassable(tileAt(ntx, ty))) {
+      ax = nx;
+    } else if (isPassable(tileAt(tx, nty))) {
+      ay = ny;
     } else {
-      vx = -vx; vy = -vy;
+      const sign: f32 = (i & 1) == 0 ? 1.0 : -1.0;
+      const tx1 = -vy * sign;
+      const ty1 = vx * sign;
+      const t1x = clampF(ax + tx1, 1.0, <f32>(gridW - 2));
+      const t1y = clampF(ay + ty1, 1.0, <f32>(gridH - 2));
+      const t2x = clampF(ax - tx1, 1.0, <f32>(gridW - 2));
+      const t2y = clampF(ay - ty1, 1.0, <f32>(gridH - 2));
+      if (isPassable(tileAt(<i32>t1x, <i32>t1y))) {
+        vx = tx1; vy = ty1; ax = t1x; ay = t1y;
+      } else if (isPassable(tileAt(<i32>t2x, <i32>t2y))) {
+        vx = -tx1; vy = -ty1; ax = t2x; ay = t2y;
+      } else {
+        const ang = randF() * 6.283;
+        vx = Mathf.cos(ang) * spd * 0.6;
+        vy = Mathf.sin(ang) * spd * 0.6;
+      }
     }
   }
 
@@ -1926,6 +2529,7 @@ function stepAnimal(i: i32, tick: i32): void {
   let hp = <i32>load<u8>(AG_HP + u);
   if (hp <= 0) {
     store<u8>(AG_KIND + u, KIND_DEAD);
+    addStat(ST_ANIMALS, -1);
     return;
   }
 
@@ -1935,52 +2539,178 @@ function stepAnimal(i: i32, tick: i32): void {
 
   let vx: f32 = load<f32>(AG_VX + (u << 2));
   let vy: f32 = load<f32>(AG_VY + (u << 2));
+  const prevState = load<u8>(AG_STATE + u);
   let state: u8 = STATE_GRAZE;
 
-  if (sub == ANI_WOLF && ((tick + i) & 3) == 0) {
-    // Wolves hunt nearby deer or lone humans
+  let nearThreat = -1;
+  let nearThreatD2: f32 = 100.0;
+  let nearPreyA = -1;
+  let nearPreyAD2: f32 = 64.0;
+
+  if (((tick + i) & 1) == 0) {
     const bx = tx >> 2;
     const by = ty >> 2;
-    let cur = load<i32>(HASH_HEAD + (<usize>(by * hashW + bx) << 2));
-    let guard = 0;
-    while (cur >= 0 && guard < 10) {
-      guard++;
-      const k = load<u8>(AG_KIND + <usize>cur);
-      if ((k == KIND_ANIMAL && load<u8>(AG_SUBKIND + <usize>cur) == ANI_DEER) || k == KIND_HUMAN) {
-        const px = load<f32>(AG_X + (<usize>cur << 2));
-        const py = load<f32>(AG_Y + (<usize>cur << 2));
-        const dx = px - ax;
-        const dy = py - ay;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < 64.0) {
-          state = STATE_HUNT;
-          const d = Mathf.sqrt(d2) + 0.001;
-          if (d <= 1.6) {
-            const tHp = <i32>load<u8>(AG_HP + <usize>cur) - 10;
-            store<u8>(AG_HP + <usize>cur, <u8>(tHp > 0 ? tHp : 0));
-          } else {
-            vx = (dx / d) * spd;
-            vy = (dy / d) * spd;
+    for (let dy = -1; dy <= 1; dy++) {
+      const ny = by + dy;
+      if (ny < 0 || ny >= hashH) continue;
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = bx + dx;
+        if (nx < 0 || nx >= hashW) continue;
+        let cur = load<i32>(HASH_HEAD + (<usize>(ny * hashW + nx) << 2));
+        let guard = 0;
+        while (cur >= 0 && guard < 10) {
+          guard++;
+          if (cur != i) {
+            const k = load<u8>(AG_KIND + <usize>cur);
+            if (k == KIND_ZOMBIE || ((sub != ANI_WOLF) && (k == KIND_HUMAN || (k == KIND_ANIMAL && load<u8>(AG_SUBKIND + <usize>cur) == ANI_WOLF)))) {
+              const px = load<f32>(AG_X + (<usize>cur << 2));
+              const py = load<f32>(AG_Y + (<usize>cur << 2));
+              const d2 = (px - ax) * (px - ax) + (py - ay) * (py - ay);
+              const limit: f32 = k == KIND_ZOMBIE ? 100.0 : 64.0;
+              if (d2 < limit && d2 < nearThreatD2) {
+                nearThreatD2 = d2;
+                nearThreat = cur;
+              }
+            } else if (sub == ANI_WOLF && ((k == KIND_ANIMAL && load<u8>(AG_SUBKIND + <usize>cur) == ANI_DEER) || k == KIND_HUMAN)) {
+              const px = load<f32>(AG_X + (<usize>cur << 2));
+              const py = load<f32>(AG_Y + (<usize>cur << 2));
+              const d2 = (px - ax) * (px - ax) + (py - ay) * (py - ay);
+              if (d2 < nearPreyAD2) {
+                nearPreyAD2 = d2;
+                nearPreyA = cur;
+              }
+            }
           }
-          break;
+          cur = load<i32>(AG_NEXT + (<usize>cur << 2));
         }
       }
-      cur = load<i32>(AG_NEXT + (<usize>cur << 2));
     }
   }
 
-  if ((vx == 0.0 && vy == 0.0) || (tick + i) % 60 == 0) {
+  if (nearThreat >= 0) {
+    state = STATE_FLEE;
+    const txT = load<f32>(AG_X + (<usize>nearThreat << 2));
+    const tyT = load<f32>(AG_Y + (<usize>nearThreat << 2));
+    const dx = ax - txT;
+    const dy = ay - tyT;
+    const d = Mathf.sqrt(dx * dx + dy * dy) + 0.001;
+    const fvx = (dx / d) * spd * 1.35;
+    const fvy = (dy / d) * spd * 1.35;
+    if (prevState != STATE_FLEE || ((tick + i) & 7) == 0) {
+      if (prevState != STATE_FLEE || isPassable(tileAt(<i32>clampF(ax + fvx, 1.0, <f32>(gridW - 2)), <i32>clampF(ay + fvy, 1.0, <f32>(gridH - 2))))) {
+        vx = fvx;
+        vy = fvy;
+      }
+    }
+  } else if (((tick + i) & 1) == 1 && prevState == STATE_FLEE && (vx != 0.0 || vy != 0.0)) {
+    state = STATE_FLEE;
+  } else if (sub == ANI_WOLF && nearPreyA >= 0) {
+    state = STATE_HUNT;
+    const px = load<f32>(AG_X + (<usize>nearPreyA << 2));
+    const py = load<f32>(AG_Y + (<usize>nearPreyA << 2));
+    const dx = px - ax;
+    const dy = py - ay;
+    const d = Mathf.sqrt(nearPreyAD2) + 0.001;
+    if (d <= 1.6) {
+      const tHp = <i32>load<u8>(AG_HP + <usize>nearPreyA) - 10;
+      store<u8>(AG_HP + <usize>nearPreyA, <u8>(tHp > 0 ? tHp : 0));
+      hp = clampI(hp + 12, 0, 55);
+      store<u8>(AG_HP + u, <u8>hp);
+    } else {
+      vx = (dx / d) * spd;
+      vy = (dy / d) * spd;
+    }
+  } else {
+    const curTile = tileAt(tx, ty);
+    if (curTile == TILE_FOREST || curTile == TILE_GRASS) {
+      if (((tick + i) & 31) == 0) {
+        const maxHp = sub == ANI_BOAR ? 70 : 55;
+        if (hp < maxHp) {
+          hp = clampI(hp + 4, 0, maxHp);
+          store<u8>(AG_HP + u, <u8>hp);
+        }
+      }
+      if (((tick + i) & 127) == 0 && hp >= 40) {
+        const cap = clampI(<i32>(cfg(CFG_INIT_ANIMALS) * 1.15), 0, 45000);
+        if (cap > 0 && stat(ST_ANIMALS) < cap) {
+          const fill = <f32>stat(ST_ANIMALS) / <f32>cap;
+          const baseProb: f32 = sub == ANI_WOLF ? 0.10 : 0.25;
+          if (randF() < baseProb * (1.2 - fill)) {
+            const bxC = clampI(tx + randInt(5) - 2, 1, gridW - 2);
+            const byC = clampI(ty + randInt(5) - 2, 1, gridH - 2);
+            if (isPassable(tileAt(bxC, byC))) {
+              const child = spawnAgent(
+                KIND_ANIMAL,
+                sub,
+                <f32>bxC + randF(),
+                <f32>byC + randF(),
+                <u8>(sub == ANI_BOAR ? 70 : 50),
+                85, 85, 0, 0, 0, 0, 0,
+                SOC_SOLO,
+                0xFFFF,
+                0,
+              );
+              if (child >= 0) addStat(ST_ANIMALS, 1);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (state == STATE_GRAZE && ((vx == 0.0 && vy == 0.0) || (tick + i) % 60 == 0)) {
     const ang = randF() * 6.283;
     vx = Mathf.cos(ang) * spd * 0.55;
     vy = Mathf.sin(ang) * spd * 0.55;
   }
 
-  const nx = clampF(ax + vx, 1.0, <f32>(gridW - 2));
-  const ny = clampF(ay + vy, 1.0, <f32>(gridH - 2));
-  if (isPassable(tileAt(<i32>nx, <i32>ny))) {
-    ax = nx; ay = ny;
+  if (!isPassable(tileAt(tx, ty))) {
+    const land = findNearestPassable(tx, ty);
+    if (land >= 0) {
+      const lx = land % gridW;
+      const ly = land / gridW;
+      const dxL = <f32>lx + 0.5 - ax;
+      const dyL = <f32>ly + 0.5 - ay;
+      const dL = Mathf.sqrt(dxL * dxL + dyL * dyL) + 0.001;
+      if (dL <= 1.6) {
+        ax = <f32>lx + 0.5;
+        ay = <f32>ly + 0.5;
+      } else {
+        vx = (dxL / dL) * spd * 0.8;
+        vy = (dyL / dL) * spd * 0.8;
+        ax = clampF(ax + vx, 1.0, <f32>(gridW - 2));
+        ay = clampF(ay + vy, 1.0, <f32>(gridH - 2));
+      }
+    }
   } else {
-    vx = -vx; vy = -vy;
+    const nx = clampF(ax + vx, 1.0, <f32>(gridW - 2));
+    const ny = clampF(ay + vy, 1.0, <f32>(gridH - 2));
+    const ntx = <i32>nx;
+    const nty = <i32>ny;
+    if (isPassable(tileAt(ntx, nty))) {
+      ax = nx; ay = ny;
+    } else if (isPassable(tileAt(ntx, ty))) {
+      ax = nx;
+    } else if (isPassable(tileAt(tx, nty))) {
+      ay = ny;
+    } else {
+      const sign: f32 = (i & 1) == 0 ? 1.0 : -1.0;
+      const tx1 = -vy * sign;
+      const ty1 = vx * sign;
+      const t1x = clampF(ax + tx1, 1.0, <f32>(gridW - 2));
+      const t1y = clampF(ay + ty1, 1.0, <f32>(gridH - 2));
+      const t2x = clampF(ax - tx1, 1.0, <f32>(gridW - 2));
+      const t2y = clampF(ay - ty1, 1.0, <f32>(gridH - 2));
+      if (isPassable(tileAt(<i32>t1x, <i32>t1y))) {
+        vx = tx1; vy = ty1; ax = t1x; ay = t1y;
+      } else if (isPassable(tileAt(<i32>t2x, <i32>t2y))) {
+        vx = -tx1; vy = -ty1; ax = t2x; ay = t2y;
+      } else {
+        const ang = randF() * 6.283;
+        vx = Mathf.cos(ang) * spd * 0.6;
+        vy = Mathf.sin(ang) * spd * 0.6;
+      }
+    }
   }
 
   store<f32>(AG_X + (u << 2), ax);
@@ -2091,7 +2821,13 @@ function stepFire(tick: i32): void {
   if ((tick & 3) != 0) return;
   const phase = (tick >> 2) & 3;
   const spreadRaw = cfg(CFG_FIRE_SPREAD);
-  const spreadCfg = spreadRaw >= 0.0 ? spreadRaw : 0.45;
+  let spreadCfg = spreadRaw >= 0.0 ? spreadRaw : 0.45;
+  const seaStr = cfg(CFG_SEASONS);
+  if (seaStr > 0.01) {
+    const sea = currentSeason(tick);
+    if (sea == 1) spreadCfg *= 1.35;
+    else if (sea == 3) spreadCfg *= 0.50;
+  }
 
   for (let y = 1 + phase; y < gridH - 1; y += 4) {
     const row = y * gridW;
@@ -2161,7 +2897,7 @@ function stepFire(tick: i32): void {
         }
       }
 
-      fh -= 14;
+      fh -= 20;
       if (fh <= 0) {
         store<u8>(FIRE_HEAT + uIdx, 0);
         store<u8>(BURN_COOLDOWN + uIdx, 255);
@@ -2207,7 +2943,7 @@ function stepTerraformingAndFarms(f: i32): void {
     store<f32>(matsPtr, mats - 10.0);
     addStat(ST_TERRAFORMS, 1);
     pushEvent(EVT_TERRAFORM, f, (tx << 10) | ty);
-  } else if (t == TILE_GRASS && mats >= 18.0) {
+  } else if (t == TILE_GRASS && mats >= 18.0 && cfg(CFG_WATER_FLOW) > 0.01) {
     // Check if adjacent to water -> dig irrigation canal
     const nearW =
       tileAt(tx + 1, ty) == TILE_WATER || tileAt(tx - 1, ty) == TILE_WATER ||
@@ -2383,29 +3119,51 @@ function stepDiplomacyAndRepublics(tick: i32): void {
     }
   }
 
-  // Form new Republics or join existing ones when FAC_REL >= 40
+  // Clear stale war targets
+  for (let f = 0; f < MAX_FACTIONS; f++) {
+    const wt = <i32>load<u8>(FAC_WAR_TARGET + <usize>f);
+    if (wt < MAX_FACTIONS) {
+      if (load<u8>(FAC_ACTIVE + <usize>wt) == 0 || load<i8>(FAC_REL + <usize>(f * MAX_FACTIONS + wt)) >= 0) {
+        store<u8>(FAC_WAR_TARGET + <usize>f, 255);
+      }
+    }
+  }
+
+  // Form new Republics or join existing ones when FAC_REL >= 40, or declare war when hostile
   if ((tick & 31) != 0) return;
+  const warInt = cfg(CFG_WAR_INTENSITY);
   for (let a = 0; a < MAX_FACTIONS; a++) {
-    if (load<u8>(FAC_ACTIVE + <usize>a) == 0 || load<u8>(FAC_ETHOS + <usize>a) == ETHOS_RAIDER) continue;
+    if (load<u8>(FAC_ACTIVE + <usize>a) == 0) continue;
+    const ethA = load<u8>(FAC_ETHOS + <usize>a);
     const repA = load<u8>(FAC_REPUBLIC + <usize>a);
     const ax = <i32>load<u16>(FAC_X + (<usize>a << 1));
     const ay = <i32>load<u16>(FAC_Y + (<usize>a << 1));
     for (let b = a + 1; b < MAX_FACTIONS; b++) {
-      if (load<u8>(FAC_ACTIVE + <usize>b) == 0 || load<u8>(FAC_ETHOS + <usize>b) == ETHOS_RAIDER) continue;
+      if (load<u8>(FAC_ACTIVE + <usize>b) == 0) continue;
+      const ethB = load<u8>(FAC_ETHOS + <usize>b);
       const pAB = FAC_REL + <usize>(a * MAX_FACTIONS + b);
       let rel = <i32>load<i8>(pAB);
-      // Peaceful neighbors warm diplomatic ties over time
-      if ((tick & 63) == 0 && rel < 60) {
-        const bx = <i32>load<u16>(FAC_X + (<usize>b << 1));
-        const by = <i32>load<u16>(FAC_Y + (<usize>b << 1));
-        if ((bx - ax) * (bx - ax) + (by - ay) * (by - ay) < 160 * 160) {
-          rel = clampI(rel + 4, -100, 100);
-          store<i8>(pAB, <i8>rel);
-          store<i8>(FAC_REL + <usize>(b * MAX_FACTIONS + a), <i8>rel);
-        }
+      const bx = <i32>load<u16>(FAC_X + (<usize>b << 1));
+      const by = <i32>load<u16>(FAC_Y + (<usize>b << 1));
+      const d2 = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
+      // Peaceful neighbors warm diplomatic ties over time (faster with Radio Towers)
+      if (ethA != ETHOS_RAIDER && ethB != ETHOS_RAIDER && (tick & 63) == 0 && rel < 60 && d2 < 160 * 160) {
+        const boost = 4 + (<i32>load<u8>(FAC_IND_RADIO + <usize>a) > 0 || <i32>load<u8>(FAC_IND_RADIO + <usize>b) > 0 ? 2 : 0);
+        rel = clampI(rel + boost, -100, 100);
+        store<i8>(pAB, <i8>rel);
+        store<i8>(FAC_REL + <usize>(b * MAX_FACTIONS + a), <i8>rel);
       }
-      if (rel < 40) continue;
       const repB = load<u8>(FAC_REPUBLIC + <usize>b);
+      if (warInt > 0.01 && rel <= -35 && d2 < 180 * 180 && (repA == 255 || repA != repB)) {
+        if (load<u8>(FAC_WAR_TARGET + <usize>a) == 255 && load<u8>(FAC_WAR_TARGET + <usize>b) == 255 && randF() < 0.08 * warInt) {
+          store<u8>(FAC_WAR_TARGET + <usize>a, <u8>b);
+          store<u8>(FAC_WAR_TARGET + <usize>b, <u8>a);
+          pushEvent(EVT_WAR_DECLARED, a, b);
+        }
+        continue;
+      }
+      if (ethA == ETHOS_RAIDER || ethB == ETHOS_RAIDER) continue;
+      if (rel < 40) continue;
       if (repA == 255 && repB == 255) {
         let rSlot = -1;
         for (let r = 0; r < MAX_REPUBLICS; r++) {
@@ -2477,37 +3235,332 @@ function stepEconomy(tick: i32): void {
 
       const ua = <usize>a;
       const ub = <usize>b;
-      const fA = load<f32>(FAC_FOOD + (ua << 2));
-      const fB = load<f32>(FAC_FOOD + (ub << 2));
-      const mA = load<f32>(FAC_MATS + (ua << 2));
-      const mB = load<f32>(FAC_MATS + (ub << 2));
+      let fA = load<f32>(FAC_FOOD + (ua << 2));
+      let fB = load<f32>(FAC_FOOD + (ub << 2));
+      let wA = load<f32>(FAC_WATER + (ua << 2));
+      let wB = load<f32>(FAC_WATER + (ub << 2));
+      let mA = load<f32>(FAC_MATS + (ua << 2));
+      let mB = load<f32>(FAC_MATS + (ub << 2));
+      let wealthA = load<f32>(FAC_WEALTH + (ua << 2));
+      let wealthB = load<f32>(FAC_WEALTH + (ub << 2));
 
       let traded: u32 = 0;
-      if (fA > 25.0 && fB < 18.0 && mB > 12.0) {
-        // A exports food, B exports materials
-        store<f32>(FAC_FOOD + (ua << 2), fA - 4.0);
-        store<f32>(FAC_FOOD + (ub << 2), fB + 4.0);
-        store<f32>(FAC_MATS + (ub << 2), mB - 3.0);
-        store<f32>(FAC_MATS + (ua << 2), mA + 3.0);
+
+      // Comparative-advantage barter (Food <-> Materials, Water <-> Materials, Food <-> Water)
+      if (fA > fB + 6.0 && fA > 16.0 && mB > mA + 4.0 && mB > 8.0) {
+        fA -= 4.0; fB += 4.0; mB -= 3.0; mA += 3.0;
         traded += 10;
-      } else if (fB > 25.0 && fA < 18.0 && mA > 12.0) {
-        store<f32>(FAC_FOOD + (ub << 2), fB - 4.0);
-        store<f32>(FAC_FOOD + (ua << 2), fA + 4.0);
-        store<f32>(FAC_MATS + (ua << 2), mA - 3.0);
-        store<f32>(FAC_MATS + (ub << 2), mB + 3.0);
+      } else if (fB > fA + 6.0 && fB > 16.0 && mA > mB + 4.0 && mA > 8.0) {
+        fB -= 4.0; fA += 4.0; mA -= 3.0; mB += 3.0;
         traded += 10;
+      } else if (wA > wB + 6.0 && wA > 16.0 && mB > mA + 4.0 && mB > 8.0) {
+        wA -= 4.0; wB += 4.0; mB -= 3.0; mA += 3.0;
+        traded += 10;
+      } else if (wB > wA + 6.0 && wB > 16.0 && mA > mB + 4.0 && mA > 8.0) {
+        wB -= 4.0; wA += 4.0; mA -= 3.0; mB += 3.0;
+        traded += 10;
+      } else if (fA > fB + 6.0 && fA > 16.0 && wB > wA + 6.0 && wB > 16.0) {
+        fA -= 4.0; fB += 4.0; wB -= 4.0; wA += 4.0;
+        traded += 10;
+      } else if (fB > fA + 6.0 && fB > 16.0 && wA > wB + 6.0 && wA > 16.0) {
+        fB -= 4.0; fA += 4.0; wA -= 4.0; wB += 4.0;
+        traded += 10;
+      }
+
+      // Wealth-backed surplus purchases
+      if (traded == 0) {
+        if (fA > 28.0 && fA > fB + 8.0 && wealthB >= 10.0) {
+          const pay = clampF(load<f32>(FAC_PRICE_FOOD + (ua << 2)) * 1.5, 4.0, 16.0);
+          fA -= 4.0; fB += 4.0; wealthB -= pay; wealthA += pay;
+          traded += 8;
+        } else if (fB > 28.0 && fB > fA + 8.0 && wealthA >= 10.0) {
+          const pay = clampF(load<f32>(FAC_PRICE_FOOD + (ub << 2)) * 1.5, 4.0, 16.0);
+          fB -= 4.0; fA += 4.0; wealthA -= pay; wealthB += pay;
+          traded += 8;
+        } else if (wA > 28.0 && wA > wB + 8.0 && wealthB >= 10.0) {
+          const pay = clampF(load<f32>(FAC_PRICE_WATER + (ua << 2)) * 1.5, 4.0, 16.0);
+          wA -= 4.0; wB += 4.0; wealthB -= pay; wealthA += pay;
+          traded += 8;
+        } else if (wB > 28.0 && wB > wA + 8.0 && wealthA >= 10.0) {
+          const pay = clampF(load<f32>(FAC_PRICE_WATER + (ub << 2)) * 1.5, 4.0, 16.0);
+          wB -= 4.0; wA += 4.0; wealthA -= pay; wealthB += pay;
+          traded += 8;
+        } else if (mA > 22.0 && mA > mB + 6.0 && wealthB >= 10.0) {
+          const pay = clampF(load<f32>(FAC_PRICE_MATS + (ua << 2)) * 1.5, 4.0, 16.0);
+          mA -= 3.0; mB += 3.0; wealthB -= pay; wealthA += pay;
+          traded += 8;
+        } else if (mB > 22.0 && mB > mA + 6.0 && wealthA >= 10.0) {
+          const pay = clampF(load<f32>(FAC_PRICE_MATS + (ub << 2)) * 1.5, 4.0, 16.0);
+          mB -= 3.0; mA += 3.0; wealthA -= pay; wealthB += pay;
+          traded += 8;
+        }
+      }
+
+      // Industrial / Republic commerce in manufactured goods & services
+      if (traded == 0 && (sameRep || rel >= 25)) {
+        const popA = load<u16>(FAC_POP + (ua << 1));
+        const popB = load<u16>(FAC_POP + (ub << 1));
+        const indSum =
+          <i32>load<u8>(FAC_IND_WATER + ua) +
+          <i32>load<u8>(FAC_IND_WORKSHOP + ua) +
+          <i32>load<u8>(FAC_IND_CLINIC + ua) +
+          <i32>load<u8>(FAC_IND_POWER + ua) +
+          <i32>load<u8>(FAC_IND_WATER + ub) +
+          <i32>load<u8>(FAC_IND_WORKSHOP + ub) +
+          <i32>load<u8>(FAC_IND_CLINIC + ub) +
+          <i32>load<u8>(FAC_IND_POWER + ub);
+        if (popA >= 6 && popB >= 6 && indSum > 0) {
+          traded += 6;
+        }
       }
 
       if (traded > 0) {
-        const bonus: f32 = sameRep ? 8.0 : 5.0;
-        store<f32>(FAC_WEALTH + (ua << 2), load<f32>(FAC_WEALTH + (ua << 2)) + bonus);
-        store<f32>(FAC_WEALTH + (ub << 2), load<f32>(FAC_WEALTH + (ub << 2)) + bonus);
+        store<f32>(FAC_FOOD + (ua << 2), fA);
+        store<f32>(FAC_FOOD + (ub << 2), fB);
+        store<f32>(FAC_WATER + (ua << 2), wA);
+        store<f32>(FAC_WATER + (ub << 2), wB);
+        store<f32>(FAC_MATS + (ua << 2), mA);
+        store<f32>(FAC_MATS + (ub << 2), mB);
+        const radioMult: f32 = 1.0 + <f32>(<i32>load<u8>(FAC_IND_RADIO + ua) + <i32>load<u8>(FAC_IND_RADIO + ub)) * 0.15;
+        const bonus: f32 = (sameRep ? 8.0 : 5.0) * radioMult;
+        store<f32>(FAC_WEALTH + (ua << 2), wealthA + bonus);
+        store<f32>(FAC_WEALTH + (ub << 2), wealthB + bonus);
         store<u32>(FAC_TRADE_VOL + (ua << 2), load<u32>(FAC_TRADE_VOL + (ua << 2)) + traded);
         store<u32>(FAC_TRADE_VOL + (ub << 2), load<u32>(FAC_TRADE_VOL + (ub << 2)) + traded);
         addStat(ST_TRADE_VOL, <i32>traded);
+
+        // Dispatch physical Trader Caravan along roads
+        if (load<u8>(FAC_CARAVAN_CD + ua) == 0 && load<u16>(FAC_POP + (ua << 1)) >= 8) {
+          const fx = <f32>load<u16>(FAC_X + (ua << 1)) + 0.5;
+          const fy = <f32>load<u16>(FAC_Y + (ua << 1)) + 0.5;
+          const gearLvl = <u8>clampI(25 + <i32>load<u8>(FAC_IND_WORKSHOP + ua) * 5, 25, 80);
+          const cSlot = spawnAgent(
+            KIND_HUMAN,
+            ARCH_TRADER,
+            fx, fy, 100, 90, 90, 6, 6, gearLvl, 1, 2,
+            SOC_SOCIETY,
+            <u16>a,
+            packPersonality(10, 8, 6, 10),
+          );
+          if (cSlot >= 0) {
+            store<u8>(AG_STATE + <usize>cSlot, STATE_TRADE);
+            store<u8>(AG_MISSION_FAC + <usize>cSlot, <u8>b);
+            store<u8>(FAC_CARAVAN_CD + ua, 10);
+          }
+        }
       }
     }
   }
+}
+
+function stepGroups(tick: i32): void {
+  memory.fill(SCR_GRP_COUNTS, 0, MAX_GROUPS * 4);
+  memory.fill(SCR_GRP_SX, 0, MAX_GROUPS * 4);
+  memory.fill(SCR_GRP_SY, 0, MAX_GROUPS * 4);
+
+  for (let i = 0; i < activeLimit; i++) {
+    const u = <usize>i;
+    if (load<u8>(AG_KIND + u) != KIND_HUMAN) continue;
+    if (load<u8>(AG_SOCIAL + u) != SOC_GROUP) continue;
+    const g = <i32>load<u16>(AG_GROUP + (u << 1));
+    if (g >= 0 && g < MAX_GROUPS && load<u8>(GRP_ACTIVE + <usize>g) != 0) {
+      const cPtr = SCR_GRP_COUNTS + (<usize>g << 2);
+      const sxPtr = SCR_GRP_SX + (<usize>g << 2);
+      const syPtr = SCR_GRP_SY + (<usize>g << 2);
+      store<i32>(cPtr, load<i32>(cPtr) + 1);
+      store<f32>(sxPtr, load<f32>(sxPtr) + load<f32>(AG_X + (u << 2)));
+      store<f32>(syPtr, load<f32>(syPtr) + load<f32>(AG_Y + (u << 2)));
+    }
+  }
+
+  for (let g = 0; g < MAX_GROUPS; g++) {
+    const ug = <usize>g;
+    if (load<u8>(GRP_ACTIVE + ug) == 0 || load<u8>(GRP_KIND + ug) != 1) continue;
+    const cnt = load<i32>(SCR_GRP_COUNTS + (ug << 2));
+    if (cnt <= 0) {
+      store<u8>(GRP_ACTIVE + ug, 0);
+      store<u16>(GRP_POP + (ug << 1), 0);
+    } else if (cnt == 1 && (tick & 63) == 0) {
+      // Dissolve stranded 1-person group so member returns to SOC_SOLO
+      store<u8>(GRP_ACTIVE + ug, 0);
+      store<u16>(GRP_POP + (ug << 1), 0);
+    } else {
+      const sx = load<f32>(SCR_GRP_SX + (ug << 2));
+      const sy = load<f32>(SCR_GRP_SY + (ug << 2));
+      store<u16>(GRP_POP + (ug << 1), <u16>cnt);
+      store<u16>(GRP_X + (ug << 1), <u16>clampI(<i32>(sx / <f32>cnt), 1, gridW - 2));
+      store<u16>(GRP_Y + (ug << 1), <u16>clampI(<i32>(sy / <f32>cnt), 1, gridH - 2));
+    }
+  }
+}
+
+function stepIndustry(f: i32): void {
+  const u = <usize>f;
+  const pop = <i32>load<u16>(FAC_POP + (u << 1));
+  const lvl = <i32>load<u8>(FAC_LEVEL + u);
+  const matsPtr = FAC_MATS + (u << 2);
+  let mats = load<f32>(matsPtr);
+  const waterPtr = FAC_WATER + (u << 2);
+  const foodPtr = FAC_FOOD + (u << 2);
+  const wealthPtr = FAC_WEALTH + (u << 2);
+
+  let indWater = <i32>load<u8>(FAC_IND_WATER + u);
+  let indWorkshop = <i32>load<u8>(FAC_IND_WORKSHOP + u);
+  let indClinic = <i32>load<u8>(FAC_IND_CLINIC + u);
+  let indPower = <i32>load<u8>(FAC_IND_POWER + u);
+  let indTower = <i32>load<u8>(FAC_IND_TOWER + u);
+  let indRadio = <i32>load<u8>(FAC_IND_RADIO + u);
+  let indGreenhouse = <i32>load<u8>(FAC_IND_GREENHOUSE + u);
+
+  // Production from existing survival industry
+  const pMult: f32 = 1.0 + <f32>indPower * 0.25;
+  let produced = 0;
+  if (indWater > 0) {
+    const dw = <f32>indWater * 1.4 * pMult;
+    store<f32>(waterPtr, load<f32>(waterPtr) + dw);
+    produced += <i32>dw;
+  }
+  if (indWorkshop > 0) {
+    const dm = <f32>indWorkshop * 1.1 * pMult;
+    mats += dm;
+    produced += <i32>dm;
+  }
+  if (indPower > 0) {
+    const df = <f32>indPower * 1.2;
+    store<f32>(foodPtr, load<f32>(foodPtr) + df);
+    store<f32>(wealthPtr, load<f32>(wealthPtr) + <f32>indPower * 2.5);
+    produced += <i32>df;
+  }
+  if (indGreenhouse > 0) {
+    // Climate-controlled greenhouse food production (immune to Winter/Drought)
+    const dg = <f32>indGreenhouse * 2.2 * pMult;
+    store<f32>(foodPtr, load<f32>(foodPtr) + dg);
+    produced += <i32>dg;
+  }
+  if (produced > 0) addStat(ST_IND_OUTPUT, produced);
+
+  // Watchtower automated zombie defense
+  if (indTower > 0) {
+    const fx = <i32>load<u16>(FAC_X + (u << 1));
+    const fy = <i32>load<u16>(FAC_Y + (u << 1));
+    const range = 10 + indTower * 3;
+    const range2 = <f32>(range * range);
+    const bx = fx >> 2;
+    const by = fy >> 2;
+    let shots = indTower;
+    for (let dy = -2; dy <= 2 && shots > 0; dy++) {
+      const ny = by + dy;
+      if (ny < 0 || ny >= hashH) continue;
+      for (let dx = -2; dx <= 2 && shots > 0; dx++) {
+        const nx = bx + dx;
+        if (nx < 0 || nx >= hashW) continue;
+        let cur = load<i32>(HASH_HEAD + (<usize>(ny * hashW + nx) << 2));
+        let guard = 0;
+        while (cur >= 0 && guard < 12 && shots > 0) {
+          guard++;
+          if (load<u8>(AG_KIND + <usize>cur) == KIND_ZOMBIE) {
+            const ox = load<f32>(AG_X + (<usize>cur << 2)) - <f32>fx;
+            const oy = load<f32>(AG_Y + (<usize>cur << 2)) - <f32>fy;
+            if (ox * ox + oy * oy <= range2) {
+              const zHp = <i32>load<u8>(AG_HP + <usize>cur) - (45 + indTower * 10);
+              if (zHp <= 0) {
+                store<u8>(AG_KIND + <usize>cur, KIND_DEAD);
+                addStat(ST_ZKILLS, 1);
+                store<u32>(FAC_KILLS + (u << 2), load<u32>(FAC_KILLS + (u << 2)) + 1);
+              } else {
+                store<u8>(AG_HP + <usize>cur, <u8>zHp);
+              }
+              shots--;
+            }
+          }
+          cur = load<i32>(AG_NEXT + (<usize>cur << 2));
+        }
+      }
+    }
+  }
+
+  // Automatic construction / upgrade from settlement materials
+  const curWater = load<f32>(waterPtr);
+  if (pop >= 4 && indWater < 5 && (curWater < 45.0 || indWater == 0)) {
+    const cost: f32 = 10.0 + <f32>indWater * 8.0;
+    if (mats >= cost) {
+      mats -= cost;
+      indWater++;
+      store<u8>(FAC_IND_WATER + u, <u8>indWater);
+      pushEvent(EVT_INDUSTRY, f, 0);
+    }
+  }
+  if (pop >= 6 && indWorkshop < 5) {
+    const cost: f32 = 14.0 + <f32>indWorkshop * 10.0;
+    if (mats >= cost) {
+      mats -= cost;
+      indWorkshop++;
+      store<u8>(FAC_IND_WORKSHOP + u, <u8>indWorkshop);
+      if (indWorkshop == 1) {
+        const fx = <i32>load<u16>(FAC_X + (u << 1));
+        const fy = <i32>load<u16>(FAC_Y + (u << 1));
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            if (abs(dx) + abs(dy) != 2) continue;
+            const wx = clampI(fx + dx, 1, gridW - 2);
+            const wy = clampI(fy + dy, 1, gridH - 2);
+            const wt = tileAt(wx, wy);
+            if (wt == TILE_GRASS || wt == TILE_FOREST || wt == TILE_BEACH) {
+              setTile(wx, wy, TILE_INDUSTRIAL);
+              break;
+            }
+          }
+        }
+      }
+      pushEvent(EVT_INDUSTRY, f, 1);
+    }
+  }
+  if (pop >= 8 && indClinic < 5) {
+    const cost: f32 = 16.0 + <f32>indClinic * 10.0;
+    if (mats >= cost) {
+      mats -= cost;
+      indClinic++;
+      store<u8>(FAC_IND_CLINIC + u, <u8>indClinic);
+      pushEvent(EVT_INDUSTRY, f, 2);
+    }
+  }
+  if (pop >= 12 && lvl >= 2 && indPower < 5) {
+    const cost: f32 = 24.0 + <f32>indPower * 14.0;
+    if (mats >= cost) {
+      mats -= cost;
+      indPower++;
+      store<u8>(FAC_IND_POWER + u, <u8>indPower);
+      pushEvent(EVT_INDUSTRY, f, 3);
+    }
+  }
+  if (pop >= 10 && lvl >= 2 && indTower < 5) {
+    const cost: f32 = 20.0 + <f32>indTower * 12.0;
+    if (mats >= cost) {
+      mats -= cost;
+      indTower++;
+      store<u8>(FAC_IND_TOWER + u, <u8>indTower);
+      pushEvent(EVT_INDUSTRY, f, 4);
+    }
+  }
+  if (pop >= 14 && lvl >= 2 && indPower >= 1 && indRadio < 5) {
+    const cost: f32 = 26.0 + <f32>indRadio * 14.0;
+    if (mats >= cost) {
+      mats -= cost;
+      indRadio++;
+      store<u8>(FAC_IND_RADIO + u, <u8>indRadio);
+      pushEvent(EVT_INDUSTRY, f, 5);
+    }
+  }
+  if (pop >= 12 && indWater >= 1 && indPower >= 1 && indGreenhouse < 5) {
+    const cost: f32 = 22.0 + <f32>indGreenhouse * 12.0;
+    if (mats >= cost) {
+      mats -= cost;
+      indGreenhouse++;
+      store<u8>(FAC_IND_GREENHOUSE + u, <u8>indGreenhouse);
+      pushEvent(EVT_INDUSTRY, f, 6);
+    }
+  }
+  store<f32>(matsPtr, mats);
 }
 
 function stepSocieties(tick: i32): void {
@@ -2543,7 +3596,7 @@ function stepSocieties(tick: i32): void {
     let water = Mathf.max(0.0, load<f32>(waterPtr) - <f32>pop * 0.035);
 
     const thresh: f32 = 28.0 / Mathf.max(0.2, growthMult);
-    if (food > thresh && water > thresh && pop < 220 && (tick + f * 7) % 32 == 0) {
+    if (food > thresh && water > thresh && pop < 220 && (tick + f * 7) % 24 == 0) {
       food -= 10.0;
       water -= 10.0;
       const fx = <f32>load<u16>(FAC_X + (u << 1));
@@ -2638,6 +3691,90 @@ function stepSocieties(tick: i32): void {
 
     stepRoadConstruction(f);
     stepTerraformingAndFarms(f);
+    stepIndustry(f);
+
+    const cCd = load<u8>(FAC_CARAVAN_CD + u);
+    if (cCd > 0) store<u8>(FAC_CARAVAN_CD + u, cCd - 1);
+    const siege = load<u8>(FAC_UNDER_SIEGE + u);
+    if (siege > 0) store<u8>(FAC_UNDER_SIEGE + u, siege - 1);
+
+    // Organized Faction War Parties
+    const warTgt = load<u8>(FAC_WAR_TARGET + u);
+    if (<i32>warTgt < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>warTgt) != 0 && pop >= 14 && (tick + f * 13) % 48 == 0) {
+      let sent = 0;
+      for (let ai = 0; ai < activeLimit && sent < 4; ai++) {
+        const ua = <usize>ai;
+        if (load<u8>(AG_KIND + ua) != KIND_HUMAN || load<u8>(AG_SOCIAL + ua) != SOC_SOCIETY) continue;
+        if (<i32>load<u16>(AG_GROUP + (ua << 1)) != f) continue;
+        if (<i32>load<u8>(AG_MISSION_FAC + ua) < MAX_FACTIONS || load<u8>(AG_STATE + ua) == STATE_TRADE) continue;
+        store<u8>(AG_STATE + ua, STATE_RAID);
+        store<u8>(AG_MISSION_FAC + ua, warTgt);
+        sent++;
+      }
+    }
+
+    // Republic Allied Reinforcements when a member is under siege
+    const myRep = load<u8>(FAC_REPUBLIC + u);
+    if (siege > 0 && <i32>myRep < MAX_REPUBLICS) {
+      for (let ally = 0; ally < MAX_FACTIONS; ally++) {
+        if (ally == f || load<u8>(FAC_ACTIVE + <usize>ally) == 0) continue;
+        if (load<u8>(FAC_REPUBLIC + <usize>ally) != myRep) continue;
+        if (load<u16>(FAC_POP + (<usize>ally << 1)) < 16 || (tick + ally * 11) % 32 != 0) continue;
+        let sentA = 0;
+        for (let ai = 0; ai < activeLimit && sentA < 3; ai++) {
+          const ua = <usize>ai;
+          if (load<u8>(AG_KIND + ua) != KIND_HUMAN || load<u8>(AG_SOCIAL + ua) != SOC_SOCIETY) continue;
+          if (<i32>load<u16>(AG_GROUP + (ua << 1)) != ally) continue;
+          if (<i32>load<u8>(AG_MISSION_FAC + ua) < MAX_FACTIONS || load<u8>(AG_STATE + ua) == STATE_TRADE) continue;
+          store<u8>(AG_STATE + ua, STATE_GUARD);
+          store<u8>(AG_MISSION_FAC + ua, <u8>f);
+          sentA++;
+        }
+        if (sentA > 0) {
+          addStat(ST_ALLIED_DISPATCH, sentA);
+          pushEvent(EVT_ALLIES_SENT, ally, f);
+          break;
+        }
+      }
+    }
+
+    // Wealth-driven banditry: rich settlements attract opportunistic raider parties
+    const wb = cfg(CFG_WEALTH_BANDITRY);
+    if (wb > 0.01 && (tick & 31) == 0) {
+      const fWealth = load<f32>(FAC_WEALTH + (u << 2));
+      if (fWealth > 180.0) {
+        const localRisk = clampF((fWealth - 180.0) / 1500.0, 0.0, 1.0) * wb * 0.18;
+        if (randF() < localRisk) {
+          const fx = <i32>load<u16>(FAC_X + (u << 1));
+          const fy = <i32>load<u16>(FAC_Y + (u << 1));
+          const ang = randF() * 6.283;
+          const dist = 16.0 + randF() * 8.0;
+          const rx = clampI(<i32>(<f32>fx + Mathf.cos(ang) * dist), 2, gridW - 3);
+          const ry = clampI(<i32>(<f32>fy + Mathf.sin(ang) * dist), 2, gridH - 3);
+          if (isPassable(tileAt(rx, ry))) {
+            const count = 2 + randInt(2);
+            for (let r = 0; r < count; r++) {
+              const rSlot = spawnAgent(
+                KIND_HUMAN,
+                ARCH_RAIDER,
+                <f32>rx + randF(),
+                <f32>ry + randF(),
+                95, 85, 85, 2, 2, <u8>(18 + randInt(20)), 0, 1,
+                SOC_SOLO,
+                0xFFFF,
+                packPersonality(2 + randInt(4), 10 + randInt(6), 12 + randInt(4), 2 + randInt(4)),
+              );
+              if (rSlot >= 0) {
+                store<u8>(AG_PD_STRATEGY + <usize>rSlot, STRAT_OPPORTUNIST);
+                store<u16>(AG_TARGET_X + (<usize>rSlot << 1), <u16>fx);
+                store<u16>(AG_TARGET_Y + (<usize>rSlot << 1), <u16>fy);
+              }
+            }
+            pushEvent(EVT_RAID, f, (rx << 10) | ry);
+          }
+        }
+      }
+    }
   }
   stepTerritory(tick);
   stepDiplomacyAndRepublics(tick);
@@ -2660,6 +3797,7 @@ function recountAll(): void {
   let stratRecip = 0;
   let stratDefect = 0;
   let zPacks = 0;
+  let caravansActive = 0;
   let lastAlive = 0;
 
   for (let i = 0; i < activeLimit; i++) {
@@ -2673,6 +3811,9 @@ function recountAll(): void {
       if (s == SOC_SOLO) soloH++;
       else if (s == SOC_GROUP) grpH++;
       else socH++;
+      if (load<u8>(AG_STATE + <usize>i) == STATE_TRADE && <i32>load<u8>(AG_MISSION_FAC + <usize>i) < MAX_FACTIONS) {
+        caravansActive++;
+      }
       sumF += <i32>load<u8>(AG_INV_FOOD + <usize>i);
       sumW += <i32>load<u8>(AG_INV_WATER + <usize>i);
       sumG += <i32>load<u8>(AG_INV_GEAR + <usize>i);
@@ -2697,6 +3838,14 @@ function recountAll(): void {
   let sumPW: f32 = 0.0;
   let sumPG: f32 = 0.0;
   let sumPM: f32 = 0.0;
+  let indW = 0;
+  let indShop = 0;
+  let indClin = 0;
+  let indPow = 0;
+  let indTow = 0;
+  let indRad = 0;
+  let indGrn = 0;
+  let warsActive = 0;
   for (let f = 0; f < MAX_FACTIONS; f++) {
     const u = <usize>f;
     if (load<u8>(FAC_ACTIVE + u) != 0) {
@@ -2706,6 +3855,14 @@ function recountAll(): void {
       sumPW += load<f32>(FAC_PRICE_WATER + (u << 2));
       sumPG += load<f32>(FAC_PRICE_GEAR + (u << 2));
       sumPM += load<f32>(FAC_PRICE_MATS + (u << 2));
+      indW += <i32>load<u8>(FAC_IND_WATER + u);
+      indShop += <i32>load<u8>(FAC_IND_WORKSHOP + u);
+      indClin += <i32>load<u8>(FAC_IND_CLINIC + u);
+      indPow += <i32>load<u8>(FAC_IND_POWER + u);
+      indTow += <i32>load<u8>(FAC_IND_TOWER + u);
+      indRad += <i32>load<u8>(FAC_IND_RADIO + u);
+      indGrn += <i32>load<u8>(FAC_IND_GREENHOUSE + u);
+      if (<i32>load<u8>(FAC_WAR_TARGET + u) < MAX_FACTIONS) warsActive++;
     }
   }
 
@@ -2749,6 +3906,15 @@ function recountAll(): void {
   setStat(ST_STRAT_RECIP, stratRecip);
   setStat(ST_STRAT_DEFECT, stratDefect);
   setStat(ST_ACTIVE_FIRES, activeFires);
+  setStat(ST_IND_WATER, indW);
+  setStat(ST_IND_WORKSHOPS, indShop);
+  setStat(ST_IND_CLINICS, indClin);
+  setStat(ST_IND_GENERATORS, indPow);
+  setStat(ST_CARAVANS_ACTIVE, caravansActive);
+  setStat(ST_IND_TOWERS, indTow);
+  setStat(ST_IND_RADIOS, indRad);
+  setStat(ST_IND_GREENHOUSES, indGrn);
+  setStat(ST_WARS_ACTIVE, warsActive >> 1);
 }
 
 export function stepTicks(count: i32): void {
@@ -2756,6 +3922,7 @@ export function stepTicks(count: i32): void {
     const tick = stat(ST_TICK) + 1;
     setStat(ST_TICK, tick);
     setStat(ST_DAY, tick / 200);
+    setStat(ST_SEASON, currentSeason(tick));
 
     rebuildSpatialHash();
     updateScentAndLoot(tick);
@@ -2792,6 +3959,31 @@ export function stepTicks(count: i32): void {
       }
     }
 
+    // Wilderness herd migration fallback so wildlife rebounds after disasters or heavy hunting
+    if ((tick & 15) == 0 && cfg(CFG_INIT_ANIMALS) >= 100.0) {
+      const floorPop = clampI(<i32>(cfg(CFG_INIT_ANIMALS) * 0.25), 40, 10000);
+      if (stat(ST_ANIMALS) < floorPop) {
+        const pos = findSpawnTile(TILE_FOREST, TILE_GRASS);
+        const hx = pos % gridW;
+        const hy = pos / gridW;
+        for (let h = 0; h < 8; h++) {
+          const subA: u8 = h == 7 && randInt(3) == 0 ? ANI_WOLF : (h % 3 == 0 ? ANI_BOAR : ANI_DEER);
+          const aSlot = spawnAgent(
+            KIND_ANIMAL,
+            subA,
+            <f32>hx + randF(),
+            <f32>hy + randF(),
+            <u8>(subA == ANI_BOAR ? 70 : 50),
+            85, 85, 0, 0, 0, 0, 0,
+            SOC_SOLO,
+            0xFFFF,
+            0,
+          );
+          if (aSlot >= 0) addStat(ST_ANIMALS, 1);
+        }
+      }
+    }
+
     for (let i = 0; i < activeLimit; i++) {
       const k = load<u8>(AG_KIND + <usize>i);
       if (k == KIND_HUMAN) stepHuman(i, tick);
@@ -2799,7 +3991,10 @@ export function stepTicks(count: i32): void {
       else if (k == KIND_ANIMAL) stepAnimal(i, tick);
     }
 
-    if ((tick & 7) == 0) stepSocieties(tick);
+    if ((tick & 7) == 0) {
+      stepGroups(tick);
+      stepSocieties(tick);
+    }
   }
   recountAll();
 }
@@ -2904,13 +4099,25 @@ export function renderFrame(overlayMode: i32, drawAgents: i32): void {
       if (sc > 4) {
         col = blendABGR(col, 0xFF000000 | (sc << 8) | 0xFF, sc > 220 ? 220 : sc);
       }
+    } else if (overlayMode == 7) {
+      // Industry & Trade Routes overlay
+      const claim = <i32>load<u8>(FACTION_CLAIM + <usize>i);
+      if (claim > 0 && claim <= MAX_FACTIONS) {
+        col = blendABGR(col, load<u32>(FAC_COLOR + (<usize>(claim - 1) << 2)), 85);
+      }
+      if (t == TILE_INDUSTRIAL) col = 0xFF40B8FF;
+      else if (t == TILE_FARM) col = 0xFF48C468;
+      else if (t == TILE_ROAD) col = 0xFFC0C8D0;
     } else {
-      // Standard: subtle hillshade + territory tint
+      // Standard: subtle hillshade + territory tint + optional Winter frost
       const el = <i32>load<u8>(ELEVATION + <usize>i);
       if (el > 140) col = blendABGR(col, 0xFFFFFFFF, <u32>((el - 140) >> 2));
       const claim = <i32>load<u8>(FACTION_CLAIM + <usize>i);
       if (claim > 0 && claim <= MAX_FACTIONS) {
         col = blendABGR(col, load<u32>(FAC_COLOR + (<usize>(claim - 1) << 2)), 42);
+      }
+      if (stat(ST_SEASON) == 3 && cfg(CFG_SEASONS) > 0.01 && (t == TILE_GRASS || t == TILE_FOREST || t == TILE_HILL || t == TILE_FARM)) {
+        col = blendABGR(col, 0xFFF5ECE6, 38);
       }
     }
 
@@ -2939,7 +4146,12 @@ export function renderFrame(overlayMode: i32, drawAgents: i32): void {
       const idx = ay * gridW + ax;
       let col: u32 = 0xFF4B53E5; // zombie crimson
       if (k == KIND_HUMAN) {
-        if (load<u8>(AG_INFECTION + <usize>i) > 0) {
+        const hState = load<u8>(AG_STATE + <usize>i);
+        if (hState == STATE_TRADE) {
+          col = 0xFF40D8FF; // gold trader caravan
+        } else if (hState == STATE_RAID && load<u8>(AG_SOCIAL + <usize>i) == SOC_SOCIETY) {
+          col = 0xFF3070FF; // orange-red war party
+        } else if (load<u8>(AG_INFECTION + <usize>i) > 0) {
           col = 0xFF3FD6D6;
         } else if (load<u8>(AG_SOCIAL + <usize>i) == SOC_SOCIETY) {
           const f = <i32>load<u16>(AG_GROUP + (<usize>i << 1));

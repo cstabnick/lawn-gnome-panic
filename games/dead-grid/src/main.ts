@@ -264,6 +264,10 @@ async function main(): Promise<void> {
         caravansCompleted: stats.caravansCompleted,
         indNextTier: stats.indTowers + stats.indRadios + stats.indGreenhouses,
         warsActive: stats.warsActive,
+        stashes: stats.stashes,
+        groupBases: stats.groupBases,
+        children: stats.children,
+        totalBirths: stats.totalBirths,
       });
       if (history.length > 1000) history.shift();
       priceHistory.push({
@@ -278,7 +282,8 @@ async function main(): Promise<void> {
 
     const factions = sim.readFactions();
     const republics = sim.readRepublics();
-    viewport.render(sim, factions, republics);
+    const bases = sim.readBases();
+    viewport.render(sim, factions, republics, bases);
     hud.updateStats(stats, history);
     hud.appendEvents(sim.drainEvents());
     economyModal.update(stats, factions, priceHistory);

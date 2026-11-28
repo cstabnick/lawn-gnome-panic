@@ -10,6 +10,7 @@ export const MAX_AGENTS: i32 = 262144;  // 256k
 export const MAX_FACTIONS: i32 = 32;
 export const MAX_REPUBLICS: i32 = 8;
 export const MAX_GROUPS: i32 = 256;
+export const MAX_BASES: i32 = 512;
 export const MAX_EVENTS: i32 = 64;
 
 // ---- Fixed Linear Memory Map (0x000000 .. 0x18D0000 < 27 MB = 432 pages) ----
@@ -128,7 +129,23 @@ const BURN_COOLDOWN: usize  = 0x1BD0000; // 1048576 * u8 (1 MB -> 0x1CD0000)
 const AG_PD_STRATEGY: usize = 0x1CD0000; // 262144 * u8 (256 KB -> 0x1D10000)
 const AG_PD_MEM: usize      = 0x1D10000; // 262144 * u8 (256 KB -> 0x1D50000)
 const AG_ADAPT_TRUST: usize = 0x1D50000; // 262144 * i8 (256 KB -> 0x1D90000)
-const AG_MISSION_FAC: usize = 0x1D90000; // 262144 * u8 (256 KB -> 0x1DD0000 < 512 pages)
+const AG_MISSION_FAC: usize = 0x1D90000; // 262144 * u8 (256 KB -> 0x1DD0000)
+
+// Non-city individual & small-group bases/stashes + child lifecycle (0x1DD0000 .. 0x1EC0000 < 512 pages)
+const BASE_KIND: usize      = 0x1DD0000; // 512 * u8
+const BASE_HP: usize        = 0x1DD0200; // 512 * u8
+const BASE_X: usize         = 0x1DD0400; // 512 * u16
+const BASE_Y: usize         = 0x1DD0800; // 512 * u16
+const BASE_FOOD: usize      = 0x1DD0C00; // 512 * u16
+const BASE_WATER: usize     = 0x1DD1000; // 512 * u16
+const BASE_GEAR: usize      = 0x1DD1400; // 512 * u16
+const BASE_MATS: usize      = 0x1DD1800; // 512 * u16
+const BASE_POP: usize       = 0x1DD1C00; // 512 * u16
+const BASE_OWNER: usize     = 0x1DD2000; // 512 * i32 (2 KB -> 0x1DD2800)
+const GRP_BASE: usize       = 0x1DD2800; // 256 * i16 (512 B -> 0x1DD2A00)
+const AG_HOME_BASE: usize   = 0x1DE0000; // 262144 * i16 (512 KB -> 0x1E60000)
+const BASE_CELL: usize      = 0x1E60000; // 65536 * i16 (128 KB -> 0x1E80000)
+const AG_BIRTH_CD: usize    = 0x1E80000; // 262144 * u8 (256 KB -> 0x1EC0000)
 
 // ---- Tile types ----
 const TILE_WATER: u8      = 0;
@@ -174,6 +191,14 @@ const ANI_BOAR: u8 = 2;
 const SOC_SOLO: u8    = 0;
 const SOC_GROUP: u8   = 1;
 const SOC_SOCIETY: u8 = 2;
+
+// Non-city base kinds
+const BASE_NONE: u8       = 0;
+const BASE_STASH: u8      = 1;
+const BASE_SOLO_BASE: u8  = 2;
+const BASE_GROUP_BASE: u8 = 3;
+
+const CHILD_MATURITY_AGE: u16 = 250; // 1,000 ticks = 5 days (age increments every 4 ticks)
 
 // Agent states
 const STATE_ROAM: u8     = 0;
@@ -228,6 +253,7 @@ const CFG_GENETIC_MUTATION: i32  = 21;
 const CFG_WEALTH_BANDITRY: i32   = 22;
 const CFG_SEASONS: i32           = 23;
 const CFG_WAR_INTENSITY: i32     = 24;
+const CFG_BIRTH_RATE: i32        = 25;
 
 // Stats indices (i32[48])
 const ST_TICK: i32           = 0;
@@ -288,6 +314,10 @@ const ST_IND_GREENHOUSES: i32 = 54;
 const ST_WARS_ACTIVE: i32     = 55;
 const ST_BATTLES_WON: i32     = 56;
 const ST_ALLIED_DISPATCH: i32 = 57;
+const ST_STASHES: i32         = 58;
+const ST_GROUP_BASES: i32     = 59;
+const ST_CHILDREN: i32        = 60;
+const ST_BIRTHS: i32          = 61;
 
 // Event types
 const EVT_FOUNDED: i32         = 1;
@@ -306,6 +336,8 @@ const EVT_CARAVAN: i32         = 13;
 const EVT_CARAVAN_AMBUSH: i32  = 14;
 const EVT_WAR_DECLARED: i32    = 15;
 const EVT_ALLIES_SENT: i32     = 16;
+const EVT_BASE_BUILT: i32      = 17;
+const EVT_CHILD_BORN: i32      = 18;
 
 // ---- Pointer getters ----
 export function getCfgPtr(): usize { return CFG_PTR; }
@@ -385,6 +417,17 @@ export function getAgYPtr(): usize { return AG_Y; }
 export function getAgPdStrategyPtr(): usize { return AG_PD_STRATEGY; }
 export function getAgPdMemPtr(): usize { return AG_PD_MEM; }
 export function getAgAdaptTrustPtr(): usize { return AG_ADAPT_TRUST; }
+export function getBaseKindPtr(): usize { return BASE_KIND; }
+export function getBaseHpPtr(): usize { return BASE_HP; }
+export function getBaseXPtr(): usize { return BASE_X; }
+export function getBaseYPtr(): usize { return BASE_Y; }
+export function getBaseFoodPtr(): usize { return BASE_FOOD; }
+export function getBaseWaterPtr(): usize { return BASE_WATER; }
+export function getBaseGearPtr(): usize { return BASE_GEAR; }
+export function getBaseMatsPtr(): usize { return BASE_MATS; }
+export function getBasePopPtr(): usize { return BASE_POP; }
+export function getBaseOwnerPtr(): usize { return BASE_OWNER; }
+export function getAgHomeBasePtr(): usize { return AG_HOME_BASE; }
 
 // ---- Global runtime state ----
 let gridW: i32 = 512;
@@ -706,6 +749,8 @@ function spawnAgent(
   store<u8>(AG_PD_MEM + u, 0);
   store<i8>(AG_ADAPT_TRUST + u, 0);
   store<u8>(AG_MISSION_FAC + u, 255);
+  store<i16>(AG_HOME_BASE + (u << 1), -1);
+  store<u8>(AG_BIRTH_CD + u, 0);
   return slot;
 }
 
@@ -817,6 +862,11 @@ export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
   memory.fill(AG_PD_MEM, 0, MAX_AGENTS);
   memory.fill(AG_ADAPT_TRUST, 0, MAX_AGENTS);
   memory.fill(AG_MISSION_FAC, 255, MAX_AGENTS);
+  memory.fill(BASE_KIND, 0, 0x2800);
+  memory.fill(GRP_BASE, 0xFF, 512);
+  memory.fill(AG_HOME_BASE, 0xFF, MAX_AGENTS * 2);
+  memory.fill(BASE_CELL, 0xFF, MAX_HASH_N * 2);
+  memory.fill(AG_BIRTH_CD, 0, MAX_AGENTS);
   activeLimit = 0;
   freeCursor = 0;
 
@@ -1042,6 +1092,7 @@ export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
           else if (sr < 0.85 - cb * 0.08) strat = STRAT_OPPORTUNIST;
           else strat = STRAT_ALTRUIST;
           store<u8>(AG_PD_STRATEGY + <usize>slot, strat);
+          store<u16>(AG_AGE + (<usize>slot << 1), CHILD_MATURITY_AGE + <u16>randInt(400));
         }
         spawnedH++;
       }
@@ -1089,6 +1140,7 @@ export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
           else strat = STRAT_ALTRUIST;
         }
         store<u8>(AG_PD_STRATEGY + <usize>slot, strat);
+        store<u16>(AG_AGE + (<usize>slot << 1), CHILD_MATURITY_AGE + <u16>randInt(400));
       }
       spawnedH++;
     }
@@ -1112,6 +1164,16 @@ export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
       0xFFFF,
       0,
     );
+  }
+
+  // Seed 12 abandoned wilderness stashes on non-city tiles
+  for (let s = 0; s < 12; s++) {
+    const pos = findSpawnTile(TILE_FOREST, TILE_HILL);
+    const sx = pos % gridW;
+    const sy = pos / gridW;
+    if (isNonCityBaseTile(sx, sy)) {
+      createBase(BASE_STASH, sx, sy, -1, 3 + randInt(6), 3 + randInt(6), 8 + randInt(13), 1 + randInt(3));
+    }
   }
 
   recountAll();
@@ -1231,10 +1293,125 @@ function findFreeGroupSlot(kind: u8, x: i32, y: i32): i32 {
       store<u16>(GRP_POP + (<usize>g << 1), 1);
       store<f32>(GRP_FOOD + (<usize>g << 2), 4.0);
       store<f32>(GRP_WATER + (<usize>g << 2), 4.0);
+      store<i16>(GRP_BASE + (<usize>g << 1), -1);
       return g;
     }
   }
   return -1;
+}
+
+@inline function isNonCityBaseTile(tx: i32, ty: i32): bool {
+  if (tx < 2 || ty < 2 || tx >= gridW - 2 || ty >= gridH - 2) return false;
+  const idx = ty * gridW + tx;
+  if (load<u8>(FACTION_CLAIM + <usize>idx) != 0) return false;
+  const t = load<u8>(TILE_TYPE + <usize>idx);
+  return t == TILE_FOREST || t == TILE_GRASS || t == TILE_HILL || t == TILE_BEACH || t == TILE_FARM || t == TILE_SWAMP;
+}
+
+function createBase(kind: u8, x: i32, y: i32, owner: i32, food: i32, water: i32, gear: i32, mats: i32): i32 {
+  const cell = (y >> 2) * hashW + (x >> 2);
+  if (cell < 0 || cell >= hashN) return -1;
+  if (load<i16>(BASE_CELL + (<usize>cell << 1)) >= 0) return -1;
+  for (let b = 0; b < MAX_BASES; b++) {
+    const ub = <usize>b;
+    if (load<u8>(BASE_KIND + ub) == BASE_NONE) {
+      const hp: u8 = kind == BASE_GROUP_BASE ? 100 : (kind == BASE_SOLO_BASE ? 75 : 40);
+      store<u8>(BASE_KIND + ub, kind);
+      store<u8>(BASE_HP + ub, hp);
+      store<u16>(BASE_X + (ub << 1), <u16>x);
+      store<u16>(BASE_Y + (ub << 1), <u16>y);
+      store<u16>(BASE_FOOD + (ub << 1), <u16>clampI(food, 0, 255));
+      store<u16>(BASE_WATER + (ub << 1), <u16>clampI(water, 0, 255));
+      store<u16>(BASE_GEAR + (ub << 1), <u16>clampI(gear, 0, 255));
+      store<u16>(BASE_MATS + (ub << 1), <u16>clampI(mats, 0, 255));
+      store<u16>(BASE_POP + (ub << 1), owner >= 0 ? 1 : 0);
+      store<i32>(BASE_OWNER + (ub << 2), owner);
+      store<i16>(BASE_CELL + (<usize>cell << 1), <i16>b);
+      return b;
+    }
+  }
+  return -1;
+}
+
+function destroyBase(b: i32): void {
+  if (b < 0 || b >= MAX_BASES) return;
+  const ub = <usize>b;
+  if (load<u8>(BASE_KIND + ub) == BASE_NONE) return;
+  const bx = <i32>load<u16>(BASE_X + (ub << 1));
+  const by = <i32>load<u16>(BASE_Y + (ub << 1));
+  const cell = (by >> 2) * hashW + (bx >> 2);
+  if (cell >= 0 && cell < hashN && <i32>load<i16>(BASE_CELL + (<usize>cell << 1)) == b) {
+    store<i16>(BASE_CELL + (<usize>cell << 1), -1);
+  }
+  const idx = <usize>(by * gridW + bx);
+  const fHalf = <i32>(load<u16>(BASE_FOOD + (ub << 1)) >> 1);
+  const wHalf = <i32>(load<u16>(BASE_WATER + (ub << 1)) >> 1);
+  const gHalf = <i32>(load<u16>(BASE_GEAR + (ub << 1)) >> 1);
+  if (fHalf > 0) store<u8>(LOOT_FOOD + idx, <u8>clampI(<i32>load<u8>(LOOT_FOOD + idx) + fHalf, 0, 255));
+  if (wHalf > 0) store<u8>(LOOT_WATER + idx, <u8>clampI(<i32>load<u8>(LOOT_WATER + idx) + wHalf, 0, 255));
+  if (gHalf > 0) store<u8>(LOOT_GEAR + idx, <u8>clampI(<i32>load<u8>(LOOT_GEAR + idx) + gHalf, 0, 255));
+  store<u8>(BASE_KIND + ub, BASE_NONE);
+  store<i32>(BASE_OWNER + (ub << 2), -1);
+  store<u16>(BASE_POP + (ub << 1), 0);
+}
+
+function birthChild(
+  x: f32,
+  y: f32,
+  social: u8,
+  group: u16,
+  homeBase: i16,
+  parentA: i32,
+  parentB: i32,
+): i32 {
+  let childPers = packPersonality(8 + randInt(8), randInt(16), randInt(10), 8 + randInt(8));
+  let childStrat: u8 = <u8>randInt(6);
+  const mutRate = cfg(CFG_GENETIC_MUTATION);
+
+  if (parentA >= 0) {
+    const ua = <usize>parentA;
+    const pa = <i32>load<u16>(AG_PERSONALITY + (ua << 1));
+    let coop = pa & 15;
+    let brave = (pa >> 4) & 15;
+    let greed = (pa >> 8) & 15;
+    let trust = (pa >> 12) & 15;
+    if (parentB >= 0) {
+      const ub = <usize>parentB;
+      const pb = <i32>load<u16>(AG_PERSONALITY + (ub << 1));
+      coop = (coop + (pb & 15)) >> 1;
+      brave = (brave + ((pb >> 4) & 15)) >> 1;
+      greed = (greed + ((pb >> 8) & 15)) >> 1;
+      trust = (trust + ((pb >> 12) & 15)) >> 1;
+      childStrat = randF() < mutRate
+        ? <u8>randInt(6)
+        : load<u8>(AG_PD_STRATEGY + ((randU32() & 1) == 0 ? ua : ub));
+    } else {
+      childStrat = randF() < mutRate ? <u8>randInt(6) : load<u8>(AG_PD_STRATEGY + ua);
+    }
+    coop = clampI(coop + randInt(5) - 2, 0, 15);
+    brave = clampI(brave + randInt(5) - 2, 0, 15);
+    greed = clampI(greed + randInt(5) - 2, 0, 15);
+    trust = clampI(trust + randInt(5) - 2, 0, 15);
+    childPers = packPersonality(coop, brave, greed, trust);
+  }
+
+  const slot = spawnAgent(
+    KIND_HUMAN,
+    <u8>randInt(6),
+    x, y,
+    65, 92, 92,
+    2, 2, 0, 0, 0,
+    social, group, childPers,
+  );
+  if (slot >= 0) {
+    const us = <usize>slot;
+    store<u16>(AG_AGE + (us << 1), 0);
+    store<i16>(AG_HOME_BASE + (us << 1), homeBase);
+    store<u8>(AG_BIRTH_CD + us, 80);
+    store<u8>(AG_PD_STRATEGY + us, childStrat);
+    addStat(ST_BIRTHS, 1);
+  }
+  return slot;
 }
 
 function tryFoundSociety(leaderIdx: i32, x: i32, y: i32): void {
@@ -1458,6 +1635,20 @@ function resolvePrisonersDilemma(a: i32, b: i32): void {
         store<u16>(AG_GROUP + (ua << 1), <u16>g);
         store<u16>(AG_GROUP + (ub << 1), <u16>g);
         store<u16>(GRP_POP + (<usize>g << 1), 2);
+        // Promote existing solo stash/hideout to group base if either owns one
+        let baseId = load<i16>(AG_HOME_BASE + (ua << 1));
+        if (baseId < 0 || <i32>baseId >= MAX_BASES || load<u8>(BASE_KIND + <usize>baseId) == BASE_NONE) {
+          baseId = load<i16>(AG_HOME_BASE + (ub << 1));
+        }
+        if (baseId >= 0 && <i32>baseId < MAX_BASES && load<u8>(BASE_KIND + <usize>baseId) != BASE_NONE) {
+          const uBase = <usize>baseId;
+          store<u8>(BASE_KIND + uBase, BASE_GROUP_BASE);
+          store<u8>(BASE_HP + uBase, 100);
+          store<i32>(BASE_OWNER + (uBase << 2), g);
+          store<i16>(GRP_BASE + (<usize>g << 1), baseId);
+          store<i16>(AG_HOME_BASE + (ua << 1), baseId);
+          store<i16>(AG_HOME_BASE + (ub << 1), baseId);
+        }
         pushEvent(EVT_GROUP_FORMED, g, (gx << 10) | gy);
       }
     } else if (socA == SOC_SOLO && socB == SOC_GROUP && <i32>grpB < MAX_GROUPS && load<u8>(GRP_ACTIVE + <usize>grpB) != 0) {
@@ -1503,6 +1694,43 @@ function resolvePrisonersDilemma(a: i32, b: i32): void {
     }
     store<u8>(AG_STATE + ua, STATE_TRADE);
     store<u8>(AG_STATE + ub, STATE_TRADE);
+
+    // Cooperative birth between healthy adults
+    const birthRate = cfg(CFG_BIRTH_RATE);
+    if (
+      birthRate > 0.01 &&
+      load<u16>(AG_AGE + (ua << 1)) >= CHILD_MATURITY_AGE &&
+      load<u16>(AG_AGE + (ub << 1)) >= CHILD_MATURITY_AGE &&
+      load<u8>(AG_BIRTH_CD + ua) == 0 &&
+      load<u8>(AG_BIRTH_CD + ub) == 0 &&
+      load<u8>(AG_HP + ua) >= 75 &&
+      load<u8>(AG_HP + ub) >= 75 &&
+      load<u8>(AG_HUNGER + ua) >= 55 &&
+      load<u8>(AG_HUNGER + ub) >= 55 &&
+      load<u8>(AG_THIRST + ua) >= 55 &&
+      load<u8>(AG_THIRST + ub) >= 55 &&
+      load<u8>(AG_INV_FOOD + ua) >= 2 &&
+      load<u8>(AG_INV_FOOD + ub) >= 2 &&
+      load<u8>(AG_INV_WATER + ua) >= 2 &&
+      load<u8>(AG_INV_WATER + ub) >= 2 &&
+      randF() < 0.12 * birthRate
+    ) {
+      store<u8>(AG_INV_FOOD + ua, load<u8>(AG_INV_FOOD + ua) - 1);
+      store<u8>(AG_INV_FOOD + ub, load<u8>(AG_INV_FOOD + ub) - 1);
+      store<u8>(AG_INV_WATER + ua, load<u8>(AG_INV_WATER + ua) - 1);
+      store<u8>(AG_INV_WATER + ub, load<u8>(AG_INV_WATER + ub) - 1);
+      store<u8>(AG_BIRTH_CD + ua, 80);
+      store<u8>(AG_BIRTH_CD + ub, 80);
+      const cx = (load<f32>(AG_X + (ua << 2)) + load<f32>(AG_X + (ub << 2))) * 0.5;
+      const cy = (load<f32>(AG_Y + (ua << 2)) + load<f32>(AG_Y + (ub << 2))) * 0.5;
+      const cSoc = load<u8>(AG_SOCIAL + ua);
+      const cGrp = load<u16>(AG_GROUP + (ua << 1));
+      const cHome = load<i16>(AG_HOME_BASE + (ua << 1));
+      const child = birthChild(cx, cy, cSoc, cGrp, cHome, a, b);
+      if (child >= 0 && (randU32() & 7) == 0) {
+        pushEvent(EVT_CHILD_BORN, <i32>cSoc, cSoc == SOC_SOCIETY ? <i32>cGrp : <i32>cHome);
+      }
+    }
 
     // Society diplomacy: mutual cooperation warms relations
     if (load<u8>(AG_SOCIAL + ua) == SOC_SOCIETY && load<u8>(AG_SOCIAL + ub) == SOC_SOCIETY) {
@@ -1643,10 +1871,16 @@ function stepHuman(i: i32, tick: i32): void {
   let cd = <i32>load<u8>(AG_COOLDOWN + u);
   if (cd > 0) cd--;
 
-  if ((tick & 3) == 0) {
-    const agePtr = AG_AGE + (u << 1);
-    const age = load<u16>(agePtr);
-    if (age < 65530) store<u16>(agePtr, age + 1);
+  let age = load<u16>(AG_AGE + (u << 1));
+  if ((tick & 3) == 0 && age < 65530) {
+    age += 1;
+    store<u16>(AG_AGE + (u << 1), age);
+    if (age == CHILD_MATURITY_AGE && hp < 90) hp = 90;
+  }
+  const isChild = age < CHILD_MATURITY_AGE;
+  if (((tick + i) & 15) == 0) {
+    const bcd = load<u8>(AG_BIRTH_CD + u);
+    if (bcd > 0) store<u8>(AG_BIRTH_CD + u, bcd - 1);
   }
   if (((tick + i) & 31) == 0) {
     const ad = <i32>load<i8>(AG_ADAPT_TRUST + u);
@@ -1654,8 +1888,8 @@ function stepHuman(i: i32, tick: i32): void {
     else if (ad < 0) store<i8>(AG_ADAPT_TRUST + u, <i8>(ad + 1));
   }
 
-  // Hunger & Thirst demands (with optional seasonal modifiers)
-  if ((tick & 7) == (i & 7)) {
+  // Hunger & Thirst demands (with optional seasonal modifiers; children drain at ~0.5x rate)
+  if ((tick & 7) == (i & 7) && (!isChild || (tick & 8) == 0)) {
     const sea = currentSeason(tick);
     const seaStr = cfg(CFG_SEASONS);
     const hSea: f32 = (sea == 3 && seaStr > 0.01) ? 1.0 + 0.30 * seaStr : 1.0;
@@ -1829,8 +2063,8 @@ function stepHuman(i: i32, tick: i32): void {
                 nearHumanD2 = d2;
                 nearHuman = cur;
               }
-              if (cd == 0 && ((tick + i) & 3) == 0 && d2 < 36.0 && prevState != STATE_TRADE && prevState != STATE_RAID) {
-                if (soc != oSoc || grp != oGrp || soc == SOC_SOLO) {
+              if (!isChild && cd == 0 && ((tick + i) & 3) == 0 && d2 < 36.0 && prevState != STATE_TRADE && prevState != STATE_RAID) {
+                if (load<u16>(AG_AGE + (<usize>cur << 1)) >= CHILD_MATURITY_AGE && (soc != oSoc || grp != oGrp || soc == SOC_SOLO)) {
                   resolvePrisonersDilemma(i, cur);
                   cd = 16;
                 }
@@ -1848,7 +2082,71 @@ function stepHuman(i: i32, tick: i32): void {
   let state: u8 = STATE_ROAM;
   const rCond = curTile == TILE_ROAD ? <i32>load<u8>(ROAD_COND + tileIdx) : 0;
   const roadMult: f32 = curTile == TILE_ROAD ? (rCond >= 200 ? 1.45 : 1.28) : 1.0;
-  const spd = cfg(CFG_HUMAN_SPEED) * (curTile == TILE_ROAD ? roadMult : (curTile == TILE_FOREST || curTile == TILE_SWAMP ? 0.8 : 1.0));
+  const baseSpd = cfg(CFG_HUMAN_SPEED) * (curTile == TILE_ROAD ? roadMult : (curTile == TILE_FOREST || curTile == TILE_SWAMP ? 0.8 : 1.0));
+  const spd = isChild ? baseSpd * 0.72 : baseSpd;
+
+  let homeBase: i16 = load<i16>(AG_HOME_BASE + (u << 1));
+  if (soc == SOC_GROUP && <i32>grp < MAX_GROUPS) {
+    homeBase = load<i16>(GRP_BASE + (<usize>grp << 1));
+    store<i16>(AG_HOME_BASE + (u << 1), homeBase);
+  } else if (soc == SOC_SOLO && homeBase >= 0) {
+    const hb = <i32>homeBase;
+    if (hb >= MAX_BASES || load<u8>(BASE_KIND + <usize>hb) == BASE_NONE || load<i32>(BASE_OWNER + (<usize>hb << 2)) != i) {
+      homeBase = -1;
+      store<i16>(AG_HOME_BASE + (u << 1), -1);
+    }
+  }
+
+  // Scavenge abandoned stashes or raid others' stashes/bases
+  if (!isChild && ((tick + i) & 15) == 0) {
+    const cIdx = (ty >> 2) * hashW + (tx >> 2);
+    if (cIdx >= 0 && cIdx < hashN) {
+      const cb = <i32>load<i16>(BASE_CELL + (<usize>cIdx << 1));
+      if (cb >= 0 && cb != <i32>homeBase) {
+        const ucb = <usize>cb;
+        const bKind = load<u8>(BASE_KIND + ucb);
+        if (bKind != BASE_NONE) {
+          const bdx = <i32>load<u16>(BASE_X + (ucb << 1)) - tx;
+          const bdy = <i32>load<u16>(BASE_Y + (ucb << 1)) - ty;
+          if (bdx * bdx + bdy * bdy <= 4) {
+            const owner = load<i32>(BASE_OWNER + (ucb << 2));
+            const isAband = owner < 0;
+            const strat = load<u8>(AG_PD_STRATEGY + u);
+            const canRaid = sub == ARCH_RAIDER || strat == STRAT_OPPORTUNIST || hunger < 30;
+            const discovered = isAband || (canRaid && (bKind == BASE_STASH ? (randU32() & 7) == 0 : (randU32() & 1) == 0));
+            if (discovered) {
+              const bf = <i32>load<u16>(BASE_FOOD + (ucb << 1));
+              const bw = <i32>load<u16>(BASE_WATER + (ucb << 1));
+              const bg = <i32>load<u16>(BASE_GEAR + (ucb << 1));
+              const bm = <i32>load<u16>(BASE_MATS + (ucb << 1));
+              const maxTake = isAband ? 3 : 2;
+              if (bf > 0 && food < 12) {
+                const tf = bf > maxTake ? maxTake : bf;
+                store<u16>(BASE_FOOD + (ucb << 1), <u16>(bf - tf));
+                food += tf;
+              }
+              if (bw > 0 && water < 12) {
+                const tw = bw > maxTake ? maxTake : bw;
+                store<u16>(BASE_WATER + (ucb << 1), <u16>(bw - tw));
+                water += tw;
+              }
+              if (bg > 0 && gear < 95) {
+                const maxG = isAband ? 10 : 8;
+                const tg = bg > maxG ? maxG : bg;
+                store<u16>(BASE_GEAR + (ucb << 1), <u16>(bg - tg));
+                gear = clampI(gear + tg, 0, 100);
+              }
+              if (isAband && bm > 0 && mats < 12) {
+                const tm = bm > 2 ? 2 : bm;
+                store<u16>(BASE_MATS + (ucb << 1), <u16>(bm - tm));
+                mats += tm;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 
   if (nearZ >= 0) {
     const zx = load<f32>(AG_X + (<usize>nearZ << 2));
@@ -1857,7 +2155,7 @@ function stepHuman(i: i32, tick: i32): void {
     const dy = zy - ay;
     const dist = Mathf.sqrt(nearZD2) + 0.001;
     const brave = (<i32>load<u16>(AG_PERSONALITY + (u << 1)) >> 4) & 15;
-    const overwhelmed = (zCount >= 2 + (brave >> 2) && gear < 30) || (zCount >= 4 + (brave >> 2) && gear < 55) || hp < 30;
+    const overwhelmed = isChild || (zCount >= 2 + (brave >> 2) && gear < 30) || (zCount >= 4 + (brave >> 2) && gear < 55) || hp < 30;
     if (overwhelmed) {
       state = STATE_FLEE;
       if (prevState != STATE_FLEE || ((tick + i) & 7) == 0) {
@@ -2023,6 +2321,64 @@ function stepHuman(i: i32, tick: i32): void {
         }
       }
     }
+  } else if (isChild) {
+    // Children stay near their society or home base and draw rations when hungry/thirsty
+    if (soc == SOC_SOCIETY && <i32>grp < MAX_FACTIONS) {
+      const fx = <f32>load<u16>(FAC_X + (<usize>grp << 1));
+      const fy = <f32>load<u16>(FAC_Y + (<usize>grp << 1));
+      const dxH = fx - ax;
+      const dyH = fy - ay;
+      const dH2 = dxH * dxH + dyH * dyH;
+      if (dH2 > 64.0) {
+        state = STATE_RETURN;
+        const d = Mathf.sqrt(dH2) + 0.001;
+        vx = (dxH / d) * spd;
+        vy = (dyH / d) * spd;
+      } else {
+        state = STATE_ROAM;
+        if (dH2 <= 36.0 && (hunger < 45 || thirst < 45)) {
+          const fp = FAC_FOOD + (<usize>grp << 2);
+          const wp = FAC_WATER + (<usize>grp << 2);
+          if (hunger < 45 && food == 0 && load<f32>(fp) >= 1.0) {
+            store<f32>(fp, load<f32>(fp) - 1.0);
+            food += 1;
+          }
+          if (thirst < 45 && water == 0 && load<f32>(wp) >= 1.0) {
+            store<f32>(wp, load<f32>(wp) - 1.0);
+            water += 1;
+          }
+        }
+      }
+    } else if (homeBase >= 0 && <i32>homeBase < MAX_BASES && load<u8>(BASE_KIND + <usize>homeBase) != BASE_NONE) {
+      const ub = <usize>homeBase;
+      const bx = <f32>load<u16>(BASE_X + (ub << 1));
+      const by = <f32>load<u16>(BASE_Y + (ub << 1));
+      const dxH = bx - ax;
+      const dyH = by - ay;
+      const dH2 = dxH * dxH + dyH * dyH;
+      if (dH2 > 64.0) {
+        state = STATE_RETURN;
+        const d = Mathf.sqrt(dH2) + 0.001;
+        vx = (dxH / d) * spd;
+        vy = (dyH / d) * spd;
+      } else {
+        state = STATE_ROAM;
+        if (dH2 <= 36.0 && (hunger < 45 || thirst < 45)) {
+          const bf = <i32>load<u16>(BASE_FOOD + (ub << 1));
+          const bw = <i32>load<u16>(BASE_WATER + (ub << 1));
+          if (hunger < 45 && food == 0 && bf > 0) {
+            store<u16>(BASE_FOOD + (ub << 1), <u16>(bf - 1));
+            food += 1;
+          }
+          if (thirst < 45 && water == 0 && bw > 0) {
+            store<u16>(BASE_WATER + (ub << 1), <u16>(bw - 1));
+            water += 1;
+          }
+        }
+      }
+    } else {
+      state = STATE_ROAM;
+    }
   } else if (nearPrey >= 0) {
     state = STATE_HUNT;
     const px = load<f32>(AG_X + (<usize>nearPrey << 2));
@@ -2102,42 +2458,192 @@ function stepHuman(i: i32, tick: i32): void {
       state = STATE_GUARD;
     }
   } else if (soc == SOC_GROUP) {
-    const gx = <f32>load<u16>(GRP_X + (<usize>grp << 1));
-    const gy = <f32>load<u16>(GRP_Y + (<usize>grp << 1));
-    const dxG = gx - ax;
-    const dyG = gy - ay;
-    const dG2 = dxG * dxG + dyG * dyG;
-    if (dG2 > 81.0) {
-      state = STATE_RETURN;
-      if (prevState != STATE_RETURN || ((tick + i) & 15) == 0) {
-        const d = Mathf.sqrt(dG2) + 0.001;
-        const rvx = (dxG / d) * spd * 0.95;
-        const rvy = (dyG / d) * spd * 0.95;
-        if (prevState != STATE_RETURN || isPassable(tileAt(<i32>clampF(ax + rvx, 1.0, <f32>(gridW - 2)), <i32>clampF(ay + rvy, 1.0, <f32>(gridH - 2))))) {
-          vx = rvx;
-          vy = rvy;
-        }
+    // Small group non-city base logic
+    if (homeBase < 0 && zCount == 0 && (tick + i) % 30 == 0 && (mats >= 1 || food >= 4) && isNonCityBaseTile(tx, ty)) {
+      const depF = food > 2 ? food - 2 : 0;
+      const depW = water > 2 ? water - 2 : 0;
+      const b = createBase(BASE_GROUP_BASE, tx, ty, <i32>grp, depF, depW, 0, mats);
+      if (b >= 0) {
+        food -= depF;
+        water -= depW;
+        mats = 0;
+        homeBase = <i16>b;
+        store<i16>(GRP_BASE + (<usize>grp << 1), homeBase);
+        store<i16>(AG_HOME_BASE + (u << 1), homeBase);
+        pushEvent(EVT_BASE_BUILT, <i32>BASE_GROUP_BASE, (tx << 10) | ty);
       }
-    } else {
-      state = STATE_SCAVENGE;
+    }
+    if (homeBase >= 0 && <i32>homeBase < MAX_BASES && load<u8>(BASE_KIND + <usize>homeBase) != BASE_NONE) {
+      const ub = <usize>homeBase;
+      const bx = <f32>load<u16>(BASE_X + (ub << 1));
+      const by = <f32>load<u16>(BASE_Y + (ub << 1));
+      const dxB = bx - ax;
+      const dyB = by - ay;
+      const dB2 = dxB * dxB + dyB * dyB;
+      const bFood = <i32>load<u16>(BASE_FOOD + (ub << 1));
+      const bWater = <i32>load<u16>(BASE_WATER + (ub << 1));
+      const bGear = <i32>load<u16>(BASE_GEAR + (ub << 1));
+      const bMats = <i32>load<u16>(BASE_MATS + (ub << 1));
+      const hasSurplus = food >= 5 || water >= 5 || mats >= 2;
+      const needsResupply = (food <= 1 && bFood > 0) || (water <= 1 && bWater > 0);
+      if ((hasSurplus || needsResupply) && dB2 > 16.0) {
+        state = STATE_RETURN;
+        const d = Mathf.sqrt(dB2) + 0.001;
+        vx = (dxB / d) * spd;
+        vy = (dyB / d) * spd;
+      } else if (dB2 <= 16.0) {
+        if (food > 2 && bFood < 120) {
+          const dep = clampI(food - 2, 0, 120 - bFood);
+          food -= dep;
+          store<u16>(BASE_FOOD + (ub << 1), <u16>(bFood + dep));
+        } else if (food <= 1 && bFood > 0) {
+          const take = bFood > 2 ? 2 : bFood;
+          food += take;
+          store<u16>(BASE_FOOD + (ub << 1), <u16>(bFood - take));
+        }
+        if (water > 2 && bWater < 120) {
+          const depW = clampI(water - 2, 0, 120 - bWater);
+          water -= depW;
+          store<u16>(BASE_WATER + (ub << 1), <u16>(bWater + depW));
+        } else if (water <= 1 && bWater > 0) {
+          const takeW = bWater > 2 ? 2 : bWater;
+          water += takeW;
+          store<u16>(BASE_WATER + (ub << 1), <u16>(bWater - takeW));
+        }
+        if (gear > 45 && bGear < 150) {
+          const depG = clampI(gear - 45, 0, 150 - bGear);
+          gear -= depG;
+          store<u16>(BASE_GEAR + (ub << 1), <u16>(bGear + depG));
+        } else if (gear < 20 && bGear > 0) {
+          const takeG = bGear > 15 ? 15 : bGear;
+          gear = clampI(gear + takeG, 0, 100);
+          store<u16>(BASE_GEAR + (ub << 1), <u16>(bGear - takeG));
+        }
+        if (mats > 0 && bMats < 80) {
+          const depM = clampI(mats, 0, 80 - bMats);
+          mats -= depM;
+          store<u16>(BASE_MATS + (ub << 1), <u16>(bMats + depM));
+        }
+        hp = clampI(hp + 3, 0, 100);
+        state = STATE_GUARD;
+      } else {
+        state = STATE_SCAVENGE;
+      }
+    }
+    if (homeBase < 0) {
+      const gx = <f32>load<u16>(GRP_X + (<usize>grp << 1));
+      const gy = <f32>load<u16>(GRP_Y + (<usize>grp << 1));
+      const dxG = gx - ax;
+      const dyG = gy - ay;
+      const dG2 = dxG * dxG + dyG * dyG;
+      if (dG2 > 81.0) {
+        state = STATE_RETURN;
+        if (prevState != STATE_RETURN || ((tick + i) & 15) == 0) {
+          const d = Mathf.sqrt(dG2) + 0.001;
+          const rvx = (dxG / d) * spd * 0.95;
+          const rvy = (dyG / d) * spd * 0.95;
+          if (prevState != STATE_RETURN || isPassable(tileAt(<i32>clampF(ax + rvx, 1.0, <f32>(gridW - 2)), <i32>clampF(ay + rvy, 1.0, <f32>(gridH - 2))))) {
+            vx = rvx;
+            vy = rvy;
+          }
+        }
+      } else {
+        state = STATE_SCAVENGE;
+      }
     }
     if ((tick + i) % 64 == 0 && zCount == 0 && curTile != TILE_CITY) {
       tryFoundSociety(i, tx, ty);
     }
   } else {
-    state = STATE_SCAVENGE;
-    if (nearHuman >= 0 && sub != ARCH_RAIDER && (<i32>load<u16>(AG_PERSONALITY + (u << 1)) & 15) >= 4) {
-      const hx = load<f32>(AG_X + (<usize>nearHuman << 2));
-      const hy = load<f32>(AG_Y + (<usize>nearHuman << 2));
-      const dx = hx - ax;
-      const dy = hy - ay;
-      const d = Mathf.sqrt(dx * dx + dy * dy) + 0.001;
-      if (d > 2.2) {
-        vx = (dx / d) * spd * 0.9;
-        vy = (dy / d) * spd * 0.9;
+    // Solo survivor stashes & hideouts (non-city)
+    if (homeBase < 0 && zCount == 0 && (tick + i) % 40 == 0 && (food >= 4 || water >= 4 || gear >= 30) && isNonCityBaseTile(tx, ty)) {
+      const chance = (curTile == TILE_FOREST || curTile == TILE_HILL) ? 75 : 30;
+      if (randInt(100) < chance) {
+        const depF = food > 2 ? food - 2 : 0;
+        const depW = water > 2 ? water - 2 : 0;
+        const depG = gear > 40 ? 10 : 0;
+        const b = createBase(BASE_STASH, tx, ty, i, depF, depW, depG, mats);
+        if (b >= 0) {
+          food -= depF;
+          water -= depW;
+          gear -= depG;
+          mats = 0;
+          homeBase = <i16>b;
+          store<i16>(AG_HOME_BASE + (u << 1), homeBase);
+          pushEvent(EVT_BASE_BUILT, <i32>BASE_STASH, (tx << 10) | ty);
+        }
       }
     }
-    if ((tick + i) % 64 == 0 && zCount == 0 && curTile != TILE_CITY) {
+    if (homeBase >= 0) {
+      const ub = <usize>homeBase;
+      const bKind = load<u8>(BASE_KIND + ub);
+      const bx = <f32>load<u16>(BASE_X + (ub << 1));
+      const by = <f32>load<u16>(BASE_Y + (ub << 1));
+      const dxB = bx - ax;
+      const dyB = by - ay;
+      const dB2 = dxB * dxB + dyB * dyB;
+      const bFood = <i32>load<u16>(BASE_FOOD + (ub << 1));
+      const bWater = <i32>load<u16>(BASE_WATER + (ub << 1));
+      const bGear = <i32>load<u16>(BASE_GEAR + (ub << 1));
+      let bMats = <i32>load<u16>(BASE_MATS + (ub << 1));
+      const hasSurplus = food >= 6 || water >= 6 || mats >= 2;
+      const needsResupply = (food <= 1 && bFood > 0) || (water <= 1 && bWater > 0);
+      if ((hasSurplus || needsResupply) && dB2 > 9.0) {
+        state = STATE_RETURN;
+        const d = Mathf.sqrt(dB2) + 0.001;
+        vx = (dxB / d) * spd;
+        vy = (dyB / d) * spd;
+      } else if (dB2 <= 9.0) {
+        const capF = bKind == BASE_SOLO_BASE ? 45 : 25;
+        const capW = bKind == BASE_SOLO_BASE ? 45 : 25;
+        const capG = bKind == BASE_SOLO_BASE ? 100 : 60;
+        const capM = bKind == BASE_SOLO_BASE ? 30 : 15;
+        if (food > 2 && bFood < capF) {
+          const dep = clampI(food - 2, 0, capF - bFood);
+          food -= dep;
+          store<u16>(BASE_FOOD + (ub << 1), <u16>(bFood + dep));
+        } else if (food <= 1 && bFood > 0) {
+          const take = bFood > 2 ? 2 : bFood;
+          food += take;
+          store<u16>(BASE_FOOD + (ub << 1), <u16>(bFood - take));
+        }
+        if (water > 2 && bWater < capW) {
+          const depW = clampI(water - 2, 0, capW - bWater);
+          water -= depW;
+          store<u16>(BASE_WATER + (ub << 1), <u16>(bWater + depW));
+        } else if (water <= 1 && bWater > 0) {
+          const takeW = bWater > 2 ? 2 : bWater;
+          water += takeW;
+          store<u16>(BASE_WATER + (ub << 1), <u16>(bWater - takeW));
+        }
+        if (gear > 45 && bGear < capG) {
+          const depG = clampI(gear - 45, 0, capG - bGear);
+          gear -= depG;
+          store<u16>(BASE_GEAR + (ub << 1), <u16>(bGear + depG));
+        }
+        if (mats > 0 && bMats < capM) {
+          const depM = clampI(mats, 0, capM - bMats);
+          mats -= depM;
+          bMats += depM;
+          store<u16>(BASE_MATS + (ub << 1), <u16>bMats);
+        }
+        if (bKind == BASE_STASH && (mats >= 2 || bMats >= 3)) {
+          if (mats >= 2) mats -= 2;
+          else { bMats -= 2; store<u16>(BASE_MATS + (ub << 1), <u16>bMats); }
+          store<u8>(BASE_KIND + ub, BASE_SOLO_BASE);
+          store<u8>(BASE_HP + ub, 75);
+          pushEvent(EVT_BASE_BUILT, <i32>BASE_SOLO_BASE, (<i32>bx << 10) | <i32>by);
+        } else if (bKind == BASE_SOLO_BASE) {
+          hp = clampI(hp + 2, 0, 100);
+        }
+        state = STATE_GUARD;
+      } else {
+        state = STATE_SCAVENGE;
+      }
+    } else {
+      state = STATE_SCAVENGE;
+    }
+    if ((tick + i) % 100 == 0 && zCount == 0 && curTile != TILE_CITY) {
       tryFoundSociety(i, tx, ty);
     }
     if (sub == ARCH_RAIDER && cd == 0 && cfg(CFG_WEALTH_BANDITRY) > 0.01) {
@@ -2509,6 +3015,27 @@ function stepZombie(i: i32, tick: i32): void {
         const ang = randF() * 6.283;
         vx = Mathf.cos(ang) * spd * 0.6;
         vy = Mathf.sin(ang) * spd * 0.6;
+      }
+    }
+  }
+
+  // Zombies damage nearby solo hideouts and group bases
+  if (((tick + i) & 7) == 0) {
+    const cIdx = (ty >> 2) * hashW + (tx >> 2);
+    if (cIdx >= 0 && cIdx < hashN) {
+      const b = <i32>load<i16>(BASE_CELL + (<usize>cIdx << 1));
+      if (b >= 0 && b < MAX_BASES) {
+        const ub = <usize>b;
+        const bKind = load<u8>(BASE_KIND + ub);
+        if (bKind >= BASE_SOLO_BASE) {
+          const bdx = <i32>load<u16>(BASE_X + (ub << 1)) - tx;
+          const bdy = <i32>load<u16>(BASE_Y + (ub << 1)) - ty;
+          if (bdx * bdx + bdy * bdy <= 4) {
+            const bhp = <i32>load<u8>(BASE_HP + ub) - 2;
+            if (bhp <= 0) destroyBase(b);
+            else store<u8>(BASE_HP + ub, <u8>bhp);
+          }
+        }
       }
     }
   }
@@ -3595,8 +4122,9 @@ function stepSocieties(tick: i32): void {
     let food = Mathf.max(0.0, load<f32>(foodPtr) - <f32>pop * 0.035);
     let water = Mathf.max(0.0, load<f32>(waterPtr) - <f32>pop * 0.035);
 
-    const thresh: f32 = 28.0 / Mathf.max(0.2, growthMult);
-    if (food > thresh && water > thresh && pop < 220 && (tick + f * 7) % 24 == 0) {
+    const birthRate = cfg(CFG_BIRTH_RATE);
+    const thresh: f32 = 28.0 / Mathf.max(0.2, growthMult * Mathf.max(0.1, birthRate));
+    if (birthRate > 0.01 && food > thresh && water > thresh && pop < 220 && (tick + f * 7) % 24 == 0) {
       food -= 10.0;
       water -= 10.0;
       const fx = <f32>load<u16>(FAC_X + (u << 1));
@@ -3604,7 +4132,7 @@ function stepSocieties(tick: i32): void {
       const sx = clampF(fx + (randF() - 0.5) * 6.0, 2.0, <f32>(gridW - 3));
       const sy = clampF(fy + (randF() - 0.5) * 6.0, 2.0, <f32>(gridH - 3));
       if (isPassable(tileAt(<i32>sx, <i32>sy))) {
-        // Genetic selection: pick the most prosperous living member of society f as parent
+        // Genetic selection: pick the most prosperous living adult member of society f as parent
         let parentIdx = -1;
         let bestFit = -1;
         const stepScan = activeLimit > 64 ? activeLimit / 32 : 1;
@@ -3613,6 +4141,7 @@ function stepSocieties(tick: i32): void {
           const ua = <usize>ai;
           if (load<u8>(AG_KIND + ua) != KIND_HUMAN) continue;
           if (load<u8>(AG_SOCIAL + ua) != SOC_SOCIETY || <i32>load<u16>(AG_GROUP + (ua << 1)) != f) continue;
+          if (load<u16>(AG_AGE + (ua << 1)) < CHILD_MATURITY_AGE) continue;
           checked++;
           const fit = <i32>load<u8>(AG_INV_FOOD + ua) + <i32>load<u8>(AG_INV_WATER + ua) + (<i32>load<u8>(AG_HP + ua) >> 3);
           if (fit > bestFit) {
@@ -3621,30 +4150,9 @@ function stepSocieties(tick: i32): void {
           }
         }
 
-        let childPers = packPersonality(8 + randInt(8), randInt(16), randInt(10), 8 + randInt(8));
-        let childStrat: u8 = <u8>randInt(6);
-        const mutRate = cfg(CFG_GENETIC_MUTATION);
-        if (parentIdx >= 0) {
-          const up = <usize>parentIdx;
-          const pp = <i32>load<u16>(AG_PERSONALITY + (up << 1));
-          const cCoop = clampI((pp & 15) + randInt(5) - 2, 0, 15);
-          const cBrave = clampI(((pp >> 4) & 15) + randInt(5) - 2, 0, 15);
-          const cGreed = clampI(((pp >> 8) & 15) + randInt(5) - 2, 0, 15);
-          const cTrust = clampI(((pp >> 12) & 15) + randInt(5) - 2, 0, 15);
-          childPers = packPersonality(cCoop, cBrave, cGreed, cTrust);
-          childStrat = randF() < mutRate ? <u8>randInt(6) : load<u8>(AG_PD_STRATEGY + up);
-        }
-
-        const childSlot = spawnAgent(
-          KIND_HUMAN,
-          <u8>randInt(4),
-          sx, sy, 100, 90, 90, 3, 3, <u8>(15 + randInt(25)), 1, 1,
-          SOC_SOCIETY,
-          <u16>f,
-          childPers,
-        );
-        if (childSlot >= 0) {
-          store<u8>(AG_PD_STRATEGY + <usize>childSlot, childStrat);
+        const childSlot = birthChild(sx, sy, SOC_SOCIETY, <u16>f, -1, parentIdx, -1);
+        if (childSlot >= 0 && (randU32() & 7) == 0) {
+          pushEvent(EVT_CHILD_BORN, <i32>SOC_SOCIETY, f);
         }
       }
     }
@@ -3781,6 +4289,113 @@ function stepSocieties(tick: i32): void {
   stepEconomy(tick);
 }
 
+function stepBases(tick: i32): void {
+  memory.fill(SCR_GRP_COUNTS, 0, MAX_GROUPS * 4);
+  for (let i = 0; i < activeLimit; i++) {
+    if (load<u8>(AG_KIND + <usize>i) != KIND_HUMAN) continue;
+    if (load<u8>(AG_SOCIAL + <usize>i) != SOC_GROUP) continue;
+    const g = <i32>load<u16>(AG_GROUP + (<usize>i << 1));
+    if (g >= 0 && g < MAX_GROUPS) {
+      const p = SCR_GRP_COUNTS + (<usize>g << 2);
+      store<i32>(p, load<i32>(p) + 1);
+    }
+  }
+
+  const birthRate = cfg(CFG_BIRTH_RATE);
+  for (let b = 0; b < MAX_BASES; b++) {
+    const ub = <usize>b;
+    const kind = load<u8>(BASE_KIND + ub);
+    if (kind == BASE_NONE) continue;
+    const bx0 = <i32>load<u16>(BASE_X + (ub << 1));
+    const by0 = <i32>load<u16>(BASE_Y + (ub << 1));
+    if (!isPassable(tileAt(bx0, by0))) {
+      destroyBase(b);
+      continue;
+    }
+    let owner = load<i32>(BASE_OWNER + (ub << 2));
+    let pop = 0;
+
+    if (kind == BASE_STASH || kind == BASE_SOLO_BASE) {
+      if (owner >= 0 && owner < activeLimit && load<u8>(AG_KIND + <usize>owner) == KIND_HUMAN) {
+        pop = 1;
+      } else {
+        owner = -1;
+        store<i32>(BASE_OWNER + (ub << 2), -1);
+      }
+    } else if (kind == BASE_GROUP_BASE) {
+      if (owner >= 0 && owner < MAX_GROUPS) {
+        pop = load<i32>(SCR_GRP_COUNTS + (<usize>owner << 2));
+        if (pop <= 0) {
+          store<u8>(GRP_ACTIVE + <usize>owner, 0);
+          store<i16>(GRP_BASE + (<usize>owner << 1), -1);
+          owner = -1;
+          store<i32>(BASE_OWNER + (ub << 2), -1);
+        }
+      } else {
+        owner = -1;
+        store<i32>(BASE_OWNER + (ub << 2), -1);
+      }
+    }
+
+    store<u16>(BASE_POP + (ub << 1), <u16>pop);
+
+    if (owner < 0) {
+      const totalLoot =
+        <i32>load<u16>(BASE_FOOD + (ub << 1)) +
+        <i32>load<u16>(BASE_WATER + (ub << 1)) +
+        <i32>load<u16>(BASE_GEAR + (ub << 1)) +
+        <i32>load<u16>(BASE_MATS + (ub << 1));
+      if (totalLoot <= 0 || (tick & 63) == (b & 63)) {
+        const hp = <i32>load<u8>(BASE_HP + ub) - (totalLoot <= 0 ? 40 : 1);
+        if (hp <= 0) {
+          destroyBase(b);
+          continue;
+        }
+        store<u8>(BASE_HP + ub, <u8>hp);
+      }
+    } else if (
+      kind == BASE_GROUP_BASE &&
+      pop >= 2 &&
+      birthRate > 0.01 &&
+      (tick + b * 11) % 48 == 0 &&
+      load<u16>(BASE_FOOD + (ub << 1)) >= 10 &&
+      load<u16>(BASE_WATER + (ub << 1)) >= 10 &&
+      randF() < 0.35 * birthRate
+    ) {
+      let parentIdx = -1;
+      const stepScan = activeLimit > 64 ? activeLimit / 32 : 1;
+      let checked = 0;
+      for (let ai = randInt(stepScan); ai < activeLimit && checked < 32; ai += stepScan) {
+        const ua = <usize>ai;
+        if (load<u8>(AG_KIND + ua) != KIND_HUMAN) continue;
+        if (load<u8>(AG_SOCIAL + ua) != SOC_GROUP || <i32>load<u16>(AG_GROUP + (ua << 1)) != owner) continue;
+        checked++;
+        if (
+          load<u16>(AG_AGE + (ua << 1)) >= CHILD_MATURITY_AGE &&
+          load<u8>(AG_BIRTH_CD + ua) == 0 &&
+          load<u8>(AG_HP + ua) >= 65
+        ) {
+          parentIdx = ai;
+          break;
+        }
+      }
+      if (parentIdx >= 0) {
+        store<u16>(BASE_FOOD + (ub << 1), load<u16>(BASE_FOOD + (ub << 1)) - 5);
+        store<u16>(BASE_WATER + (ub << 1), load<u16>(BASE_WATER + (ub << 1)) - 5);
+        store<u8>(AG_BIRTH_CD + <usize>parentIdx, 80);
+        const bx = <f32>load<u16>(BASE_X + (ub << 1));
+        const by = <f32>load<u16>(BASE_Y + (ub << 1));
+        const sx = clampF(bx + (randF() - 0.5) * 3.0, 2.0, <f32>(gridW - 3));
+        const sy = clampF(by + (randF() - 0.5) * 3.0, 2.0, <f32>(gridH - 3));
+        const child = birthChild(sx, sy, SOC_GROUP, <u16>owner, <i16>b, parentIdx, -1);
+        if (child >= 0 && (randU32() & 3) == 0) {
+          pushEvent(EVT_CHILD_BORN, <i32>SOC_GROUP, b);
+        }
+      }
+    }
+  }
+}
+
 function recountAll(): void {
   let hum = 0;
   let zom = 0;
@@ -3798,6 +4413,7 @@ function recountAll(): void {
   let stratDefect = 0;
   let zPacks = 0;
   let caravansActive = 0;
+  let children = 0;
   let lastAlive = 0;
 
   for (let i = 0; i < activeLimit; i++) {
@@ -3806,6 +4422,7 @@ function recountAll(): void {
     lastAlive = i + 1;
     if (k == KIND_HUMAN) {
       hum++;
+      if (load<u16>(AG_AGE + (<usize>i << 1)) < CHILD_MATURITY_AGE) children++;
       if (load<u8>(AG_INFECTION + <usize>i) > 0) inf++;
       const s = load<u8>(AG_SOCIAL + <usize>i);
       if (s == SOC_SOLO) soloH++;
@@ -3915,6 +4532,17 @@ function recountAll(): void {
   setStat(ST_IND_RADIOS, indRad);
   setStat(ST_IND_GREENHOUSES, indGrn);
   setStat(ST_WARS_ACTIVE, warsActive >> 1);
+
+  let stashes = 0;
+  let groupBases = 0;
+  for (let b = 0; b < MAX_BASES; b++) {
+    const bk = load<u8>(BASE_KIND + <usize>b);
+    if (bk == BASE_STASH || bk == BASE_SOLO_BASE) stashes++;
+    else if (bk == BASE_GROUP_BASE) groupBases++;
+  }
+  setStat(ST_STASHES, stashes);
+  setStat(ST_GROUP_BASES, groupBases);
+  setStat(ST_CHILDREN, children);
 }
 
 export function stepTicks(count: i32): void {
@@ -3944,8 +4572,9 @@ export function stepTicks(count: i32): void {
     }
 
     const migRate = cfg(CFG_ZOMBIE_MIGRATION);
-    if (migRate > 0.01 && (tick & 15) == 0) {
-      const migCount = <i32>(migRate * 6.0);
+    if (migRate > 0.01 && (tick & 127) == 0) {
+      const expected = migRate * 2.0;
+      const migCount = <i32>expected + (randF() < (expected - <f32><i32>expected) ? 1 : 0);
       for (let m = 0; m < migCount; m++) {
         const edge = randInt(4);
         let mx = 4; let my = 4;
@@ -3954,7 +4583,8 @@ export function stepTicks(count: i32): void {
         else if (edge == 2) { mx = 4; my = 4 + randInt(gridH - 8); }
         else { mx = gridW - 5; my = 4 + randInt(gridH - 8); }
         if (isPassable(tileAt(mx, my))) {
-          spawnAgent(KIND_ZOMBIE, <u8>(m == 0 ? ZOM_ALPHA : ZOM_WALKER), <f32>mx, <f32>my, 85, 60, 60, 0, 0, 0, 0, 0, SOC_SOLO, 0xFFFF, 0);
+          const sub: u8 = randInt(16) == 0 ? ZOM_ALPHA : ZOM_WALKER;
+          spawnAgent(KIND_ZOMBIE, sub, <f32>mx, <f32>my, 85, 60, 60, 0, 0, 0, 0, 0, SOC_SOLO, 0xFFFF, 0);
         }
       }
     }
@@ -3994,6 +4624,7 @@ export function stepTicks(count: i32): void {
     if ((tick & 7) == 0) {
       stepGroups(tick);
       stepSocieties(tick);
+      stepBases(tick);
     }
   }
   recountAll();
@@ -4137,6 +4768,34 @@ export function renderFrame(overlayMode: i32, drawAgents: i32): void {
     store<u32>(FRAME_RGBA + (<usize>i << 2), col);
   }
 
+  // Draw non-city bases and stashes onto the frame buffer
+  for (let b = 0; b < MAX_BASES; b++) {
+    const ub = <usize>b;
+    const bk = load<u8>(BASE_KIND + ub);
+    if (bk == BASE_NONE) continue;
+    const bx = <i32>load<u16>(BASE_X + (ub << 1));
+    const by = <i32>load<u16>(BASE_Y + (ub << 1));
+    const bCol: u32 = bk == BASE_GROUP_BASE ? 0xFFC8E050 : (bk == BASE_SOLO_BASE ? 0xFF4888E8 : 0xFF42A8D8);
+    const rad = bk == BASE_GROUP_BASE ? 1 : 0;
+    if (bk == BASE_SOLO_BASE) {
+      for (let dy = 0; dy <= 1; dy++) {
+        for (let dx = 0; dx <= 1; dx++) {
+          const px = clampI(bx + dx, 0, gridW - 1);
+          const py = clampI(by + dy, 0, gridH - 1);
+          store<u32>(FRAME_RGBA + (<usize>(py * gridW + px) << 2), bCol);
+        }
+      }
+    } else {
+      for (let dy = -rad; dy <= rad; dy++) {
+        for (let dx = -rad; dx <= rad; dx++) {
+          const px = clampI(bx + dx, 0, gridW - 1);
+          const py = clampI(by + dy, 0, gridH - 1);
+          store<u32>(FRAME_RGBA + (<usize>(py * gridW + px) << 2), bCol);
+        }
+      }
+    }
+  }
+
   if (drawAgents != 0) {
     for (let i = 0; i < activeLimit; i++) {
       const k = load<u8>(AG_KIND + <usize>i);
@@ -4153,6 +4812,8 @@ export function renderFrame(overlayMode: i32, drawAgents: i32): void {
           col = 0xFF3070FF; // orange-red war party
         } else if (load<u8>(AG_INFECTION + <usize>i) > 0) {
           col = 0xFF3FD6D6;
+        } else if (load<u16>(AG_AGE + (<usize>i << 1)) < CHILD_MATURITY_AGE) {
+          col = 0xFFE0FFB8; // mint-white for children
         } else if (load<u8>(AG_SOCIAL + <usize>i) == SOC_SOCIETY) {
           const f = <i32>load<u16>(AG_GROUP + (<usize>i << 1));
           col = (f >= 0 && f < MAX_FACTIONS) ? load<u32>(FAC_COLOR + (<usize>f << 2)) : 0xFFF5F5F5;
@@ -4194,7 +4855,10 @@ export function brushSpawnHumans(cx: i32, cy: i32, radius: i32, count: i32): voi
     const x = clampI(<i32>(<f32>cx + Mathf.cos(ang) * dist), 1, gridW - 2);
     const y = clampI(<i32>(<f32>cy + Mathf.sin(ang) * dist), 1, gridH - 2);
     if (isPassable(tileAt(x, y))) {
-      spawnAgent(KIND_HUMAN, <u8>randInt(6), <f32>x + randF(), <f32>y + randF(), 100, 90, 90, 3, 3, <u8>(15 + randInt(25)), 1, 1, SOC_SOLO, 0xFFFF, packPersonality(randInt(16), randInt(16), randInt(16), randInt(16)));
+      const slot = spawnAgent(KIND_HUMAN, <u8>randInt(6), <f32>x + randF(), <f32>y + randF(), 100, 90, 90, 3, 3, <u8>(15 + randInt(25)), 1, 1, SOC_SOLO, 0xFFFF, packPersonality(randInt(16), randInt(16), randInt(16), randInt(16)));
+      if (slot >= 0) {
+        store<u16>(AG_AGE + (<usize>slot << 1), CHILD_MATURITY_AGE + <u16>randInt(400));
+      }
     }
   }
   recountAll();

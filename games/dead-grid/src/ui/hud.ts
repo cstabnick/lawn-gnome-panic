@@ -1,4 +1,5 @@
 import {
+  CHILD_MATURITY_AGE,
   ETHOS_NAMES,
   PRESETS,
   SEASON_NAMES,
@@ -63,6 +64,10 @@ export interface HistorySample {
   caravansCompleted: number;
   indNextTier: number;
   warsActive: number;
+  stashes: number;
+  groupBases: number;
+  children: number;
+  totalBirths: number;
 }
 
 export interface HudCallbacks {
@@ -603,7 +608,8 @@ export class Hud {
     this.addSlider(advCard, 'disasterRate', 'Disaster Rate', 0, 2.0, 0.05, (v) => `${v.toFixed(2)}x`);
     this.addSlider(advCard, 'fireSpreadRate', 'Fire Spread', 0, 1.5, 0.05, (v) => `${v.toFixed(2)}x`);
     this.addSlider(advCard, 'geneticMutationRate', 'Gene Mutation', 0, 0.5, 0.02, (v) => `${Math.round(v * 100)}%`);
-    this.addSlider(advCard, 'zombieMigration', 'Edge Migration', 0, 1.5, 0.1, (v) => `${v.toFixed(1)}x`);
+    this.addSlider(advCard, 'birthRate', 'Birth Rate', 0, 2.5, 0.1, (v) => `${v.toFixed(1)}x`);
+    this.addSlider(advCard, 'zombieMigration', 'Edge Migration', 0, 1.0, 0.05, (v) => `${v.toFixed(2)}x`);
 
     // 6. Save / Export Scenarios
     const ioCard = this.makeCard(d, 'Save / Export Scenarios', true, false);
@@ -838,10 +844,10 @@ export class Hud {
     this.statsEl.innerHTML = `
       <span class="dg-stat"><b>Day ${stats.day}</b> <small>t:${stats.tick}</small></span>
       ${seaPill}
-      <span class="dg-stat dg-s">Hum <b>${stats.humans.toLocaleString()}</b></span>
+      <span class="dg-stat dg-s">Hum <b>${stats.humans.toLocaleString()}</b> <small>(${stats.children} kids)</small></span>
       <span class="dg-stat dg-z">Zomb <b>${stats.zombies.toLocaleString()}</b></span>
       <span class="dg-stat dg-a">Wild <b>${stats.animals.toLocaleString()}</b></span>
-      <span class="dg-stat dg-f">Soc <b>${stats.settlements}</b> · Rep <b>${stats.republics}</b></span>
+      <span class="dg-stat dg-f">Soc <b>${stats.settlements}</b> · Bases <b>${stats.stashes + stats.groupBases}</b> · Rep <b>${stats.republics}</b></span>
       <span class="dg-stat dg-i">Car <b>${stats.caravansActive}</b> · Wars <b>${stats.warsActive}</b></span>
     `;
     this.drawSparkline(history);
@@ -889,7 +895,11 @@ export class Hud {
       );
       if (agent.kind === 'human') {
         const adaptStr = agent.adaptTrust >= 0 ? `+${agent.adaptTrust}` : `${agent.adaptTrust}`;
+        const growthPct = Math.min(100, Math.round((agent.age / CHILD_MATURITY_AGE) * 100));
+        const ageLabel = agent.isChild ? `Child · ${growthPct}% grown` : `Adult (age ${agent.age})`;
+        const baseLabel = agent.homeBaseId >= 0 ? `#${agent.homeBaseId}` : 'None';
         lines.push(
+          `<div>Life: <b>${ageLabel}</b> · Home Base: <b>${baseLabel}</b></div>`,
           `<div>Demands: Hunger <b>${agent.hunger}</b> · Thirst <b>${agent.thirst}</b> · Inf <b>${agent.infection > 0 ? `${Math.round((agent.infection / 250) * 100)}%` : '0%'}</b></div>`,
           `<div>Inv: Food <b>${agent.food}</b> · Water <b>${agent.water}</b> · Gear <b>${agent.gear}</b> · Meds <b>${agent.meds}</b> · Mats <b>${agent.mats}</b></div>`,
           `<div>Personality: Coop <b>${agent.coop}</b> · Brave <b>${agent.brave}</b> · Greed <b>${agent.greed}</b> · Trust <b>${agent.trust}</b> · Rep <b>${agent.rep}</b></div>`,
@@ -911,6 +921,13 @@ export class Hud {
       if (f) {
         lines.push(
           `<div>Claim: <b style="color:${f.colorCss}">${f.name}</b> (${TIER_NAMES[f.level] ?? 'Camp'}, ${ETHOS_NAMES[f.ethos] ?? 'Coop'}, Pop ${f.pop})${rep ? ` · <b>${rep.name}</b>` : ''}</div>`,
+        );
+      }
+      if (tile.base) {
+        const b = tile.base;
+        const ownerStr = b.abandoned ? 'Abandoned' : (b.kind === 3 ? `Group #${b.ownerId} (${b.pop})` : `Owner #${b.ownerId}`);
+        lines.push(
+          `<div>Base: <b>${b.kindName} #${b.id}</b> (${ownerStr}, HP ${b.hp}) · F:${b.food} W:${b.water} G:${b.gear} M:${b.mats}</div>`,
         );
       }
     }
@@ -971,12 +988,15 @@ export class Hud {
       populations: [
         { label: 'Zombies', color: '#e5534b', pick: (s) => s.zombies },
         { label: 'Humans', color: '#539bf5', pick: (s) => s.humans },
+        { label: 'Children', color: '#9be9a8', pick: (s) => s.children },
         { label: 'Wild Animals', color: '#e0b852', pick: (s) => s.animals },
       ],
       social: [
         { label: 'Solo Humans', color: '#c9d1d9', pick: (s) => s.soloHumans },
         { label: 'Small Group Humans', color: '#a8d8ff', pick: (s) => s.groupHumans },
         { label: 'Society Humans', color: '#57ab5a', pick: (s) => s.societyHumans },
+        { label: 'Solo Stashes/Hideouts', color: '#e88848', pick: (s) => s.stashes },
+        { label: 'Group Bases', color: '#50e0c8', pick: (s) => s.groupBases },
         { label: 'Zombie Alphas', color: '#e83890', pick: (s) => s.zombiePacks },
       ],
       pd: [

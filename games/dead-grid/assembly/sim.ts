@@ -828,7 +828,7 @@ function findSpawnTile(preferA: u8, preferB: u8): i32 {
 }
 
 export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
-  const dim = size >= 1024 ? 1024 : (size >= 768 ? 768 : 512);
+  const dim = size >= 1024 ? 1024 : (size >= 768 ? 768 : (size <= 256 ? 256 : 512));
   gridW = dim;
   gridH = dim;
   gridN = dim * dim;

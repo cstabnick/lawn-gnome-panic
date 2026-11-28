@@ -7,7 +7,7 @@ export const MAX_BASES = 512;
 export const MAX_EVENTS = 64;
 export const CHILD_MATURITY_AGE = 250;
 
-export type GridSize = 512 | 768 | 1024;
+export type GridSize = 256 | 512 | 768 | 1024;
 export type WaterStyle = 0 | 1 | 2 | 3; // 0=Coastal, 1=River Valleys, 2=Archipelago, 3=Arid Basin
 export type OverlayMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7; // 0=Standard, 1=Territory, 2=Loot, 3=Noise, 4=Topography, 5=Nations, 6=Water, 7=Industry & Trade
 export const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
@@ -466,6 +466,18 @@ export interface SimStats {
   stratRecip: number;
   stratDefect: number;
   activeFires: number;
+  indWater: number;
+  indWorkshops: number;
+  indClinics: number;
+  indGenerators: number;
+  indOutput: number;
+  season: number;
+  caravansActive: number;
+  caravansCompleted: number;
+  caravansAmbushed: number;
+  indTowers: number;
+  indRadios: number;
+  indGreenhouses: number;
   warsActive: number;
   battlesWon: number;
   alliedDispatches: number;
@@ -1062,6 +1074,18 @@ export class DeadGridSim {
       stratRecip: s[40],
       stratDefect: s[41],
       activeFires: s[42],
+      indWater: s[43],
+      indWorkshops: s[44],
+      indClinics: s[45],
+      indGenerators: s[46],
+      indOutput: s[47],
+      season: s[48],
+      caravansActive: s[49],
+      caravansCompleted: s[50],
+      caravansAmbushed: s[51],
+      indTowers: s[52],
+      indRadios: s[53],
+      indGreenhouses: s[54],
       warsActive: s[55],
       battlesWon: s[56],
       alliedDispatches: s[57],
@@ -1183,6 +1207,14 @@ export class DeadGridSim {
       } else if (type === 11) {
         text = `Day ${Math.floor(tick / 200)}: ${name} terraformed wetlands`;
       } else if (type === 12) {
+        const indNames = ['Water Purifier', 'Scrap Workshop', 'Field Clinic', 'Generator Mill', 'Watchtower', 'Radio Tower', 'Greenhouse'];
+        text = `Day ${Math.floor(tick / 200)}: ${name} built ${indNames[argB] ?? 'Industry'}`;
+      } else if (type === 13) {
+        text = `Day ${Math.floor(tick / 200)}: ${name} caravan reached ${settlementName(argB, this.seed)}`;
+      } else if (type === 14) {
+        text = `Day ${Math.floor(tick / 200)}: Raiders ambushed ${name} caravan!`;
+      } else if (type === 15) {
+        text = `Day ${Math.floor(tick / 200)}: ${name} declared war on ${settlementName(argB, this.seed)}!`;
       } else if (type === 16) {
         text = `Day ${Math.floor(tick / 200)}: ${name} sent allied troops to ${settlementName(argB, this.seed)}`;
       } else if (type === 17) {

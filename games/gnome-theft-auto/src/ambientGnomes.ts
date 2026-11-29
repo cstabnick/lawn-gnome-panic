@@ -16,6 +16,7 @@ import { WORK_IDS, type AnimId } from './anim/types';
 import { PERSONAS, idleFor, type Persona } from './anim/persona';
 import { biomeAt } from './config';
 import { animStride, newAnimClock, stepAnimClock, type AnimClock } from './animStride';
+import { lazyCanvasTexture } from './canvasMemory';
 
 export interface AmbientGnomeDef {
   id: string;
@@ -355,11 +356,9 @@ export function makeBubbleSprite(name: string, text: string): THREE.Sprite {
   if (typeof document === 'undefined') {
     return new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
   }
-  const cv = document.createElement('canvas');
-  cv.width = 512;
-  cv.height = 176;
-  const ctx = cv.getContext('2d');
-  if (ctx) {
+  // Painted when the bubble is first drawn on phones (canvasMemory.ts): a town holds hundreds of them.
+  const cv = { width: 512, height: 176 };
+  const bubble = lazyCanvasTexture(cv.width, cv.height, (ctx) => {
     ctx.clearRect(0, 0, cv.width, cv.height);
     // Rounded dark pill
     const x = 12, y = 8, w = 488, h = 136, r = 24;
@@ -394,8 +393,8 @@ export function makeBubbleSprite(name: string, text: string): THREE.Sprite {
     lines.forEach((ln, idx) => {
       ctx.fillText(ln, cv.width / 2, 74 + idx * 28);
     });
-  }
-  const tex = new THREE.CanvasTexture(cv);
+  });
+  const tex = bubble.tex;
   tex.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
   sprite.renderOrder = 20;
@@ -403,6 +402,7 @@ export function makeBubbleSprite(name: string, text: string): THREE.Sprite {
   sprite.addEventListener('added', () => liveBubbles.add(sprite));
   sprite.addEventListener('removed', () => liveBubbles.delete(sprite));
   sprite.onBeforeRender = (renderer, _scene, camera) => fitBubble(sprite, renderer, camera);
+  bubble.drawOn(sprite);
   return sprite;
 }
 

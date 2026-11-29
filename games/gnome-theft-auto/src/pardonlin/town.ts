@@ -15,6 +15,7 @@ import { buildingFootprint, propFootprint, type PlanSign } from './plan';
 import { pardonlinPlans } from './plans';
 import { buildPardonlinGround } from './ground';
 import { plateCanvasWidth } from '../homes/pieces';
+import { lazyCanvasTexture, TEXT_CANVAS_SCALE } from '../canvasMemory';
 
 const SIGN_PREFAB = { menu: 'euro-chalkboard-sign', poster: 'euro-poster-board', street: 'euro-street-sign' } as const;
 
@@ -148,11 +149,16 @@ export function buildSignText(signs: readonly PlanSign[]): THREE.Group {
   const atlases: Item[][] = [];
   let cur: Item[] = [];
   let sx = 0, sy = 0, shelf = 0;
-  for (const s of signs) {
+  // Tallest plates first, so each shelf holds plates of about one height (in plan order the atlases were half empty).
+  const sized = signs.map((s) => {
     const p = plate(s);
-    let pw = plateCanvasWidth(p.w, s.text);
+    // Less the gutter, so 2 x 1024 or 4 x 512 plates share one ATLAS-wide shelf.
+    let pw = plateCanvasWidth(p.w, s.text) - GUTTER;
     let ph = Math.round((pw * p.h) / p.w);
     if (ph > 1024) { pw = Math.round((pw * 1024) / ph); ph = 1024; }
+    return { s, p, pw, ph };
+  }).sort((a, b) => b.ph - a.ph);
+  for (const { s, p, pw, ph } of sized) {
     if (sx > 0 && sx + pw > ATLAS) { sy += shelf + GUTTER; sx = 0; shelf = 0; }
     if (sy + ph > ATLAS) { atlases.push(cur); cur = []; sx = 0; sy = 0; shelf = 0; }
     cur.push({ s, p, pw, ph, ox: sx, oy: sy });
@@ -162,13 +168,15 @@ export function buildSignText(signs: readonly PlanSign[]): THREE.Group {
   if (cur.length) atlases.push(cur);
   for (let a = 0; a < atlases.length; a++) {
     const batch = atlases[a];
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = ATLAS;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) break;
+    // Laid out in ATLAS px; phones paint it smaller, and only once one of its signs is drawn (canvasMemory.ts).
+    // The UVs are fractions, so they hold either way.
+    const size = Math.round(ATLAS * TEXT_CANVAS_SCALE);
+    const atlas = lazyCanvasTexture(size, size, (ctx) => {
+      ctx.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
+      for (const { s, ox, oy, pw, ph } of batch) paint(ctx, s, ox, oy, pw, ph);
+    });
     const cells = new Map<string, THREE.BufferGeometry[]>();
     for (const { s, p, pw, ph, ox, oy } of batch) {
-      paint(ctx, s, ox, oy, pw, ph);
       const u0 = ox / ATLAS, u1 = (ox + pw) / ATLAS;
       const v1 = 1 - oy / ATLAS, v0 = 1 - (oy + ph) / ATLAS;
       const base = new THREE.Matrix4()
@@ -200,7 +208,7 @@ export function buildSignText(signs: readonly PlanSign[]): THREE.Group {
         );
       }
     }
-    const tex = new THREE.CanvasTexture(canvas);
+    const tex = atlas.tex;
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     const mat = flatLayer(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }), 'decal');
@@ -211,6 +219,7 @@ export function buildSignText(signs: readonly PlanSign[]): THREE.Group {
       const mesh = new THREE.Mesh(merged, mat);
       mesh.name = `pardonlin-signs:${a}:${key}`;
       mesh.receiveShadow = true;
+      atlas.drawOn(mesh);
       root.add(mesh);
       registerCull(mesh, 'detail', { owned: true });
     }

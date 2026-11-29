@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { buildPrefab, getPrefab, type StaticPrefabPlacement, type Swatch } from '@lawn/prefabs';
 import { buildStaticCells } from '../cull';
 import { heightAt } from '../terrain';
+import { releaseCanvasAfterUpload, TEXT_CANVAS_SCALE } from '../canvasMemory';
 import type { Box } from '../types';
 
 /** One prefab stood in the world. */
@@ -170,7 +171,10 @@ function plateTexture(text: string, w: number, h: number, bg: number, fg: number
   const lay = layoutPlate(text, w, h, (s, px) => { ctx.font = font(px); return ctx.measureText(s).width; });
   if (!lay.fits) console.warn(`textPlate: "${text.slice(0, 40)}" does not fit a ${w} x ${h} m plate at the minimum size`);
   const { cw, ch, px, lines } = lay;
-  canvas.width = cw; canvas.height = ch;
+  // Laid out in cw x ch px; phones paint it smaller (canvasMemory.ts).
+  canvas.width = Math.max(1, Math.round(cw * TEXT_CANVAS_SCALE));
+  canvas.height = Math.max(1, Math.round(ch * TEXT_CANVAS_SCALE));
+  ctx.scale(canvas.width / cw, canvas.height / ch);
   ctx.fillStyle = hex(bg);
   ctx.fillRect(0, 0, cw, ch);
   ctx.strokeStyle = hex(fg);
@@ -185,6 +189,7 @@ function plateTexture(text: string, w: number, h: number, bg: number, fg: number
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
+  releaseCanvasAfterUpload(map);
   plateTextures.set(key, map);
   return map;
 }

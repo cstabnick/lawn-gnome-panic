@@ -1,4 +1,4 @@
-// Keyboard, mouse (pointer lock, right-drag, right-button aim) and touch (stick, camera drag, on-screen buttons, Aim toggle) folded into one InputState per frame.
+// Keyboard, mouse (pointer lock, right-drag, right-button aim) and touch (stick, camera drag, on-screen buttons, Aim toggle, Gas / Brake pedals) folded into one InputState per frame.
 import { currentTouchActivity, ensureActivityCss, onTouchActivityChange, setTouchActivity, type ActivityButton, type TouchActivity } from './activityMode';
 import { createGamepad } from './gamepad';
 import { KEYS, MOVE_KEYS } from './keys';
@@ -13,14 +13,20 @@ const LEFT_ZONE = 0.45;
 
 const clamp = (v: number): number => Math.max(-1, Math.min(1, v));
 
-/** Cluster placement: portrait keeps the corner stack, phone landscape (short screens) lays the two rows side by side. */
+/**
+ * Cluster placement: portrait keeps the corner stack, phone landscape (short screens) lays the rows side by side.
+ * `.gta-low` holds the bottom row and the Brake / Gas pedals (drive mode): stacked in portrait; in landscape while
+ * driving the cluster stacks again, with the pedals right of the bottom row, so the long single row does not grow.
+ */
 function ensureTouchStyle(): void {
   if (document.getElementById('gta-touch-style')) return;
   const s = document.createElement('style');
   s.id = 'gta-touch-style';
   s.textContent = `
 #gta-touch .gta-cluster{position:fixed;right:calc(env(safe-area-inset-right) + max(24px, 9vw));bottom:calc(env(safe-area-inset-bottom) + max(24px, 7vh));display:flex;flex-direction:column;align-items:flex-end;}
-@media (max-height:500px){#gta-touch .gta-cluster{flex-direction:row;align-items:flex-end;bottom:calc(env(safe-area-inset-bottom) + max(16px,4vh));} #gta-touch .gta-cluster > div{flex-direction:row;}}
+#gta-touch .gta-low{display:flex;flex-direction:column;gap:10px;align-items:flex-end;}
+@media (max-height:500px){#gta-touch .gta-cluster{flex-direction:row;align-items:flex-end;bottom:calc(env(safe-area-inset-bottom) + max(16px,4vh));} #gta-touch .gta-cluster > div{flex-direction:row;}
+body[data-mode="drive"] #gta-touch .gta-cluster{flex-direction:column;align-items:flex-start;}}
 body[data-touch-layout="left-handed"] #gta-touch .gta-cluster{left:calc(env(safe-area-inset-left) + max(24px,9vw));right:auto;align-items:flex-start;}
 body[data-touch-layout="minimal"] #gta-touch .gta-btn{transform:scale(.9);}
 #gta-touch .gta-btn.gta-btn--off{display:none!important;}`;
@@ -130,6 +136,10 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
   const upIds = new Set<number>();
   const downIds = new Set<number>();
   const boostIds = new Set<number>();
+  const gasIds = new Set<number>();
+  const brakeIds = new Set<number>();
+  // While the pedals show (drive mode), they own the throttle and the stick only steers.
+  let pedals = false;
 
   function button(text: string, size: number, down: (id: number) => void, up: (id: number) => void): HTMLButtonElement {
     const b = document.createElement('button');
@@ -204,11 +214,22 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
   fireBtn.addEventListener('pointerup', fireDone);
   fireBtn.addEventListener('pointercancel', fireDone);
 
+  // Pedals (drive mode): Gas drives forward, Brake slows and then reverses, like the stick's up and down did.
+  const brakeBtn = button('Brake', 64, (id) => { brakeIds.add(id); }, (id) => { brakeIds.delete(id); });
+  brakeBtn.style.borderColor = 'rgba(255, 90, 80, 0.85)';
+  const gasBtn = button('Gas', 84, (id) => { gasIds.add(id); }, (id) => { gasIds.delete(id); });
+  gasBtn.style.borderColor = 'rgba(110, 220, 120, 0.85)';
+
   const topRow = row();
   topRow.append(enterBtn, hornBtn, boostBtn, jumpBtn, downBtn);
   const bottomRow = row();
   bottomRow.append(bangerBtn, radioBtn, swapBtn, reloadBtn, aimBtn, fireBtn);
-  cluster.append(topRow, bottomRow);
+  const pedalRow = row();
+  pedalRow.append(brakeBtn, gasBtn);
+  const low = document.createElement('div');
+  low.className = 'gta-low';
+  low.append(bottomRow, pedalRow);
+  cluster.append(topRow, low);
 
   ui.appendChild(root);
 
@@ -221,6 +242,8 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
     upIds.clear();
     downIds.clear();
     boostIds.clear();
+    gasIds.clear();
+    brakeIds.clear();
     aimToggle = false;
     paintAim();
     document.body.dataset.mode = mode;
@@ -230,7 +253,7 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
 
   const byName: Record<ActivityButton, HTMLButtonElement> = {
     enter: enterBtn, jump: jumpBtn, down: downBtn, horn: hornBtn, boost: boostBtn, radio: radioBtn, banger: bangerBtn,
-    swap: swapBtn, reload: reloadBtn, aim: aimBtn, fire: fireBtn,
+    swap: swapBtn, reload: reloadBtn, aim: aimBtn, fire: fireBtn, gas: gasBtn, brake: brakeBtn,
   };
 
   /** Which buttons the cluster shows: the mode's set, then the activity mode and the holster take buttons away. */
@@ -251,6 +274,12 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
     enterBtn.classList.toggle('gta-btn--xl', holstered && !activity && mode === 'foot');
     if (aimToggle && aimBtn.style.display === 'none') { aimToggle = false; paintAim(); }
     if (fireBtn.style.display === 'none') fireIds.clear();
+    pedals = gasBtn.style.display !== 'none';
+    pedalRow.style.display = pedals ? 'flex' : 'none';
+    if (!pedals) {
+      gasIds.clear();
+      brakeIds.clear();
+    }
   }
 
   /** Which buttons the cluster shows for a mode. The minimal layout drops Reload on foot (guns reload when empty). */
@@ -269,6 +298,8 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
     reloadBtn.style.display = (mode === 'foot' && !minimal) || mode === 'drive' || mode === 'chute' ? '' : 'none';
     aimBtn.style.display = mode === 'foot' ? '' : 'none';
     fireBtn.style.display = '';
+    gasBtn.style.display = mode === 'drive' ? '' : 'none';
+    brakeBtn.style.display = mode === 'drive' ? '' : 'none';
   }
   applyMode('foot');
   ensureActivityCss();
@@ -382,9 +413,10 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
       const kbX = menu ? 0 : (has(...MOVE_KEYS.right) ? 1 : 0) - (has(...MOVE_KEYS.left) ? 1 : 0);
       const kbY = menu ? 0 : (has(...MOVE_KEYS.forward) ? 1 : 0) - (has(...MOVE_KEYS.back) ? 1 : 0);
       const kbLift = (has(KEYS.jump) ? 1 : 0) - (has(...MOVE_KEYS.boost, ...MOVE_KEYS.descend) ? 1 : 0);
+      const touchY = pedals ? (gasIds.size > 0 ? 1 : 0) - (brakeIds.size > 0 ? 1 : 0) : stickY;
       const out: InputState = {
         moveX: big(clamp(kbX + stickX), p?.moveX ?? 0),
-        moveY: big(clamp(kbY + stickY), p?.moveY ?? 0),
+        moveY: big(clamp(kbY + touchY), p?.moveY ?? 0),
         lift: big(clamp(kbLift + (upIds.size > 0 ? 1 : 0) - (downIds.size > 0 ? 1 : 0)), p?.lift ?? 0),
         jump: s.jump || !!p?.jump,
         // A click on the More menu must never fire, even if the pointer lock has not released yet.

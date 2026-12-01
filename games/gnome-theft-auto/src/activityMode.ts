@@ -27,7 +27,7 @@ export type ActivityKey =
   | 'golf' | 'comedy' | 'court' | 'skate' | 'winter' | 'chef' | 'gnomazon' | 'lift' | 'hose' | 'farm' | 'shift' | 'workplace';
 
 /** A button of input.ts's touch cluster that an activity keeps (everything else is hidden while the activity runs). */
-export type ActivityButton = 'enter' | 'jump' | 'down' | 'horn' | 'boost' | 'radio' | 'banger' | 'swap' | 'reload' | 'aim' | 'fire';
+export type ActivityButton = 'enter' | 'jump' | 'down' | 'horn' | 'boost' | 'radio' | 'banger' | 'swap' | 'reload' | 'aim' | 'fire' | 'gas' | 'brake';
 
 /** The touch layout an activity wants: the move stick on or off, and the cluster buttons it keeps. */
 export interface TouchActivity {

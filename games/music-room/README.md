@@ -3,6 +3,12 @@
 A multiplayer jam room. Pick the drums, the keyboard or the cowbell and play it from your computer keyboard (or tap the
 pads). Everyone in the room hears everyone else. Every sound is synthesized in code; there are no assets.
 
+Below the stations, the **Jukebox** lists every song from every game (the `@lawn/music` themes, Gnomokemon's tracks
+and every Turfton FM song from Gnome Theft Auto). Play any of them in the room, or download one as a WAV: songs are
+synthesized and loop forever, so a download is an offline render (Tone.Offline) of the length you pick (1-5 min).
+Not in it: songs that are not on Tone or whose builder their game keeps private (gba-gjam's beat engine, gnaft's night
+music, paragnormal's horror drone).
+
 Run: `npm run dev -w games/music-room` (http://localhost:5192). Build: `npm run build -w games/music-room`.
 Online play needs the shared server: `npm run dev -w packages/mp-server` (the page uses ws://localhost:8787/ws on
 localhost, or `?mp=ws://host/ws`). Without it you can still play solo.
@@ -34,3 +40,6 @@ Two-player check (both servers running): `node games/music-room/jamtest.mjs "$(p
 - `src/net.ts`: room connection over `@lawn/mp`.
 - `src/stage.ts`: the three instrument stations.
 - `src/lobby.ts`: name, room code, join / leave, status.
+- `src/jukebox/`: the jukebox. `types.ts` (the `JukeboxSong` contract), `catalogShared.ts` (songs from `@lawn/music`),
+  `catalogLocal.ts` (songs imported from a game's own source, read-only), `catalog.ts` (the merged list), `render.ts`
+  (offline WAV render and download), `panel.ts` (the UI). A new song anywhere: add one `JukeboxSong` to a catalog.

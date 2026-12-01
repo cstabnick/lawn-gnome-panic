@@ -11,7 +11,9 @@
   },
   "dependencies": {
     "@lawn/gnome": "*",
-    "@lawn/mp": "*"
+    "@lawn/mp": "*",
+    "@lawn/music": "*",
+    "tone": "15.1.22"
   },
   "devDependencies": {
     "typescript": "7.0.2",

@@ -66,7 +66,7 @@ Each is its own workspace: `index.html`, `vite.config.ts`, `src/main.ts`, `READM
 | `incregnomtal` | Incregnomtal | Phaser | 5197 | | | One-hour lawn incremental: problem chain, Biscuit, Mulch skill tree, `npm run sim` |
 | `lawn-prix` | Lawn Prix | three | 5193 | | `prix-race` | Mower kart racing vs CPUs, plus ghost Time Trial (`src/ghost.ts`, `GhostStore`). Experimental `?drive=sim` / garage SIM toggle: every kart on `@lawn/vehicle` (`src/simDrive.ts`), races only |
 | `mower-chain` | Mower Chain | Phaser | 5190 | yes | | Snake.io with mowers |
-| `music-room` | Music Room | DOM/Web Audio | 5192* | yes | | Multiplayer jam room |
+| `music-room` | Music Room | DOM/Web Audio | 5192* | yes | | Multiplayer jam room, plus a jukebox that plays or downloads (WAV, offline render) any song from any game (`src/jukebox/`: catalogs, `render.ts`, `panel.ts`) |
 | `paragnormal` | Paragnormal | three | 5185* | | | First-person gnome horror |
 | `peak-climb` | Mt. Gnome | three | 5175* | | | Co-op procedural climbing |
 | `prefab-gallery` | Prefab Gallery | three | 5391 | | | Browse every `@lawn/prefabs` item |
@@ -166,6 +166,7 @@ Online game IDs are the keys of `GAMES` in `packages/mp/src/protocol.ts`; a new 
 | `docs/roadmaps/gta-vehicle-physics-pass.md` | Gnome Theft Auto vehicle physics pass: swept collision, ramps as ground, bail-out ragdoll and coasting, vending machines that spill cans, run-over fix; root causes recorded (foundation + 1 epic of 5 issues) |
 | `docs/roadmaps/gta-environments.md` | Gnome Theft Auto story environments: stage spots data, set dressing, environment write-up (1 epic of 5 region-data issues + lore) |
 | `docs/roadmaps/gta-world-sounds.md` | Gnome Theft Auto world sounds: bus, recipes, loops, ambience beds, watchers, volume sliders (1 epic of 9 worker issues) |
+| `docs/roadmaps/music-room-jukebox.md` | Music Room jukebox: play or download (WAV) any song from any game (1 epic of 4 worker issues in `docs/roadmaps/music-room-jukebox/`) |
 | `docs/roadmaps/gnome-theft-auto-story-world.md` | Gnome Theft Auto 6-epic story, world, brands & side-quests build plan (31 parallel worker issues) |
 | `docs/roadmaps/gta-gun-store.md` | Ammu-Gnation: gun store, gun mods, aiming for Gnome Theft Auto (issues in `gta-gun-store/epic-2/`) |
 | `docs/roadmaps/gta-cutscene-engine.md` | Gnome Theft Auto cutscene engine: script format, director, LOS check, audio cues, typewriter dialogue (3 epics) |

@@ -302,8 +302,10 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
     if (e.pointerType !== 'touch') return;
     showTouch();
     const inStickZone = leftHanded ? e.clientX > window.innerWidth * (1 - LEFT_ZONE) : e.clientX < window.innerWidth * LEFT_ZONE;
-    if (inStickZone) {
-      if (stick || (activity && !activity.stick)) return;
+    // A second thumb on the stick side (a portrait screen is narrow, the aiming thumb drifts past the middle) looks
+    // instead of being dropped, so moving and aiming always work together.
+    if (inStickZone && !stick) {
+      if (activity && !activity.stick) return;
       stick = { id: e.pointerId, cx: e.clientX, cy: e.clientY };
       base.style.left = `${e.clientX}px`;
       base.style.top = `${e.clientY}px`;
@@ -314,6 +316,8 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
     }
   });
 
+  // Move / up / cancel listen in the capture phase: a HUD element that stops propagation must not swallow the lift of
+  // the stick thumb, or the stick stays held by a finger that is gone and every new stick touch is ignored.
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'touch') return;
     if (stick && e.pointerId === stick.id) {
@@ -332,7 +336,7 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
       l.x = e.clientX;
       l.y = e.clientY;
     }
-  });
+  }, { capture: true });
 
   const endTouch = (e: PointerEvent): void => {
     if (e.pointerType !== 'touch') return;
@@ -344,8 +348,21 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
     }
     looks.delete(e.pointerId);
   };
-  window.addEventListener('pointerup', endTouch);
-  window.addEventListener('pointercancel', endTouch);
+  window.addEventListener('pointerup', endTouch, { capture: true });
+  window.addEventListener('pointercancel', endTouch, { capture: true });
+  // Safety net: once no finger is on the screen, nothing can still be held.
+  const allUp = (e: TouchEvent): void => {
+    if (e.touches.length > 0) return;
+    if (stick) {
+      stick = null;
+      stickX = 0;
+      stickY = 0;
+      base.style.display = 'none';
+    }
+    looks.clear();
+  };
+  window.addEventListener('touchend', allUp, { capture: true, passive: true });
+  window.addEventListener('touchcancel', allUp, { capture: true, passive: true });
 
   // ---- Gamepad: the first connected pad adds to keyboard and touch (it wins a stick axis only by being larger). ----------
   const pad = createGamepad();

@@ -318,4 +318,25 @@ export const COSMETICS_NECK: PrefabDef[] = [
       { s: 'box', d: [0.045, 0.045, 0.045], at: [0, 0.025, 0.15], c: 'blue' },
     ],
   },
+  {
+    id: 'gab-carnation', name: 'Silver-Tongue Carnation', category: 'trinket', uses: ['wear-neck'],
+    tags: ['flower', 'carnation', 'buttonhole', 'pink', 'neck', 'reward', 'gta'], emoji: [],
+    about: 'Gnome Theft Auto: a cream ribbon loop round the neck with a pink carnation and a green stem pinned at the front left of the chest. Reward for talking to townsgnomes.',
+    examine: [
+      'A pink carnation pinned at the chest, its frilled head a little too bright, with a green stem tucked under a cream ribbon.',
+      'Saying of Turfton: a compliment costs nothing, so a gnome who hands them out every morning is either very kind or very behind on his debts.',
+      'Tip: compliment the hat before the face. A hat is easier to praise, and the face will follow it into a better mood.',
+      'Joke: he has paid so many compliments in Turfton that the compost heap now blushes whenever he walks past it.',
+      'The stem is bound with red thread at the top, tied on by a gnome who wanted to be remembered for kind words.',
+    ],
+    // Ribbon ring laid under the chin (min.y = 0); the carnation and its stem sit at the front left of the chest.
+    parts: [
+      { s: 'ring', d: [0.2, 0.012], at: [0, 0.012, -0.04], rot: [90, 0, 0], c: 'cloth', seg: 12 },  // ribbon (min.y = 0)
+      { s: 'cyl', d: [0.005, 0.005, 0.08], at: [-0.07, 0.05, 0.165], c: 'leaf-dark', seg: 5 },     // stem
+      { s: 'cone', d: [0.02, 0.04], at: [-0.06, 0.05, 0.165], rot: [0, 0, 60], c: 'leaf', seg: 5 }, // leaf
+      { s: 'ball', d: [0.03], at: [-0.07, 0.1, 0.17], scale: [1, 0.8, 1], c: 'pink', seg: 6 },      // carnation head
+      { s: 'ball', d: [0.018], at: [-0.07, 0.12, 0.178], c: 'petal', seg: 6 },                       // inner petals
+      { s: 'ball', d: [0.01], at: [-0.07, 0.125, 0.19], c: 'red', seg: 5 },                          // bud heart
+    ],
+  },
 ];

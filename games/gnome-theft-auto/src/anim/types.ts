@@ -43,7 +43,7 @@ export const EMOTE_B_IDS = [
 /** More reactions: weather, vehicles, falls and recoveries (category 'react'; rows in reactsB.ts). */
 export const REACT_B_IDS = [
   'shiver-cold', 'shield-rain', 'shade-sun', 'duck-cover', 'jump-back', 'dodge-left', 'dodge-right', 'fall-forward',
-  'limp', 'dust-off', 'hurt-arm', 'gasp', 'cough-smoke', 'sneeze',
+  'limp', 'dust-off', 'hurt-arm', 'gasp', 'cough-smoke', 'sneeze', 'punch',
 ] as const;
 /** Job idles for townsgnomes with a role (category 'role'; rows in roles.ts). All loop. */
 export const ROLE_IDS = [

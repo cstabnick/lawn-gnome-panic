@@ -17,7 +17,7 @@ export type ActionId =
   | 'more' | 'phone' | 'emote' | 'journal' | 'map' | 'taxi' | 'party' | 'options' | 'mute'
   | 'binoculars' | 'birdJournal' | 'huntJournal' | 'fishJournal' | 'fish' | 'fishBait'
   | 'garage' | 'lockupStore' | 'craftShop' | 'jobAction' | 'context' | 'trainer' | 'close' | 'confirm' | 'firstPerson'
-  | 'bag' | 'snack';
+  | 'bag' | 'snack' | 'compliment' | 'taunt';
 
 export type TouchHome = 'cluster' | 'stick' | 'drag' | 'dock' | 'more' | 'widget' | 'options' | 'sheet' | 'minimap';
 
@@ -98,6 +98,8 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'binoculars', label: 'Binoculars', icon: '🔭', kb: { key: 'binoculars' }, pad: { foot: 'right', any: 'up' }, touch: 'dock', touchText: 'the 🔭 button', inDock: true },
 
   // ---- Inside a widget or sheet -----------------------------------------------------------------------------------
+  { id: 'compliment', label: 'Compliment the locked townsgnome', icon: '😊', kb: { key: 'compliment' }, pad: { foot: 'l3' }, touch: 'widget', touchText: 'the 😊 Compliment button' },
+  { id: 'taunt', label: 'Taunt the locked townsgnome', icon: '😜', kb: { key: 'taunt' }, pad: { foot: 'r3' }, touch: 'widget', touchText: 'the 😜 Taunt button' },
   { id: 'fishBait', label: 'Next bait (fishing)', icon: '🪱', kb: { key: 'fishBait' }, pad: { foot: 'lb' }, touch: 'widget', touchText: 'the bait button' },
   { id: 'jobAction', label: 'Job action (accept, drop, next fare)', icon: '💼', kb: { key: 'jobAction' }, pad: { any: 'r3' }, touch: 'widget', touchText: 'the job button' },
   { id: 'close', label: 'Close / back', icon: '✕', kb: { key: 'close' }, pad: { any: 'east' }, touch: 'sheet', touchText: '✕' },

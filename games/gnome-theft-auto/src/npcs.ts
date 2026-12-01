@@ -14,6 +14,8 @@ import { createAnimator, type Animator } from './anim/animator';
 import { PAIR_GAP } from './anim/types';
 import { angerFor, cheerFor, fleeStyleFor, gaitFor, idleFor, pairFor, personaFor, startleFor, yawToward, type Persona } from './anim/persona';
 import { animStride, newAnimClock, stepAnimClock, type AnimClock } from './animStride';
+import { SOCIAL, SOCIAL_ANIMS, freshMemory, type ReactionKind, type SocialMemory, type Temper } from './social/types';
+import { temperFor } from './social/mood';
 
 type PlayerStateLike = Parameters<GnomeModel['update']>[0];
 
@@ -95,12 +97,23 @@ interface Aux {
   knock: number;
   /** Seconds until this gnome may look up at a flyover again. */
   lookT: number;
+  /** Social: temper, fixed for its life (social/mood.ts temperFor). Re-rolled when the gnome is recycled. */
+  temper: Temper;
+  /** Social: what this gnome remembers of the player. Reset when recycled. */
+  mem: SocialMemory;
+  /** Social: seconds left of a hostile spell (0 = not hostile). */
+  hostileT: number;
+  /** Social: seconds until the next swing while hostile. */
+  swingT: number;
+  /** Social: seconds until a swing started by the last punch lands. 0 = no swing pending. */
+  hitT: number;
 }
 
 function freshAux(x: number, z: number): Aux {
   const r = Math.random();
   const trait: NpcTrait = r < 0.22 ? 'grumpy' : r < 0.45 ? 'spectator' : 'normal';
-  return { idle: 0, clock: Math.random() * 10, turn: 0, stuckT: 0, anchorX: x, anchorZ: z, rag: null, upFromX: x, upFromZ: z, trait, anim: createAnimator(), panic: false, recycleT: 0, animClock: newAnimClock(Math.floor(Math.random() * 4)), persona: personaFor(trait), speedMul: 1, knock: 0, lookT: 0 };
+  const persona = personaFor(trait);
+  return { idle: 0, clock: Math.random() * 10, turn: 0, stuckT: 0, anchorX: x, anchorZ: z, rag: null, upFromX: x, upFromZ: z, trait, anim: createAnimator(), panic: false, recycleT: 0, animClock: newAnimClock(Math.floor(Math.random() * 4)), persona, speedMul: 1, knock: 0, lookT: 0, temper: temperFor(trait, persona), mem: freshMemory(), hostileT: 0, swingT: 0, hitT: 0 };
 }
 
 function rnd<T>(a: readonly T[]): T {
@@ -241,6 +254,8 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
   /** A live-world cutscene's clear zones (setKeepOut), and whether the gnomes inside still have to be moved out. */
   let keepOut: KeepOutZone[] | null = null;
   let purge = false;
+  /** Social: where the player stood at the last update(), and whether they are on foot (hostile gnomes chase only then). */
+  let curPlayerX = 0, curPlayerZ = 0, playerOnFoot = true;
   const aux = new WeakMap<Npc, Aux>();
   const ps = {
     position: new THREE.Vector3(),
@@ -268,6 +283,7 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
     n.fromX = fromX;
     n.fromZ = fromZ;
     a.turn = 0;
+    a.hostileT = 0;
     a.anim.cancel(n.model);
     // A flee arm loop (panic or a run variant); null leaves the hands-up pose in tick() to do it.
     const arms = fleeStyleFor();
@@ -305,6 +321,16 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
     ao.anim.play(theirs, { loop: true });
   }
 
+  /** A hostile gnome gives up: back to idle, cooled down, shakes a fist and walks off. */
+  function endHostile(n: Npc, a: Aux): void {
+    n.state = 'idle';
+    a.idle = 2.5;
+    a.hostileT = 0;
+    a.hitT = 0;
+    a.mem.anger = Math.min(a.mem.anger, 0.4);
+    a.anim.play(angerFor(), { loop: false });
+  }
+
   function knockNpc(n: Npc, a: Aux, vx: number, vy: number, vz: number, spin: number, fromX: number, fromZ: number): boolean {
     a.upFromX = fromX;
     a.upFromZ = fromZ;
@@ -340,8 +366,12 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
       n.yaw = Math.atan2(n.x - a.upFromX, n.z - a.upFromZ);
       n.model.object.position.set(n.x, heightAt(n.x, n.z), n.z);
       resetStuck(n, a);
+      // A hostile gnome that was still in its fight gets up swinging again.
+      if (a.hostileT > 0 && !n.calm) {
+        n.state = 'hostile';
+        a.anim.play('get-up', { loop: false });
       // A soft knock (a nudge, a slow bump), a calm gnome, or now and then anyone: get up dazed and stay put. Else run.
-      if (n.calm || a.knock < SOFT_KNOCK || Math.random() < 0.3) {
+      } else if (n.calm || a.knock < SOFT_KNOCK || Math.random() < 0.3) {
         n.state = 'idle';
         a.idle = 4;
         const after = rnd(['dizzy', 'dust-off', 'shake-fist', 'hurt-arm', 'dust-hat'] as const);
@@ -399,14 +429,14 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
       return;
     }
 
-    if (n.state !== 'flee' && !n.calm) {
+    if (n.state !== 'flee' && n.state !== 'hostile' && !n.calm) {
       const v = scaringVehicle(n, vehicles);
       if (v) startFlee(n, a, v.x, v.z);
     }
 
     // Recycle: a calm gnome far from the player reappears nearer the player.
     if (a.recycleT > 0) a.recycleT = Math.max(0, a.recycleT - dt);
-    if (!n.quest && n.state !== 'flee' && a.recycleT <= 0 && Math.hypot(n.x - px, n.z - pz) > PEDESTRIANS.recycleDistance) {
+    if (!n.quest && n.state !== 'flee' && n.state !== 'hostile' && a.recycleT <= 0 && Math.hypot(n.x - px, n.z - pz) > PEDESTRIANS.recycleDistance) {
       const c = pickNear(world, px, pz, RECYCLE_MIN, RECYCLE_MAX, npcs.list);
       // Never into a live cutscene's clear zones.
       const p = c && !inKeepOut(keepOut, c.x, c.z, 2) ? c : null;
@@ -502,6 +532,31 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
           resetStuck(n, a);
         }
       }
+    } else if (n.state === 'hostile') {
+      a.hostileT -= dt;
+      const d = Math.hypot(curPlayerX - n.x, curPlayerZ - n.z);
+      if (a.hostileT <= 0 || d > SOCIAL.giveUpDistance || !playerOnFoot) {
+        endHostile(n, a);
+      } else if (d > SOCIAL.swingReach * 0.9) {
+        // Chase: run at the player.
+        const chase = PEDESTRIANS.fleeSpeed * SOCIAL.chaseSpeedMul;
+        moveAlong(n, world, dt, Math.atan2(curPlayerX - n.x, curPlayerZ - n.z), chase);
+        moving = true;
+        speed = chase;
+      } else {
+        // In reach: face the player and throw punches.
+        n.yaw = yawToward(n.x, n.z, curPlayerX, curPlayerZ);
+        a.swingT -= dt;
+        if (a.swingT <= 0) {
+          a.swingT = SOCIAL.swingEvery;
+          a.anim.play('punch', { loop: false });
+          a.hitT = 0.25;
+        }
+        if (a.hitT > 0) {
+          a.hitT -= dt;
+          if (a.hitT <= 0 && d <= SOCIAL.swingReach * 1.3) npcs.onSwing?.(n);
+        }
+      }
     } else {
       // idle (a pair keeps its spot however close the partner stands)
       if (crowded && a.idle > 0.35 && !a.anim.current?.pair) a.idle = 0.35;
@@ -552,13 +607,15 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
     list: [],
 
     update(dt: number, world: World, playerX: number, playerZ: number, vehicles: Vehicle[]) {
+      curPlayerX = playerX;
+      curPlayerZ = playerZ;
       if (!seeded && world.walkPoints.length > 0) seed(world, playerX, playerZ);
 
       // A live cutscene just started (behind its fade-in): calm gnomes inside its clear zones go elsewhere.
       if (purge && keepOut) {
         purge = false;
         for (const n of npcs.list) {
-          if (n.quest || n.state === 'flee' || n.state === 'ragdoll' || !inKeepOut(keepOut, n.x, n.z, 1)) continue;
+          if (n.quest || n.state === 'flee' || n.state === 'hostile' || n.state === 'ragdoll' || !inKeepOut(keepOut, n.x, n.z, 1)) continue;
           const area = keepOut.find((k) => Math.hypot(n.x - k.x, n.z - k.z) < k.r + 1) ?? keepOut[0];
           let p = null;
           for (let i = 0; i < 6 && !p; i++) {
@@ -608,7 +665,7 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
       // Trim surplus pedestrians (fleeing ones stay): farthest calm gnomes go first.
       if (npcs.list.length > PEDESTRIANS.count + EXTRA_SLACK) {
         const calm = npcs.list
-          .filter((n) => n.state !== 'flee' && n.state !== 'ragdoll' && !n.quest)
+          .filter((n) => n.state !== 'flee' && n.state !== 'hostile' && n.state !== 'ragdoll' && !n.quest)
           .sort((a, b) => Math.hypot(b.x - playerX, b.z - playerZ) - Math.hypot(a.x - playerX, a.z - playerZ));
         for (const n of calm) {
           if (npcs.list.length <= PEDESTRIANS.count + EXTRA_SLACK) break;
@@ -651,6 +708,11 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
       const ag = getAux(n);
       ag.anim.cancel(n.model);
       ag.panic = false;
+      ag.temper = temperFor(ag.trait, ag.persona);
+      ag.mem = freshMemory();
+      ag.hostileT = 0;
+      ag.swingT = 0;
+      ag.hitT = 0;
       if (ag.rag) {
         ag.rag = null;
         resetPose(n.model);
@@ -671,6 +733,49 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
 
     onRunOver: null,
 
+    onSwing: null,
+
+    temperOf(n: Npc): Temper {
+      return getAux(n).temper;
+    },
+
+    memoryOf(n: Npc): SocialMemory {
+      return getAux(n).mem;
+    },
+
+    setPlayerOnFoot(on: boolean): void {
+      playerOnFoot = on;
+    },
+
+    react(n: Npc, kind: ReactionKind, px: number, pz: number): void {
+      if (n.state === 'ragdoll') return;
+      const a = getAux(n);
+      // Quest and calm gnomes never turn hostile or run from talk.
+      const k: ReactionKind = (n.quest || n.calm) && (kind === 'attack' || kind === 'scared') ? 'shrug' : kind;
+      if (k === 'scared') {
+        startFlee(n, a, px, pz);
+        return;
+      }
+      n.yaw = yawToward(n.x, n.z, px, pz);
+      a.anim.cancel(n.model);
+      a.anim.play(rnd(SOCIAL_ANIMS[k]), { loop: false });
+      if (k === 'attack') {
+        n.state = 'hostile';
+        a.hostileT = SOCIAL.hostileSeconds;
+        a.swingT = 0.6;
+        a.hitT = 0;
+      } else {
+        // Any other answer ends a fight and leaves it idle for a while.
+        if (n.state === 'hostile' || n.state === 'flee') {
+          a.hostileT = 0;
+          a.panic = false;
+          a.turn = 0;
+        }
+        n.state = 'idle';
+        a.idle = Math.max(a.idle, 2.5);
+      }
+    },
+
     reactToHorn(x: number, z: number): string | null {
       const GRUMPY_LINES = [
         'Keep your hat on! I am walking here!',
@@ -680,7 +785,7 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
       ];
       let yelled: string | null = null;
       for (const n of npcs.list) {
-        if (n.state === 'ragdoll' || n.calm) continue;
+        if (n.state === 'ragdoll' || n.state === 'hostile' || n.calm) continue;
         const d = Math.hypot(n.x - x, n.z - z);
         if (d > 14) continue;
         const a = getAux(n);
@@ -703,7 +808,7 @@ export function createNpcs(scene: THREE.Scene, _world: World, fx: Fx): Npcs {
     cheerAt(x: number, z: number): number {
       let count = 0;
       for (const n of npcs.list) {
-        if (n.state === 'ragdoll' || n.state === 'flee') continue;
+        if (n.state === 'ragdoll' || n.state === 'flee' || n.state === 'hostile') continue;
         if (Math.hypot(n.x - x, n.z - z) > 16) continue;
         const a = getAux(n);
         if (a.trait === 'spectator' || Math.random() < 0.35) {

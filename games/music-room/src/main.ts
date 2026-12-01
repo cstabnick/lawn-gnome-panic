@@ -9,6 +9,8 @@ import { playNote, unlockAudio } from './audio';
 import { createRoomNet } from './net';
 import { createStage } from './stage';
 import { createLobby } from './lobby';
+import { createJukebox } from './jukebox/panel';
+import { SONGS } from './jukebox/catalog';
 
 const ui = document.getElementById('ui');
 if (!ui) throw new Error('#ui missing');
@@ -16,6 +18,7 @@ if (!ui) throw new Error('#ui missing');
 const lobby = createLobby(ui);
 const stage = createStage(ui);
 const net = createRoomNet();
+createJukebox(ui, SONGS);
 
 function loadInstrument(): InstrumentId {
   try {

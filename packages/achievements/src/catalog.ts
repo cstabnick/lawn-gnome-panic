@@ -548,6 +548,21 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     reward: { slot: 'head', prefabId: 'aviator-cap', label: 'Aviator Cap' },
   },
   {
+    id: 'gta-smooth-talker', game: 'gnome-theft-auto', gameTitle: 'Gnome Theft Auto',
+    title: 'Smooth Talker', description: 'Lock onto townsgnomes and compliment 15 of them into a smile.', target: 15,
+    reward: { slot: 'neck', prefabId: 'gab-carnation', label: 'Silver-Tongue Carnation' },
+  },
+  {
+    id: 'gta-fighting-words', game: 'gnome-theft-auto', gameTitle: 'Gnome Theft Auto',
+    title: 'Fighting Words', description: 'Taunt a townsgnome until it puts up its fists.',
+    reward: { slot: 'hand', prefabId: 'brawler-mitt', label: 'Brawler Mitt' },
+  },
+  {
+    id: 'gta-peacemaker', game: 'gnome-theft-auto', gameTitle: 'Gnome Theft Auto',
+    title: 'Hats Down', description: 'Talk an angry townsgnome out of a fight with a compliment.',
+    reward: { slot: 'hand', prefabId: 'truce-flag', label: 'Truce Flag' },
+  },
+  {
     id: 'gta-kaboom', game: 'gnome-theft-auto', gameTitle: 'Gnome Theft Auto',
     title: 'Barbecue', description: 'Blow up a vehicle with gunfire.',
     reward: { slot: 'head', prefabId: 'party-hat', label: 'Singed Party Hat' },

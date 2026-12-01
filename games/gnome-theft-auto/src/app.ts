@@ -134,6 +134,7 @@ import { createWeaponWheel } from './weaponWheel';
 import { ANIMS } from './anim';
 import { createEmoteMenu } from './anim/emoteMenu';
 import { createPlayerEmote, myEmoteTiles } from './anim/playerEmote';
+import { createSocial } from './social/runtime';
 import { createIdleFidget } from './anim/playerIdle';
 import { setAnimWorld } from './anim/persona';
 import { createAimHud } from './aimHud';
@@ -685,6 +686,15 @@ const emoteMenu = createEmoteMenu({
   canOpen: () => onFootFree() && !player.swimming && !weaponWheel.isOpen(),
 });
 let emoteHidGun = false;
+// Social (social/): lock onto a townsgnome and compliment (2) or taunt (3) it, GTA-style; townsgnomes answer, remark on the
+// player in passing, and sometimes come at the player with their fists.
+const social = createSocial({
+  scene, camera, ui, npcs, player,
+  playEmote: (id) => { emote.playQuiet(id); },
+  toast: (t, ms) => hud.toast(t, ms),
+  unlock: (id) => void achievements.unlock(id),
+  increment: (id, by) => void achievements.increment(id, by),
+});
 /** Left standing, the player's gnome fidgets (anim/playerIdle.ts). */
 const idleFidget = createIdleFidget();
 // Quests: data in quests/defs.ts; the cutscene plays when the player enters a giver's building.
@@ -2332,6 +2342,14 @@ function frame(now: number): void {
       if (CARTRIDGE_GUNS.includes(weapons.gun)) void achievements.increment('gta-shell-collector');
     }
   }
+  {
+    const fx0 = aim.x, fz0 = aim.z, fl = Math.hypot(fx0, fz0) || 1;
+    social.update({
+      dt, canTalk: onFootFree() && !player.swimming && !holstered && !introTour.active && !emoteMenu.isOpen(),
+      aimT, aimDirX: fx0 / fl, aimDirZ: fz0 / fl, armed: gunRaised, shot: weapons.ammo < ammoBefore,
+      heat: watch.heat, inVehicle: !!player.vehicle,
+    });
+  }
   casings.update(dt);
   if (weapons.reloading && !reloadWasOn) play('reload');
   for (const w of vehicles) {
@@ -3043,6 +3061,8 @@ if (new URLSearchParams(location.search).has('questsim')) void import('./questSi
 // Test hook for scripted checks and demos: ?debug exposes the live objects.
 if (new URLSearchParams(location.search).has('debug')) {
   (window as unknown as Record<string, unknown>).__gta = {
+    // Social (social/): social.target (with npcs.react(n, 'attack', x, z) to start a fight).
+    social,
     // Sim jobs and tubing (jobs/, tubing/): jobs.goOnDuty('taxi'), jobs.forceGig(), jobs.callCab(id), jobs.debug(); tubing.setTow(true), tubing.hopOn(), tubing.debug().
     jobs, tubing, jobDeps, onlineHub: () => onlineSync?.hub,
     // Street racing (streetRace/): streetRacing.session.start(...), and the online sync (onlineSync.race = RaceNet) for tools/gta-race-e2e.mjs.

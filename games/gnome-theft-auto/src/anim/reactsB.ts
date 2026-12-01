@@ -93,4 +93,17 @@ export const REACT_B_ANIMS: readonly AnimDef<ReactBAnimId>[] = [
       return { armR: [-2.3, 0, 0.5], body: [snap, 0, 0] };
     },
   }),
+  row({
+    // A hostile townsgnome's swing (social/): wind the right fist back, jab it straight out, recover. The hit lands at t ~ 0.35.
+    id: 'punch', label: 'Punch', icon: '👊', duration: 0.7, loop: false, emote: false, parts: ['armL', 'armR', 'body'],
+    pose: (t) => {
+      const wind = ease(t / 0.25);
+      const jab = bump(t, 0.25, 0.6);
+      return {
+        armR: [0.5 * wind * (1 - jab) - 1.6 * jab, 0, -0.15],
+        armL: [-1.2, 0, 0.35],
+        body: [0.05 + 0.2 * jab, -0.3 * wind * (1 - jab) + 0.25 * jab, 0],
+      };
+    },
+  }),
 ];

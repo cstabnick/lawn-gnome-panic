@@ -51,7 +51,9 @@ describe('the action matrix', () => {
 
   it('never gives two always-on actions the same pad control in the same mode', () => {
     // Contextual sharing is fine: D-pad up is "the top dock button", B is close inside sheets, A is confirm in menus.
-    const contextual = new Set(['context', 'garage', 'lockupStore', 'craftShop', 'fish', 'binoculars', 'close', 'confirm', 'fishBait', 'handbrake', 'climb', 'descend']);
+    const contextual = new Set(['context', 'garage', 'lockupStore', 'craftShop', 'fish', 'binoculars', 'close', 'confirm', 'fishBait', 'handbrake', 'climb', 'descend',
+      // Social (social/): only while a townsgnome is locked on, on foot.
+      'compliment', 'taunt']);
     for (const m of ['foot', 'drive', 'fly'] as const) {
       const seen = new Map<string, string>();
       for (const a of ACTIONS) {

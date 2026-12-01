@@ -45,6 +45,18 @@ Run: `npm run dev -w games/gnome-theft-auto` (port 5198). Build: `npm run build 
 | Turn the radio's dial (Turfton FM, while driving or flying) | N, or D-pad right | Radio button |
 | Call (or wave off) the Turfton Taxi back to the Central Bus Stop | Y, or D-pad left | 🚕 button |
 | Quest Journal / big map with legend | J / M | 📜 button / tap the minimap |
+| Lock onto a townsgnome | walk up and face them, or aim at them (right mouse) | face them, or Aim |
+| Compliment / taunt the locked townsgnome | 2 / 3, or gamepad L3 / R3 | 😊 Compliment / 😜 Taunt buttons |
+
+## Talking to townsgnomes
+
+GTA-style ped talk (`src/social/`). Face a townsgnome up close (or aim at one up to 15 m away) and a marker locks onto
+it; press 2 to compliment it or 3 to taunt it. Your gnome says a line and gestures, and the townsgnome answers in a
+speech bubble by its temper: sweet ones blush, grumpy ones shrug or fire back, timid ones run, hotheads put up their
+fists and chase you, throwing punches that soak you a little until they give up, you drive off, or you talk them down
+with a compliment. Townsgnomes also respond on their own: they snap at you when you barge into them, panic at gunfire
+or a gun pointed at them (sometimes a hothead charges instead), and make passing remarks, warier the more heat you
+have. Lines: `src/social/lines.ts`; rules: `src/social/mood.ts`; tuning: `SOCIAL` in `src/social/types.ts`.
 
 ## Quests & Story
 

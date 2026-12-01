@@ -9,6 +9,7 @@ import type { GlazeRig, Loadout } from '@lawn/glaze';
 import type { GunLoadout, ModdedGun } from './gunMods';
 import type { AirSpec, AirState } from './craft/model';
 import type { SkimState } from './skim';
+import type { ReactionKind, SocialMemory, Temper } from './social/types';
 
 export type VehicleKind =
   | 'push-bike'
@@ -592,7 +593,8 @@ export interface Weapons {
   ): number;
 }
 
-export type NpcState = 'walk' | 'idle' | 'flee' | 'ragdoll';
+/** 'hostile': provoked (social/), it runs at the player and swings (Npcs.onSwing) until it gives up. */
+export type NpcState = 'walk' | 'idle' | 'flee' | 'ragdoll' | 'hostile';
 
 export interface Npc {
   id: number;
@@ -643,6 +645,20 @@ export interface Npcs {
    * walk into one while it is set.
    */
   setKeepOut?(zones: readonly { x: number; z: number; r: number }[] | null): void;
+  /** Social (social/): this pedestrian's temper, fixed for its life (from its trait and persona: social/mood.ts temperFor). */
+  temperOf?(n: Npc): Temper;
+  /** Social: what this pedestrian remembers of the player (mutable, owned by npcs.ts; reset when it is recycled). */
+  memoryOf?(n: Npc): SocialMemory;
+  /**
+   * Social: act out a reaction to the player standing at (px, pz): face them and play the reaction's clip (SOCIAL_ANIMS);
+   * 'scared' flees from (px, pz); 'attack' turns it 'hostile' for SOCIAL.hostileSeconds. Quest and calm gnomes never turn
+   * hostile or flee from talk ('attack' / 'scared' become 'shrug' for them). No-op on a ragdoll.
+   */
+  react?(n: Npc, kind: ReactionKind, px: number, pz: number): void;
+  /** Social: a 'hostile' pedestrian lands a swing on the player (it stood within SOCIAL.swingReach of (playerX, playerZ)). */
+  onSwing?: ((n: Npc) => void) | null;
+  /** Social: false while the player is in a vehicle (or gone): hostile gnomes stop chasing, shake a fist and walk off. */
+  setPlayerOnFoot?(onFoot: boolean): void;
 }
 
 /** Where the camera is and the way it looks on the ground plane (unit dirX, dirZ), so traffic never appears in view. */

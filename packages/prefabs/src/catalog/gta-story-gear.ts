@@ -227,4 +227,40 @@ export const GTA_STORY_GEAR: readonly PrefabDef[] = [
       { s: 'box', d: [0.08, 0.025, 0.012], at: [0, 0.165, 0.04], c: 'steel' },                  // knuckle plate
     ],
   },
+  {
+    id: 'brawler-mitt', name: 'Brawler Mitt', category: 'armor', uses: ['hold'],
+    grip: [0, 0.025, 0],
+    tags: ['glove', 'boxing', 'mitt', 'fist', 'puffy', 'red', 'reward', 'gta'], emoji: [],
+    about: 'Gnome Theft Auto: a puffy red boxing glove about 0.16 tall on a white cuff, held by the cuff. Reward for taunting a townsgnome into a punch.',
+    examine: [
+      'A puffy red boxing glove on a white cuff, its fist round and slightly lopsided, as if it has been punched into shape.',
+      'Ring saying: the glove always arrives first, and the gnome is always the one who has to explain why.',
+      'Tip: hold it by the cuff, and only raise it once the townsgnome has already started to raise its own.',
+      'Joke: it was earned by taunting a townsgnome until it threw a punch, which proves the glove was never the one doing the talking.',
+      'The stitching on the thumb has come undone twice, and both times the stuffing held a small and very offended pebble.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.045, 0.05, 0.05], at: [0, 0.025, 0], c: 'white', seg: 8 },   // white cuff (min.y = 0)
+      { s: 'ball', d: [0.065], at: [0, 0.1, 0], c: 'red', seg: 8 },                  // puffy glove body
+      { s: 'ball', d: [0.028], at: [0.055, 0.11, 0.02], c: 'red', seg: 6 },           // thumb
+    ],
+  },
+  {
+    id: 'truce-flag', name: 'Truce Flag', category: 'prop', uses: ['hold'],
+    grip: [0, 0.15, 0],
+    tags: ['flag', 'white', 'truce', 'peace', 'stick', 'cloth', 'reward', 'gta'], emoji: [],
+    about: 'Gnome Theft Auto: a 0.7 m wooden stick with a small white cloth flag near the top. Grip near the bottom. Reward for talking an angry townsgnome down.',
+    examine: [
+      'A short wooden stick with a small white cloth tied near the top, hanging limp like a flag that has given up fighting.',
+      'Saying of the Verge: a white cloth is the one word every gnome understands without asking what it means.',
+      'Tip: lift it slowly and keep it above the shoulder. A hasty flag is taken for a club, and a club is taken for a challenge.',
+      'Joke: it is the only flag in the Rockery that has never started a war, and it would prefer that record stayed unbroken.',
+      'The cloth has been washed so many times it is nearly see-through, which the townsgnomes take as a sign of sincerity.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.012, 0.012, 0.7], at: [0, 0.35, 0], c: 'wood', seg: 6 },             // stick (min.y = 0)
+      { s: 'ball', d: [0.02], at: [0, 0.72, 0], c: 'wood-light', seg: 6 },                    // finial
+      { s: 'box', d: [0.2, 0.14, 0.008], at: [0.11, 0.6, 0], c: 'white' },                    // white cloth flag
+    ],
+  },
 ];

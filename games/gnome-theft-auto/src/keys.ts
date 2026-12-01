@@ -68,6 +68,10 @@ export const KEYS = {
   firstPerson: 'F5',
   /** The bag (bag/runtime.ts): eat the quick-use snack. The bag itself opens from the More menu or the phone. */
   snack: 'Digit1',
+  /** Social (social/): say something nice to the locked-on townsgnome (GTA-style "positive" line). */
+  compliment: 'Digit2',
+  /** Social (social/): taunt the locked-on townsgnome (GTA-style "negative" line). They may answer with their fists. */
+  taunt: 'Digit3',
 } as const;
 
 export type KeyAction = keyof typeof KEYS;

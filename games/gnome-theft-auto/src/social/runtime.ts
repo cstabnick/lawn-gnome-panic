@@ -217,6 +217,8 @@ export function createSocial(deps: SocialDeps): Social {
           const mem = memOf(n);
           const kind = reactTo(temperOf(n), p.action, mem, ctx);
           react(n, kind);
+          // Turn-taking: the player's line clears so the answer gets the screen (bubbles show at most two at once).
+          removeBubble('player');
           say(n, n.name, sayLine(kind));
 
           if (p.action === 'compliment' && (kind === 'thanks' || kind === 'flattered')) deps.increment('gta-smooth-talker');

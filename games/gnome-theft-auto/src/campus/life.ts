@@ -9,7 +9,7 @@ import { registerCull } from '../cull';
 import { gnomeState, makeGnome } from '../gnomes';
 import { playAt } from '../sound/bus';
 import { heightAt } from '../terrain';
-import { CAMPUS, type RootwellPart } from './types';
+import { CAMPUS, QUAD_SPOTS, type RootwellPart } from './types';
 
 const FAR_AWAY = 300;
 const BELL_RANGE = 250;
@@ -41,12 +41,13 @@ export const STUDENT_ROUTES: readonly { id: string; look: GnomeLook; speed: numb
     route: [{ x: 1265, z: -94.5, pause: 3 }, { x: 1265, z: -130 }, { x: 1205, z: -130 }, { x: 1205, z: -145 }, { x: 1180, z: -145 }, { x: 1180, z: -122.5, pause: 3 }] },
 ];
 
-/** The groundsman's stripes: up and down the north half of the quad lawn, well clear of the statue. */
+/** The groundsman's stripes: three rows in the mow strip north of the hoop game, out and back. */
 export const MOW_ROUTE: readonly Wp[] = (() => {
+  const s = QUAD_SPOTS.mowStrip;
   const out: Wp[] = [];
-  for (let k = 0; k < 10; k++) {
-    const z = -254 + k * 4;
-    const [a, b] = k % 2 === 0 ? [1095, 1195] : [1195, 1095];
+  for (let k = 0; k < 3; k++) {
+    const z = s.minZ + k * 4;
+    const [a, b] = k % 2 === 0 ? [s.minX, s.maxX] : [s.maxX, s.minX];
     out.push({ x: a, z }, { x: b, z });
   }
   return out;
@@ -64,10 +65,17 @@ const DEAN_LOOK = look({ hat: 0x2a2238, shirt: 0x2a2238, pants: 0x1c1826, beard:
 const PLANE_A = { x: 1139, z: -152 };
 const PLANE_B = { x: 1151, z: -152 };
 const THROW_EVERY = 4;
+/** The bell (D23): everyone stops, turns to the statue and tips a hat for this long. */
+const BELL_PAUSE = 2;
 
 const g = (x: number, z: number): number => heightAt(x, z);
 
-const IDLERS: readonly AmbientGnomeDef[] = [
+/** Yaw that faces a group's centre from (x, z). */
+const yawTo = (x: number, z: number, c: { x: number; z: number }): number => Math.atan2(c.x - x, c.z - z);
+const SHADE_W = QUAD_SPOTS.shadeWest, SHADE_E = QUAD_SPOTS.shadeEast;
+const READING = QUAD_SPOTS.reading, CROQUET = QUAD_SPOTS.croquet, HOOPS = QUAD_SPOTS.hoops;
+
+export const IDLERS: readonly AmbientGnomeDef[] = [
   { id: 'rw-reader', name: 'Fennel', x: 1093, z: -190, yaw: Math.PI / 2, idle: 'think', look: look({ hat: 0x3b6ea5, shirt: CREAM, glasses: true }),
     bubble: 'I study digging. I have never dug.' },
   { id: 'rw-trencher-a', name: 'Pip', x: 1224, z: -212, yaw: 0, idle: 'cross-arms', look: look({ hat: 0xd93636, shirt: RED, beard: null }),
@@ -78,9 +86,43 @@ const IDLERS: readonly AmbientGnomeDef[] = [
     bubble: 'Plumbob Hall drops things off the roof. For science. Mostly my lunch.' },
   { id: 'rw-lecturer', name: 'Dr Cress', x: 1234, z: -163, yaw: -Math.PI / 2, idle: 'tap-foot', look: look({ hat: 0x5a3d6e, shirt: CREAM, beard: 0xbcbcbc, glasses: true }),
     bubble: 'The Dean says the grant is a gift. Gifts do not usually come with a survey.' },
+  // ---- Groups on the lawn (G5#7): they sit round the trees and games, facing into their group ----
+  { id: 'rw-shade-dittany', name: 'Dittany', x: 1099.5, z: -198.5, yaw: yawTo(1099.5, -198.5, SHADE_W), idle: 'sit-ground',
+    look: look({ hat: 0x2f6f4e, shirt: CREAM, glasses: true, beard: null }),
+    bubble: 'We are studying shade. The results are cool.' },
+  { id: 'rw-shade-woad', name: 'Woad', x: 1106.5, z: -198, yaw: yawTo(1106.5, -198, SHADE_W), idle: 'sleep',
+    look: look({ hat: 0xd4af37, shirt: RED }),
+    bubble: 'Five more minutes. Then four more.' },
+  { id: 'rw-shade-madder', name: 'Madder', x: 1102, z: -207, yaw: yawTo(1102, -207, SHADE_W), idle: 'read',
+    look: look({ hat: 0x7a4fa0, shirt: 0xe07a2f, beard: null }),
+    bubble: 'Chapter one: soil. Chapter two: more soil.' },
+  { id: 'rw-shade-tormentil', name: 'Tormentil', x: 1183.5, z: -198.5, yaw: yawTo(1183.5, -198.5, SHADE_E), idle: 'sit-ground',
+    look: look({ hat: 0x3b6ea5, shirt: CREAM, glasses: true, beard: 0x6b4a2e }),
+    bubble: 'The tree was here first. We are guests.' },
+  { id: 'rw-shade-lungwort', name: 'Lungwort', x: 1190.5, z: -205.5, yaw: yawTo(1190.5, -205.5, SHADE_E), idle: 'gossip',
+    look: look({ hat: RED, shirt: 0x2f6f4e, beard: null }),
+    bubble: 'The Dean bowed to the statue twice yesterday. Showing off.' },
+  { id: 'rw-read-toadflax', name: 'Toadflax', x: 1120.5, z: -161, yaw: yawTo(1120.5, -161, READING), idle: 'read',
+    look: look({ hat: CREAM, shirt: 0x7a4fa0, glasses: true }),
+    bubble: 'I am reading ahead. There is only the one lecture.' },
+  { id: 'rw-read-eyebright', name: 'Eyebright', x: 1125.5, z: -158.5, yaw: yawTo(1125.5, -158.5, READING), idle: 'sleep',
+    look: look({ hat: 0xd4af37, shirt: 0xe07a2f, beard: null }),
+    bubble: 'Do not wake me. I am revising.' },
+  { id: 'rw-croquet-speedwell', name: 'Speedwell', x: 1163.5, z: -163.5, yaw: yawTo(1163.5, -163.5, CROQUET), idle: 'hands-on-hips',
+    look: look({ hat: 0x2f6f4e, shirt: RED, beard: 0x8a6a3c }),
+    bubble: 'Croquet is gardening, but you hit the gnome in front.' },
+  { id: 'rw-croquet-knapweed', name: 'Knapweed', x: 1172.5, z: -158.5, yaw: yawTo(1172.5, -158.5, CROQUET), idle: 'cross-arms',
+    look: look({ hat: 0x7a4fa0, shirt: 0xd4af37, glasses: true, beard: null }),
+    bubble: 'That hoop moved. I saw it move.' },
+  { id: 'rw-hoop-cicely', name: 'Cicely', x: 1140.5, z: -238, yaw: yawTo(1140.5, -238, HOOPS), idle: 'look-around',
+    look: look({ hat: 0xe07a2f, shirt: RED, beard: null }),
+    bubble: 'If it rolls, it is a hoop. If it falls, it is a lesson.' },
+  { id: 'rw-hoop-melilot', name: 'Melilot', x: 1149.5, z: -238, yaw: yawTo(1149.5, -238, HOOPS), idle: 'tap-foot',
+    look: look({ hat: 0x3b6ea5, shirt: CREAM, beard: 0xb0b0b0 }),
+    bubble: 'Physics department. We are measuring the wobble.' },
 ];
 
-interface Walker {
+export interface Walker {
   model: GnomeModel;
   route: readonly Wp[];
   speed: number;
@@ -99,6 +141,41 @@ interface Walker {
 let walkersForTest: Walker[] = [];
 export function campusWalkerPositions(): { x: number; z: number }[] {
   return walkersForTest.map((w) => ({ x: w.x, z: w.z }));
+}
+
+/** The next waypoint index a walker is heading for (the same one stepWalker uses). */
+function nextIndex(w: Walker): number {
+  const n = w.i + w.dir;
+  return n < 0 || n >= w.route.length ? w.i - w.dir : n;
+}
+
+/** Walker route state (for tests): position, facing, pause, and the waypoint it is walking to. */
+export function campusWalkerStates(): { x: number; z: number; yaw: number; wait: number; next: { x: number; z: number } }[] {
+  return walkersForTest.map((w) => {
+    const t = w.route[nextIndex(w)];
+    return { x: w.x, z: w.z, yaw: w.yaw, wait: w.wait, next: { x: t.x, z: t.z } };
+  });
+}
+
+/** Throwers hold still while this runs down (the bell). */
+let bellHold = 0;
+
+/**
+ * The bell (D23): every walker stops where it stands for BELL_PAUSE seconds, turns to the statue and tips its
+ * hat (the Dean's bow). The route is kept, so afterwards each walks on to the same next waypoint.
+ */
+export function bellPause(list: readonly Walker[], statue: { x: number; z: number } = CAMPUS.quadCentre): void {
+  for (const w of list) {
+    w.wait = Math.max(w.wait, BELL_PAUSE);
+    w.yaw = Math.atan2(statue.x - w.x, statue.z - w.z);
+    w.bow = BELL_PAUSE;
+  }
+  bellHold = BELL_PAUSE;
+}
+
+/** Test hook: ring the bell for the walkers of the campus installed last. */
+export function ringCampusBellForTest(): void {
+  bellPause(walkersForTest);
 }
 
 function carry(model: GnomeModel, id: string, scale: number): void {
@@ -202,7 +279,8 @@ export function installCampusLife(deps: JobsDeps): RootwellPart {
       for (const w of walkers) stepWalker(w, dt);
       idlers.update(dt, p.x, p.z);
 
-      throwT = (throwT + dt) % (THROW_EVERY * 2);
+      if (bellHold > 0) bellHold -= dt;
+      else throwT = (throwT + dt) % (THROW_EVERY * 2);
       poseThrowers(dt);
       if (plane) {
         const leg = (throwT % THROW_EVERY) / THROW_EVERY;
@@ -217,6 +295,7 @@ export function installCampusLife(deps: JobsDeps): RootwellPart {
         bellT -= dt;
         if (bellT <= 0) {
           bellT = 60 + Math.random() * 30;
+          bellPause(walkers);
           playAt('campus-bell', { x: BELL_AT.x, z: BELL_AT.z }, { bus: 'ambience' });
         }
       }

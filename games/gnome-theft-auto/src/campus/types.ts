@@ -68,7 +68,7 @@ export const CAMPUS_BUILDINGS: readonly CampusBuilding[] = [
   // The Clod is a pitch between two grandstands (prefab = one grandstand; buildings.ts places two, facing in).
   { id: 'the-clod', name: 'the Clod', role: 'stadium', prefab: 'rootwell-grandstand', x: 1040, z: -95, yaw: N, w: 60, d: 40, h: 8,
     door: { x: 1040, z: -116.5, yaw: N }, tour: true },
-  { id: 'deans-lodge', name: "the Dean's lodge", role: "the Dean's house", prefab: 'rootwell-deans-lodge', x: 1055, z: -245, yaw: E, w: 12, d: 14, h: 7,
+  { id: 'deans-lodge', name: "the Dean's lodge", role: 'residence and apologies', prefab: 'rootwell-deans-lodge', x: 1055, z: -245, yaw: E, w: 12, d: 14, h: 7,
     door: { x: 1063.5, z: -245, yaw: E }, tour: false },
 ];
 
@@ -88,6 +88,43 @@ export const CAMPUS = {
   sugarStore: { x: 1265, z: -224 },
   /** The Clod's pitch centre (between its two grandstands). */
   pitch: { x: 1040, z: -95 },
+} as const;
+
+/**
+ * The quad broken up (FX14, G5#7): the two diagonals cut the lawn into four triangles (north, east, south, west).
+ * campus/quad.ts builds the objects at these spots; campus/life.ts stands the students round them. Keep both in step.
+ * Every spot is at least 6 m from the diagonals, the ring and the plaza.
+ */
+export const QUAD_SPOTS = {
+  /** Big shade trees, students sitting under them. */
+  shadeWest: { x: 1103, z: -202 },
+  shadeEast: { x: 1187, z: -202 },
+  /** The reading lawn: three rugs and books (south triangle, west half). */
+  reading: { x: 1123, z: -160 },
+  /** A croquet game: hoops, a peg, mallets and balls in a 12 x 8 m patch (south triangle, east half). */
+  croquet: { x: 1168, z: -161 },
+  /** A hoop game (rolling hoops between two players), north triangle. */
+  hoops: { x: 1145, z: -238 },
+  /** A bicycle on its side on the lawn, south of the plaza. */
+  bicycle: { x: 1151, z: -177, yaw: 0.6 },
+  /** The groundsman mows only this strip now (north triangle, north of the hoop game): z from..to, x from..to. */
+  mowStrip: { minX: 1104, maxX: 1186, minZ: -257, maxZ: -249 },
+} as const;
+
+/**
+ * Rootwell Field Station (FX14, D17): E31's slot `rootwell-field-station`, x 1480..1720, z -450..-150 (gentle ground,
+ * -1..5 m; the land rises toward the east fence). A hut, a weather mast, rain gauges, a soil-core rack, a student
+ * asleep in a deck chair, one sign, test plots with labelled stakes and two bee boxes. Built by campus/eastEdge.ts.
+ */
+export const FIELD_STATION = {
+  site: { minX: 1480, maxX: 1720, minZ: -450, maxZ: -150 },
+  hut: { x: 1585, z: -300, yaw: -Math.PI / 2 },
+  mast: { x: 1596, z: -318 },
+  /** The test plots: a grid of 4 x 3 plots, each 8 x 6 m with 2 m paths, north-west corner here. */
+  plots: { x: 1612, z: -340, cols: 4, rows: 3, w: 8, d: 6, gap: 2 },
+  sleeper: { x: 1578, z: -292, yaw: -Math.PI / 2 },
+  sign: { x: 1560, z: -296, yaw: -Math.PI / 2 },
+  beeBoxes: [{ x: 1660, z: -262 }, { x: 1664, z: -260 }],
 } as const;
 
 /**

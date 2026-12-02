@@ -71,7 +71,7 @@ const P1_INTRO: SceneScript = {
     // The Dean's lantern starts its round on the quad below the crane: a small warm light coming up the path.
     { do: 'walk', who: 'lovage', path: [L_DEAN.at], speed: 1.15, async: true },
     { do: 'sfx', id: 'creak', at: 'lovage', gain: 0.3, async: true },
-    { do: 'cam', shot: { kind: 'dolly', from: up(1110, -268, 6), to: up(1110, -272, 16), look: up(1150, -150, 3), lookTo: up(1250, 150, 6), s: 4.6, fov: 54 } },
+    { do: 'cam', shot: { kind: 'dolly', from: up(1110, -268, 6), to: up(1110, -272, 16), look: up(1150, -150, 3), lookTo: up(1250, 150, 16), s: 4.6, fov: 54 } },
     { do: 'wait', s: 4.6 },
     cut(STEP.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'And the Combine?' },
@@ -410,7 +410,7 @@ const P3_OUTRO: SceneScript = {
     // 4. Button: far down the east flank, headlights start up the Anthill road.
     { do: 'drive', vehicle: 'van', path: VAN_UP, speed: 6, arrive: false, async: true },
     { do: 'music', track: 'tension', fade: 0.4 },
-    cut({ kind: 'cut', pos: up(1266, 138, 2.4), look: up(1302, 112, 1.2), fov: 40 }),
+    cut({ kind: 'cut', pos: up(1284, 130, 5), look: up(1302, 112, 4), fov: 40 }),
     { do: 'sfx', id: 'alarm', at: 'radio', gain: 0.5 },
     { do: 'wait', s: 2.4 },
   ],
@@ -505,7 +505,8 @@ const FINAL_MID: SceneScript = {
   ],
   steps: [
     // 1. Hook: over the lip. The ramp ends, the slope falls away, the campus is a long way down.
-    cut(spot('deans-leap-runup', 'lip')),
+    // The lip: the summit now eases off into a shoulder (FX14 A7), so the shot stands higher to see over it.
+    cut({ kind: 'cut', pos: up(1238, 118, 5.5), look: up(1238, 40, 24), fov: 52 }),
     { do: 'sfx', id: 'whoosh', gain: 0.5 },
     { do: 'wait', s: 2.6 },
     // 2. Back up the run-up: the cart at the top, idling.

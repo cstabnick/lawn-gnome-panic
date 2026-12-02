@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
 import type { Box } from '../types';
-import { buildRootwellField, installFieldLife } from './field';
+import { BOARD_FACES, type HomePiece } from '../homes/pieces';
+import { heightAt } from '../terrain';
+import { buildRootwellField, installFieldLife, lastFieldBoards } from './field';
 import { ROOTWELL_FIELD as F } from './types';
 
 /** Distance from a point to a box (0 inside). */
@@ -54,7 +56,30 @@ describe('Rootwell Field', () => {
       const part = installFieldLife({ player: { x: 1240, z: 600 }, scene, timeLabel: () => 'Neon Night' } as never);
       expect(() => part.update?.(0.1, 1)).not.toThrow();
       const glow = scene.getObjectByName('rootwell-field-glow') as THREE.Mesh;
-      expect((glow.material as THREE.MeshBasicMaterial).color.r).toBeGreaterThan(0.9);
+      expect(glow).toBeTruthy();
+      expect((glow.material as THREE.MeshStandardMaterial).emissive.r).toBeGreaterThan(0.9);
+    } finally {
+      restore();
+    }
+  });
+
+  it('puts every sign on a board that stands on the ground, and chocks every plane', () => {
+    const restore = installFakeDom();
+    try {
+      const out = { pieces: [] as HomePiece[] };
+      buildRootwellField(new THREE.Scene(), [], out);
+      expect(out.pieces.some((p) => p.prefab === 'signpost')).toBe(false);
+      const boards = lastFieldBoards();
+      expect(boards.length).toBeGreaterThanOrEqual(7);
+      for (const b of boards) {
+        const face = BOARD_FACES[b.piece.prefab];
+        const base = b.plates.position.y - face.y * (b.piece.scale ?? 1);
+        expect(Math.abs(base - heightAt(b.piece.x, b.piece.z))).toBeLessThan(0.1);
+      }
+      for (const z of [570, 592, 614]) {
+        expect(out.pieces.some((p) => p.prefab === 'wheel-chocks' && Math.abs(p.z - z) < 3 && p.x > 1233 && p.x < 1242)).toBe(true);
+        expect(out.pieces.filter((p) => p.prefab === 'tie-down-peg' && Math.abs(p.z - z) < 8)).toHaveLength(2);
+      }
     } finally {
       restore();
     }

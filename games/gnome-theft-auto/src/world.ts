@@ -44,6 +44,7 @@ import { createGnomeModel, type GnomeLook } from '@lawn/gnome';
 import { textPlate } from './homes/pieces';
 import { coastSign } from './coast/sign';
 import { livingParked } from './living/parked';
+import { CAMPUS_PARKED } from './campus/carPark';
 
 // Phones: a lighter render keeps the frame rate up (fewer pixels, a smaller shadow map).
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -1384,6 +1385,7 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
   }
   // E31: parked vehicles in the outer bands and the Unmown (living/parked.ts).
   for (const p of livingParked(boxes)) parked.push(p);
+  for (const p of CAMPUS_PARKED) parked.push(p); // FX14 G5#16: the campus car park
 
   yield;
   // ---- Road graph output and the World ------------------------------------------------------------------------------

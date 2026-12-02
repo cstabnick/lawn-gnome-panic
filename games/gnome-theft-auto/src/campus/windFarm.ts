@@ -1,12 +1,14 @@
 // Pinwheel Ridge, the wind farm (E13 issue A17): ten giant garden pinwheels along the crest (static masts, ten spinning
 // rotors), Ragwort Coilspring's control hut and the substation, the HOA's cables, the pinwheels' names, and Ragwort at work.
 import * as THREE from 'three';
-import { buildPrefab, getPrefab } from '@lawn/prefabs';
-import { registerCull } from '../cull';
+import { LAYER, flatLayer } from '@lawn/depth';
+import { buildPrefab, getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
+import { buildStaticCells, registerCull } from '../cull';
 import { gnomeState, makeGnome } from '../gnomes';
 import { homeOf, registerHome } from '../homes/data';
-import { buildPieces, prefabBox, textPlate, type HomePiece } from '../homes/pieces';
+import { buildPieces, prefabBox, signBoard, textPlate, type HomePiece, type SignBoardOpts } from '../homes/pieces';
 import type { JobsDeps } from '../jobs/types';
+import { trails } from '../levels';
 import { playAt } from '../sound/bus';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
@@ -15,7 +17,15 @@ import { PINWHEEL_SIZE, ROOTWELL_SOUNDS, WIND_FARM, type RootwellPart } from './
 const COLOURS = { red: 0xd8342c, yellow: 0xf2c12e, blue: 0x2a6fdb } as const;
 const PLATE_BG = 0xf2e8c8;
 const HOA_BG = 0xe8e8e8;
-const NAMES = ['MARGARET', 'OLD SPIN', 'THE NEW ONE', 'DOROTHY', 'SULKS', 'BIG RED', 'LITTLE RED', 'WHIRLY BOB', 'SPARE', 'NO. 10 (SHY)'];
+/** Name plates by mast index. Colours cycle red, yellow, blue, so BIG RED (3) and LITTLE RED (6) sit on red rotors. */
+const NAMES = ['MARGARET', 'OLD SPIN', 'THE NEW ONE', 'BIG RED', 'SULKS', 'DOROTHY', 'LITTLE RED', 'WHIRLY BOB', 'SPARE', 'NO. 10 (SHY)'];
+/** Cable trench: a strip 0.5 m wide, 3 m north of each mast's centre (the plinths are 4 m square). */
+const TRENCH_HALF = 0.25;
+const TRENCH_Z = -3;
+/** Wind-bent grass: how many tufts, and the seed of their deterministic scatter. */
+const TUFTS = 150;
+const TUFT_SEED = 7;
+const TUFT_LEAN = -0.25; // radians, tops lean north, away from the southern prevailing wind
 /** Masts the HOA re-cabled. */
 const HOA_MASTS = [1, 4, 7];
 const HALF = Math.PI / 2;
@@ -28,10 +38,35 @@ const WHOOSH_RANGE = 140;
 const RAGWORT_RANGE = 250;
 
 const rotors: THREE.Group[] = [];
+/** What the last buildWindFarm printed (plate and board faces) and placed (prefab ids), for the tests. */
+let printed: string[] = [];
+let placedIds: string[] = [];
+let nameList: { name: string; colour: string }[] = [];
+let tufts: StaticPrefabPlacement[] = [];
 
 /** How many rotors the last buildWindFarm made. */
 export function rotorCount(): number {
   return rotors.length;
+}
+
+/** The wind-bent grass tufts the last buildWindFarm placed. */
+export function windFarmTufts(): readonly StaticPrefabPlacement[] {
+  return tufts;
+}
+
+/** Every sign and plate text the last buildWindFarm printed (faces joined by no separator, one entry per face). */
+export function windFarmTexts(): readonly string[] {
+  return printed;
+}
+
+/** The prefab ids the last buildWindFarm placed as pieces. */
+export function windFarmPieceIds(): readonly string[] {
+  return placedIds;
+}
+
+/** The name plates the last buildWindFarm hung, mast by mast, with the colour of that mast's rotor. */
+export function pinwheelNamePlates(): readonly { name: string; colour: string }[] {
+  return nameList;
 }
 
 /** How far a prefab reaches along its own front (+z), metres at scale s. */
@@ -46,7 +81,94 @@ function back(id: string, fallback: number, s = 1): number {
 function plateAt(x: number, z: number, yaw: number, d: number, text: string, y: number, w: number, h: number, bg = PLATE_BG, lateral = 0): THREE.Mesh {
   const sn = Math.sin(yaw), cs = Math.cos(yaw);
   const px = x + sn * d + cs * lateral, pz = z + cs * d - sn * lateral;
+  printed.push(text);
   return textPlate(text, px, heightAt(px, pz) + y, pz, yaw, { w, h, bg });
+}
+
+/** A free-standing sign on its board (signBoard), both faces printed; small boards are not colliders. */
+function sign(o: SignBoardOpts, add: (p: HomePiece) => void, life: THREE.Group): void {
+  const s = signBoard(o);
+  s.piece.solid = false;
+  add(s.piece);
+  life.add(s.plates);
+  printed.push(o.front, o.back ?? o.front);
+}
+
+/** A dark earth strip draped on the ground along a polyline: one merged mesh on the decal layer. */
+function cableTrench(pts: [number, number][]): THREE.Mesh {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  let row = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+    const len = Math.hypot(bx - ax, bz - az);
+    const ux = (bx - ax) / len, uz = (bz - az) / len;
+    const nx = -uz * TRENCH_HALF, nz = ux * TRENCH_HALF;
+    const steps = Math.max(1, Math.ceil(len / 2));
+    for (let s = i === 1 ? 0 : 1; s <= steps; s++) {
+      const f = s / steps;
+      const x = ax + (bx - ax) * f, z = az + (bz - az) * f;
+      for (const side of [1, -1]) {
+        const vx = x + nx * side, vz = z + nz * side;
+        pos.push(vx, heightAt(vx, vz) + 0.02, vz);
+      }
+      if (row > 0) {
+        const a = 2 * (row - 1), b = a + 1, c = a + 2, d = a + 3;
+        idx.push(a, b, c, b, d, c);
+      }
+      row++;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mat = flatLayer(new THREE.MeshLambertMaterial({ color: 0x4a3a2a, side: THREE.DoubleSide }), LAYER.decal);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'pinwheel-cable-trench';
+  return mesh;
+}
+
+/** A deterministic 0..1 hash of n (the same scatter every build). */
+function hash01(n: number): number {
+  const s = Math.sin(n * 127.1 + TUFT_SEED * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+/** The crest height at x, linear between the pinwheels' crest points. */
+function crestAt(x: number): number {
+  const ps = WIND_FARM.pinwheels;
+  if (x <= ps[0].x) return ps[0].z;
+  for (let i = 1; i < ps.length; i++) {
+    if (x <= ps[i].x) return ps[i - 1].z + ((ps[i].z - ps[i - 1].z) * (x - ps[i - 1].x)) / (ps[i].x - ps[i - 1].x);
+  }
+  return ps[ps.length - 1].z;
+}
+
+/** Distance from (x, z) to the segment a-b. */
+function distToSeg(x: number, z: number, a: [number, number], b: [number, number]): number {
+  const dx = b[0] - a[0], dz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t));
+}
+
+/** Tufts on the crest and its upper flanks inside the site, leaning north, kept clear of the plinths, hut, substation and track. */
+function windBentGrass(keepOut: { x: number; z: number; r: number }[], track: [number, number][][]): StaticPrefabPlacement[] {
+  const s = WIND_FARM.site;
+  const out: StaticPrefabPlacement[] = [];
+  for (let n = 0; out.length < TUFTS && n < 8000; n++) {
+    const x = s.minX + hash01(n * 4) * (s.maxX - s.minX);
+    const z = s.minZ + hash01(n * 4 + 1) * (s.maxZ - s.minZ);
+    if (Math.abs(z - crestAt(x)) > 14) continue;
+    if (keepOut.some((c) => Math.hypot(x - c.x, z - c.z) < c.r)) continue;
+    if (track.some((pts) => pts.some((p, i) => i > 0 && distToSeg(x, z, pts[i - 1], p) < 3.5))) continue;
+    out.push({
+      id: 'grass-tuft', x, y: heightAt(x, z), z,
+      rot: [TUFT_LEAN, hash01(n * 4 + 2) * Math.PI * 2, 0],
+      scale: 1.5 + hash01(n * 4 + 3) * 1.5,
+    });
+  }
+  return out;
 }
 
 /** A thin dark cable lying on the ground from a to b (a long flat box). */
@@ -67,11 +189,15 @@ function cableRun(pts: [number, number][], mat: THREE.Material, thick: number): 
 /** The pinwheel masts (static) and rotors (one small group each), the control hut, the substation, vignettes. */
 export function buildWindFarm(scene: THREE.Scene, boxes: Box[]): void {
   rotors.length = 0;
+  printed = [];
+  placedIds = [];
+  nameList = [];
   const life = new THREE.Group();
   life.name = 'pinwheel-ridge';
   const g = (x: number, z: number): number => heightAt(x, z);
   const pieces: HomePiece[] = [];
-  const add = (p: HomePiece): HomePiece => { pieces.push(p); return p; };
+  const add = (p: HomePiece): HomePiece => { pieces.push(p); placedIds.push(p.prefab); return p; };
+  const signAdd = (o: SignBoardOpts): void => sign(o, add, life);
 
   const mastFront = front('giant-pinwheel-mast', 1.5, MAST_SCALE);
   const mastBack = back('giant-pinwheel-mast', 1.5, MAST_SCALE);
@@ -97,22 +223,38 @@ export function buildWindFarm(scene: THREE.Scene, boxes: Box[]): void {
   const cx = sub.x - 4;
   life.add(cableRun([[cx, sub.z - 2], [cx, -1250], [cx - 6, -1275], [cx - 4, -1300], [cx - 12, -1320]], cableMat, 0.14));
 
-  // Vignette 1: the HOA's cables at three masts (north side of the plinth: fat black cable, padlocked box, plate,
-  // the old thin cable cut and coiled).
+  // Vignette 1: the HOA's cables at three masts (north side of the plinth: fat black cable, padlocked box, a tag on
+  // a small board, the old thin cable cut and coiled).
   for (const i of HOA_MASTS) {
     const p = WIND_FARM.pinwheels[i];
     const bz = p.z - mastBack - 0.3;
     add({ prefab: 'glaze-extra-toolbox', x: p.x - 0.9, z: bz, yaw: Math.PI, scale: 0.7, solid: false });
     add({ prefab: 'rope-coil', x: p.x + 2.2, z: bz - 0.8, yaw: i, scale: 0.5, solid: false });
-    const stake = add({ prefab: 'signpost', x: p.x + 0.9, z: bz - 1.8, yaw: Math.PI, solid: false });
+    signAdd({
+      front: 'PROPERTY OF THE ASSOCIATION\n(IT IS MY CABLE. - R.C.)', back: 'DO NOT UNPLUG\n(WE WILL KNOW)',
+      x: p.x + 0.9, z: bz - 1.8, yaw: Math.PI, scale: 0.6, bg: HOA_BG,
+    });
     life.add(cableRun([[p.x - 0.4, bz + 0.2], [p.x - 0.4, bz - 5], [p.x - 2, bz - 9]], cableMat, 0.3));
-    life.add(plateAt(stake.x, stake.z, Math.PI, front('signpost', 0.5) + 0.05, 'PROPERTY OF THE HOA\nDO NOT UNPLUG\n(WE WILL KNOW)', 1.9, 1.4, 0.7, HOA_BG));
   }
 
-  // Vignette 2: Ragwort's names, a hand-painted plate on every plinth.
+  // Vignette 2: Ragwort's names, a hand-painted plate flush on every plinth (the plinth's front face is 2 m out at scale 2).
   WIND_FARM.pinwheels.forEach((p, i) => {
-    life.add(plateAt(p.x, p.z, p.yaw, mastFront + 0.05, NAMES[i], 0.9, 1.0, 0.3));
+    nameList.push({ name: NAMES[i], colour: p.colour });
+    life.add(plateAt(p.x, p.z, p.yaw, mastFront + 0.03, NAMES[i], 0.5, 1.6, 0.6));
   });
+
+  // The cable trench: along the north side of the plinths from mast 1 to mast 10, and a branch down to the substation.
+  const trenchPts: [number, number][] = WIND_FARM.pinwheels.map((p) => [p.x, p.z + TRENCH_Z]);
+  life.add(cableTrench(trenchPts));
+  const near = WIND_FARM.pinwheels.reduce((a, b) => (Math.abs(b.x - sub.x) < Math.abs(a.x - sub.x) ? b : a));
+  life.add(cableTrench([[near.x, near.z + TRENCH_Z], [sub.x - 4, sub.z + 1.5]]));
+  // A marker stake halfway between each pair of masts, beside the trench (FX14 lead).
+  if (getPrefab('plot-stake')) {
+    for (let i = 0; i + 1 < WIND_FARM.pinwheels.length; i++) {
+      const a = WIND_FARM.pinwheels[i], b = WIND_FARM.pinwheels[i + 1];
+      add({ prefab: 'plot-stake', x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 + TRENCH_Z - 0.6, yaw: Math.PI, scale: 1.4, tint: 0xd8342c, solid: false });
+    }
+  }
 
   // Vignette 3: a picnic of one beside the hut: bench, thermos (a mug), earmuffs, a spare pinwheel in a flowerpot.
   const px = hut.x + 10, pz = hut.z + 1.5;
@@ -129,14 +271,32 @@ export function buildWindFarm(scene: THREE.Scene, boxes: Box[]): void {
   add({ prefab: 'chain-link-fence', x: fenceX, z: fz, yaw: HALF, solid: false });
   add({ prefab: 'chain-link-fence', x: fenceX, z: fz + 4, yaw: HALF, solid: false });
   add({ prefab: 'foreman-hard-hat', x: fenceX, z: fz + 2, yaw: 0.8, y: 1.2, scale: 1.2, solid: false });
-  const warn = add({ prefab: 'signpost', x: fenceX - 2.5, z: fz - 0.5, yaw: HALF, solid: false });
-  life.add(plateAt(warn.x, warn.z, HALF, front('signpost', 0.5) + 0.05, 'HIGH WIND\nHOLD ON TO EVERYTHING\nINCLUDING OPINIONS', 1.9, 1.6, 0.7));
+  signAdd({
+    front: 'HIGH WIND\nHOLD ON TO EVERYTHING\nINCLUDING OPINIONS', x: fenceX - 2.5, z: fz - 0.5, yaw: HALF, bg: PLATE_BG,
+  });
 
-  // Signs: the track bottom and the hut.
+  // The substation's blank yellow warning plate (prefab front, z 1.53 at scale 1) gets its words, flush on it.
+  life.add(plateAt(sub.x, sub.z, sub.yaw, subFront + 0.03, 'HIGH VOLTAGE.\nHIGHER WIND.', 0.85, 0.84, 0.44, COLOURS.yellow));
+
+  // The track bottom sign, facing the hut track.
   const ts = WIND_FARM.trackStart;
-  const bottom = add({ prefab: 'signpost', x: ts.x + 5, z: ts.z + 3, yaw: 0, solid: false });
-  life.add(plateAt(bottom.x, bottom.z, 0, front('signpost', 0.5) + 0.05, "PINWHEEL RIDGE\nTURFTON'S LIGHTS\nARE UP HERE", 1.9, 1.5, 0.8));
-  life.add(plateAt(hut.x, hut.z, hut.yaw, hutFront + 0.05, 'CONTROL HUT\nKNOCK. LOUDLY. (WIND)', 2.2, 1.4, 0.6, PLATE_BG, -1.2));
+  signAdd({
+    front: "PINWHEEL RIDGE\nTURFTON'S LIGHTS\nARE UP HERE", back: 'MIND THE CABLE\nIT IS NOT YOURS',
+    x: ts.x + 5, z: ts.z + 3, yaw: 0, bg: PLATE_BG,
+  });
+
+  // The hut door: the plate sits on the wall above the door, flush with the door's face (0.03 m out).
+  life.add(plateAt(hut.x, hut.z, hut.yaw, hutFront + 0.03, 'KNOCK TWICE.\nI CANNOT HEAR ONCE.', 1.82, 1.3, 0.5, PLATE_BG, -0.5));
+
+  // Wind-bent grass on the crest, kept off the plinths, the hut, the substation and the track.
+  const trackPts = trails().filter((t) => t.id.startsWith('trail/pinwheel-track')).map((t) => t.points);
+  const keepOut = [
+    ...WIND_FARM.pinwheels.map((p) => ({ x: p.x, z: p.z, r: 6 })),
+    { x: hut.x, z: hut.z, r: 5 },
+    { x: sub.x, z: sub.z, r: 6 },
+  ];
+  tufts = getPrefab('grass-tuft') ? windBentGrass(keepOut, trackPts) : [];
+  if (tufts.length) life.add(buildStaticCells(tufts, { lights: false, name: 'pinwheel-grass' }));
 
   boxes.push(...buildPieces(scene, pieces, 'pinwheel-ridge'));
 

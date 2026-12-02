@@ -28,7 +28,7 @@ The east band of the map (code region `east-campus`, x 900 to 1400, z -900 to 90
 
 Rows 45 `m45-rootwell-admissions`, 46 `m46-starfall-at-the-anthill`, 70 (finale call) use the region tag `rootwell`. E13 builds the campus (site `campus`, x 980 to 1300, z -350 to -50; R-199): the twelve buildings stand round a quad lawn with the founder's statue (a bronze gnome holding out a plumb bob) at its centre. North are the Long Shelf and Plumbob Hall (helipad roof, a plumb bob under the clock tower's arch); south, Tilth Hall (walkable roof, stairs inside) and the Crucible Block; east, the Trencher (sugar store behind it), the Cold Frame Club and the Cloche. Bedstraw House, Bodger's Shed, the Heap Barn, Wicket Lodge, the Clod and the Dean's lodge (facing the quad) stand further out. The drive runs in from the east-band road along z -200 to the quad, with a car park south of it. The Long Shelf, the Crucible Block and Tilth Hall can be entered. Students walk the quad and the university bell rings.
 
-Since the second expansion the band reaches the east edge, where Rootwell Field Station stands (R-177).
+Since the second expansion the band reaches the east edge, where Rootwell Field Station stands (R-177; built: its hut, weather mast and test plots, R-268). The quad is cut into four lawns by its two tree-lined diagonal walks, with two shade trees, a reading lawn, a croquet court and a hoop game, and students sit about on it in groups (R-269). An iron arch over the drive at the main gate reads ROOTWELL UNIVERSITY, and iron railings run round the whole campus with side gates to the south (toward the Anthill), the east and the north (R-269).
 
 ## Look and motifs
 

@@ -1,9 +1,15 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+const batched: { prefab: string }[] = [];
+vi.mock('../homes/pieces', async (orig) => {
+  const m = await orig<typeof import('../homes/pieces')>();
+  return { ...m, buildPieces: (s: THREE.Scene, p: readonly { prefab: string }[], n: string) => { batched.push(...p); return m.buildPieces(s, p as never, n); } };
+});
 import { homeOf } from '../homes/data';
 import { installFakeDom } from '../testing/fakeDom';
 import type { Box } from '../types';
-import { buildObservatory, installObservatory } from './observatory';
+import { buildObservatory, installObservatory, setObservatoryRent } from './observatory';
 import { OBSERVATORY } from './types';
 
 const inside = (b: Box, x: number, z: number, m = 0): boolean =>
@@ -35,6 +41,35 @@ describe('observatory', () => {
       const cx = Math.max(b.minX, Math.min(ox, b.maxX)), cz = Math.max(b.minZ, Math.min(oz, b.maxZ));
       expect(Math.hypot(cx - ox, cz - oz)).toBeGreaterThan(3);
     }
+  });
+
+  it('stands signs on boards, not signposts', () => {
+    expect(batched.length).toBeGreaterThan(0);
+    expect(batched.some((p) => p.prefab === 'signpost')).toBe(false);
+    expect(batched.some((p) => p.prefab === 'garden-sign')).toBe(true);
+    const scene = new THREE.Scene();
+    const restore3 = installFakeDom();
+    buildObservatory(scene, []);
+    restore3();
+    expect(scene.getObjectByName('anthill-dome-details')).toBeTruthy();
+  });
+
+  it('swaps the north door when the rent is paid', () => {
+    const scene = new THREE.Scene();
+    const restore3 = installFakeDom();
+    buildObservatory(scene, []);
+    restore3();
+    const unpaid = scene.getObjectByName('anthill-north-unpaid')!;
+    const paid = scene.getObjectByName('anthill-north-paid')!;
+    setObservatoryRent(false);
+    expect(unpaid.visible).toBe(true);
+    expect(paid.visible).toBe(false);
+    expect(unpaid.getObjectByName('ant-door')).toBeTruthy();
+    setObservatoryRent(true);
+    expect(unpaid.visible).toBe(false);
+    expect(paid.visible).toBe(true);
+    expect(paid.getObjectByName('ant-door-open')).toBeTruthy();
+    expect(paid.getObjectByName('ant-door')).toBeFalsy();
   });
 
   it("sets Sextant's door and runs", () => {

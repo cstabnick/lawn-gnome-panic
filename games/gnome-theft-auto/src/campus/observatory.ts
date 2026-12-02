@@ -3,19 +3,77 @@
 // sounds of ants and the whirring dome. Stays off the run-up corridor and the landing area (OBSERVATORY in types.ts).
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { getPrefab } from '@lawn/prefabs';
+import { buildPrefab, getPrefab } from '@lawn/prefabs';
+import { coastNight, lightPool, nightGlowMat } from '../coast/nightLights';
 import { registerCull } from '../cull';
 import { gnomeState, makeGnome } from '../gnomes';
 import { homeOf, registerHome } from '../homes/data';
-import { buildPieces, prefabBox, textPlate, type HomePiece } from '../homes/pieces';
+import { buildPieces, planPieces, prefabBox, signBoard, textPlate, type HomePiece } from '../homes/pieces';
 import type { JobsDeps } from '../jobs/types';
 import { playAt } from '../sound/bus';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
 import { setTelescopeClock } from './observatoryInterior';
+import { questDone } from './questFlags';
 import { OBSERVATORY, type RootwellPart } from './types';
 
 const { dome, door, summit } = OBSERVATORY;
+const RENT_QUEST = 'sq-anthill-rent';
+/** The two looks of the north door (FX14 B5) and the night-only cube; filled by buildObservatory. */
+const looks: { unpaid: THREE.Group | null; paid: THREE.Group | null; cube: THREE.Group | null; paidNow: boolean | null } = {
+  unpaid: null, paid: null, cube: null, paidNow: null,
+};
+
+/** A piece built on its own (not in the static batch) so it can be hidden: the same stance planPieces gives it. */
+function stand(p: HomePiece): THREE.Group | null {
+  const pl = planPieces([p]).placements[0];
+  if (!pl) return null;
+  const o = buildPrefab(pl.id, { lights: false, scale: pl.scale ?? 1, tint: pl.tint });
+  o.position.set(pl.x, pl.y ?? 0, pl.z);
+  o.rotation.y = pl.yaw ?? 0;
+  return o;
+}
+
+/** Show the paid or unpaid north door (the rent quest). Cheap; does nothing when the state has not changed. */
+export function setObservatoryRent(paid: boolean): void {
+  if (looks.paidNow === paid) return;
+  looks.paidNow = paid;
+  if (looks.unpaid) looks.unpaid.visible = !paid;
+  if (looks.paid) looks.paid.visible = paid;
+}
+
+/** The dome's lit slit and name plate, in the dome's own frame (read from the prefab's parts). */
+function domeDetails(): THREE.Group | null {
+  const def = getPrefab('anthill-observatory');
+  if (!def) return null;
+  const base = planPieces([{ prefab: 'anthill-observatory', x: dome.x, z: dome.z, yaw: -Math.PI / 2, solid: false }]).placements[0]?.y
+    ?? heightAt(dome.x, dome.z);
+  const g = new THREE.Group();
+  g.name = 'anthill-dome-details';
+  g.position.set(dome.x, base, dome.z);
+  g.rotation.y = -Math.PI / 2;
+  const glow = nightGlowMat(0xffd27a, 2.0, 0x15171d);
+  const deg = Math.PI / 180;
+  for (const p of def.parts as unknown as { name?: string; d: number[]; at: number[]; rot?: number[] }[]) {
+    if (p.name === 'slit') {
+      const rx = (p.rot?.[0] ?? 0) * deg;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(p.d[0] * 0.78, p.d[1] * 0.9, 0.02), glow);
+      const off = p.d[2] / 2 + 0.02; // 0.02 m proud of the slit's own face
+      m.position.set(p.at[0], p.at[1] - Math.sin(rx) * off, p.at[2] + Math.cos(rx) * off);
+      m.rotation.x = rx;
+      m.name = 'slit-glow';
+      g.add(m);
+    } else if (p.name === 'name-panel') {
+      const ry = (p.rot?.[1] ?? 0) * deg;
+      const off = p.d[2] / 2 + 0.03;
+      const plate = textPlate('THE ANTHILL OBSERVATORY', p.at[0] + Math.sin(ry) * off, p.at[1], p.at[2] + Math.cos(ry) * off, ry,
+        { w: p.d[0] * 0.94, h: p.d[1] * 0.8, bg: 0xe3dcc6, fg: 0x2b2b2b });
+      plate.name = 'observatory-name-plate';
+      g.add(plate);
+    }
+  }
+  return g;
+}
 const PLATE_BG = 0xf2e8c8;
 const ANT_RED = 0x8a3b2a;
 
@@ -128,38 +186,71 @@ export function buildObservatory(scene: THREE.Scene, boxes: Box[]): void {
   add({ prefab: 'park-bench', x: 1267, z: 172, yaw: 0.8, solid: false });
   add({ prefab: 'park-bench', x: 1259, z: 180, yaw: 0.4, solid: false });
   add({ prefab: 'gsr-telescope-stand', x: 1222, z: 152, yaw: -2.76, solid: false });
+  // The four lamps light at night: a glowing head and a pool of light on the ground.
   for (const [x, z] of [[1250, 146], [1270, 148], [1271, 164], [1248, 172]]) {
     add({ prefab: 'garden-lamp-post', x, z, yaw: 0, solid: false });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), nightGlowMat(0xffd27a, 2.2, 0xfff0b0));
+    head.position.set(x, heightAt(x, z) + 1.75, z);
+    head.name = 'lamp-glow';
+    story.add(head, lightPool(x, heightAt(x, z), z, 3.6, 0xffd08a, 0.6));
   }
-  const entry = add({ prefab: 'signpost', x: 1231, z: 184, yaw: 0.2, solid: false });
-  story.add(plateOn(entry, 'THE ANTHILL OBSERVATORY\nPLEASE WIPE YOUR FEET\n(THE ANTS LIVE BELOW)', 1.5, 1.3, 0.55));
+  /** A free-standing sign board: batched with its neighbours, its plates in the story group. No collider. */
+  const board = (o: Parameters<typeof signBoard>[0]): HomePiece => {
+    const s = signBoard(o);
+    s.piece.solid = false;
+    story.add(s.plates);
+    return add(s.piece);
+  };
+  board({ front: 'THE ANTHILL OBSERVATORY\nPLEASE WIPE YOUR FEET\n(THE ANTS LIVE BELOW)', back: 'YOU ARE LEAVING\nTHE OBSERVATORY\n(PLEASE WIPE AGAIN)', x: 1231, z: 184, yaw: 0.2, scale: 1.25 });
 
   // Dean's Leap: the sign at the run-up start, cones lining its edges, the post beside the lip.
-  const leap = add({ prefab: 'signpost', x: 1245, z: 184, yaw: 0, solid: false });
-  story.add(plateOn(leap, "DEAN'S LEAP\nNOT A SHORTCUT", 1.5, 1.0, 0.45));
+  board({ front: "DEAN'S LEAP\nNOT A SHORTCUT", back: 'NOT A SHORTCUT\n(IT IS A LONGCUT)', x: 1245, z: 184, yaw: 0 });
   for (let z = 140; z <= 178; z += 8) {
     for (const x of [1233, 1243]) add({ prefab: 'site-cone', x, z, yaw: 0, solid: false });
   }
-  const lip = add({ prefab: 'signpost', x: 1246, z: 120, yaw: 0, solid: false });
-  story.add(plateOn(lip, 'THIS WAY DOWN', 1.4, 0.8, 0.3));
+  board({ front: 'THIS WAY DOWN', back: '(THE OTHER WAY\nIS UP)', x: 1246, z: 120, yaw: 0, scale: 0.8 });
 
-  // The ants' doors, stood into the slope, with their stories.
+  // The ants' doors, stood into the slope in a cut with an earth lintel, with their stories.
   const [north, east, south] = OBSERVATORY.antDoors;
   for (const d of OBSERVATORY.antDoors) {
-    add({ prefab: 'ant-door', x: d.x, z: d.z, yaw: d.yaw, y: -0.4 });
+    add({ prefab: 'ant-door-cut', x: d.x, z: d.z, yaw: d.yaw, y: -0.4, solid: false });
+    if (d !== north) add({ prefab: 'ant-door', x: d.x, z: d.z, yaw: d.yaw, y: -0.4 });
     antLines(pieces, d, 10);
   }
-  // North (the main door, shut): an invoice nailed to a post, unpaid notices on the ground.
+  // North (the main door): shut with an invoice and unpaid notices, until the rent is paid; then open, lit, and "PAID".
   {
     const sn = Math.sin(north.yaw), cs = Math.cos(north.yaw);
-    const post = add({ prefab: 'signpost', x: north.x + cs * 2.2 + sn * 0.6, z: north.z - sn * 2.2 + cs * 0.6, yaw: north.yaw, solid: false });
-    story.add(plateOn(post, 'SUGAR RENT\nOVERDUE\n(AGAIN)', 1.4, 0.8, 0.5));
+    const doorPiece: HomePiece = { prefab: 'ant-door', x: north.x, z: north.z, yaw: north.yaw, y: -0.4 };
+    boxes.push(...planPieces([doorPiece]).boxes);
+    const unpaid = new THREE.Group();
+    unpaid.name = 'anthill-north-unpaid';
+    const paid = new THREE.Group();
+    paid.name = 'anthill-north-paid';
+    const put = (g: THREE.Group, p: HomePiece): void => { const o = stand(p); if (o) g.add(o); };
+    put(unpaid, doorPiece);
+    const bx = north.x + cs * 2.2 + sn * 0.6, bz = north.z - sn * 2.2 + cs * 0.6;
+    const invoice = signBoard({ front: 'SUGAR RENT\nOVERDUE\n(AGAIN)', back: 'SEE OTHER SIDE', x: bx, z: bz, yaw: north.yaw, scale: 0.8 });
+    invoice.piece.solid = false;
+    put(unpaid, invoice.piece);
+    unpaid.add(invoice.plates);
     for (let i = 0; i < 6; i++) {
-      add({
+      put(unpaid, {
         prefab: 'essay-page', x: north.x + sn * (1.0 + (i % 3) * 0.35) + cs * (i - 2.5) * 0.28,
         z: north.z + cs * (1.0 + (i % 3) * 0.35) - sn * (i - 2.5) * 0.28, yaw: i * 1.1, solid: false,
       });
     }
+    put(paid, { prefab: 'ant-door-open', x: north.x, z: north.z, yaw: north.yaw, y: -0.4, solid: false });
+    const stamp = signBoard({ front: 'PAID\n●', back: 'PAID\n●', x: bx, z: bz, yaw: north.yaw, scale: 0.7, bg: PLATE_BG, fg: 0xb02a2a });
+    stamp.piece.solid = false;
+    put(paid, stamp.piece);
+    paid.add(stamp.plates);
+    const px = north.x + sn * 1.5, pz = north.z + cs * 1.5;
+    paid.add(lightPool(px, heightAt(px, pz), pz, 3.2, 0xffb648, 0.7));
+    story.add(unpaid, paid);
+    looks.unpaid = unpaid;
+    looks.paid = paid;
+    looks.paidNow = null;
+    setObservatoryRent(questDone(RENT_QUEST));
   }
   // East: an empty sugar crate, upside down.
   {
@@ -175,29 +266,38 @@ export function buildObservatory(scene: THREE.Scene, boxes: Box[]): void {
     story.add(mat(south.x + sn * 1.6, south.z + cs * 1.6, south.yaw, 1.6, 0.9, ANT_RED, 'ant-doormat'));
     const sack = add({ prefab: 'sugar-sack', x: south.x + sn * 2.2 + cs * 1.6, z: south.z + cs * 2.2 - sn * 1.6, yaw: south.yaw + 0.4, solid: false });
     story.add(plateOn(sack, 'RETURN TO SENDER', 0.5, 0.45, 0.16));
+    // The night shift's sugar cube, left on the doormat by students; only there at night.
+    const cube = new THREE.Group();
+    cube.name = 'anthill-night-cube';
+    const cx = south.x + sn * 1.3 + cs * 0.3, cz = south.z + cs * 1.3 - sn * 0.3;
+    const c = stand({ prefab: 'sugar-cube', x: cx, z: cz, yaw: 0.6, scale: 0.6, y: 0.05, solid: false });
+    if (c) cube.add(c);
+    cube.visible = false;
+    story.add(cube);
+    looks.cube = cube;
   }
 
   // Vignette 1: a landing that went wrong, east of the landing area.
   story.add(strip([[1266, 98], [1268, 90], [1272, 82], [1281, 76]], 0.22, 0x1d1d1d, 'skid-a'));
   story.add(strip([[1267.2, 99], [1269.5, 91], [1273.8, 83], [1282.3, 77.2]], 0.22, 0x1d1d1d, 'skid-b'));
-  const landing = add({ prefab: 'signpost', x: 1269, z: 74, yaw: 0, solid: false });
-  story.add(plateOn(landing, 'LANDING: OPTIONAL', 1.4, 0.8, 0.3));
+  board({ front: 'LANDING: OPTIONAL', back: 'WALKING BACK:\nMANDATORY', x: 1269, z: 74, yaw: 0, scale: 0.8 });
 
-  // Vignette 2: Sextant's night kit on the summit's south side: a deck chair, a mug, star charts under stones.
-  add({ prefab: 'bench', x: 1226, z: 172, yaw: Math.PI, solid: false });
+  // Vignette 2: Sextant's night kit on the summit's south side: a deck chair, a mug, rolled star charts under stones.
+  add({ prefab: 'deck-chair', x: 1226, z: 172, yaw: Math.PI, solid: false });
   add({ prefab: 'cocoa-mug', x: 1228.2, z: 172.4, yaw: 0.5, solid: false });
   for (let i = 0; i < 3; i++) {
-    add({ prefab: 'essay-page', x: 1224.5 + i * 0.7, z: 169.4 + (i % 2) * 0.3, yaw: 0.2 + i * 0.5, solid: false });
-    add({ prefab: 'garden-rock', x: 1224.5 + i * 0.7 + 0.2, z: 169.4 + (i % 2) * 0.3, yaw: i, scale: 0.12, solid: false });
+    add({ prefab: 'rolled-chart', x: 1224.5 + i * 0.9, z: 169.4 + (i % 2) * 0.4, yaw: 0.2 + i * 1.3, scale: 2.2, solid: false });
   }
+  add({ prefab: 'garden-rock', x: 1224.9, z: 169.9, yaw: 1, scale: 0.12, solid: false });
 
-  // Vignette 3: the survey the HOA took: a post, a board, a string pegged out dead straight.
-  const survey = add({ prefab: 'signpost', x: 1224, z: 135, yaw: Math.PI, solid: false });
+  // Vignette 3: the survey the HOA took: a board, a chalk board, a string pegged out dead straight.
+  board({ front: 'LEVEL LINE:\nNEARLY', back: 'SURVEYED BY THE HOA\n(ONCE)', x: 1224, z: 135, yaw: Math.PI, scale: 0.7 });
   add({ prefab: 'chalk-equation-board', x: 1226.5, z: 137, yaw: Math.PI, solid: false });
-  story.add(plateOn(survey, 'LEVEL LINE:\nNEARLY', 1.0, 0.7, 0.3));
   story.add(stringLine(1224, 135, 1214.5, 131.5));
 
   boxes.push(...buildPieces(scene, pieces, 'anthill'));
+  const details = domeDetails();
+  if (details) story.add(details);
   scene.add(story);
 
   // Sextant lives in the observatory.
@@ -217,10 +317,13 @@ export function installObservatory(deps: JobsDeps): RootwellPart {
   sextant.object.position.set(sx, heightAt(sx, sz), sz);
   registerCull(sextant.object, 'gnome', { moves: true });
   const home = Math.atan2(-1, -0.4); // towards the sky over the campus, north-west
-  let antIn = 5, whirrIn = 12;
+  let antIn = 5, whirrIn = 12, rentIn = 0;
   return {
     update(dt, t) {
       const p = deps.player;
+      rentIn -= dt;
+      if (rentIn <= 0) { rentIn = 1; setObservatoryRent(questDone(RENT_QUEST)); }
+      if (looks.cube) looks.cube.visible = coastNight() > 0.5;
       if (Math.hypot(p.x - summit.x, p.z - summit.z) < 250) {
         const dx = p.x - sx, dz = p.z - sz;
         const close = Math.hypot(dx, dz) < 6;

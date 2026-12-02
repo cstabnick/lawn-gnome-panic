@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { LAYER, flatLayer } from '@lawn/depth';
 import { getPrefab } from '@lawn/prefabs';
 import { registerCull } from '../cull';
+import { lightPool, nightGlowMat } from '../coast/nightLights';
 import { buildPieces, prefabBox, textPlate, type HomePiece } from '../homes/pieces';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
@@ -180,6 +181,98 @@ function treeSpotOk(x: number, z: number, segs: Seg[]): boolean {
   return true;
 }
 
+// ---- Railings, gates and lamps (FX14 B1) ----------------------------------------------------------------------------
+
+const FENCE_INSET = 1;
+/** Half the main gate's opening along the fence (the drive and the leaves' sweep), and a side gate's half opening. */
+const MAIN_GAP = 6.5;
+const SIDE_HALF = 2.5;
+const PIER = 0.8;
+/** Open gate leaves: 90 degrees plus this much, so they stand clear of the opening. */
+const LEAF_OPEN = (10 * Math.PI) / 180;
+
+export interface SideGate {
+  id: 'north' | 'south' | 'east';
+  /** Centre of the opening, on the fence line. */
+  x: number;
+  z: number;
+  /** The fence runs along this axis. */
+  axis: 'x' | 'z';
+  /** Unit vector into the campus. */
+  inX: number;
+  inZ: number;
+}
+
+const S = CAMPUS.site;
+/** Side gates: north toward Rutbottom, south toward the Anthill, east toward the runway road. */
+export const SIDE_GATES: readonly SideGate[] = [
+  { id: 'north', x: 1147, z: S.minZ + FENCE_INSET, axis: 'x', inX: 0, inZ: 1 },
+  { id: 'south', x: 1240, z: S.maxZ - FENCE_INSET, axis: 'x', inX: 0, inZ: -1 },
+  { id: 'east', x: S.maxX - FENCE_INSET, z: -130, axis: 'z', inX: -1, inZ: 0 },
+];
+
+export interface RailRun { a: Pt; b: Pt }
+
+/** Cut [lo, hi] by the gaps (each [from, to]); the stretches left. */
+function cutGaps(lo: number, hi: number, gaps: [number, number][]): [number, number][] {
+  const out: [number, number][] = [];
+  let at = lo;
+  for (const [g0, g1] of [...gaps].sort((p, q) => p[0] - q[0])) {
+    if (g0 > at) out.push([at, g0]);
+    at = Math.max(at, g1);
+  }
+  if (at < hi) out.push([at, hi]);
+  return out;
+}
+
+/** The railing round the whole site, inset 1 m: gaps at the main gate and the side gates (piers included). */
+export function railRuns(): RailRun[] {
+  const x0 = S.minX + FENCE_INSET, x1 = S.maxX - FENCE_INSET, z0 = S.minZ + FENCE_INSET, z1 = S.maxZ - FENCE_INSET;
+  const gapOf = (g: SideGate): [number, number] => {
+    const c = g.axis === 'x' ? g.x : g.z;
+    return [c - SIDE_HALF - PIER, c + SIDE_HALF + PIER];
+  };
+  const gz = CAMPUS.gate.z;
+  const runs: RailRun[] = [];
+  for (const [a, b] of cutGaps(z0, z1, [[gz - MAIN_GAP, gz + MAIN_GAP]])) runs.push({ a: [x0, a], b: [x0, b] });
+  for (const edge of [{ z: z0, id: 'north' }, { z: z1, id: 'south' }]) {
+    const gaps = SIDE_GATES.filter((g) => g.id === edge.id).map(gapOf);
+    for (const [a, b] of cutGaps(x0, x1, gaps)) runs.push({ a: [a, edge.z], b: [b, edge.z] });
+  }
+  for (const [a, b] of cutGaps(z0, z1, SIDE_GATES.filter((g) => g.id === 'east').map(gapOf))) runs.push({ a: [x1, a], b: [x1, b] });
+  return runs;
+}
+
+/** Where the inside drive's centre dashes start (x): the road up to the gate keeps them, the setts inside do not. */
+export function driveDashes(): number[] {
+  const xs: number[] = [];
+  const x0 = CAMPUS.drive.from.x + 5;
+  for (let x = x0 + 3; x + 3 <= CAMPUS.gate.x - 1; x += 6) xs.push(x);
+  return xs;
+}
+
+/** A gate leaf hung at (hx, hz), standing open along unit (dx, dz). */
+function leafPiece(hx: number, hz: number, dx: number, dz: number, scale: number): HomePiece {
+  const half = 2.2 * scale;
+  return { prefab: 'rootwell-gate-leaf', x: hx + dx * half, z: hz + dz * half, yaw: Math.atan2(-dz, dx), scale, solid: false };
+}
+
+/** Lamps along the quad's diagonal paths: two per half-diagonal, 1.6 m clear of the path's edge, alternating sides. */
+function diagonalLamps(): Pt[] {
+  const out: Pt[] = [];
+  let side = 1;
+  for (const [from, to] of diagonals()) {
+    const l = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const ux = (to[0] - from[0]) / l, uz = (to[1] - from[1]) / l;
+    for (const t of [0.34, 0.68]) {
+      const off = (GRAVEL_W / 2 + 1.6) * side;
+      out.push([from[0] + ux * l * t - uz * off, from[1] + uz * l * t + ux * off]);
+      side = -side;
+    }
+  }
+  return out;
+}
+
 // ---- The grounds ------------------------------------------------------------------------------------------------------
 
 export function buildCampusGrounds(scene: THREE.Scene, boxes: Box[]): void {
@@ -203,10 +296,11 @@ export function buildCampusGrounds(scene: THREE.Scene, boxes: Box[]): void {
   const dv = CAMPUS.drive;
   // Starts at the road's edge (x ~950), not on it: two road surfaces on one layer would z-fight.
   const driveX0 = dv.from.x + 5;
-  addMerged(west, [strip([driveX0, dv.from.z], [dv.to.x, dv.to.z], dv.width, LIFT.road)], asphalt, 'drive');
-  const dashes: THREE.BufferGeometry[] = [];
-  for (let x = driveX0 + 3; x + 3 <= dv.to.x; x += 6) dashes.push(strip([x, dv.from.z], [x + 3, dv.from.z], 0.2, LIFT.marking));
-  addMerged(west, dashes, paint, 'drive-dashes');
+  // Asphalt and centre dashes up to the gate; inside it the drive is setts (same layer, split at the gate line, no dashes).
+  const setts = layerMat(0x8a8374, LAYER.road);
+  addMerged(west, [strip([driveX0, dv.from.z], [CAMPUS.gate.x, dv.to.z], dv.width, LIFT.road)], asphalt, 'drive');
+  addMerged(west, [strip([CAMPUS.gate.x, dv.from.z], [dv.to.x, dv.to.z], dv.width, LIFT.road)], setts, 'drive-setts');
+  addMerged(west, driveDashes().map((x) => strip([x, dv.from.z], [x + 3, dv.from.z], 0.2, LIFT.marking)), paint, 'drive-dashes');
 
   // The car park: asphalt joined to the drive by a short apron, 14 bays in two rows round a central aisle.
   const P = CAMPUS.parking;
@@ -224,6 +318,13 @@ export function buildCampusGrounds(scene: THREE.Scene, boxes: Box[]): void {
   lines.push(strip([bayX0, rowN[1]], [bayX0 + 7 * bayW, rowN[1]], 0.12, LIFT.marking));
   lines.push(strip([bayX0, rowS[0]], [bayX0 + 7 * bayW, rowS[0]], 0.12, LIFT.marking));
   addMerged(west, lines, paint, 'bay-lines');
+  // "DEAN" painted in the north row's east-most bay (the Dean's car parks on it).
+  const deanX = bayX0 + 6 * bayW + bayW / 2, deanZ = (rowN[0] + rowN[1]) / 2;
+  const deanBay = textPlate('DEAN', deanX, g(deanX, deanZ) + LIFT.marking, deanZ, 0, { w: 3.6, h: 1.2, bg: 0x44464b, fg: 0xf4f1e6 });
+  deanBay.rotation.set(-HALF_PI, 0, 0);
+  flatLayer(deanBay.material as THREE.Material, LAYER.marking);
+  deanBay.name = 'dean-bay';
+  west.add(deanBay);
   root.add(west);
   registerCull(west, 'building');
 
@@ -258,44 +359,99 @@ export function buildCampusGrounds(scene: THREE.Scene, boxes: Box[]): void {
   const iron = new THREE.MeshLambertMaterial({ color: 0x23262b });
   const arch = new THREE.Group();
   arch.name = 'campus-gate';
-  const gx = CAMPUS.gate.x;
-  for (const pz of [CAMPUS.gate.z - 5.5, CAMPUS.gate.z + 5.5]) {
+  const gatePieces: HomePiece[] = [];
+  const gx = CAMPUS.gate.x, gz = CAMPUS.gate.z, gy = g(gx, gz);
+  const carved = { w: 1.0, h: 0.7, bg: 0x8f887c, fg: 0x2b2723 };
+  const pillarText = ['ROOTWELL\nUNIVERSITY', 'FOUNDED\nWHEN IT FELL OVER'];
+  [gz - 5.5, gz + 5.5].forEach((pz, i) => {
     const y0 = g(gx, pz);
     const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.2, 1.2), stone);
     pillar.position.set(gx, y0 + 1.6, pz);
     pillar.castShadow = true;
     arch.add(pillar);
     boxes.push({ minX: gx - 0.6, maxX: gx + 0.6, minZ: pz - 0.6, maxZ: pz + 0.6, h: y0 + 3.2 });
-    arch.add(textPlate('ROOTWELL\nUNIVERSITY', gx - 0.63, y0 + 2.3, pz, -HALF_PI, { w: 1.0, h: 0.7, bg: 0xf2e8c8 }));
+    // A carved stone plate flush on the pillar's road (west) face.
+    arch.add(textPlate(pillarText[i], gx - 0.63, y0 + 2.3, pz, -HALF_PI, carved));
+  });
+
+  // The iron arch over the drive: its name board is printed on both faces; the two leaves stand open against the pillars.
+  if (getPrefab('rootwell-gate-arch')) {
+    gatePieces.push({ prefab: 'rootwell-gate-arch', x: gx, z: gz, yaw: HALF_PI, solid: false });
+    for (const [off, yaw] of [[0.08, HALF_PI], [-0.08, -HALF_PI]] as const) {
+      arch.add(textPlate('ROOTWELL UNIVERSITY', gx + off, gy + 5.0, gz, yaw, { w: 6.2, h: 0.8, bg: 0x1d1d1f, fg: 0xd4af37 }));
+    }
+  }
+  if (getPrefab('rootwell-gate-leaf')) {
+    for (const s of [-1, 1]) gatePieces.push(leafPiece(gx + 0.75, gz + s * 5.0, Math.cos(LEAF_OPEN), Math.sin(LEAF_OPEN) * s, 1));
   }
 
-  // The railing along the west edge, north and south of the gate (the drive stays open).
-  const fx = CAMPUS.site.minX + 1;
-  const iron3: THREE.BufferGeometry[] = [];
-  const runs: [number, number][] = [[CAMPUS.gate.z - 66.5, CAMPUS.gate.z - 6.5], [CAMPUS.gate.z + 6.5, CAMPUS.gate.z + 66.5]];
-  for (const [z0, z1] of runs) {
-    const n = Math.round((z1 - z0) / 2.5);
-    for (let k = 0; k <= n; k++) {
-      const z = z0 + k * ((z1 - z0) / n);
-      const post = new THREE.BoxGeometry(0.12, 1.5, 0.12);
-      post.translate(fx, g(fx, z) + 0.75, z);
-      iron3.push(post);
-      if (k < n) {
-        const zm = z + (z1 - z0) / n / 2;
-        for (const y of [0.4, 1.2]) {
-          const rail = new THREE.BoxGeometry(0.06, 0.06, (z1 - z0) / n);
-          rail.translate(fx, g(fx, zm) + y, zm);
-          iron3.push(rail);
+  // The railing round the whole site: one merged mesh per 40 m section (culled by distance), a thin collider per section.
+  const fence = new THREE.Group();
+  fence.name = 'campus-railings';
+  for (const run of railRuns()) {
+    const [ax, az] = run.a, [bx, bz] = run.b;
+    const alongX = Math.abs(bx - ax) > Math.abs(bz - az);
+    const len = Math.hypot(bx - ax, bz - az);
+    const sections = Math.max(1, Math.ceil(len / 40));
+    for (let sec = 0; sec < sections; sec++) {
+      const p0: Pt = [ax + ((bx - ax) * sec) / sections, az + ((bz - az) * sec) / sections];
+      const p1: Pt = [ax + ((bx - ax) * (sec + 1)) / sections, az + ((bz - az) * (sec + 1)) / sections];
+      const l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+      const n = Math.max(1, Math.round(l / 2.5));
+      const geoms: THREE.BufferGeometry[] = [];
+      for (let k = sec === 0 ? 0 : 1; k <= n; k++) {
+        const x = p0[0] + ((p1[0] - p0[0]) * k) / n, z = p0[1] + ((p1[1] - p0[1]) * k) / n;
+        const post = new THREE.BoxGeometry(0.12, 1.5, 0.12);
+        post.translate(x, g(x, z) + 0.75, z);
+        geoms.push(post);
+        if (k < n) {
+          const xm = x + (p1[0] - p0[0]) / n / 2, zm = z + (p1[1] - p0[1]) / n / 2;
+          for (const y of [0.4, 1.2]) {
+            const rail = new THREE.BoxGeometry(alongX ? l / n : 0.06, 0.06, alongX ? 0.06 : l / n);
+            rail.translate(xm, g(xm, zm) + y, zm);
+            geoms.push(rail);
+          }
         }
       }
+      const mesh = new THREE.Mesh(mergeGeometries(geoms, false), iron);
+      mesh.name = 'campus-railings-section';
+      mesh.castShadow = true;
+      geoms.forEach((geo) => geo.dispose());
+      fence.add(mesh);
+      registerCull(mesh, 'prop');
+      boxes.push({
+        minX: Math.min(p0[0], p1[0]) - (alongX ? 0 : 0.1), maxX: Math.max(p0[0], p1[0]) + (alongX ? 0 : 0.1),
+        minZ: Math.min(p0[1], p1[1]) - (alongX ? 0.1 : 0), maxZ: Math.max(p0[1], p1[1]) + (alongX ? 0.1 : 0),
+        h: g((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2) + 1.5,
+      });
     }
-    boxes.push({ minX: fx - 0.1, maxX: fx + 0.1, minZ: z0, maxZ: z1, h: g(fx, (z0 + z1) / 2) + 1.5 });
   }
-  const fence = new THREE.Mesh(mergeGeometries(iron3, false), iron);
-  fence.name = 'campus-railings';
-  fence.castShadow = true;
   arch.add(fence);
-  iron3.forEach((geo) => geo.dispose());
+
+  // Side gates: two short stone piers and a pair of small iron leaves standing open.
+  const hasLeaf = !!getPrefab('rootwell-gate-leaf');
+  for (const sg of SIDE_GATES) {
+    for (const s of [-1, 1]) {
+      const off = s * (SIDE_HALF + PIER / 2);
+      const px = sg.axis === 'x' ? sg.x + off : sg.x, pz = sg.axis === 'x' ? sg.z : sg.z + off;
+      const y0 = g(px, pz);
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(PIER, 1.8, PIER), stone);
+      pier.position.set(px, y0 + 0.9, pz);
+      pier.castShadow = true;
+      arch.add(pier);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(PIER + 0.2, 0.14, PIER + 0.2), stone);
+      cap.position.set(px, y0 + 1.87, pz);
+      arch.add(cap);
+      boxes.push({ minX: px - PIER / 2, maxX: px + PIER / 2, minZ: pz - PIER / 2, maxZ: pz + PIER / 2, h: y0 + 1.94 });
+      if (hasLeaf) {
+        const along = sg.axis === 'x' ? 1 : 0;
+        const hx = sg.axis === 'x' ? sg.x + s * SIDE_HALF : sg.x + sg.inX * (PIER / 2 + 0.06);
+        const hz = sg.axis === 'x' ? sg.z + sg.inZ * (PIER / 2 + 0.06) : sg.z + s * SIDE_HALF;
+        const c = Math.cos(LEAF_OPEN), sn = Math.sin(LEAF_OPEN) * s;
+        gatePieces.push(leafPiece(hx, hz, sg.inX * c + along * sn, sg.inZ * c + (1 - along) * sn, 0.55));
+      }
+    }
+  }
 
   // The car park sign: VISITORS / FACULTY / DEAN (ALL OF THEM), at the aisle's east end, facing the entrance.
   const sx = P.minX + 14 + 7 * 5 + 5.5, sz = (lotZ0 + lotZ1) / 2;
@@ -305,10 +461,12 @@ export function buildCampusGrounds(scene: THREE.Scene, boxes: Box[]): void {
   arch.add(signPost);
   boxes.push({ minX: sx - 0.1, maxX: sx + 0.1, minZ: sz - 0.1, maxZ: sz + 0.1, h: sy + 2.6 });
   arch.add(textPlate('VISITORS\nFACULTY\nDEAN (ALL OF THEM)', sx - 0.13, sy + 2.0, sz, -HALF_PI, { w: 1.8, h: 0.9, bg: 0xf2e8c8 }));
+  // The sign's back (the side facing the bays): a small stone plate.
+  arch.add(textPlate("RESERVED\n(FOR THE DEAN'S\nOTHER CAR)", sx + 0.13, sy + 2.0, sz, HALF_PI, { w: 1.5, h: 0.8, bg: 0x8f887c, fg: 0x2b2723 }));
   root.add(arch);
 
   // ---- Prefab dressing ----
-  const pieces: HomePiece[] = [];
+  const pieces: HomePiece[] = [...gatePieces];
   const add = (p: HomePiece): void => { pieces.push(p); };
   const segs = pathSegs();
 
@@ -355,10 +513,26 @@ export function buildCampusGrounds(scene: THREE.Scene, boxes: Box[]): void {
   if (trees < 18) console.warn(`campus grounds: only ${trees} trees placed`);
 
   // Lamps along the drive and the quad ring.
-  for (const x of [1000, 1020, 1040, 1060, 1076]) add({ prefab: 'euro-lamp-post', x, z: -193, yaw: 0, solid: false });
-  for (const x of [1030, 1050, 1070]) add({ prefab: 'euro-lamp-post', x, z: -207, yaw: 0, solid: false });
-  for (const [x, z] of [[1100, -257.5], [1190, -257.5], [1100, -146.5], [1190, -146.5], [1086.5, -222], [1086.5, -182], [1203.5, -222], [1203.5, -182]]) {
-    add({ prefab: 'garden-lamp-post', x, z, yaw: 0, solid: false });
+  // Each lamp gets a glowing head (one merged mesh, dark by day) and a pool of light on the ground (invisible by day).
+  const euroLamps: Pt[] = [...[1000, 1020, 1040, 1060, 1076].map((x): Pt => [x, -193]), ...[1030, 1050, 1070].map((x): Pt => [x, -207])];
+  const gardenLamps: Pt[] = [
+    [1100, -257.5], [1190, -257.5], [1100, -146.5], [1190, -146.5], [1086.5, -222], [1086.5, -182], [1203.5, -222], [1203.5, -182],
+    ...diagonalLamps(),
+  ];
+  const heads: THREE.BufferGeometry[] = [];
+  const lampLight = (x: number, z: number, headY: number, r: number): void => {
+    const head = new THREE.SphereGeometry(r, 8, 6);
+    head.translate(x, g(x, z) + headY, z);
+    heads.push(head);
+    root.add(lightPool(x, g(x, z) + 0.02, z, 4.5));
+  };
+  for (const [x, z] of euroLamps) { add({ prefab: 'euro-lamp-post', x, z, yaw: 0, solid: false }); lampLight(x, z, 3.9, 0.1); }
+  for (const [x, z] of gardenLamps) { add({ prefab: 'garden-lamp-post', x, z, yaw: 0, solid: false }); lampLight(x, z, 1.78, 0.13); }
+  if (heads.length) {
+    const lamps = new THREE.Mesh(mergeGeometries(heads, false), nightGlowMat(0xffd08a, 2.0));
+    lamps.name = 'campus-lamp-heads';
+    root.add(lamps);
+    heads.forEach((geo) => geo.dispose());
   }
 
   // Benches round the ring, facing the lawn; red-flower planters at path junctions.

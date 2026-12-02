@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Reedwatch, The Hide]
 sources: [docs/roadmaps/gta-birding.md, docs/lore/rulings.md#r-144, games/gnome-theft-auto/src/birding/types.ts]

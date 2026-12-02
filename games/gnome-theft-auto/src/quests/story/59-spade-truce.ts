@@ -62,7 +62,7 @@ export const STORY: StoryFile = {
       0: brief(
         ['tansy', 'You stole the Whirligig and hid it in Pebblewick. Now Diggs is on the radio.'],
         ['diggs', 'Vesper fired the Guard by phone and locked my fort from Thorne Tower.'],
-        ['diggs', 'Follow me to the gate. Nobody fires the Guard. A thousand acorns.'],
+        ['diggs', 'Follow me to the gate. Nobody fires the Guard. Not today.'],
       ),
       1: call(['diggs', 'Three HOA enforcers on my gate. Crack them. Nobody locks the Guard out.']),
       2: call(

@@ -21,7 +21,7 @@ Home of the Turfton Volunteer Fire Brigade on the Mossy Wood edge, known as "the
 
 ## In the games
 
-Planned (E25). The firefighter job starts here. See R-208.
+The firefighter job starts here. See R-208.
 
 ## Loose threads
 

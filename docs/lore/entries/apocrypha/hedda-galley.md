@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Editor]
 sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/city/cityCast.ts, games/gnome-theft-auto/src/quests/cityQuests.ts, docs/design/gnome-theft-auto/characters.md, docs/design/gnome-theft-auto/story-outline.md, games/gnome-theft-auto/src/cutscene/cast.ts, games/gnome-theft-auto/src/cutscene/castIntros.ts]

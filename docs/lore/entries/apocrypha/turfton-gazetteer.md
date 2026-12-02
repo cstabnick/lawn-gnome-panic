@@ -5,7 +5,7 @@ kind: concept
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Turfton Index]
 sources: [docs/lore/rulings.md, docs/lore/entries/apocrypha/turfton.md]

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Place du Pot (Pot Not Included)]
 sources: [games/gnome-theft-auto/src/pardonlin/layout.ts, games/gnome-theft-auto/src/pardonlin/districts/teacupQuays.ts, games/gnome-theft-auto/src/pardonlin/districts/teacupQuays.data.ts, docs/lore/rulings.md#r-182, docs/lore/rulings.md#r-255]

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Continental garden, pardon]
 sources: [docs/lore/rulings.md#r-170, docs/lore/rulings.md#r-171, docs/lore/rulings.md#r-173, docs/lore/rulings.md#r-174, docs/lore/rulings.md#r-175, docs/lore/rulings.md#r-179, docs/lore/rulings.md#r-180, docs/lore/rulings.md#r-181, games/gnome-theft-auto/src/data/levels/pardonlin.level.json, games/gnome-theft-auto/src/data/regionThemes.json]

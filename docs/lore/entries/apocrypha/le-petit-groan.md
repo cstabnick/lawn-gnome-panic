@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E24-jobs-2.md]
 related: [pardonlin, grand-platz, mireille-sans-rire, cafe-pardon]

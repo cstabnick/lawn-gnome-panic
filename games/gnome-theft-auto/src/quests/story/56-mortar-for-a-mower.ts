@@ -88,7 +88,7 @@ export const STORY: StoryFile = {
           ],
         },
       ],
-      doneText: 'The Crop Duster has a door mortar and a parachute rig that almost certainly opens. Hogweed now sells spare canopy and cord, and, he says, spare almosts.',
+      doneText: 'The Crop Duster has a door mortar and a parachute rig that almost certainly opens. Hogweed says he sells spare canopy and cord, and, he says, spare almosts.',
     },
   ],
   comms: {
@@ -96,7 +96,7 @@ export const STORY: StoryFile = {
       0: brief(
         ['hogweed', 'Hogweed! The flares are down, the Unmowed are in place, and I have a mortar!'],
         ['hogweed', 'A small one. And a parachute that almost certainly opens. Bring the plane to the Span.'],
-        ['hogweed', 'Fly low over the Skyway, past the vans. Four hundred acorns. Mind the gap!'],
+        ['hogweed', 'Fly low over the Skyway, past the vans. Supper is on Granny. Mind the gap!'],
       ),
       1: call(['hogweed', 'Land on the flat just south of the shed. The Span is mostly a rumour.']),
       2: call(['hogweed', 'To my bench! Hold the tube, then hold the rig. It almost certainly opens!']),

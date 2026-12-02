@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/lore/rulings.md#r-180, games/gnome-theft-auto/src/coast/config.ts]
 related: [the-puddle-sea, the-saltwater, saltbucket-shore, driftwood-castaway]

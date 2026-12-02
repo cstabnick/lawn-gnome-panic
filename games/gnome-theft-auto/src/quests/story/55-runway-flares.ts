@@ -55,7 +55,7 @@ export const STORY: StoryFile = {
       0: brief(
         ['wally', 'Wally, on the radio. You scouted the fort and fetched me off my chair. Good.'],
         ['wally', 'Commander Diggs runs that fort. Fifteen years of orders. He is not ours. Not yet.'],
-        ['tansy', 'Desert Airfield, east along the highway. Clear the two apron guards. 950 acorns.'],
+        ['tansy', 'Desert Airfield, east along the highway. Clear the two apron guards. Quietly.'],
       ),
       1: call(['wally', 'The Crop Duster is on the apron. Flares are in the hold. Fly low.']),
       2: call(

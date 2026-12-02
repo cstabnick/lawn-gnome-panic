@@ -5,7 +5,7 @@ kind: creature
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Grizzle, The Old Badger]
 sources: [docs/roadmaps/gta-hunting.md, docs/lore/rulings.md#r-141, docs/lore/rulings.md#r-049, games/gnome-theft-auto/src/hunting/species.ts]

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Pass]
 sources: [docs/lore/rulings.md#r-224, games/gnome-theft-auto/src/mountainRoutes/defs/brimGapRoad.ts, games/gnome-theft-auto/src/mountainRoutes/brimGap.ts]

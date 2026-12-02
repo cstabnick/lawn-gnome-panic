@@ -26,7 +26,7 @@ Of the Combine's four parts (deck, guidance, power, money) this is the guidance,
 
 ## In the games
 
-Planned in rows 45, 46 (computed, Rootwell), 65 (the Countess), 69 (the meridian) and 70 (the finale). No world object marks it; it is the route the Combine takes.
+Rows 45, 46 (computed, Rootwell), 65 (the Countess), 69 (the meridian) and 70 (the finale). No world object marks it; it is the route the Combine takes.
 
 ## Loose threads
 

@@ -158,6 +158,7 @@ export const M58_OUTRO: SceneScript = {
     cut(YARD_TALK.single('yarrow', 'mcu', { height: 'low' })),
     { do: 'face', who: 'yarrow', at: 'player', s: 0.4 },
     { do: 'say', who: 'yarrow', text: 'The pump is humming. Pebblewick thanks you. In writing.' },
+    { do: 'face', who: 'player', at: 'yarrow', s: 0.3 },
     cut(YARD_TALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Where does she go?' },
     cut(YARD_TALK.single('yarrow', 'mcu')),

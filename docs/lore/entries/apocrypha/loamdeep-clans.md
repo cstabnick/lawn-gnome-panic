@@ -35,7 +35,7 @@ The families marry across halls, trade favours without keeping count, and agree 
 
 ## In the games
 
-Gnome Theft Auto (E17): the six halls and the four mole jobs (`mole-jobs`) are built in the Loamdeep interior (`societies/loamdeep/`), and the keepers say their lines in `folk.ts`. The clan names themselves are lore (R-NEW-2): the game only shows the halls, signs such as "LAMPLIGHT HALL: Keepers of the Lamps" and "COUSIN (DJ)", and the people.
+Gnome Theft Auto (E17): the six halls and the four mole jobs (`mole-jobs`) are built in the Loamdeep interior (`societies/loamdeep/`), and the keepers say their lines in `folk.ts`. The clan names themselves are lore (R-235 (5)): the game only shows the halls, signs such as "LAMPLIGHT HALL: Keepers of the Lamps" and "COUSIN (DJ)", and the people.
 
 ## Loose threads
 

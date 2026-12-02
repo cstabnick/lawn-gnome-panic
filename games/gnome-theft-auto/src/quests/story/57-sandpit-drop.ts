@@ -58,7 +58,7 @@ export const STORY: StoryFile = {
       0: brief(
         ['pip', 'Hogweed fitted the mortar and the parachute rig. The gate has five snipers, so no gate.'],
         ['pip', 'Fly the Crop Duster over Fort Sandpit and jump. We go in from above.'],
-        ['tansy', 'When the ring goes green over the pad, bail out. Twelve hundred acorns.'],
+        ['tansy', 'When the ring goes green over the pad, bail out. Count to two first.'],
       ),
       1: call(['tansy', 'Whirligig boarded. Three-hat heat. Snipers are waking up: crack them, then lift off.']),
       2: call(['pip', 'Diggs is behind you! Bring her to the overlook. Lower than you think.']),

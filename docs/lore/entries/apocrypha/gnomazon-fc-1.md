@@ -21,7 +21,7 @@ Gnomazon's one fulfilment centre, in the Dust Flats: a packing floor, a quota, a
 
 ## In the games
 
-Planned (E25). The player packs parcels here as an associate.
+The player packs parcels here as an associate.
 
 ## Loose threads
 

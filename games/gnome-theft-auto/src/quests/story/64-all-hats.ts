@@ -2,14 +2,16 @@
 // crews are in (row 63), the Bathtub Queen is up the canal (p1) and the planes are ready (p2). This is the whole coalition
 // at one table: the high of the game (batch-3 notes section 2: tension 6 -> 7, comedy first, a sincere last minute).
 // - p3 By Road (dusk): Lulu and the three Carburettors who stayed (R-233: Big-End Bertha, Dipstick Dunstan, Fanbelt
-//   Fennimore) wait in the Rutbottom Dirt Bowl pits; Lulu rides point on a borrowed dirt bike. The player follows her down
-//   the band road and the east highway to the foot of the overlook rise, where the engines park in a ring.
+//   Fennimore) wait in the Rutbottom Dirt Bowl pits; Lulu rides point on a borrowed dirt bike and sends the three cars on
+//   ahead by the highway (G12#13). The player follows her down the band road and the east highway to the foot of the
+//   overlook rise, where the cars are already parked in a ring and the bike closes it.
 // - final By Root (night): the overlook camp (W16 builds it afterwards on the same spots, worldChanges/rows/
 //   coalitionCamp.ts). The Flock are there first, on one leg; the Unmowed walk in out of the scrub and the Burrowfolk come
 //   up through the ground; the Spade Guard march up from the highway with Granny's Ride-On stuck behind them. Every
-//   faction leaves a cap at the slot where its tent will stand; the player hangs each on the rail; Tansy counts them out
-//   loud at the table and says "All hats." Granny's pie rung pays in the outro ("I brought pie."). The Countess's absence
-//   is named in the intro (she comes in row 65).
+//   faction leaves a cap at the slot where its tent will stand (nine since D55: Big Lou brings the Don's fedora for the
+//   Mulch Club, Samphire her tricorn for By Water); the player hangs each on the rail; Tansy counts them out loud, to
+//   nine, and says "All hats." Wally flies the Crop Duster low over the rail. Granny's pie rung pays in the outro ("I
+//   brought pie."). The Countess's absence is named in the intro (she comes in row 65).
 // Scenes: cutscene/scenes/story/m64-all-hats.ts. Stages: quests/stages/story/s64-all-hats.ts.
 import { BOWL_GATE } from '../../rutbottom/spots';
 import { CAST } from '../../cutscene/cast';
@@ -32,54 +34,69 @@ const RING: [number, number] = [288, 70];
 const RING_BIKE: [number, number] = [282.98, 71.35];
 
 /**
- * The caps, one per faction, each left at the slot where that faction's tent goes up (W16's ring). Each note is a
- * memory of what the crew did with them, told as the cap goes on the rail.
+ * The caps, one per faction, each left at the slot where that faction's tent goes up (W16's ring, nine pitches since
+ * D55: the Mulch Club and By Water joined the rail). Each note is a memory of what the crew did with them, told as the
+ * cap goes on the rail. Wally keeps his own hat: By Air is the Underspanners' goggles, and his flypast over the count.
  */
 const HATS: InspectPoint[] = [
   {
-    at: slot(30),
+    at: slot(25),
     label: "The Carburettors' pitch: Lulu's crash helmet",
     prop: 'gta-crash-helmet',
     radius: 2,
     note: "Lulu's crash helmet, first on the rail. You beat her up a mountain; she brought the road.",
   },
   {
-    at: slot(81),
+    at: slot(58),
+    label: "The Mulch Club's pitch: the Don's fedora",
+    prop: 'wiseguy-fedora',
+    radius: 2,
+    note: 'Big Lou hands you a black fedora. "Don\'s." A long pause. "...Borrowed."',
+  },
+  {
+    at: slot(84),
     label: "The Underspanners' pitch: Hogweed's goggles",
     prop: 'underspan-goggles',
     radius: 2,
     note: "Hogweed's welding goggles go on a post. Not a hat, he says. A permit is pending.",
   },
   {
-    at: slot(133),
+    at: slot(122),
+    label: "By Water's pitch: Samphire's tricorn",
+    prop: 'pirate-tricorn',
+    radius: 2,
+    note: "Captain Samphire's tricorn, a pink feather from Brenda's duster in the band. The Queen came by water.",
+  },
+  {
+    at: slot(155),
     label: "The Unmowed's pitch: Elder Bracken's leaf cap",
     prop: 'hedge-hopper-cap',
     radius: 2,
     note: "Elder Bracken's leaf cap. He lent you the Stopping Stone. He has not given it.",
   },
   {
-    at: slot(184),
+    at: slot(186),
     label: "The Burrowfolk's pitch: a digging helmet",
     prop: 'mole-lamp-helmet',
     radius: 2,
     note: 'Moles do not wear hats. Tumblesoil sends a digging helmet: they dug you into a fort.',
   },
   {
-    at: slot(236),
+    at: slot(245),
     label: "The Spade Guard's pitch: Diggs's campaign hat",
     prop: 'ranger-campaign-hat',
     radius: 2,
     note: "Commander Diggs's campaign hat, hung square. Fifteen years, and nobody asked. Tansy asked.",
   },
   {
-    at: slot(287),
+    at: slot(290),
     label: "The Flock's pitch: Mother Saxifrage's tall hat",
     prop: 'pointy-hat',
     radius: 2,
     note: "Mother Saxifrage's tall hat. The Flock stood in the Combine's line for you, on one leg.",
   },
   {
-    at: slot(339),
+    at: slot(335),
     label: "Granny's pie table: her garden straw",
     prop: 'croft-straw-hat',
     radius: 2,
@@ -109,9 +126,10 @@ const QUESTS: readonly QuestDef[] = [
         scene: 'all-hats-p3-intro',
       },
       {
-        // The convoy: Lulu rides point and waits whenever the player falls behind (chase-follow waits; it never fails).
+        // Lulu rides point and waits whenever the player falls behind (chase-follow waits; it never fails). G12#13: the
+        // three cars went on ahead by the highway (the intro sends them), and are parked in the ring when you arrive.
         kind: 'chase-follow',
-        text: "Follow Lulu's dirt bike at the back of the convoy, down to the overlook",
+        text: "Follow Lulu's dirt bike down to the overlook: she rides point, the cars went on ahead",
         leaderName: 'Lugnut Lulu',
         leaderKind: 'dirt-bike',
         leaderLook: CAST['lugnut lulu'].look,
@@ -120,11 +138,11 @@ const QUESTS: readonly QuestDef[] = [
         waypoints: [[1012, -652], [950, -650], [940, 24], [650, 20], [450, 70], [300, 40], RING_BIKE],
         speed: 12,
         maxDist: 90,
-        hint: "Lulu's dirt bike, at the head of the convoy",
+        hint: "Lulu's dirt bike, out the gate and down the band road",
       },
       {
         kind: 'visit',
-        text: 'Park in the ring with the Carburettors at the foot of the rise',
+        text: 'Pull in where the Carburettors are parking a ring at the foot of the rise',
         at: RING,
         radius: 9,
         hint: 'The foot of the overlook rise, west of the highway bend',
@@ -194,10 +212,10 @@ export const STORY: StoryFile = {
       0: brief(
         ['tansy', 'The Queen is moored and the planes are fuelled. Now the engines.'],
         ["tansy", "Lulu's waiting at the Rutbottom Dirt Bowl with the Carburettors who stayed. Bring them."],
-        ['tansy', 'East highway to its end, then north up the band road. Four hundred acorns.'],
+        ['tansy', 'East highway to its end, then north up the band road.'],
       ),
       1: call(
-        ['lugnut lulu', 'Carburettors, on me! Bike up front, cars behind, you at the back.'],
+        ['lugnut lulu', "Cars went on ahead by the highway. You're with me. I ride point."],
         ['lugnut lulu', 'Fall behind and I wait. Nobody gets left at a junction.'],
       ),
       2: call(['lugnut lulu', 'See that fire up the rise? Your lot. Ring up at the foot!']),
@@ -206,7 +224,7 @@ export const STORY: StoryFile = {
       0: brief(
         ['tansy', "The Don's crews. The Queen. The planes. Lulu's engines. That leaves the old ones."],
         ['tansy', 'Unmowed, Burrowfolk, the Guard, Granny. Tonight, at the camp on the rise.'],
-        ['tansy', 'Meet them as they come in. Twelve hundred acorns. Supper is on Granny.'],
+        ['tansy', 'Meet them as they come in. Supper is on Granny.'],
       ),
       1: call(
         ['diggs', 'Spade Guard on the track from the highway. Marching. Farm vehicle to our rear.'],

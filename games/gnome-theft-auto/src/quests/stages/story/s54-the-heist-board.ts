@@ -2,7 +2,7 @@
 // - m54-heist-board: the camp at the Dust Flats overlook, between the map table and the rail. Tansy's plan board stands east
 //   of the hut (the intro and the outro; the board itself is a scene prop, the quest-line map that replaces it is the lead's).
 //   The three photograph points of the quest stand just inside a W-beam rail along the rim of the rise (built here: the rail is
-//   the only set of this stage), looking east over the highway to Fort Sandpit's north wall (x 340..408, z 34).
+//   the only set of this stage), looking east over the highway to Fort Sandpit's west wall (x 340..408, z 34).
 // - m54-wally-caravan: Wind-Sock Wally's caravan on the Desert Airfield apron (his home, L58), north of the parked planes
 //   and clear of the runway. The caravan is built here (a solid set prop) so the pick-up point has something to point at.
 import { cam, car, mark, type Stage } from '../kit';
@@ -34,7 +34,7 @@ export const STAGES: readonly Stage[] = [
     ],
     cameras: [
       cam('wide', [255.6, 1.9, 43.5], [273, 1.3, 36.5], 'low from the west of the camp over the tent corner: Tansy and Pip in the foreground, the board beyond, the fort glinting behind it', 48),
-      cam('fort', [277, 1.9, 40.6], [374, 1.8, 35.5], 'long lens from the rail across the highway at the fort: the north wall, the gate, a banner on a pole', 30),
+      cam('fort', [277, 1.9, 40.6], [374, 1.8, 35.5], 'long lens from the rail across the highway at the fort: the west wall, the gate, a banner on a pole', 30),
       cam('table', [268.2, 0.9, 42.6], [270, 0.8, 40], 'low across the plank table at the Stopping Stone holding a chart down', 36),
       cam('dusk-wide', [262, 2.6, 30], [272, 1.3, 37.5], 'from the north of the camp, over the tent roof onto the board and the group at its foot', 46),
       cam('board', [271.2, 1.5, 33], [273.4, 1.5, 36], 'close from the north-west corner onto the board: the map, the red string, the three photographs', 42),

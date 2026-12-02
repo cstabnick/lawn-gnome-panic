@@ -5,7 +5,7 @@ kind: creature
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Loch Moss Monster, Tessie of Loch Moss]
 sources: [games/gnome-theft-auto/src/quests/tessieQuest.ts, games/gnome-theft-auto/src/config.ts, docs/lore/rulings.md#r-043]

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-159, docs/lore/rulings.md#r-189, games/gnome-theft-auto/src/data/levels/east-campus.level.json, games/gnome-theft-auto/src/sites.ts]
 related: [the-anthill, anthill-observatory, rootwell-field, betony-sextant, lovage-inkwell, turfton, dust-flats, vesper-thorne]

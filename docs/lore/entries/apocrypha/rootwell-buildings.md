@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Rootwell Campus, Rootwell Quad, The Long Shelf, Tilth Hall, Plumbob Hall, Bedstraw House, The Crucible Block, The Trencher, The Cold Frame Club, The Cloche, The Heap Barn, Bodger's Shed, Wicket Lodge, The Clod, The Dean's Lodge]
 sources: [games/gnome-theft-auto/src/campus/types.ts, games/gnome-theft-auto/src/campus/buildings.ts, docs/lore/rulings.md#r-199]

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Unmown, the preserve]
 sources: [docs/lore/rulings.md#r-172, docs/lore/rulings.md#r-175, games/gnome-theft-auto/src/data/levels/the-unmown.level.json, games/gnome-theft-auto/src/data/regionThemes.json]

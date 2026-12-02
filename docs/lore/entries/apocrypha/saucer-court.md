@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-166, docs/lore/rulings.md#r-170]
 related: [first-kiln-bank, kiln-debt, downtown-turfton, hyssop-doormat, parsley-inkpot, gnome-and-garden-furnishings]
@@ -21,7 +21,7 @@ A block of flats in Downtown Turfton built round a giant Tall-One saucer set int
 
 ## In the games
 
-Planned (batch 3). #2 `m02-roof-on-credit` moves the player in (world change W01: name on the buzzer, flat 3B's window lit at night). #39 `m39-couch-surfing` has Pip move onto the couch (W09). #68 `m68-lights-out` ends on the roof with Pip. Flat 3A belongs to Hyssop Doormat. Epic E10 builds the apartment block and its interior.
+#2 `m02-roof-on-credit` moves the player in (world change W01: name on the buzzer, flat 3B's window lit at night). #39 `m39-couch-surfing` has Pip move onto the couch (W09). #68 `m68-lights-out` ends on the roof with Pip. Flat 3A belongs to Hyssop Doormat. Epic E10 builds the apartment block and its interior.
 
 After #39 (W09) flat 3B keeps Pip's corner for good: a bedroll by the door, his toolbox, two mugs and a note on the wall, "I PAY IN FIXING THINGS — P."; no later row moves him out (he cooks for the crew there in #68). His hammock hangs between the posts of the courtyard's west washing line. If the player pocketed the key in #21, it hangs on a hook by the flat's door: "PENTHOUSE KEY (BEIGE). DO NOT USE." The wings wear a glazed saucer rim on their roofs, and a giant watering can on the north wing is the water tank (R-263).
 

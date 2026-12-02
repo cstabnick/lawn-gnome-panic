@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Hangar 2, Wally's spare hangar]
 sources: [games/gnome-theft-auto/src/lockup/config.ts, games/gnome-theft-auto/src/lockup/runtime.ts]

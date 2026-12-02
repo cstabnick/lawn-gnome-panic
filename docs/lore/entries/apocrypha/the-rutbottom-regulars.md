@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Rutbottom Regulars]
 sources: [docs/lore/rulings.md#r-186, docs/lore/entries/apocrypha/rutbottom-dirt-bowl.md, docs/lore/entries/apocrypha/capwood-run.md]

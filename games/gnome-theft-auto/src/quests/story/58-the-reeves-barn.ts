@@ -94,11 +94,14 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['pip', 'Previously: we stole the Whirligig, and Diggs is hunting it. She cannot stay at the overlook.'],
+        ['pip', 'Diggs is hunting the Whirligig. She cannot stay at the overlook.'],
         ['pip', 'Pebblewick has a barn, and a reeve who owes nobody anything. Take Route East.'],
-        ['pip', "Reeve Yarrow wants a favour first. Three hundred fifty acorns, and a hiding place."],
+        ['pip', "Reeve Yarrow wants a favour first. Then you get a hiding place."],
       ),
-      1: call(['pip', 'Wally keeps a spare impeller at Hangar Two. I parked the Whirligig on the apron.']),
+      1: call(
+        ['pip', 'Wally keeps a spare impeller at Hangar Two.'],
+        ['pip', "Diggs watches the overlook, so I moved her to Wally's apron."],
+      ),
       2: call(
         ['yarrow', 'The Association cuts the water at sunset unless the pump runs. In writing.'],
         ['pip', 'Fly her low. Rotor first, tower second, pump third. Easy.'],

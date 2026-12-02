@@ -28,7 +28,7 @@ The rule is **no sitting on Tuesdays** (the rules board, the rota and Sister Plo
 
 ## In the games
 
-Gnome Theft Auto: on the ring of the ritual circle at Wader's Rest (angle 80 degrees, the east end), one-legged and grey. Her bubble: "Two legs are for sitting, and sitting is for Tuesday, and it is not Tuesday." This reads as the opposite of the rules board in the big tent; the lore keeps it as Rail's own inversion (proposed ruling R-NEW-1), so no game text needs to change.
+Gnome Theft Auto: on the ring of the ritual circle at Wader's Rest (angle 80 degrees, the east end), one-legged and grey. Her bubble: "Two legs are for sitting, and sitting is for Tuesday, and it is not Tuesday." This reads as the opposite of the rules board in the big tent; the lore keeps it as Rail's own inversion (R-235 (6)), so no game text needs to change.
 
 ## Loose threads
 

@@ -21,7 +21,7 @@ Foreman of the Turfton Bin Depot. She has worn hi-vis since birth and knows ever
 
 ## In the games
 
-Planned (E25). Gives the player rounds at the Bin Depot.
+Gives the player rounds at the Bin Depot.
 
 ## Loose threads
 

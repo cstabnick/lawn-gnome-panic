@@ -27,7 +27,7 @@ building that is already in the game.
 | bramble | bunkhouse at Granny's barn (ack) | existing:granny-barn | Granny's fields | #31 |
 | juniper | narrow terrace on Kerb Row (ack) | home-01 | City Hall | #7 drop-off, #12 giver at home, #34 pickup, #68 drop-off |
 | reginald | townhouse 404, Patio Heights (interior, ack) | home-03 | HOA audit office, Thorne Tower | #12 break-in, #28 escort from office |
-| mayor-mulch | the Mayor's Residence, red villa, Patio Heights (ack) | home-02 | City Hall | #63 pickup at home |
+| mayor-mulch | the Mayor's Residence, red villa, Patio Heights (ack) | home-02 | City Hall | #63 pickup at Café Pardon (R-234) |
 | mabel | flat over the Kerbstone Cabs garage (ack) | home-04 | Kerbstone Cabs; Central Bus Stop kiosk | #2 the cab |
 | bodega | flat above Bodega & Sons (ack) | existing:bodega-front | Bodega & Sons | #9 Asphalt home, #34 pickup, #68 drop-off |
 | diggs | tin bungalow in Pebblewick (interior, ack) | home-06 | Fort Sandpit | #61 |
@@ -400,7 +400,7 @@ block (1, two flats), the Pebblewick bungalow (in home-06) and the homes on new-
 
 - **Role / faction:** Keeper of the porcelain refuge; leads escaped Tall House gnomes to safety. Faction: the porcelain refugees.
 - **New or existing:** existing (`clara`)
-- **First / last main quest:** #66 m66-porcelain-hearts / #66 (her plea is carried by Pip's call in #70)
+- **First / last main quest:** #66 m66-porcelain-hearts / #66 / #70 (her plea is her own call in #70)
 - **Want / fear / secret:** want every cracked gnome to reach the oak stump; fear speed bumps and yellow light; secret she once shared the porch with Vesper, and knows him by his first crack (hint only).
 - **Arc by act:** I-III: side quests only (the refugee runs); IV: shows the player Vesper's old hairline crack and asks that he be stopped, not shattered (#66).
 - **Voice (for `src/voice/voices.ts` and lines):** soft, hushed, precise, slightly formal; leaves the end of a line unspoken when it hurts. Tic: counts gently ("Four tonight. Four."). "Slowly, please. We break in the small places." / "Stop him. Do not break him."

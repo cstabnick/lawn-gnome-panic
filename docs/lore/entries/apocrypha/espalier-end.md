@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Espalier End hamlet]
 sources: [games/gnome-theft-auto/src/living/config.ts, games/gnome-theft-auto/src/living/hamletEspalier.ts, docs/lore/rulings.md#r-204]

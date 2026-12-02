@@ -5,14 +5,14 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Gnomecino]
 sources: [docs/design/gnome-theft-auto/world-lore.md, docs/design/gnome-theft-auto/story.md, docs/design/gnome-theft-auto/brands.md]
 related: [greenhouse-strip, vinnie-turbo-sod, acorn-cola]
 ---
 
-Turfton's neon-lit downtown casino and high-roller lounge on the Greenhouse Strip, guarded at the velvet rope by Big Lou and glowing Acorn-Cola signs.
+Turfton's neon-lit downtown casino and high-roller lounge on the Greenhouse Strip, guarded at the velvet rope by Big Lou and glowing Acorn-Cola signs. Not the Yard's Gnomecino (the Yard has its own, [the-yard/gnomecino](../the-yard/gnomecino.md)).
 
 ## Inside & Stories
 

@@ -201,7 +201,7 @@ const OUTRO: SceneScript = {
     { do: 'gesture', who: 'pip', name: 'think', s: 1.4, async: true },
     { do: 'wait', s: 1.5 },
     cut(PIP_YOU.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'Hogweed sells parachute parts now. Canopy, cord, spare almosts.' },
+    { do: 'say', who: 'pip', text: 'Hogweed says he sells parachute parts. Canopy, cord, spare almosts.' },
     cut(PIP_YOU.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Almosts?' },
     // Setup: the stencil, in close.

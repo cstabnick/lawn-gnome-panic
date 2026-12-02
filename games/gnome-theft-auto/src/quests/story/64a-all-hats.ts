@@ -7,7 +7,8 @@
 //   Queen waits in the dune cut (the Saltcut under the dune line, row 32) for a pilot; the player leads her up the cut
 //   and across the Puddle Sea in Driftwood's walnut dinghy, and she ties up at Brenda's travelling throne at New Puddle
 //   Marina, a flamingo on her bow. The Queen only sails in the scenes (L95); the lead is the dinghy's gates.
-// - p2 By Air (day): Wally and Hogweed argue over a propeller on the Desert Airfield apron (ratios against "just fly it");
+// - p2 By Air (day): starts itself on the quay at New Puddle where p1 ends (G12#1): Tansy calls the player's radio, and
+//   Wally and Hogweed argue over a propeller on the Desert Airfield apron (ratios against "just fly it");
 //   the player helps the Underspanners fit the beacon kit to the Crop Duster and flies it, Wally aboard, up to the Bobble,
 //   the Hatbrim's summit and the yard's highest ground (R-234). Hogweed went up by road; Velma Crown at the Top Hat counts
 //   the plane as a car; the kit comes down under Hogweed's parachute and the beacon goes up, to be lit at dawn on the
@@ -93,7 +94,8 @@ const QUESTS: readonly QuestDef[] = [
     radioBulletin: P2,
     // A flight with friends and a fire on a hill: no Hat Watch.
     hoa: 'off',
-    // Noon: Tansy takes Wally's call at the overlook; on the apron, Hogweed's ratios against Wally's "just fly it".
+    // Noon on the quay at New Puddle (where p1 left the player, who stays there): Tansy on the radio from the overlook;
+    // on the apron, Hogweed's ratios against Wally's "just fly it"; Samphire sees her pilot off.
     cutscene: { kind: 'script', script: 'all-hats-p2-intro' },
     // Day at the overlook: Wally's binoculars on the apron, a line of aircraft and one Dewdrop.
     outro: { kind: 'script', script: 'all-hats-p2-outro' },
@@ -102,10 +104,10 @@ const QUESTS: readonly QuestDef[] = [
     objectives: [
       {
         kind: 'visit',
-        text: 'Drive east to the Desert Airfield and find Wally and Hogweed on the apron',
+        text: 'Drive north from the marina to the east highway, then west to the Desert Airfield apron',
         at: [456, -84],
         radius: 10,
-        hint: 'The Desert Airfield apron, east along the highway',
+        hint: 'North from New Puddle to the east highway, west to the airfield spur, up to the apron',
         toastOnEnter: "Hogweed's ratios are chalked on a board. Under them, in Wally's hand: JUST FLY IT.",
       },
       {
@@ -166,9 +168,9 @@ export const STORY: StoryFile = {
   comms: {
     [P1]: {
       0: brief(
-        ['tansy', 'Previously: the Don tapped four times. His crews are in. Now everybody else.'],
+        ['tansy', 'The Don tapped four times. His crews are in. Now everybody else.'],
         ['pip', 'By water first! The Bathtub Queen needs the canal, and Brenda owns the canal!'],
-        ["tansy", "Brenda's Vinyl Lounge: south of town, on the drainage canal. Three hundred acorns."],
+        ["tansy", "Brenda's Vinyl Lounge: south of town, on the drainage canal. Bring five spark plugs."],
       ),
       1: call(
         ['samphire', 'Ahoy, matey! The Queen waits in the dune cut. She cannot read a channel.'],
@@ -182,9 +184,9 @@ export const STORY: StoryFile = {
     },
     [P2]: {
       0: brief(
-        ['tansy', 'Previously: the Bathtub Queen is in. Water is done. Now air.'],
+        ['tansy', "You got the Queen to New Puddle. That's water. Now air."],
         ['wally', 'Wally. Hogweed is re-pitching my propeller with a blackboard. Get out here, kid.'],
-        ['tansy', 'The Desert Airfield, east along the highway. Three hundred acorns.'],
+        ['tansy', 'From the marina: north to the east highway, then west to the Desert Airfield.'],
       ),
       1: call(
         ['hogweed', 'Sling under the wing! Kit in the hold! Propeller, point-four! Hold each one!'],

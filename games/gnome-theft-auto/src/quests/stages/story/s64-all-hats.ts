@@ -10,8 +10,9 @@
 //   sees after the quest is the one they helped build. Arrivals: the Unmowed out of the scrub to the west, the
 //   Burrowfolk up through the ground, the Spade Guard and Granny's Ride-On up the track from the highway to the east,
 //   the Flock already standing on one leg at the north edge of the light (their tent's slot).
-// W16's faction slots (angle from +x towards +z, ring radius 9): Carburettors 30, Underspanners 81, Unmowed 133,
-// Burrowfolk 184, Spade Guard 236, the Flock 287, Granny 339. The hats wait at those slots (the final's inspect).
+// W16's faction slots (angle from +x towards +z, ring radius 9), nine since D55: Carburettors 25, the Mulch Club 58,
+// Underspanners 84, By Water 122, Unmowed 155, Burrowfolk 186, Spade Guard 245, the Flock 290, Granny 335 (the east side
+// is left open for the track, the south for the rail). The hats wait at those slots (the final's inspect).
 import { cam, car, mark, type Stage } from '../kit';
 
 const P3 = 'm64-all-hats-p3';

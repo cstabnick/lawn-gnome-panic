@@ -4,14 +4,19 @@
 // the final, which KEEPS THE ID ch5-even-cut (old saves record it done), = the jam half of old objective 2 (phase
 // 'jam'), old objective 3 (crack Vesper) and old objective 4 (the choice, Endings A/B). Keep each part's objective
 // kinds, count and order.
-// - p3 (day): on the deck, the Lawn-Throne rises at the far end with a top hat showing over its back, and Vesper's PA
-//   comes apart ("And to the gnome in that hat: tonight, it cracks."). The Porcelain Guard down; they sit on the kerb in
-//   an even row; the throne's lamp (a porcelain lantern) is lit, and the intake is open.
-// - final (day, then dusk): the crew in the street with the Stone and the cigar box: Vesper cannot finish his hat line,
-//   the golden kazoo goes off in the silence, the forty-eighth wrench comes out, Tansy says Pip's line and he has nothing.
-//   The jam (beat 1, sincere, no gag): the Stone holds, the throne comes down to the road. The hat (beat 2): it comes
-//   off, the player picks it up, Vesper is still, and says the hat line one last time and means it; the acorn and the
-//   choice. Outro: Clara sits with him on the throne's step; then the epilogue. W17 follows (and W19, Cam's line).
+// - p3 (day): on the road behind the machine (p2 left the player there), the Lawn-Throne rises on the bridge with a top
+//   hat showing over its back, and Vesper's PA comes apart ("And to the gnome in that hat: today, it cracks."). Juniper
+//   answers over the Combine's own horns with Cam's PA code (row 62's payoff), and the throne's lamp flickers out. The
+//   Porcelain Guard down; they sit on the kerb in an even row; the lamp comes back on, and the intake is open.
+// - final (day, then dusk): the player runs ahead of the machine to the crew in the street with the Stone and the cigar
+//   box: Vesper cannot finish his hat line, the golden kazoo goes off in the silence, the forty-eighth wrench comes out,
+//   Tansy says Pip's line and he has nothing. The jam (beat 1, sincere, no gag): the Stone holds, the throne comes down
+//   to the road. The hat (beat 2): it comes off, the player picks it up, Vesper is still, and says the hat line one last
+//   time and means it; the acorn and the choice. Outro: Clara sits with him on the throne's step; then the epilogue, one
+//   of four (D48, ch5.ts evenCutOutro): the ending's own shot (A clover at dusk, B the neon grid) and Cam's beat (row
+//   62: freed, or left in his cell). W17 and W19 follow.
+// G12#1 (FX24): p3 and the final are `continues` parts: each intro plays where the part before left the player (p3 on
+// the road behind the machine, the final at the z = -120 kerb); the giver at the crossing is the reload fallback.
 // Kept scenes even-cut-intro / even-cut-outro: cutscene/scenes/story/ch5.ts; new scenes: m70-even-cut.ts; stages:
 // quests/stages/story/s70-even-cut.ts.
 import type { GnomeLook } from '@lawn/gnome';
@@ -22,6 +27,10 @@ const VESPER_LOOK: Partial<GnomeLook> = { hat: 0x18181e, shirt: 0xf4f4f8, skin: 
 
 const P3 = 'ch5-even-cut-p3';
 const FINAL = 'ch5-even-cut';
+
+/** G12#21 (FX24): the finale's completion toast, one per ending, in the act's voice (no money, no numerals). */
+const DONE_A = 'Vesper sits on his own step with Clara. The Stone holds. Clover is coming up through the stripe, and the moles are minding it. Side-Valve has forty-eight wrenches, and Pip has a plan about a bowling alley.';
+const DONE_B = 'Vesper sits on his own step with Clara. The Stone holds. The meridian lights up at night, and Lulu runs the first race on it. Side-Valve has forty-eight wrenches, and Pip has a plan about a bowling alley.';
 
 const QUESTS: readonly QuestDef[] = [
   {
@@ -36,7 +45,7 @@ const QUESTS: readonly QuestDef[] = [
     chapter: 5,
     rewardAcorns: 500,
     radioBulletin: P3,
-    // Day, on the deck: the throne rises at its far end and the PA comes apart.
+    // Day, on the road behind the machine: the throne rises, the PA comes apart, Juniper takes the horns.
     cutscene: { kind: 'script', script: 'even-cut-p3-intro' },
     // Day, on the road: the Guard in an even row on the kerb, the throne's lamp lit.
     outro: { kind: 'script', script: 'even-cut-p3-outro' },
@@ -44,7 +53,8 @@ const QUESTS: readonly QuestDef[] = [
       {
         kind: 'boss-combine',
         phase: 'guards',
-        text: 'Fight Vesper\'s Porcelain Guard across the deck to the Gilded Lawn-Throne',
+        // G12#7 (FX24): the fight is on the road beside the machine (actors cannot stand on the deck prop): say so.
+        text: 'Fight the Porcelain Guard alongside the Combine, up to the throne',
         startZ: -240,
         endZ: -120,
         hint: 'The Grand Combine on the meridian (x = 0)',
@@ -64,9 +74,10 @@ const QUESTS: readonly QuestDef[] = [
     radioBulletin: FINAL,
     // E23 L103: the last of the HOA on the road may notice (1 hat); nobody comes for the player at the throne.
     hoaSteps: { 0: { cap: 1 }, 1: { cap: 1 }, 2: 'off' },
-    // Day, in the street ahead of the Combine: the Stone, the cigar box, the plan.
+    // Day, from the z = -120 kerb down the street ahead of the Combine: the Stone, the cigar box, the plan.
     cutscene: { kind: 'script', script: 'even-cut-intro' },
-    // Dusk: Clara on the throne's step, then the epilogue round Turfton.
+    // Dusk: Clara on the throne's step, then the epilogue round Turfton. Each choice option plays its own variant (D48);
+    // this is the fallback (Ending A, Cam freed), the same script as even-cut-outro-a.
     outro: { kind: 'script', script: 'even-cut-outro' },
     // The jam (sincere, no gag) as the crack starts; the hat coming off as the choice starts.
     beats: { 1: 'even-cut-jam', 2: 'even-cut-hat' },
@@ -93,17 +104,25 @@ const QUESTS: readonly QuestDef[] = [
           label: 'The Unmowed Monument',
           at: [-12, 0],
           achievement: 'gta-hat-comes-off',
-          endingText: 'Ending A — The Unmowed Monument: With Elder Bracken and Councilwoman Juniper Vance, wild clover reclaims downtown\'s scar.',
+          endingText: 'Ending A, The Unmowed Monument. The acorn goes into the ground: Bracken plants it, the moles water it, and Juniper files the scar as a park.',
+          // D48 (FX24): this ending's epilogue, and its variant for a save that left Cam in his cell (row 62, option B).
+          outro: 'even-cut-outro-a',
+          outroWhen: { quest: 'm62-cams-cell', is: 'B', outro: 'even-cut-outro-a-left' },
+          doneText: DONE_A,
         },
         optionB: {
           label: 'Turfton Rewired',
           at: [12, 0],
           achievement: 'gta-hat-comes-off',
-          endingText: 'Ending B — Turfton Rewired: With Tansy and the Carburettors, the Golden Acorn powers Turfton\'s neon grid and midnight races.',
+          endingText: 'Ending B, Turfton Rewired. The acorn goes into the grid: Tansy wires it, Lulu races on it, and the Countess merely observes.',
+          outro: 'even-cut-outro-b',
+          outroWhen: { quest: 'm62-cams-cell', is: 'B', outro: 'even-cut-outro-b-left' },
+          doneText: DONE_B,
         },
       },
     ],
-    doneText: 'THE EVEN CUT — Clara sits with Vesper. Side-Valve reopens with forty-eight wrenches, Diggs is off duty at The Gnomecino, Mulch adds a 3rd red coat, Granny brings pie. Phone buzzes — Club Gnome: "Heard you\'re good with heavy machinery. Need a gnome for a bowling alley."',
+    // G12#21 (FX24): the A text; each option carries its own (DONE_A, DONE_B).
+    doneText: DONE_A,
   },
 ];
 
@@ -111,17 +130,18 @@ export const STORY: StoryFile = {
   quests: QUESTS,
   comms: {
     [P3]: {
+      // GR4/GR5 (FX24): no fee said; Pip's joy kept, and true to p2's end (the player slid off the deck's tail).
       0: brief(
-        ['pip', 'You landed on a moving building! On the deck! I watched the whole thing!'],
-        ['tansy', 'Throne\'s at the far end, past the bridge. Vesper\'s Porcelain Guard is between.'],
-        ['tansy', 'Crack all three on the meridian. Five hundred acorns. Mind the blades.'],
+        ['pip', 'You landed on a moving building! Then slid off the back! I watched the whole thing!'],
+        ['tansy', 'Throne\'s up on the bridge. Three of his Guard walk beside it.'],
+        ['tansy', 'Crack all three. Keep up with it. Mind the blades.'],
       ),
     },
     [FINAL]: {
       0: brief(
         ['tansy', 'Guard\'s down, lamp\'s lit, intake\'s open. It\'s still rolling south down the meridian.'],
         ['bracken', 'Gnorwin\'s Stone was cut for that mouth. Stand in front of it. Hold it true.'],
-        ['tansy', 'Then the hat. Then the acorn. Twenty-five hundred, and we\'re done.'],
+        ['tansy', 'Then the hat. Then the acorn. Then we\'re done.'],
       ),
       1: call(['clara', 'He is down at the crossing. Stop him. Please... only the hat.']),
       2: call(['juniper', 'The acorn is loose. Bracken wants a monument. Tansy wants a power grid. Your call.']),
@@ -129,7 +149,7 @@ export const STORY: StoryFile = {
   },
   bulletins: {
     [P3]: [
-      'Turfton FM news: a fight on the roof of the Grand Combine. Porcelain was involved. Nobody was swept up.',
+      'Turfton FM news: a fight beside the Grand Combine. Porcelain was involved. Nobody was swept up.',
       'The HOA says the throne is decorative, and asks that nobody sit on it.',
     ],
     [FINAL]: [

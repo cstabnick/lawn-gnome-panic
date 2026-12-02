@@ -19,7 +19,7 @@ KPI-9, called "Kippy": the manager-bot of FC-1, on one wheel. It speaks in metri
 
 ## In the games
 
-Planned (E25). Sets the quota and reads out the player's numbers at FC-1.
+Sets the quota and reads out the player's numbers at FC-1.
 
 ## Loose threads
 

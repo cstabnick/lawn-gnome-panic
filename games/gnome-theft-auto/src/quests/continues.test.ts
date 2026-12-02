@@ -11,7 +11,7 @@ import type { CutsceneRequest, GiverDef, QuestDef, QuestDeps, QuestSave } from '
 const givers: Record<string, GiverDef> = {
   g1: { id: 'g1', name: 'Giver', label: 'Talk', x: 0, z: 0, exit: { x: 0, z: 0, yaw: 0 }, room: 'street', letter: 'G' },
 };
-const intro = (lines: string): QuestDef['cutscene'] => ({ kind: 'dialogue', lines: [{ who: 'pip', text: lines }] });
+const intro = (lines: string): QuestDef['cutscene'] => ({ kind: 'dialogue', lines: [{ speaker: 'pip', text: lines }] });
 const quests: QuestDef[] = [
   {
     id: 'p1', title: 'Part One', giver: 'g1', doneText: 'One done', hoa: 'off', cutscene: intro('one'),

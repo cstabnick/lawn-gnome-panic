@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/pardonlin/districts/teacupQuays.ts, docs/lore/rulings.md#r-255, games/gnome-theft-auto/src/pardonlin/activities.ts, docs/lore/rulings.md#r-179]
 related: [brigitte-levain, pardonlin, pardonlin-baguette-round, baguette-trike, radio-adagio]

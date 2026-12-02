@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Field Station]
 sources: [docs/lore/rulings.md#r-177, docs/lore/rulings.md#r-257, games/gnome-theft-auto/src/campus/eastEdge.ts, games/gnome-theft-auto/src/campus/types.ts]

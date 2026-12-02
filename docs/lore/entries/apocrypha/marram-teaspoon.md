@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Marram]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-158]
@@ -25,7 +25,7 @@ Home: a hut on Long Spoon Pier. Work: Saltbucket Boardwalk. She took the stalls 
 
 ## In the games
 
-Appears in row 43 `m43-saltbucket-boardwalk` only: rides the Spokewheel with the player to spot HOA barges. Planned (batch 3). Her hut is on the coast site at Long Spoon Pier (E01).
+Appears in row 43 `m43-saltbucket-boardwalk` only: rides the Spokewheel with the player to spot HOA barges. Her hut is on the coast site at Long Spoon Pier (E01).
 
 ## Loose threads
 

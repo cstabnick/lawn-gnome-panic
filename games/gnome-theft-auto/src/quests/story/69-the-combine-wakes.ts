@@ -92,13 +92,13 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['ernie', 'Previously: one last night at home. Dawn, now. Furnace out. ...Out.'],
-        ['ernie', 'The Combine is rolling. Its line runs through Chard\'s Even-Estates. Get his crews out.'],
-        ['ernie', 'Bus at the gate. Four hundred acorns. Go. Go on.'],
+        ['ernie', 'Furnace went out in the night. ...Night. The Combine is rolling.'],
+        ['ernie', "Its line runs through Chard's Even-Estates. Get his crews out."],
+        ['ernie', 'Bus at the gate. Go. Go on.'],
       ),
       1: call(['chard', 'I built those houses for nobody. Get the crews on the bus.']),
       2: call(['hyssop', 'I am holding the crossing? For the record, the lanes are mine?']),
-      3: call(['ernie', 'It is turning onto the meridian. ...Meridian. Watch it from the verge.']),
+      3: call(['ernie', 'It goes to the top of the meridian first. Cuts from the top down. ...Down.']),
     },
   },
   bulletins: {

@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E24-jobs-2.md]
 related: [le-petit-groan, pardonlin, grand-platz]
@@ -19,7 +19,7 @@ Booker of Le Petit Groan. She has never laughed, and she books any gnome who ask
 
 ## In the games
 
-Planned (E24). Mireille gives out the stage slots for the comedy job at Le Petit Groan.
+Mireille gives out the stage slots for the comedy job at Le Petit Groan.
 
 ## Loose threads
 

@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Banner Tow, The Banner]
 sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/skyTraffic/ads.ts, games/gnome-theft-auto/src/brands.ts]

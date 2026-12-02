@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Mittenholt hamlet]
 sources: [games/gnome-theft-auto/src/living/config.ts, games/gnome-theft-auto/src/living/hamletMittenholt.ts, docs/lore/rulings.md#r-204, docs/lore/rulings.md#r-230]

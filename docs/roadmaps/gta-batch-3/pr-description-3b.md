@@ -22,6 +22,8 @@ Follow-up to #372 (merged). Continues the batch-3 plan (`docs/roadmaps/gta-batch
 
 - **FX14 the east:** Rootwell's quad dressed, the Field Station built, the Anthill rounded with a re-graded road, pinwheels with real sails, the ants' door that opens, Rutbottom's jumps that launch, ruts and mud, the Impound full of taped lowriders.
 
+- **FX18 jobs and racing:** job pay balanced (five jobs at 20-25 Acorns a minute), wagers capped, job screens show their rooms, the comedy camera shows the crowd, race rivals on the new driving model, the court and fishing on the touch activity mode.
+
 ### In progress
 - **HB1 hotfixes (done, see above)** for reports after #372: crash on iPhone Safari, crash on the Spokewheel ferris wheel, can't leave a crashed plane ("too close to ground"), loading-screen postcards not clickable, distant camera shaking when walking down a slope.
 - **Editorial-review fix epics** still open: FX07, FX08, FX10, FX13–FX20, FX22–FX24 (`docs/roadmaps/gta-batch-3/review/fix-plan.md`), plus **HB2** golf play (fairway shapes, club clipping, swing animation, aim trail, ball visibility and finder, club shown, golf cart) and **HB3** NPC driving (turn overshoot, traffic collision gaps).

@@ -8,7 +8,10 @@
 import type { AmbientGnomeDef } from '../ambientGnomes';
 import type { PlanProp, PlanSign, Vignette } from '../pardonlin/plan';
 import type { Track } from '../raceTrack/trackDef';
+import { heightAt } from '../terrain';
 import { BRIM_GAP_SPOTS } from './defs/brimGapRoad';
+import { HATBRIM_PADS } from './defs/hatbrimPads';
+import { ALL_PADS, padDistance } from './pads';
 import { ALL_ROUTES, ROUTES } from './routes';
 
 /** A collider with no prop of its own: a box w x d turned by yaw, or a round post of radius r. x, z is the centre. */
@@ -80,7 +83,7 @@ export function brimGapPlan(t: Track = ROUTES['brim-gap-road']): BrimGapPlan {
   const sStart = t.startS(), sEnd = t.finishS();
   for (const [s, forward, text] of [
     [sStart + 14, true, 'BRIM GAP ROAD\nTop Hat café · High Tarn\nSnow chains advised. Two hats essential.'],
-    [sEnd - 14, false, 'BRIM GAP ROAD\nTop Hat café · Mittenholt\nPloughed: never. Hats: two.'],
+    [sEnd - 14, false, 'BRIM GAP ROAD\nTop Hat café · Mittenholt\nPloughed: never. Gritted: in spirit.'],
   ] as const) {
     // A board for each direction of travel, on that direction's right-hand verge, facing the oncoming drivers.
     const lat = (forward ? 1 : -1) * (edge + 2.4);
@@ -178,21 +181,31 @@ export function brimGapPlan(t: Track = ROUTES['brim-gap-road']): BrimGapPlan {
   // A cup on one table and a bun on another would be nice; the table prefab carries its own cup.
   // The lookout: topograph, coin telescope and a bench facing out over Mittenholt and the plain.
   const lo = BRIM_GAP_SPOTS.lookout;
-  const lo0 = { x: lo.x, z: lo.z };
-  const lp = (lx: number, lz: number) => loc(lo0.x, lo0.z, lo.yaw, lx, lz);
   {
-    const topo = lp(-1.6, 0);
+    // FX13 D2: the lookout is a terrace edge, not a car park. A split-rail fence runs along the drop side (the pad's south
+    // edge, 0.8 m inside it); the topograph, telescope and bench stand by the rail and look over it. Placed in the pad's
+    // own frame (u across, v along), so it follows the pad.
+    const pad = HATBRIM_PADS.find((q) => q.id === 'cafe-terrace')!;
+    const pc = Math.cos(pad.yaw), ps = Math.sin(pad.yaw);
+    const pw = (u: number, v: number) => ({ x: pad.x + u * pc + v * ps, z: pad.z - u * ps + v * pc });
+    const railU = -(pad.hw - 0.8);
+    const fenceYaw = pad.yaw - Math.PI / 2; // the prefab's long axis is local x: turn it along the pad's v axis
+    for (const v of [-10, -6, -2]) {
+      const f = pw(railU, v);
+      putXZ('split-rail-fence', f.x, f.z, fenceYaw, { solid: { w: 4, d: 0.3, h: 1.1 } });
+    }
+    const topo = pw(railU + 0.9, -8.2);
     putXZ('viewpoint-topograph', topo.x, topo.z, lo.yaw, { solid: { r: 0.5, h: 1.15 } });
-    const tel = lp(1.4, 0.2);
+    const tel = pw(railU + 0.7, -4.4);
     putXZ('gsr-telescope-stand', tel.x, tel.z, lo.yaw, { scale: 1.25, solid: { r: 0.35, h: 1.5 } });
-    const bn = lp(-0.1, -2.4);
+    const bn = pw(railU + 1.2, 1.2);
     putXZ('bench', bn.x, bn.z, lo.yaw + Math.PI, {});
     solids.push({ ...bn, w: 1.6, d: 0.55, yaw: lo.yaw, h: 0.5 });
-    for (const [dx, dz, sc] of [[-3.1, -1.4, 0.9], [3.2, -2, 1.15]] as const) {
-      const cp = lp(dx, dz);
-      putXZ('hamlet-stone-cairn', cp.x, cp.z, lo.yaw + dx, { scale: sc, solid: { r: 0.35 * sc, h: 1.3 * sc } });
+    for (const [v, sc] of [[-12.6, 0.9], [4.4, 1.15]] as const) {
+      const cp = pw(railU + 0.2, v);
+      putXZ('hamlet-stone-cairn', cp.x, cp.z, lo.yaw + v, { scale: sc, solid: { r: 0.35 * sc, h: 1.3 * sc } });
     }
-    const note = lp(-1.6, 0.8);
+    const note = { x: topo.x + S(lo.yaw) * 0.8, z: topo.z + C(lo.yaw) * 0.8 };
     plaque('YOU ARE HERE.\n(No: I am.)', note.x, note.z, lo.yaw, 0.55, 0.9, 0.3);
     vignettes.push({
       id: 'brim-lookout', name: 'The Argued Topograph', x: topo.x, z: topo.z,
@@ -239,11 +252,11 @@ export function brimGapPlan(t: Track = ROUTES['brim-gap-road']): BrimGapPlan {
     const flask = loc(cam.x, cam.z, yaw, -2.0, 1.4);
     putXZ('honeydew-flask', flask.x, flask.z, 0.3);
     const board = loc(cam.x, cam.z, yaw, 0.2, 3.4);
-    signs.push({ kind: 'poster', text: 'BACK IN 5 MINS (WENT FOR HELP) (TUESDAY)', x: board.x, z: board.z, yaw: yawTo(board.x, board.z, at(sc, 0).x, at(sc, 0).z) });
+    signs.push({ kind: 'poster', text: 'WENT FOR HELP. HELP WENT TOO.', x: board.x, z: board.z, yaw: yawTo(board.x, board.z, at(sc, 0).x, at(sc, 0).z) });
     solids.push({ ...board, r: 0.3, h: 2, yaw: 0 });
     vignettes.push({
-      id: 'brim-camper', name: 'Back In 5 Mins', x: cam.x, z: cam.z,
-      story: 'A snail-shell camper leans off the verge with its wheels chocked and a tow rope coiled beside it, a deck chair set out for the wait. The board says BACK IN 5 MINS (WENT FOR HELP) (TUESDAY). It is not Tuesday.',
+      id: 'brim-camper', name: 'Went For Help', x: cam.x, z: cam.z,
+      story: 'A snail-shell camper leans off the verge with its wheels chocked and a tow rope coiled beside it, a deck chair set out for the wait. The board says WENT FOR HELP. HELP WENT TOO. The deck chair has been waiting longer than either of them.',
     });
   }
 
@@ -315,6 +328,143 @@ export function brimGapPlan(t: Track = ROUTES['brim-gap-road']): BrimGapPlan {
       id: 'brim-cyclist', name: 'The Upside-Down Bike', x: bike.x, z: bike.z,
       story: 'A bike upside down on its saddle in the lay-by, its owner scratching his head over the chain and not at all looking at the hairpin he has yet to climb.',
     });
+  }
+
+  // ---- The cuts and the fills (FX13 D2): a hand-made mountain road, not a bare grey batter ---------------------------------
+  // Scree and boulders along the toe of every high cut, boulders and scree down the high fills, and a drystone retaining
+  // wall along the top of the tallest fills at the hairpins. Seeded (the same every run); everything keeps `FREE` m off the
+  // road (half the width, the shoulder and a metre), off every other route and every pad, and clear of what is placed.
+  {
+    heightAt(0, 0); // build the land first: the road tops and the ground beside them are real from here on
+    let seed = 0x4b1d0a5;
+    const rand = (): number => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let q = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q;
+      return ((q ^ (q >>> 14)) >>> 0) / 4294967296;
+    };
+    const FREE = hw + t.def.shoulder + 1;
+    const taken: { x: number; z: number; r: number }[] = [
+      ...props.map((p) => ({ x: p.x, z: p.z, r: 1.2 })),
+      ...signs.map((p) => ({ x: p.x, z: p.z, r: 0.8 })),
+      ...residents.map((p) => ({ x: p.x, z: p.z, r: 1 })),
+      ...solids.map((p) => ({ x: p.x, z: p.z, r: 'r' in p ? p.r + 0.5 : 1 })),
+    ];
+    /** True when a thing of radius r may stand at (x, z): off the road, off every other route and pad, clear of the rest. */
+    const fits = (x: number, z: number, r: number, clear = FREE + r * 0.5): boolean => {
+      const l = t.locate(x, z, 80);
+      if (!l || l.dist < clear || l.dist > 38) return false;
+      if (!clearOfOthers({ x, z })) return false;
+      if (ALL_PADS.some((q) => padDistance(q, x, z) < r + 1)) return false;
+      return taken.every((q) => Math.hypot(q.x - x, q.z - z) >= q.r + r);
+    };
+    const place = (id: string, x: number, z: number, yaw: number, r: number, extra: Partial<PlanProp> = {}, clear?: number): boolean => {
+      if (!fits(x, z, r, clear)) return false;
+      putXZ(id, x, z, yaw, extra);
+      taken.push({ x, z, r });
+      return true;
+    };
+    /** The ground `lat` m to `side` of the road at s, above (+) or below (-) the road top there. */
+    const rise = (s: number, side: 1 | -1, lat: number): number => {
+      const q = at(s, side * lat);
+      return heightAt(q.x, q.z) - t.roadTopAt(t.sampleAt(s), 0);
+    };
+    const apexes = hairpins.map((h) => h.s);
+    const nearApexS = (s: number, m: number): boolean => apexes.some((a) => Math.abs(a - s) <= m);
+    const len = t.length();
+
+    // Retaining walls first, so scree and rocks fit around them: along the top of the fill beyond the guard rail, only
+    // where the drop is real (3 m or more, 14 m out) and near a hairpin; 3.06 m sections laid end to end.
+    const WALL = 3.06, wallLat = hw + 3.4;
+    for (const side of [1, -1] as const) {
+      for (let s = 12; s + WALL < len - 12; s += WALL) {
+        if (!nearApexS(s, 36) || rise(s, side, 14) > -3) continue;
+        const a = at(s, side * wallLat), b = at(s + WALL, side * wallLat);
+        const x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
+        const yaw = Math.atan2(b.x - a.x, b.z - a.z) - Math.PI / 2; // the prefab's long axis is local x
+        place('drystone-wall', x, z, yaw, 1.4, { solid: { w: 3, d: 0.6, h: 0.9 } }, FREE);
+      }
+    }
+    // Scree and boulders: at the toe of every cut (ground 3 m or more above the road, 14 m out) and down every fill
+    // (3 m or more below it).
+    for (const side of [1, -1] as const) {
+      for (let s = 16; s < len - 16; s += 4.5) {
+        const up = rise(s, side, 14);
+        if (up >= 3) {
+          if (rand() < (up >= 8 ? 0.85 : 0.55)) {
+            const l = FREE + 1.2 + rand() * 1.8, a = at(s + (rand() - 0.5) * 2, side * l);
+            const road = at(s, 0);
+            place('scree-pile', a.x, a.z, yawTo(a.x, a.z, road.x, road.z) + (rand() - 0.5) * 0.6, 1.8, { scale: 0.8 + rand() * 0.7 });
+          }
+          if (up >= 5 && rand() < (up >= 8 ? 0.6 : 0.35)) {
+            const a = at(s + (rand() - 0.5) * 3, side * (FREE + 3 + rand() * 7));
+            place('garden-rock', a.x, a.z, rand() * 6.3, 1.3, { scale: 1.3 + rand() * 1.4 });
+          }
+        } else if (up <= -3) {
+          if (rand() < 0.4) {
+            const a = at(s + (rand() - 0.5) * 3, side * (wallLat + 1.8 + rand() * 4));
+            place('garden-rock', a.x, a.z, rand() * 6.3, 1.2, { scale: 1.1 + rand() * 1.2 });
+          }
+          if (up <= -4 && rand() < 0.4) {
+            const a = at(s + (rand() - 0.5) * 3, side * (wallLat + 3 + rand() * 5));
+            const road = at(s, 0);
+            place('scree-pile', a.x, a.z, yawTo(a.x, a.z, road.x, road.z) + Math.PI + (rand() - 0.5) * 0.6, 1.8, { scale: 0.8 + rand() * 0.6 });
+          }
+        }
+      }
+    }
+
+    // Second pass (FX13 D2 lead note): break the big plane up. Along the toe of every face over 3 m tall, a cluster of 3-6
+    // rocks every ~9 m (big at the toe, small up the face), a few rocks part-buried mid-face, scree fanning down from under
+    // the walls, and low rocks along the toe (where the rock paint meets the snow) to hide its sawtooth. At most EXTRA more.
+    const EXTRA = 240;
+    const before = props.length;
+    const roads = (s: number) => at(s, 0);
+    const rock = (x: number, z: number, scale: number, y = 0): boolean =>
+      props.length - before < EXTRA && place(rand() < 0.7 ? 'garden-rock' : 'stone-chunk', x, z, rand() * 6.3, 0.5 + scale * 0.6, { scale, ...(y ? { y } : {}) });
+    for (const side of [1, -1] as const) {
+      for (let s = 20; s < len - 20; s += 9 + rand() * 2) {
+        const up = rise(s, side, 14);
+        if (Math.abs(up) < 3) continue;
+        // Where the face ends: walk outward until the ground has been climbed or dropped 3 m and then flattens.
+        let toe = hw + t.def.shoulder + 3, h0 = rise(s, side, toe);
+        for (let l = toe; l < 34; l += 1.5) {
+          const h1 = rise(s, side, l + 1.5);
+          if (Math.abs(h1) > 2.5 && Math.abs(h1 - h0) < 0.35) { toe = l; break; }
+          toe = l; h0 = h1;
+        }
+        if (up > 0) toe = Math.min(toe, hw + t.def.shoulder + 6); // a cut's toe is at the road
+        const n = 3 + Math.floor(rand() * 4);
+        for (let k = 0; k < n; k++) {
+          const along = s + (rand() - 0.5) * 7;
+          const outer = k < 2; // the big ones sit at the toe
+          const l = outer ? toe + (rand() - 0.3) * 2 : FREE + 2 + rand() * Math.max(1, toe - FREE - 2);
+          const q = at(along, side * Math.max(l, FREE + 0.8));
+          rock(q.x, q.z, outer ? 1.5 + rand() * 1.5 : 0.7 + rand() * 0.8);
+        }
+        // part-buried rocks mid-face
+        if (rand() < 0.7) {
+          const q = at(s + (rand() - 0.5) * 6, side * (FREE + 3 + rand() * Math.max(2, toe - FREE - 4)));
+          rock(q.x, q.z, 1 + rand() * 1.2, -0.3 - rand() * 0.3);
+        }
+        // a run of low rocks along the toe
+        for (let d = -4; d <= 4; d += 2.2) {
+          const q = at(s + d + (rand() - 0.5), side * (toe + (rand() - 0.5) * 1.5));
+          rock(q.x, q.z, 0.6 + rand() * 0.5, -0.1);
+        }
+      }
+    }
+    // scree fanning down from under each wall
+    for (const w of props.filter((p) => p.id === 'drystone-wall')) {
+      if (rand() < 0.6 && props.length - before < EXTRA) {
+        const l = t.locate(w.x, w.z, 20);
+        if (!l) continue;
+        const side = l.lat >= 0 ? 1 : -1;
+        const q = at(l.s + (rand() - 0.5) * 2, side * (Math.abs(l.lat) + 2.2 + rand()));
+        const r0 = roads(l.s);
+        place('scree-pile', q.x, q.z, yawTo(q.x, q.z, r0.x, r0.z) + Math.PI, 1.8, { scale: 0.9 + rand() * 0.5 });
+      }
+    }
   }
 
   return { props, signs, vignettes, residents, solids, cafe, hairpins };

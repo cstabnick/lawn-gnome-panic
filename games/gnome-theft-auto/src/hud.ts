@@ -3,6 +3,7 @@
 import { damagedDef, getPrefab, prefabIcon, prefabIconElement } from '@lawn/prefabs';
 import { CITY_HALF, GUNS, MAX_HEAT, ROAD_WIDTH, ROOTWELL_AIRFIELD } from './config';
 import { REGIONS, REGION_IDS, waterBodies, waterPaths } from './levels';
+import { BODIES } from './water';
 import { normalAt, terrainFlat } from './terrain';
 import type { Blip, GunKind, Hud, HudState, RoadNode, WatchSearch, World } from './types';
 import { isTyping, KEYS } from './keys';
@@ -750,7 +751,16 @@ function paintWorld(g: CanvasRenderingContext2D, world: World, s: number, ox: nu
   // Still water under the roads: the reserved still-water bodies filled, the river course stroked. The roads drawn
   // after them sit on top, which shows the bridge points.
   g.fillStyle = hexColor(MAP.water);
-  for (const w of waterBodies()) g.fillRect(...rect(w.minX, w.maxX, w.minZ, w.maxZ));
+  for (const w of waterBodies()) {
+    const [rx, ry, rw, rh] = rect(w.minX, w.maxX, w.minZ, w.maxZ);
+    // A body with its own shore exponent other than 4 (the round High Tarn) is drawn as an ellipse, not a block.
+    const own = BODIES.find((b) => b.id === w.id);
+    if (own && own.p !== 4) {
+      g.beginPath();
+      g.ellipse(rx + rw / 2, ry + rh / 2, Math.abs(rw) / 2, Math.abs(rh) / 2, 0, 0, Math.PI * 2);
+      g.fill();
+    } else g.fillRect(rx, ry, rw, rh);
+  }
   g.strokeStyle = hexColor(MAP.water);
   g.lineCap = 'round';
   g.lineJoin = 'round';

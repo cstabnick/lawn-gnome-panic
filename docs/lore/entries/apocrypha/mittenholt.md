@@ -22,7 +22,7 @@ The knitting village on Snowcap Rise, near (550, -1375), north of the north band
 
 ## The truth
 
-The hamlet lies within 75 m of (550, -1375), north of `north-band-east` (the road along z about -1320 from x 60 to 1060). Its board reads "FOUND: 41 left mittens. Right mittens need not apply." Its bus: "8:15, 8:15 (later) and sometimes 8:15". Residents: **Agnes Purl**, who knits only left mittens and has stopped asking why, and **Olaf Splitt**, the woodcutter, whose winter came early. From Mittenholt the Hatbrim stands to the north-east: Old Pate the near crown, Brim Gap the dent and the Bobble the bobble on top (R-230). The Brim Gap Road leaves the band road east of the village. In act IV the beacon on the Bobble can be seen from here; the village does not know what it is for, and by dawn has made a guess.
+The hamlet lies within 75 m of (550, -1375), north of `north-band-east` (the road along z about -1320 from x 60 to 1060). Its board reads "FOUND: 9 left mittens. Right mittens need not apply." Its bus: "8:15, 8:15 (later) and sometimes 8:15". Residents: **Agnes Purl**, who knits only left mittens and has stopped asking why, and **Olaf Splitt**, the woodcutter, whose winter came early. From Mittenholt the Hatbrim stands to the north-east: Old Pate the near crown, Brim Gap the dent and the Bobble the bobble on top (R-230). The Brim Gap Road leaves the band road east of the village. In act IV the beacon on the Bobble can be seen from here; the village does not know what it is for, and by dawn has made a guess.
 
 ## In the games
 
@@ -34,7 +34,7 @@ Gnome Theft Auto (E32): houses, a notice board and two ambient gnomes (`living/h
 
 **Notices.**
 - Village sign, both ends: "MITTENHOLT. Twinned with nowhere, by request."
-- The rules board: "FOUND: 41 left mittens. Right mittens need not apply. Hot cocoa on Thursdays. On other days, cold cocoa. Do not lick the pump."
+- The rules board: "FOUND: 9 left mittens. Right mittens need not apply. Hot cocoa on Thursdays. On other days, cold cocoa. Do not lick the pump."
 - Bus post by the shelter: "BUS: 8:15, 8:15 (later) and sometimes 8:15."
 
 **Sayings and habits.**

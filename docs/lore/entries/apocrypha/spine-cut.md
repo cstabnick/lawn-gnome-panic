@@ -25,7 +25,7 @@ The Keyhole was left because the surveyor "had not finished measuring it". Plumb
 
 ## In the games
 
-Gnome Theft Auto (E33): `mountainRoutes/defs/spineCut.ts` gives the road and its spots, `mountainRoutes/spine.ts` the cut's shape and pads. The Keyhole is near (520, -1170), above the road, with the Pinwheel Ridge site (x 700..1000, z -1245..-1155) to the east and the Capwood site to the west.
+Gnome Theft Auto (E33): `mountainRoutes/defs/spineCut.ts` gives the road and its spots, `mountainRoutes/spine.ts` the cut's shape and pads. The Keyhole is near (520, -1170), above the road: stacked, lichened rock with a curved underside, its top level with the gorge rims, so it reads as the ridge left standing (R-264), with the Pinwheel Ridge site (x 700..1000, z -1245..-1155) to the east and the Capwood site to the west.
 
 ## Loose threads
 

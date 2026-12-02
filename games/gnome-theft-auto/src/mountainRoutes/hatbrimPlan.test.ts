@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { getPrefab } from '@lawn/prefabs';
 import { ROUTE_IDS, ROUTES, type RouteId } from './routes';
 import { BRIM_WALK_SPOTS } from './defs/brimWalk';
+import { HATBRIM_PADS } from './defs/hatbrimPads';
+import { padDistance } from './pads';
 import { BOLLARD_R, GATE_GAP, REGISTER_LINES, hatbrimPlan, registerSpot } from './hatbrimPlan';
 
 const plan = hatbrimPlan();
@@ -84,6 +86,15 @@ describe('hatbrim plan', () => {
     expect(Math.hypot(r.x - s.x, r.z - s.z)).toBeLessThan(3);
     const box = plan.props.find((p) => p.id === 'summit-register-box')!;
     expect(Math.hypot(box.x - s.x, box.z - s.z)).toBeLessThan(6);
+  });
+
+  it('stands the summit cairn and the register off the small round summit pad, on the land as it is', () => {
+    const pad = HATBRIM_PADS.find((p) => p.id === 'summit-platform')!;
+    const cairn = plan.props.find((p) => p.id === 'hamlet-stone-cairn' && Math.hypot(p.x - pad.x, p.z - pad.z) < 8 && (p.scale ?? 1) > 1.4)!;
+    const box = plan.props.find((p) => p.id === 'summit-register-box')!;
+    expect(cairn, 'summit cairn').toBeTruthy();
+    expect(padDistance(pad, cairn.x, cairn.z), 'cairn clear of the pad').toBeGreaterThanOrEqual(0.8);
+    expect(padDistance(pad, box.x, box.z), 'register clear of the pad').toBeGreaterThanOrEqual(0.8);
   });
 
   it('gives every resident and vignette a name and a line', () => {

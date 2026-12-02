@@ -23,7 +23,7 @@ describe('mountain route surfaces', () => {
   it('draws a road, track or path mesh for every route id', () => {
     const scene = build();
     for (const id of ROUTE_IDS) {
-      const road = meshNamed(scene, `e33-${id}-road`) ?? meshNamed(scene, `e33-${id}-path`);
+      const road = meshNamed(scene, `e33-${id}-road`) ?? meshNamed(scene, `e33-${id}-path`) ?? meshNamed(scene, `e33-${id}-snow-path`);
       expect(road, `surface for ${id}`).toBeDefined();
     }
   });

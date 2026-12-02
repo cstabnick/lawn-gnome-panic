@@ -66,10 +66,10 @@ lines to Peony.
 | Who | Line | Note |
 | --- | --- | --- |
 | tech | Testing. Even. Even. Even. | the HOA's only word |
-| Peony | They are bolting loudspeakers to my terrace, my dear. For a gala. | her outrage, in order |
+| Peony | They are bolting loudspeakers to my terrace. For a gala. | her outrage, in order |
 | player | Whose gala? | |
 | Peony | Mr Thorne's backers. My mortgage, with canapés. | the stake in five words |
-| Basil | Champ. They've made me caddy master. For backers. | |
+| Basil | They've made me caddy master. For backers, as they say. | |
 | Peony | And our new caddy wears the nine. Put it on, my dear. | |
 | player | It says six. | the prop's own joke (caddy-bib examine text) |
 | Peony | It is a nine, sewn on by a committee. Stand up straight. | |

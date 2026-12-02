@@ -1,8 +1,9 @@
 // Story row 44 (docs/design/gnome-theft-auto/story-outline.md): The Bathtub Queen. Captain Samphire Bilge, mid-tour on the Queen,
 // says the barges Driftwood read carry the Combine's spare blades and she will crew with anyone who takes one. The player
 // takes the Queen's tender out to a barge, boards from the stern, takes a launch loaded with a blade crate and outruns the
-// HOA gunboat (cutscene-only) back to the Queen, which raises the crew's colours at night. The comic payoff after row 43's
-// sincere beat. The barge and the gunboat are only shown in the scenes; the crate is a prop in the scenes.
+// HOA gunboat back to the Queen, which raises the crew's colours at night. The comic payoff after row 43's sincere beat. The
+// run home is a real pursuit (D50): the last step lifts the quest's no-heat policy to three hats and starts at three, which is
+// what boatTraffic.ts waits for to send its HOA patrol boat after a player in a boat. The barge is only shown in the scenes.
 // Scenes: cutscene/scenes/story/m44-the-bathtub-queen.ts. Stages: quests/stages/story/s44-the-bathtub-queen.ts.
 import type { GiverDef, QuestDef } from '../types';
 import { brief, call, type StoryFile } from './kit';
@@ -35,8 +36,10 @@ const QUEST: QuestDef = {
   rewardAcorns: 500,
   radioBulletin: ID,
   achievement: 'gta-pirate-for-a-night',
-  // The barge is the only place the Association is: the gunboat is the chase (steal-deliver's heat).
+  // The barge is the only place the Association is, until the launch is taken: then the Watch may reach three hats (the patrol-boat
+  // chase of boatTraffic.ts) and no more.
   hoa: 'off',
+  hoaSteps: { 2: { cap: 3 } },
   cutscene: { kind: 'script', script: 'm44-the-bathtub-queen-intro' },
   outro: { kind: 'script', script: 'm44-the-bathtub-queen-outro' },
   objectives: [
@@ -63,17 +66,17 @@ const QUEST: QuestDef = {
     },
     {
       kind: 'steal-deliver',
-      text: "Take the barge's launch, blade crate aboard, back to the Bathtub Queen before the gunboat catches you",
+      text: "Take the barge's launch, blade crate aboard, back to the Bathtub Queen with the HOA gunboat on your tail",
       vehicleKind: 'clog-cruiser',
       spawnAt: [BARGE_STERN[0] - 8, BARGE_STERN[1] - 5, -Math.PI / 2],
       dropAt: QUEEN_FLANK,
       radius: 11,
       hint: 'The Bathtub Queen, moored at the end of Long Spoon Pier',
-      heatOnEnter: 2,
-      maxDamage: 0.7,
+      heatOnEnter: 3,
+      maxDamage: 0.85,
       banter: [
         'Driftwood: gunboat on your tail! Straight lines are for lawns.',
-        'Driftwood: it has a siren. Do not be flattered.',
+        "Driftwood: it's got a siren. Don't be flattered.",
       ],
     },
   ],
@@ -85,14 +88,14 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['samphire', "Previously: the barges Driftwood read. They haul the Combine's spare blades."],
-        ['samphire', 'Take one crate, matey, and the Queen sails with you. Five hundred acorns.'],
-        ['samphire', 'The tender waits off the pier. Mind the gulls; they are unionised.'],
+        ['samphire', "Those barges Driftwood read, matey! They're hauling the Combine's spare blades."],
+        ['samphire', 'Fetch me one crate, and the Queen sails with you. The whole crew!'],
+        ['samphire', "The tender waits off the pier. Beware the gulls, they're unionised."],
       ),
       1: call(['samphire', 'Board her from the stern. Nobody on a barge ever looks behind.']),
       2: call(
-        ['driftwood', 'Gunboat on your tail! Zigzag, friend. The Queen is a bright light.'],
-        ['driftwood', 'Nobody follows a pirate into a pier. It is bad manners.'],
+        ['driftwood', "Gunboat on your tail, friend! HOA patrol, full steam. Zigzag for the Queen's lantern."],
+        ["driftwood", "Nobody chases a pirate into a pier. It's bad manners. Keep going!"],
       ),
     },
   },

@@ -31,16 +31,16 @@ Both feet are a rumour. Thrift talks to grass, so a bird is no harder. Neither s
 | # | Time | Beat | What happens |
 | --- | --- | --- | --- |
 | 1 | 0-4 | Hook | the Lady on a flatbed taller than the shed; the row on one leg; Thrift in his doorway |
-| 2 | 4-12 | Setup | "There is a flamingo on my ninth." "She is a guest. Mind the grass." |
+| 2 | 4-12 | Setup | "There's a flamingo on my ninth." "She is a guest. She has stood on worse." |
 | 3 | 12-24 | Turn | the date: the night of the backers' gala; "Both feet on the ground would be safer." "Both feet are a rumour." |
-| 4 | 24-32 | Kindness | "Will she need water?" "Only company." "I talk to grass. I can manage a bird." |
+| 4 | 24-32 | Kindness | "Will she need water?" "Only company." "I talk to grass. I'll manage a bird." |
 | 5 | 32-43 | Button | Thrift crosses behind the row and fills Godwit's cup; the cup is kept |
 
 ## 6. Shot list
 Wide from the fairway; `coverage('thrift','saxifrage')` and `coverage('saxifrage','player')` MCUs; a push-in on the date; a low shot along the row; the Lady from below behind the row.
 
 ## 7. Dialogue pass
-Saxifrage four, Thrift three, player one; all under 16 words. "Pink is for the Lady only" and "so it is stood" keep her voice.
+Saxifrage four, Thrift three, player one; all under 16 words. "so it is stood" keeps her voice, once, on the date (FX23, D25: at most twice a scene; no "Mind the ...", which is Theo's).
 
 ## 8. Music and sound
 `turfton-dusk`, `mystery` under the date, `warm` for the kindness; `garden` bed; a roller ticking as it cools; the pour; a clink.

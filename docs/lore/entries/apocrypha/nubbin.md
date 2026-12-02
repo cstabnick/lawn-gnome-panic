@@ -14,7 +14,7 @@ related: [the-burrowfolk, loamdeep, old-mother-tumblesoil, the-burrow-door, dj-m
 
 A small young mole with a satchel too big for him: the post runner of Loamdeep, the player's friend among the Burrowfolk, and the one who first got lost above ground.
 
-Home: his family's burrow in Loamdeep, a Sift household (the post family; `loamdeep-clans`). Work: runner for Loamdeep's post, out of Postern Hall.
+Home: his family's burrow in Loamdeep, a Sift household (the post family; `loamdeep-clans`). Work: runner for Loamdeep's post, out of Postern Hall. His cousins are the Sifts' Hedgeworth branch, the family that lives under Hedgeworth's ninth green; the post he carries to them is how he first got lost above ground.
 
 ## What gnomes say
 
@@ -28,7 +28,7 @@ Nubbin goes up to see the sky, which the Burrowfolk consider a bad habit. He has
 
 ## In the games
 
-Chased through Mossy Wood and driven home in quest 24 (`m24-the-burrow-door`); in 48 (`m48-the-groundskeepers-secret`) he is the mole the player shows Basil Divot, the one who moved the ball; a digger in 60 (`m60-the-moles-dig`). E17: waits by the Burrow Door and gives the first errand, `sq-burrow-post`.
+Chased through Mossy Wood and driven home in quest 24 (`m24-the-burrow-door`); in 48 (`m48-the-groundskeepers-secret`) the ninth-green family are his cousins: his cousin Pim is the mole who moved Basil Divot's ball out of the sprinkler's spray, and Nubbin comes up, bows to the player ("Most kind, again") and says sorry for the family; a digger in 60 (`m60-the-moles-dig`). E17: waits by the Burrow Door and gives the first errand, `sq-burrow-post`.
 
 ## Loose threads
 

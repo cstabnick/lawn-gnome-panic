@@ -4,7 +4,7 @@
 | --- | --- |
 | Scene | `m45-rootwell-admissions-mid` in `src/cutscene/scenes/story/m45-rootwell-admissions.ts` |
 | Played by | quest `m45-rootwell-admissions` (visit on the quad's north-west lawn; plays on arrival) |
-| Kind and length | `arrival`, 41.0 s (aim 10-35; over the aim, under the 45 s fault line: every second is a joke) |
+| Kind and length | `arrival`, 41.8 s (aim 10-35; over the aim, under the 45 s fault line: every second is a joke). Played as the beat of objective 2 (FX23: objective 1 is now an on-foot checkpoints route that ends behind the lecture) |
 | Where, when | stage `quad-lecture` (Rootwell's quad); noon, sky noon |
 | Before / after | after: the enrolment. Next: the library |
 
@@ -32,14 +32,14 @@ He is afraid of being found to have been wrong (lore). The empty chairs are his 
 | 1 | 0-4 | Hook | a gavel; the Dean in full voice; one pigeon in the front row |
 | 2 | 4-14 | Setup | "Welcome to a historic term." intro card; "Attendance is up. I count twelve." the empty rows |
 | 3 | 14-24 | Creep | the player along the end of the audience; "A question from the front row." the pigeon's silence |
-| 4 | 24-33 | Turn | a boot on a twig; the Dean turns; "Be a chair."; "Nobody walks out of my lectures." |
+| 4 | 24-33 | Turn | a boot on a twig; the Dean turns; the player scurries into the end seat and turns to face him (FX23: the mcu was on the back of the head); "Be a chair."; "Nobody walks out of my lectures." |
 | 5 | 33-41 | Button | the pigeon leaves; "Attendance is down one." |
 
 ## 6. Shot list
 Wide from the south-east; low MCUs of the Dean on one side of the line; an MS on the creeping player; a close cutaway on the pigeon; the empty rows from behind. `coverage('lovage', 'player')` for the exchange after he turns.
 
 ## 7. Dialogue pass
-Dean: seven lines. Player: two whispers. "We must be mindful of the optics, and of the quad" is his bible voice. All under 16 words.
+Dean: seven lines. Player: two whispers. His tic, "We must be mindful", comes once, on the button (FX23: the bible line is not used verbatim; he opens on "the quad, and its stakeholders"). All under 16 words.
 
 ## 8. Music and sound
 `tension` (cut on the twig), then `warm` as the danger passes; `office` bed; gavel; wing flutter twice; a crunch; one `comic` stinger on the final wide.

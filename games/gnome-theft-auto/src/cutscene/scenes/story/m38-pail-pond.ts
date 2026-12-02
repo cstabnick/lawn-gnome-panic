@@ -1,11 +1,11 @@
-// Story row 38 (m38-pail-pond): Pail Pond. Two scenes. Intro (midday, the back of the lodge): Gentian plants a mug on a table
+// Story row 38 (m38-pail-pond): Pail Pond. Two scenes. Intro (morning, the back of the lodge): Gentian plants a mug on a table
 // and points over the snow at the pale patch of Pail Pond, where an HOA radio went through the ice, still talking.
 // Outro (dusk, the porch): the fished-out radio dries by the stove, wakes, and a dispatcher names the Combine's four parts
 // and where each goes: deck to Hedgeworth, guidance to Rootwell, power to Pinwheel Ridge, money to Trellisdown. Pip inks it
 // on a sock. The laugh row between the lodge's warmth and the part hunts; the map is also in the doneText and the journal.
 // Notes: docs/design/gnome-theft-auto/direction/scenes/m38-pail-pond-{intro,outro}.md
 import type { CamShot, SceneScript } from '../../script';
-import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
+import { beat, coverage, cut, exchangeLooks, pushIn, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
 
 const BACK = 'lodge-back-table';
@@ -18,13 +18,13 @@ const K_PIP = markOf(BACK, 'pip');
 const PIPTALK = coverage('pip', 'gentian', 1);
 
 /**
- * Midday at the back of the lodge, pale light on the snow. Gentian does not ask anyone to sit: she puts a mug on the table
+ * Morning at the back of the lodge, low gold light on the snow. Gentian does not ask anyone to sit: she puts a mug on the table
  * and points at a pond. Brisk, funny, counting in threes; the job is a radio, and the bears are relaxed.
  */
 export const M38_INTRO: SceneScript = {
   id: 'm38-pail-pond-intro',
   stage: { kind: 'world' },
-  sky: 'noon',
+  sky: 'golden',
   music: 'warm',
   ambience: 'snow',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/m38-pail-pond-intro.md', kind: 'intro' },
@@ -38,6 +38,8 @@ export const M38_INTRO: SceneScript = {
     { id: 'mug', prefab: 'cocoa-mug', at: [-463.4, -1021.0], yaw: 0.6, size: 0.22, by: 'h', hidden: true },
   ],
   steps: [
+    // Gentian talks to Pip first: her front is to the boy, the player a step behind.
+    { do: 'face', who: 'gentian', at: 'pip', s: 0.2, async: true },
     // Hook: the mug lands on the table hard enough to slop.
     cut(spot(BACK, 'wide')),
     { do: 'gesture', who: 'gentian', name: 'cheer', s: 0.9, async: true },
@@ -46,11 +48,11 @@ export const M38_INTRO: SceneScript = {
     { do: 'wait', s: 1.4 },
     // Setup: the cocoa rules.
     cut(PIPTALK.single('gentian', 'mcu')),
-    { do: 'say', who: 'gentian', text: 'Three sips. Then listen. I do not repeat myself, I count.' },
+    { do: 'say', who: 'gentian', text: "Three sips. Then listen. I don't repeat myself, I count." },
     cut(PIPTALK.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'This is my second mug. Is that allowed?' },
+    { do: 'say', who: 'pip', text: 'This is my second mug! Is that allowed? ...This is my first mug.' },
     cut(PIPTALK.single('gentian', 'mcu')),
-    { do: 'say', who: 'gentian', text: 'It is encouraged. That was my mug, though.' },
+    { do: 'say', who: 'gentian', text: "It's encouraged. That was my mug, though." },
     // The pond, from beside the table: the pale patch a long way out.
     cut(spot(BACK, 'pond')),
     { do: 'gesture', who: 'gentian', name: 'point', s: 1.6, async: true },
@@ -65,15 +67,15 @@ export const M38_INTRO: SceneScript = {
     { do: 'say', who: 'gentian', text: 'Quite. It may say where they take the parts.' },
     ...reaction('player', { toward: 'gentian', gesture: 'nod', size: 'mcu', hold: 'pause' }),
     cut(PIPTALK.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'And the bears? Please say they are friendly.' },
+    { do: 'say', who: 'pip', text: "And the bears? Please say they're friendly. Even a bit friendly." },
     cut(PIPTALK.single('gentian', 'mcu')),
-    { do: 'say', who: 'gentian', text: 'Relaxed, not friendly. Theo holds a hole open, so do not keep him.' },
+    { do: 'say', who: 'gentian', text: "Relaxed, not friendly. Theo's holding a hole open, so don't keep him." },
     // Button: the mug taken back, and Pip caught with two.
     cut(PIPTALK.two('fs')),
     { do: 'give', from: 'pip', to: 'gentian', prop: 'cocoa-mug', s: 1.0 },
     cut(PIPTALK.single('gentian', 'ms')),
     { do: 'gesture', who: 'gentian', name: 'beckon', s: 1.0, async: true },
-    { do: 'say', who: 'gentian', text: 'Up and at them! I will take that one.' },
+    { do: 'say', who: 'gentian', text: "Up and at them! I'll take that one." },
     { do: 'wait', s: 0.8 },
   ],
 };
@@ -117,16 +119,17 @@ export const M38_OUTRO: SceneScript = {
     { id: 'line-a', prefab: 'sock-rack', at: [-438.6, -1024.6], yaw: Math.PI / 2, size: 1.4, by: 'w' },
   ],
   steps: [
+    ...exchangeLooks('pip', 'gentian', 0.2),
     // Hook: static ticking out of a frosted box on a crate, the stove going, nobody speaking yet.
     cut(spot(PORCH, 'radio')),
     { do: 'sfx', id: 'static', at: 'radio', gain: 0.45, async: true },
     { do: 'wait', s: 1.8 },
     cut(PG.single('gentian', 'mcu')),
-    { do: 'say', who: 'gentian', text: 'Do not poke it. A radio wakes slowly, like a bear.' },
+    { do: 'say', who: 'gentian', text: "Don't poke it. A radio wakes slowly, like a bear." },
     cut(PG.single('pip', 'mcu')),
     { do: 'gesture', who: 'pip', name: 'point', s: 0.8, async: true },
     { do: 'sfx', id: 'tap', at: 'radio', gain: 0.5, async: true },
-    { do: 'say', who: 'pip', text: 'I am not poking. I am encouraging.' },
+    { do: 'say', who: 'pip', text: "I'm not poking! I'm encouraging it! ...Gently poking." },
     // The dispatch: the radio from two sides, the four parts and their yards, with the listeners between.
     { do: 'music', track: null, fade: 0.8 },
     cut(RADIO_A),
@@ -151,11 +154,11 @@ export const M38_OUTRO: SceneScript = {
     // The turn: four parts, and what they are parts of.
     { do: 'music', track: 'mystery', fade: 1.0 },
     cut(PG.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'Pinwheel. Trellisdown. I need a bigger sock.' },
+    { do: 'say', who: 'pip', text: 'Pinwheel! Trellisdown! I need a bigger sock!' },
     cut(PG.single('gentian', 'mcu')),
-    { do: 'say', who: 'gentian', text: 'I have forty.' },
+    { do: 'say', who: 'gentian', text: "I've got forty." },
     cut(pushIn('pip', 'mcu', 3.2, { toward: 'gentian', side: -25 })),
-    { do: 'say', who: 'pip', text: 'Four parts of one Combine. They are building it in pieces!' },
+    { do: 'say', who: 'pip', text: "Four parts of one Combine! They're building it in pieces!" },
     ...reaction('player', { toward: 'pip', size: 'mcu', hold: 'pause' }),
     // Button: the sock map on the crate, four red crosses, and the static dying out.
     cut(MAP_CLOSE),

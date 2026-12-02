@@ -63,24 +63,29 @@ const INTRO: SceneScript = {
     cut(insert('player')),
     { do: 'say', who: 'betony', text: 'I am Professor Sextant, of Rootwell. Do forgive the pigeon.' },
     cut(shot('player', 'mcu', { side: -22 })),
-    { do: 'say', who: 'player', text: 'He does not look sorry.' },
+    { do: 'say', who: 'player', text: "He doesn't look sorry." },
     cut(spot(RAIL, 'post')),
     { do: 'sfx', id: 'flutter', at: [POST[0], DECK_Y + POST_H, POST[1]], gain: 0.3, async: true },
     beat('pause'),
     // The ask, over the player reading: the survey, and what it did.
     cut(pushIn('player', 'mcu', 4.6, { side: 16 })),
-    { do: 'say', who: 'betony', text: 'The Combine steers by my star survey. They took it. I want it back.' },
+    { do: 'say', who: 'betony', text: "The Combine steers by my star survey. They took it. I'd like it back." },
     // The turn: the horizon. The one perfectly level line, with the player small in front of it.
     cut(spot(RAIL, 'wide')),
     { do: 'music', track: 'mystery', fade: 2.0 },
     { do: 'say', who: 'betony', text: 'My survey drew a perfectly level line. That is the whole problem.' },
     { do: 'wait', s: 0.8 },
-    // The job: the enrolment, and the Dean.
+    // The job: the keys she cannot have, the enrolment, and the Dean. (G11#13: she keeps her rooms; the observatory is barred.)
     cut(shot('player', 'mcu', { side: 20 })),
-    { do: 'say', who: 'betony', text: 'Rootwell no longer admits me. Enrol as a mature student. Mind the Dean.' },
+    { do: 'say', who: 'betony', text: 'Rootwell no longer lets me near the observatory. The Dean signs the keys.' },
+    cut(shot('player', 'ms', { side: -30, height: 'low' })),
+    { do: 'say', who: 'player', text: "And I'm the key?" },
+    cut(insert('player', { side: 24 })),
+    { do: 'say', who: 'betony', text: 'Enrol as a mature student. Students may go where professors may not.' },
     cut(shot('player', 'ms', { side: -30, height: 'low' })),
     { do: 'say', who: 'player', text: 'Mature.' },
-    { do: 'say', who: 'betony', text: 'He is pleasant, in the way a ledger is pleasant. Find me in the library.' },
+    cut(shot('player', 'mcu', { side: 20 })),
+    { do: 'say', who: 'betony', text: "The Dean's pleasant, in the way a ledger is pleasant. Find me in the library." },
     // Button: the back of the letter, and the pigeon's one job done.
     cut(insert('player', { side: -26 })),
     { do: 'sfx', id: 'paper', at: 'player', gain: 0.5, async: true },
@@ -137,10 +142,10 @@ const ENROL_SCENE: SceneScript = {
     { do: 'say', who: 'registrar', text: 'Fee is one sugar cube, payable to the ants. They own the hill.' },
     cut(ENROL.single('player', 'mcu')),
     { do: 'gesture', who: 'player', name: 'shrug', s: 1.0, async: true },
-    { do: 'say', who: 'player', text: 'I do not have a cube.' },
+    { do: 'say', who: 'player', text: "I don't have a cube." },
     cut(ENROL.single('registrar', 'mcu', { height: 'low' })),
     { do: 'sfx', id: 'knock', at: up(DESK[0], DESK[1], 1.0), gain: 0.7, async: true },
-    { do: 'say', who: 'registrar', text: 'Then you are on a bursary. Everyone is.' },
+    { do: 'say', who: 'registrar', text: "Then you're on a bursary. Everyone is." },
     // The badge: a mortarboard slid across the desk.
     { do: 'spawn', id: 'cap' },
     cut(shot('player', 'ms', { toward: 'registrar', side: -40 })),
@@ -206,7 +211,7 @@ const MID: SceneScript = {
     { do: 'wait', s: 1.6 },
     // Setup: who he is, and what he thinks of the room.
     cut(shot('lovage', 'mcu', { side: -25 })),
-    { do: 'say', who: 'lovage', text: 'Welcome to a historic term. We must be mindful of the optics, and of the quad.' },
+    { do: 'say', who: 'lovage', text: "Welcome to a historic term. Today's lecture: the quad, and its stakeholders." },
     cut(shot('lovage', 'ms', { side: 30, height: 'low' })),
     { do: 'intro', who: 'lovage' },
     cut(shot('lovage', 'mcu', { side: -35 })),
@@ -233,8 +238,10 @@ const MID: SceneScript = {
     { do: 'face', who: 'lovage', at: 'player', s: 0.8 },
     cut(DEAN.single('lovage', 'mcu', { height: 'low' })),
     { do: 'say', who: 'lovage', text: 'Is someone walking behind me?' },
-    // Be a chair.
-    { do: 'walk', who: 'player', path: [SEAT], speed: 1.4, async: true },
+    // Be a chair: a scurry into the end seat, then the player turns to face the Dean (FX23: the mcu was on the back of the head).
+    cut(shot('player', 'ms', { toward: 'lovage', side: -50 })),
+    { do: 'walk', who: 'player', path: [SEAT], speed: 2.6 },
+    { do: 'face', who: 'player', at: 'lovage', s: 0.3 },
     cut(DEAN.single('player', 'mcu')),
     { do: 'gesture', who: 'player', name: 'sit', s: 0.8 },
     { do: 'say', who: 'player', text: 'Be a chair.' },
@@ -294,7 +301,7 @@ const OUTRO: SceneScript = {
     { do: 'say', who: 'player', text: 'Your pigeon stared at me.' },
     cut(BETONY.single('betony', 'mcu', { height: 'low' })),
     { do: 'gesture', who: 'betony', name: 'shrug', s: 1.0, async: true },
-    { do: 'say', who: 'betony', text: 'He does that. It is his only technique.' },
+    { do: 'say', who: 'betony', text: "He does that. It's his only technique." },
     // The turn: she turns to the sky, and the light turns with her; the Anthill.
     { do: 'face', who: 'betony', yaw: Math.atan2(DOME[0] - S_BET.at[0], DOME[1] - S_BET.at[1]), s: 0.9, async: true },
     { do: 'music', track: 'mystery', fade: 2.0 },

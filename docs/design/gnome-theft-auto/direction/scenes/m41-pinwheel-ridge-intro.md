@@ -21,13 +21,13 @@ player on, which is what "Lulu and the Carburettors get their own scenes" means 
 
 - **In:** arrived at the far edge of the map after a long drive, the crew broken, Lulu the one friend who still has wheels.
 - **Out:** curious about Ragwort, sure of the job (cut the cable at Old Spin, crack the linemen at Sulks and Whirly Bob, spin
-  the last one), a little amused by "mind the mood".
+  the last one), a little amused by "torque is a mood".
 
 ## 3. Characters: objective, obstacle, tactic
 
 | Character | Objective | Obstacle | Tactic(s) | Change by the end |
 | --- | --- | --- | --- | --- |
-| Lulu | to deliver the player and get back to her crew | she will not climb: "low and loud" | easy and loud; a quick wave | drives off, the road held |
+| Lulu | to deliver the player and get back to her crew | she will not climb: she is a lowrider | easy and loud; a quick wave | drives off, the road held |
 | Ragwort | to get three pinwheels freed | she cannot cut the HOA's cable alone (the linemen) | dry numbers, "naturally", gives her torque wrench | trusts the player with it |
 | The player | to know the job | none | one dry question | takes the wrench |
 
@@ -68,12 +68,12 @@ Sides of the line: Lulu and the player on `coverage('lulu','player',1)`; Ragwort
 | --- | --- | --- |
 | Lulu | Ridge. The Combine charges its cells up here. Ragwort's expecting you. | the "previously" in her breath; one place |
 | Player | You're not coming up? | the straight man |
-| Lulu | Heights? We are low and loud, remember. Go on. I will hold the road. | her running line from act II |
+| Lulu | Ha! Heights? I'm a lowrider, sugar. Go on. I'll hold the road. | she laughs first; "low and loud" is spent elsewhere (D25) |
 | Ragwort | Twenty-two knots. Ten pinwheels. Not one turning. Naturally. | the count; the picture says it too, but the numbers are her voice |
-| Ragwort | HOA re-cabled three. Old Spin, Sulks, Whirly Bob. Naturally the hard ones. | her name list; voice line from characters.md |
+| Ragwort | The HOA re-cabled three. Old Spin, Sulks, Whirly Bob. The three with the best wind. | her name list; "naturally" is spent on the first line (once per scene) |
 | Player | What do I cut? | |
-| Ragwort | The cable at the first. Then the linemen notice. Torque is a mood. | the job and her tic |
-| Ragwort | Mind the mood. | button of the exchange; she hands the wrench |
+| Ragwort | Old Spin's the cable. Second on the ridge. | the job (counts agree with the objectives) |
+| Ragwort | One cable on three, and the governor stops all ten. Torque is a mood. | why the whole ridge stood still; button of the exchange, after she hands the wrench (her one use of the bible line) |
 
 Names checked: `npm run lore -- find "Ragwort"`, `"Pinwheel Ridge"`.
 

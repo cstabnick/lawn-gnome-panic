@@ -1,18 +1,21 @@
 // Story row 46 (docs/design/gnome-theft-auto/story-outline.md): Starfall at the Anthill, act III's extended set-piece
 // and its one long adventure (tension 5 -> 7: p1 and p2 comic, p3 tense, the final a release).
 // - p1 Night Class (night): Professor Sextant lends the player a faculty gown on the Long Shelf's steps (it hides the
-//   hat); cross Rootwell's dark quad past Dean Inkwell's patrol lantern to the Anthill's north door.
-// - p2 The Sugar Toll (night -> dawn): the ants want their rent; take a barrow of sugar from the store behind the
-//   Trencher (the refectory) to the north door and pay it. The ants never speak: they point, up the mound.
+//   hat; worn in the scene only, so no objective text promises it in play); cross Rootwell's dark quad the long way
+//   round Dean Inkwell's patrol to the Anthill's north door.
+// - p2 The Sugar Toll (night -> dawn): Pip is at the door (Tansy sent him on the Snail-Coach: the intro says so). The ants
+//   want their rent; take a barrow of sugar from the store behind the Trencher (the refectory) to the north door and pay
+//   it. The ants never speak: they point, up the mound.
 // - p3 The Lens (dawn): six HOA technicians on the summit have the guidance lens out of the dome and on a sighting
 //   stand, aimed along the Even Line; crack them (Pip fights beside the player), then take the lens. Under its cradle:
 //   the work order, signed by the Dean.
-// - final Dean's Leap (dawn): Betony's farewell on the observatory step; the HOA holds the road, so off the ramp in the
-//   Dean's own valet cart, round the mound to Rootwell Field, where Wind-Sock Wally (on the radio until then) lifts the
-//   plane with the dome open and empty behind (W12). Part 2 of 4 (guidance) is taken.
-// The outline's fallback is used for the flight: the last step is a visit to Wally on the Field and the plane climbs in
-// the outro, Wally at the stick (the outline's outro and his first appearance both have him flying, so the player does
-// not fly alone). Scenes: cutscene/scenes/story/m46-starfall-at-the-anthill.ts. Stages: stages/story/s46-*.ts.
+// - final Dean's Leap (dawn): Betony's farewell on the observatory step; the HOA holds the road, and Pip has a plan (his
+//   one act III "Okay, hear me out", D57): off the ramp in the Dean's own valet cart, round the mound to Rootwell Field.
+//   There Wind-Sock Wally stays in his deck chair (his knees) and hands over his Crop Duster; the player flies it off the
+//   runway, north, and over the Anthill's open dome (one air gate with a height, the m56 shape: FX23, D53), Wally on the
+//   radio. The outro is in the air: Betony and Pip wave from the summit, "Where to, kid?" / "The lodge.", and the dome
+//   below stands open and empty (W12). The player keeps flying after it. Part 2 of 4 (guidance) is taken.
+// Scenes: cutscene/scenes/story/m46-starfall-at-the-anthill.ts. Stages: stages/story/s46-*.ts.
 import type { GnomeLook } from '@lawn/gnome';
 import type { QuestDef, TargetDef } from '../types';
 import { brief, call, type StoryFile } from './kit';
@@ -31,6 +34,11 @@ const DOOR_LAWN: [number, number] = [1161, 70];
 const DOOR_STEP: [number, number] = [1167.4, 77.4];
 /** The sighting stand on the summit's west rim (campus/observatory.ts gsr-telescope-stand at (1222, 152)). */
 const STAND: [number, number] = [1223.8, 153.4];
+/** The Anthill's dome (campus/types.ts OBSERVATORY.dome, r 9) and the air gate's height above the summit there. */
+const DOME: [number, number] = [1258, 158];
+const OVER_DOME = 22;
+/** Wally's Crop Duster on Rootwell Field's runway (x 1300, z 390..810), abreast of the tower, nose north at the Anthill. */
+const PLANE_AT: [number, number, number] = [1300, 516, Math.PI];
 
 const QUESTS: readonly QuestDef[] = [
   {
@@ -48,11 +56,11 @@ const QUESTS: readonly QuestDef[] = [
     objectives: [
       {
         kind: 'checkpoints',
-        text: "Cross the quad in the faculty gown to the Anthill's north door",
+        text: "Cross the dark quad the long way round the Dean to the Anthill's north door",
         hint: "The Anthill's north door, south of the quad",
         points: [
-          { at: [1110.5, -255], radius: 5, label: 'The library gate (gown on, hat in)' },
-          { at: [1140, -224], radius: 6, label: "Across the quad, out of the Dean's lantern" },
+          { at: [1110.5, -255], radius: 5, label: 'The library gate' },
+          { at: [1140, -224], radius: 6, label: "Across the quad, wide of the Dean's round" },
           { at: [1180, -150], radius: 5, label: "The quad's south gate" },
           { at: [1147, -104], radius: 7, label: 'Between Tilth Hall and the Crucible Block' },
           { at: [1158, -24], radius: 8, label: 'The dark lawn below the Anthill' },
@@ -60,7 +68,7 @@ const QUESTS: readonly QuestDef[] = [
         ],
       },
     ],
-    doneText: "Across the quad in a borrowed gown, and the Dean's lantern never once turned your way. Pip and the Professor are waiting at the Anthill's north door.",
+    doneText: "Across the dark quad the long way round, and the Dean's lantern never once turned your way. The Professor is waiting at the Anthill's north door, and so, for some reason, is Pip.",
   },
   {
     id: P2,
@@ -86,9 +94,9 @@ const QUESTS: readonly QuestDef[] = [
         maxDamage: 0.6,
         hint: "The sugar store behind the Trencher, then the Anthill's north door",
         banter: [
-          'Pip: "Is it a lot of sugar? Ants like a lot. I read it on a sugar bag."',
+          'Pip: "Is that a lot of sugar? Ants like a lot. I read it on a sugar bag."',
           'A sack labelled GRANT bounces in the barrow. It is heavier than a grant.',
-          'Pip: "Do not hit anything! Sugar spills! Then it is a trail! Then they FOLLOW you!"',
+          'Pip: "Don\'t hit anything! Sugar spills! Then it\'s a trail! Then they FOLLOW you!"',
         ],
       },
       {
@@ -157,9 +165,9 @@ const QUESTS: readonly QuestDef[] = [
     radioBulletin: FINAL,
     // Dawn on the observatory step: Betony's farewell, the lens signed with her name, and the road below full of HOA.
     cutscene: { kind: 'script', script: 'm46-starfall-at-the-anthill-intro' },
-    // At the top of the run-up: the ramp ends in air.
-    beats: { 1: 'm46-starfall-at-the-anthill-mid' },
-    // Rootwell Field: Wally lifts the plane, the dome open and empty behind (W12).
+    // At the top of the run-up: the ramp ends in air. At the Field: Wally in his chair hands over the plane.
+    beats: { 1: 'm46-starfall-at-the-anthill-mid', 2: 'm46-starfall-at-the-anthill-field' },
+    // In the air over the Anthill: Betony and Pip wave, "Where to, kid?", the dome open and empty below (W12).
     outro: { kind: 'script', script: 'm46-starfall-at-the-anthill-outro' },
     objectives: [
       {
@@ -183,15 +191,19 @@ const QUESTS: readonly QuestDef[] = [
         ],
       },
       {
-        kind: 'visit',
-        text: "Get to Wind-Sock Wally's chair by the Field's tower",
-        at: [1235, 515],
-        radius: 6,
-        hint: "Rootwell Field's very small tower",
-        toastOnEnter: 'Wally lowers his binoculars. He is already standing up.',
+        // D53: the player flies out. Wally's Crop Duster, off the runway north, and one air gate over the open dome.
+        kind: 'checkpoints',
+        text: "Take off in Wally's Crop Duster and fly low over the Anthill's open dome",
+        hint: "Rootwell Field's runway, then north over the Anthill",
+        vehicle: { kind: 'plane', at: PLANE_AT },
+        requireVehicle: 'plane',
+        points: [
+          { at: [1300, 470], radius: 14, label: 'Down the runway, nose north' },
+          { at: DOME, height: OVER_DOME, radius: 14, label: "Over the Anthill's open dome" },
+        ],
       },
     ],
-    doneText: "Part 2 of 4, guidance, is taken: the lens is out of Rootwell with Wally, and the Anthill's dome stands open and empty.",
+    doneText: 'Part 2 of 4, guidance, is taken: the lens is in the air with you, the dome below stands open and empty, and Wally has logged the wind.',
   },
 ];
 
@@ -200,38 +212,37 @@ export const STORY: StoryFile = {
   comms: {
     [P1]: {
       0: brief(
-        ['betony', 'Previously: the HOA took my survey. The Dean let them. Now they want my lens.'],
-        ['betony', 'It is in the Anthill, south across the lawns. We walk there tonight.'],
-        ['betony', 'Wear the gown. It hides the hat. Two hundred and fifty acorns, as I was saying.'],
+        ['betony', "My lens is in the Anthill, south across the lawns. We'll walk there tonight."],
+        ['betony', "As I was saying: gown over the hat, and walk as if you're late for something."],
       ),
     },
     [P2]: {
       0: brief(
-        ['pip', 'Ants. I do not like ants. That one is pointing at me.'],
-        ['betony', 'They want sugar. The Trencher keeps it, out the back, on pallets.'],
-        ['betony', 'Fill the barrow, bring it here, pay the rent. Two hundred and fifty acorns.'],
+        ['pip', "I'm not scared of ants! I'm a bit scared of ants."],
+        ['betony', 'They want sugar. The Trencher keeps it out the back, on pallets.'],
+        ['betony', 'Fill a barrow, bring it here and pay the rent. Gently over the kerbs.'],
       ),
       1: call(['pip', 'Up the step! Slowly! No eye contact! Do ants have eyes?']),
     },
     [P3]: {
       0: brief(
-        ['pip', 'Technicians! Six of them! Little white coats! Round the dome!'],
+        ['pip', "Six coats round the dome! I'll go first! You go first."],
         ['betony', 'They have my lens on a stand, sighting the last stars. Crack them.'],
-        ['betony', 'Then take the lens, gently. Three hundred acorns, and my thanks.'],
+        ['betony', "Then the lens. Lift, don't pull. It's had a long night."],
       ),
-      1: call(['betony', 'Unscrew it slowly. Lefty-loosey. That is the only rhyme I trust.']),
+      1: call(['betony', "Unscrew it slowly. Lefty-loosey. That's the only rhyme I trust."]),
     },
     [FINAL]: {
       0: brief(
-        ['betony', 'Previously: you took the lens. Now the HOA holds the road down.'],
-        ['pip', "The Dean's cart is up here! Keys in! And there's a ramp!"],
-        ['betony', 'My pilot waits at Rootwell Field. Six hundred acorns. Go the quick way.'],
+        ['pip', "Keys are in the cart! I checked! I didn't check. They're just in."],
+        ['betony', 'My pilot waits at Rootwell Field, south round the mound. Go the quick way.'],
       ),
-      1: call(
-        ['wally', "Wind-Sock Wally. I fly the Professor's charters. Ramp's yours, kid."],
-        ['wally', "Stall speed's twenty-two. Don't embarrass yourself. I'll be on the apron."],
+      1: call(['wally', "Land on the wheels, kid. Then round the mound to the Field. I'm in the chair."]),
+      // D53: Wally talks the player off his runway from the deck chair.
+      2: call(
+        ['wally', 'Nose north, throttle up, lift at twenty-two. Then go and look at that dome.'],
+        ['wally', "I'm watching. Don't wave. Fly."],
       ),
-      2: call(['wally', "Saw that. Four seconds of air. I'm by the tower, in the chair."]),
     },
   },
   givers: {
@@ -268,7 +279,7 @@ export const STORY: StoryFile = {
       'A reminder from Rootwell: the quad is closed after sundown, except to faculty, and to anyone who looks like faculty in poor light.',
     ],
     [P2]: [
-      "The ants of the Anthill have been paid in full for the first time in eleven days. The Trencher reports a barrow missing and a sack labelled GRANT gone with it.",
+      "The ants of the Anthill have been paid in full for the first time this term. The Trencher reports a barrow missing and a sack labelled GRANT gone with it.",
       'Rootwell would like to remind students that the ants are landlords, not termites, and that they can hear you.',
     ],
     [P3]: [
@@ -277,7 +288,7 @@ export const STORY: StoryFile = {
     ],
     [FINAL]: [
       "A valet cart left Dean's Leap at dawn and landed on the north slope. Dean Inkwell says it was not him, and that he was asleep, and that it was a very good landing.",
-      'A charter plane took off from Rootwell Field at first light with one passenger and a small parcel. The pilot logged the wind and nothing else.',
+      "A Crop Duster took off from Rootwell Field at first light and flew low over the Anthill's open dome. Its owner watched from a deck chair, and logged the wind and nothing else.",
     ],
   },
 };

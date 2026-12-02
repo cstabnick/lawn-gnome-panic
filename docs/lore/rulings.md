@@ -1586,3 +1586,34 @@ Mabel sends newcomers to them.
 **Ruling:** (1) **The Grand Combine does not end in the canal.** It is stopped with the Fescue Stopping Stone in its mouth at the downtown crossing, where the meridian meets the z = 0 road; the throne is brought down to the road, and the stripe grows clover at dusk (ending A, Bracken kneeling on the scar) or lights as a neon grid at night (ending B, with Lulu's horn). It stands there still, and nobody has said who moves the chassis. It has a bank of PA horns and a long deck, not forty-foot horns and three tiers. On the longest day it runs to the top of the meridian first and cuts south (Cam's route, row 62); Juniper broadcasts the counter-order over its own horns with Cam's PA code. Project Even Cut was jammed AT the crossing. The finale's four parts run on from each other at the crossing, where Tansy waits; endings A and B each have their own epilogue; Cam freed sweeps Founders' Green (Juniper: "Cameron. You missed a leaf."), Cam left leaves his broom on a bench and Juniper picks a leaf off it and says nothing. (2) **The coalition's nine pitches** (row 64), round the ring: Carburettors (Lulu's crash helmet; Lulu rides point and the cars went ahead by the highway), Mulch Club (the Don's fedora, hung by Big Lou: "Don's. ...Borrowed."; camp colour charcoal), Underspanners (Hogweed's goggles), By Water (Samphire's tricorn with a pink feather from Brenda's duster; camp colour sea blue), Unmowed (Bracken's leaf cap), Burrowfolk (a digging helmet), Spade Guard (Diggs's campaign hat), Flock (Saxifrage's tall hat) and Granny (her garden straw). Wally hangs no cap: By Air is honoured by his flypast over the rail. (3) **Diggs** stayed at Fort Sandpit for fifteen years in case the garden's makers came back (R-235 (9)); his entry drops "The Brass", the air-conditioned bunkers, the diesel drums, the warning shots at clipboards and the trowel bandolier. In the finale he is off duty at the Gnomecino, his medal in his hand; Clara holds the porch photograph on the throne's step. Vesper's loose thread is what happened on the porch and why he left. Sal's "9mm casings" and "60-unit grid" are now brass shell cases and the grid of streets. (4) **Fort Sandpit's gate is in the south wall at (374, 34)** (+z is south), not the north wall. (5) **The Reeve's hay barn** is at the north-east edge of Pebblewick at about (709, 22) (R-240); R-235 (9) said "south" and is corrected. (6) **No engine coordinates in "What gnomes say":** the Combine's "z = -300" and "1200x1200 map", the East Road's "x: 300" and the West Road's "x: -320" become the Ring Road, the whole yard, the highway bend by the Dust Flats and "past the Heap". (7) **Hogweed** claims to sell spare canopy and cord (the game has no shop for it); his workshop price list ends "Spare canopy 5. Spare almost 0." (8) The Gnomecino of the apocrypha is not the Yard's Gnomecino. (9) **The status pass (FX24 I4):** "Planned" markers are removed from entries whose things shipped, GTA entries used in code are marked canon, and every placeholder ruling reference now names R-235. (10) **FX24 build facts:** the #62 lockup guard is Grommet (the #67 enforcer keeps the name Rivet); Chicory walks in #65 and talks by phone on the drive; #67 ends with an on-foot walk through Founders' Green; Fort Sandpit is photographed in #54 from the west wall; row 63's pickup is at Café Pardon and row 65 is set in the Unmown (R-234); Clara's plea in #70 is her own call.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
 **Why:** FX24, the G12 review: GR1, the lore follows the build.
+
+## R-274
+
+**Question:** Where does Tansy break in act III, and what is the Woolly Sock Lodge to the crew (FX23, D47)?
+**Ruling:** Tansy raises her voice once in act III, in the Under-Deck culvert right after the reunion hug (#39): "They chained my bay. MY bay." She stays level for the rest of the act. The Woolly Sock Lodge gives the crew a bunk whenever they pass; it is not a hideout with a wardrobe or a door the plows cannot find. After #39 the crew split the four parts: Tansy works the culvert and the HOA radio net, Pip scouts Hedgeworth from the couch, and the player takes the far edges; each calls in after a part is cut.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
+**Why:** R1 editorial review FX23 (G11#1, G11#7, G11#32): the crew stays present through act III, and the text no longer promises what the game does not do.
+
+## R-275
+**Question:** How long was Old Spin stalled, and why does cutting three cables stop all ten pinwheels (FX23, G11#12, G11#26)?
+**Ruling:** Old Spin stood stalled nine years, not eleven. Pinwheel Ridge has one HOA governor, which stops all ten pinwheels while the HOA cable is on any of the three re-cabled masts (Old Spin, the second on the ridge; Sulks; Whirly Bob).
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
+**Why:** R1 editorial review FX23: "eleven" had become a tic (D25), and the counts in the ridge scenes disagreed.
+
+## R-276
+**Question:** Who moved Basil Divot's ball on the ninth green (FX23, G11#3)?
+**Ruling:** The ninth-green moles under Hedgeworth are Nubbin's cousins, the Sifts' Hedgeworth branch. His cousin Pim moved Basil's ball out of the sprinkler's spray. Nubbin carries their post, which is how he first got lost above ground; in #48 he comes up to speak for Pim.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
+**Why:** R1 editorial review FX23: Nubbin's history in #24 and #48/#49 did not fit together.
+
+## R-277
+**Question:** Why is Betony Sextant both Rootwell faculty and shut out, and who flies out of Rootwell in #46 (FX23, G11#13, D53)?
+**Ruling:** Betony keeps her Rootwell post, rooms and gown, but has been barred from the Anthill Observatory since Dean Inkwell signed its keys to the HOA survey. In #46 the player flies Wind-Sock Wally's Crop Duster off Rootwell Field over the open Anthill dome; Wally stays in his deck chair (his knees) and talks them up by radio, then asks "Where to, kid?" (the lodge).
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
+**Why:** R1 editorial review FX23: the barred-yet-faculty contradiction, and #46's set piece ends in the air.
+
+## R-278
+**Question:** What is Elder Bracken's Stopping Stone in Gnome Theft Auto, and what did it stop (FX23, G11#20)?
+**Ruling:** Elder Bracken's Stopping Stone is a Kiln stone kept in Mossy Wood. It is not the stone in Fescue's Mower and not Vesper's replica doorstop. The last machine that came for the Unmowed met it and turned round, and nothing has met it since. Row 53 is titled "The Stopping Stone" (its id stays ch3-tundra-drift-run).
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
+**Why:** R1 editorial review FX23: the old title named a volatile cargo the row no longer carries, and nobody said what the Stone had stopped.

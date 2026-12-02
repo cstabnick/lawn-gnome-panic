@@ -1,7 +1,7 @@
 // Story row 51 (m51-the-flock-stands): The Flock Stands. Two scenes and one rhyme, the gentle laugh before the act's turn.
 //   intro: dawn at Wader's Rest. Six grey gnomes in a row on one leg before the Standing Lady, none of them moving, and Mother
 //          Saxifrage, who is allowed to. She says the Flock will stand in the Even Cut's path, but not with the Lady in it. One of
-//          them thinks aloud, is told to mind his cup, and drops it. (A flatbed and a lawn roller wait by the mound.)
+//          them thinks aloud, is warned about his cup, and drops it. (A flatbed and a lawn roller wait by the mound.)
 //   outro: dusk at Thrift's shed. The same six, in the same order, on the same leg, on a ninth fairway, with the Lady on a flatbed
 //          behind them. Saxifrage gives the date of the Combine's test; Thrift, who talks to grass, offers to manage a bird, and
 //          fills Godwit's cup, which this time he keeps.
@@ -101,7 +101,7 @@ const INTRO: SceneScript = {
     cut(SAX.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'On one leg?' },
     cut(SAX.single('saxifrage', 'mcu')),
-    { do: 'say', who: 'saxifrage', text: 'On one leg. One is plenty. So it is stood.' },
+    { do: 'say', who: 'saxifrage', text: 'On one leg. The other is for emergencies.' },
     cut(SAX.single('saxifrage', 'ms', { height: 'low' })),
     { do: 'say', who: 'saxifrage', text: 'But not with the Lady in it. Take her, friend, on the flatbed.' },
     // The thought: Godwit has one, aloud.
@@ -114,8 +114,8 @@ const INTRO: SceneScript = {
     cut(SAX_GOD.single('godwit', 'mcu')),
     { do: 'say', who: 'godwit', text: 'Mother, if the Lady goes, who do we stand in front of?' },
     cut(SAX_GOD.single('saxifrage', 'mcu', { height: 'low' })),
-    { do: 'say', who: 'saxifrage', text: 'Each other, Brother. It was always each other. Mind the cup.' },
-    // Button: he does not mind the cup. The row does not look round. Nobody looks round.
+    { do: 'say', who: 'saxifrage', text: 'Each other, Brother. It was always each other. Your cup is tilting.' },
+    // Button: he does not right the cup. The row does not look round. Nobody looks round.
     cut(spot(DAWN, 'row')),
     { do: 'hold', who: 'godwit', prop: null },
     { do: 'sfx', id: 'clatter', at: 'godwit', gain: 0.5, async: true },
@@ -162,16 +162,16 @@ const OUTRO: SceneScript = {
     { id: 'lady', prefab: 'standing-lady', at: up(FLATBED[0], FLATBED[1], 0.5), yaw: -Math.PI / 2, size: 4.4, by: 'h' },
   ],
   steps: [
-    ...onOneLeg(42.8),
+    ...onOneLeg(40.6),
     // Hook: a flamingo taller than a shed, on a flatbed, in gold light; six on one leg; a groundskeeper in a doorway with a can.
     cut(spot(SHED, 'wide')),
     { do: 'sfx', id: 'tap', at: 'roller', gain: 0.3, async: true },
     { do: 'wait', s: 2.8 },
     // Setup: Thrift, who talks to grass, has a thing to say to people.
     cut(THRIFT_SAX.single('thrift', 'mcu')),
-    { do: 'say', who: 'thrift', text: 'There is a flamingo on my ninth.' },
+    { do: 'say', who: 'thrift', text: "There's a flamingo on my ninth." },
     cut(THRIFT_SAX.single('saxifrage', 'mcu', { height: 'low' })),
-    { do: 'say', who: 'saxifrage', text: 'She is a guest, groundskeeper. Mind the grass.' },
+    { do: 'say', who: 'saxifrage', text: 'She is a guest, groundskeeper. She has stood on worse.' },
     // The date, said softly.
     cut(pushIn('saxifrage', 'mcu', 4.2, { toward: 'thrift', side: 25, height: 'low' })),
     { do: 'music', track: 'mystery', fade: 2.0 },
@@ -180,7 +180,7 @@ const OUTRO: SceneScript = {
     cut(SAX_PLAYER.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Both feet on the ground would be safer.' },
     cut(SAX_PLAYER.single('saxifrage', 'mcu', { height: 'low' })),
-    { do: 'say', who: 'saxifrage', text: 'Both feet are a rumour. So it is stood.' },
+    { do: 'say', who: 'saxifrage', text: 'Both feet are a rumour.' },
     beat('pause'),
     // The kindness: Thrift lowers the can.
     { do: 'music', track: 'warm', fade: 2.4 },
@@ -189,7 +189,7 @@ const OUTRO: SceneScript = {
     cut(THRIFT_SAX.single('saxifrage', 'mcu', { height: 'low' })),
     { do: 'say', who: 'saxifrage', text: 'Only company.' },
     cut(THRIFT_SAX.single('thrift', 'mcu')),
-    { do: 'say', who: 'thrift', text: 'I talk to grass. I can manage a bird.' },
+    { do: 'say', who: 'thrift', text: "I talk to grass. I'll manage a bird." },
     // Button: he crosses behind the row with the can and fills Godwit's cup. Godwit does not breathe. The cup is kept.
     cut(spot(SHED, 'row-low')),
     { do: 'walk', who: 'thrift', path: [[S_THRIFT.at[0] - 1, S_THRIFT.at[1] + 3], POUR_FROM], speed: 1.3, async: true },

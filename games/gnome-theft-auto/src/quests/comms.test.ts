@@ -57,11 +57,8 @@ describe('mission comms', () => {
     // Today's offenders (FX21). FX22 (acts I-II), FX23 (act III) and FX24 (act IV) remove their rows; FX24 leaves it empty.
     const PREVIOUSLY_ALLOW = new Set<string>([
       'm07-even-estates', 'm09-where-asphalt-sleeps', 'm24-the-burrow-door', 'm25-one-leg-to-stand-on',
-      'm29-the-kicked-board', 'm32-driftwoods-chart', 'm33-the-bench-lock', 'm37-snowdrop-slope', 'm38-pail-pond',
-      'm39-couch-surfing', 'm40-the-capwood-run', 'm43-saltbucket-boardwalk', 'm44-the-bathtub-queen',
-      'm45-rootwell-admissions', 'm46-starfall-at-the-anthill', 'm46-starfall-at-the-anthill-p1',
-      'm48-the-groundskeepers-secret', 'm49-loamdeep', 'm50-trellisdown-tasting', 'm51-the-flock-stands',
-      // FX24: act IV (m54-m69) is clean.
+      'm29-the-kicked-board', 'm32-driftwoods-chart', 'm33-the-bench-lock',
+      // FX24: act IV (m54-m69) is clean; FX23: act III is clean.
     ]);
     expect(
       sorted(offenders),
@@ -80,10 +77,9 @@ describe('mission comms', () => {
     }
     // Today's offenders (FX21). FX22-FX24 remove these.
     const FEE_ALLOW = new Set<string>([
-      // FX24: the finale (ch5-even-cut-*) is clean.
+      // FX24: the finale (ch5-even-cut-*) is clean; FX23: m52 is clean.
       'ch3-salvage-raid-p1#0', 'ch3-salvage-raid-p2#0',
-      'm26-the-knot-hole#0', 'm31-granny-cracks#0', 'm34-forty-seven-wrenches#0', 'm52-the-test-cut-p1#0',
-      'm52-the-test-cut-p2#0', 'm52-the-test-cut-p3#0',
+      'm26-the-knot-hole#0', 'm31-granny-cracks#0', 'm34-forty-seven-wrenches#0',
     ]);
     expect(
       sorted(offenders),

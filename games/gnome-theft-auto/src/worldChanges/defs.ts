@@ -58,8 +58,12 @@ export const WORLD_CHANGES: readonly WorldChangeDef[] = [
     bulletin: 'Turfton FM news: a tenant at Saucer Court reports a second tenant. The neighbour reports it again.' },
   { id: 'W10', title: 'The lights are steady', after: ['m41-pinwheel-ridge'], where: 'Pinwheel Ridge; downtown neon; Capwood start; Woolly Sock Lodge',
     bulletin: 'Turfton FM news: the lights are steady again. The Pinwheel Ridge engineers say the wind was always willing.' },
-  { id: 'W11', title: 'Tubes: they float', after: ['m44-the-bathtub-queen'], where: 'Saltbucket Boardwalk; the Bathtub Queen; Speedway; Rutbottom',
-    bulletin: 'Turfton FM news: a tube hut has opened on the Saltwater. The Carburettors have also reopened their track, loudly.' },
+  // FX23 (G11#22): the Last Tube opens in #43, so its hut board (W20) goes up then; W11 keeps the Queen's flag and the
+  // Carburettor pennants for #44.
+  { id: 'W20', title: 'Tubes: they float (hut board)', after: ['m43-saltbucket-boardwalk'], where: "Saltbucket Boardwalk; Driftwood's hut, the Last Tube",
+    bulletin: 'Turfton FM news: a tube hut has opened on the Saltwater. The board says they float.' },
+  { id: 'W11', title: 'Tubes: they float', after: ['m44-the-bathtub-queen'], where: 'The Bathtub Queen; Speedway; Rutbottom',
+    bulletin: 'Turfton FM news: a flag is flying from the Bathtub Queen. The Carburettors have also reopened their track, loudly.' },
   { id: 'W12', title: 'The dome is open', after: ['m46-starfall-at-the-anthill'], where: 'The Anthill Observatory; Rootwell quad',
     bulletin: 'Turfton FM news: the Rootwell observatory is open to the sky and empty of equipment. Students are marching about it.' },
   { id: 'W13', title: 'A root stall on Bodega\'s street', after: ['m49-loamdeep'], where: 'Bodega & Sons front; Mossy Wood edge; Tallgrass Commons',

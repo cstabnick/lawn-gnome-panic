@@ -50,13 +50,15 @@ She says "I forgot how loud that is" and means that she had forgotten what winni
 | 4 | dolly south | 46 | slow | Turfton, far away | the view and the payoff |
 | 5 | `OR.single('ragwort','mcu')`, `ms` | 35/40 | locked | Ragwort | the last two lines |
 
+Ragwort turns to face south (a synchronous `face`) before the first single, so every close shot of her sits on her facing side and not behind her head (G11#18).
+
 ## 7. Dialogue pass
 
 | Who | Line | Note |
 | --- | --- | --- |
 | Ragwort | All ten. I forgot how loud that is. | the sincere beat |
 | Player | Is it done? | |
-| Ragwort | Power is cut. Part one of four. The Combine charges at nought percent. | the part-one-of-four line; her numbers |
+| Ragwort | Power's cut. Part one of four. The Combine charges at nought percent. | the part-one-of-four line; her numbers |
 | Ragwort | There. Steady. The wind was always willing. | the radio line from W10, said by the person who earned it |
 | Ragwort | Tea is cold. Naturally. | the small joke lands last, after the view |
 

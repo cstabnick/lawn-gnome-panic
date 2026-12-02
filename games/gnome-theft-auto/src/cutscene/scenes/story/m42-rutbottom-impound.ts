@@ -1,5 +1,5 @@
 // Story row 42: Rutbottom Impound. Two scenes at the Rutbottom Dirt Bowl (rutbottom/spots.ts). The intro (golden hour): Lulu at the
-// impound pen with six Carburettor lowriders wrapped in beige HOA tape, Marshal Clary Mudguard, who explains the bowl rule
+// Impound (rutbottom/impound.ts: the world's own six taped lowriders, x 1010..1032, z -616..-600) with the Carburettors' rides wrapped in beige HOA tape, Marshal Clary Mudguard, who explains the bowl rule
 // in a flat bark (her first card), and three HOA riders standing beside beige dirt bikes like a funeral party. The outro (night):
 // Clary lifts a green flag at her tower and the Carburettors roll out in a column with their lights on, Lulu leading;
 // Clary hands the player the dirt bike's keys.
@@ -20,9 +20,9 @@ const HOA = { hat: 0x18181e, shirt: 0xc9b99b };
 
 const I_LULU = markOf(PEN, 'lulu');
 const I_PLAYER = markOf(PEN, 'player');
-const I_CLARY: Vec2 = [1014.4, -667.8];
-const I_RIDES = [[1013, -680], [1021, -680], [1029, -680], [1013, -690], [1021, -690], [1029, -690]] as const;
-const I_RIDERS: Vec2[] = [[1031, -661.5], [1031, -665], [1031, -668.5]];
+const I_CLARY: Vec2 = [1013.4, -603.2];
+/** The three HOA riders stand east of the Impound, facing west across the taped rides, each beside a beige bike. */
+const I_RIDERS: Vec2[] = [[1033.6, -614], [1033.6, -609.5], [1033.6, -605]];
 const LC = coverage('lulu', 'clary', -1);
 const PC = coverage('player', 'clary', 1);
 
@@ -36,38 +36,37 @@ export const RUTBOTTOM_IMPOUND_INTRO: SceneScript = {
   title: 'Rutbottom Impound',
   actors: [
     { id: 'player', player: true, at: I_PLAYER.at, yaw: towards(I_PLAYER.at, I_LULU.at) },
-    { id: 'lulu', preset: 'lugnut lulu', name: 'Lugnut Lulu', at: I_LULU.at, yaw: towards(I_LULU.at, [1021, -685]), held: null },
+    { id: 'lulu', preset: 'lugnut lulu', name: 'Lugnut Lulu', at: I_LULU.at, yaw: towards(I_LULU.at, [1018, -609]), held: null },
     { id: 'clary', preset: 'clary', name: 'Marshal Clary Mudguard', at: I_CLARY, yaw: towards(I_CLARY, I_LULU.at) },
-    { id: 'hemline', name: 'Deputy Hemline', look: HOA, at: I_RIDERS[0], yaw: Math.PI / 2, held: 'hoa-clipboard' },
-    { id: 'gusset', name: 'Cadet Gusset', look: HOA, at: I_RIDERS[1], yaw: Math.PI / 2, held: 'hoa-clipboard' },
-    { id: 'tolliver', name: 'Rider Tolliver', look: HOA, at: I_RIDERS[2], yaw: Math.PI / 2, held: 'hoa-clipboard' },
+    { id: 'hemline', name: 'Deputy Hemline', look: HOA, at: I_RIDERS[0], yaw: -Math.PI / 2, held: 'hoa-clipboard' },
+    { id: 'gusset', name: 'Cadet Gusset', look: HOA, at: I_RIDERS[1], yaw: -Math.PI / 2, held: 'hoa-clipboard' },
+    { id: 'tolliver', name: 'Rider Tolliver', look: HOA, at: I_RIDERS[2], yaw: -Math.PI / 2, held: 'hoa-clipboard' },
   ],
   vehicles: [
-    // L95: six Carburettor rides wrapped in beige HOA tape (bunting strung over them), and three beige dirt bikes in a row.
-    ...I_RIDES.map((at, i): ScriptVehicle => ({ id: `ride-${i + 1}`, kind: 'lowrider', at: [at[0], at[1]], yaw: Math.PI / 2, tint: TINTS[i] })),
-    ...I_RIDERS.map((at, i): ScriptVehicle => ({ id: `hoa-bike-${i + 1}`, kind: 'dirt-bike', at: [at[0] + 2.4, at[1]], yaw: Math.PI / 2, tint: 0xc9b99b })),
+    // L95: the six taped Carburettor rides are the world's own (rutbottom/impound.ts, shown until this quest is done), so the scene only
+    // adds the bunting over them and three beige dirt bikes in a row.
+    ...I_RIDERS.map((at, i): ScriptVehicle => ({ id: `hoa-bike-${i + 1}`, kind: 'dirt-bike', at: [at[0] + 2.2, at[1]], yaw: -Math.PI / 2, tint: 0xc9b99b })),
   ],
   props: [
-    { id: 'tape-a', prefab: 'bunting-span', at: [1021, -685], yaw: Math.PI / 2, size: 22 },
-    { id: 'pen-a', prefab: 'chain-link-fence', at: [1007, -676], yaw: Math.PI / 2 },
-    { id: 'notice-a', prefab: 'hoa-clipboard', at: up(1013, -680, 1.1), yaw: 0.4, size: 0.5 },
-    { id: 'notice-b', prefab: 'hoa-clipboard', at: up(1029, -690, 1.1), yaw: 2.2, size: 0.5 },
+    { id: 'tape-a', prefab: 'bunting-span', at: [1022.5, -609], yaw: Math.PI / 2, size: 22 },
+    { id: 'notice-a', prefab: 'hoa-clipboard', at: up(1018.2, -609, 1.2), yaw: 0.4, size: 0.5 },
+    { id: 'notice-b', prefab: 'hoa-clipboard', at: up(1027, -603.5, 1.2), yaw: 2.2, size: 0.5 },
   ],
   steps: [
-    // 1. Hook: low along the fence, the pen in gold dust, beige tape fluttering over six wrapped rides.
-    { do: 'cam', shot: { kind: 'dolly', from: up(1006, -664, 0.8), to: up(1009, -669, 1.2), look: up(1021, -685, 0.9), s: 3.8, fov: 52 } },
-    { do: 'sfx', id: 'flutter', at: up(1021, -685, 1.5), gain: 0.5, async: true },
+    // 1. Hook: low across the tyre piles, the Impound in gold dust, beige tape fluttering over six wrapped rides.
+    { do: 'cam', shot: { kind: 'dolly', from: up(1009.5, -622, 0.8), to: up(1011, -618.5, 1.2), look: up(1022, -608.5, 0.9), s: 3.8, fov: 52 } },
+    { do: 'sfx', id: 'flutter', at: up(1022.5, -609, 1.5), gain: 0.5, async: true },
     { do: 'sfx', id: 'engine-rev', at: up(1130, -540, 1), gain: 0.25, async: true },
     { do: 'wait', s: 3.8 },
     // 2. Lulu, hand flat on a taped bonnet, deadpan for once.
     { do: 'face', who: 'lulu', at: 'player', s: 0.3, async: true },
     cut(LC.single('lulu', 'mcu')),
-    { do: 'say', who: 'lulu', text: 'Six of ours. Taped up like parcels. Beige tape, as if beige were a colour.' },
+    { do: 'say', who: 'lulu', text: 'Ha. Six of ours. Taped up like parcels. Beige tape, as if beige were a colour.' },
     cut(PC.single('player', 'mcu')),
     { do: 'say', who: 'player', text: "Just cut it off?" },
     { do: 'face', who: 'lulu', at: 'clary', s: 0.3, async: true },
     cut(LC.single('lulu', 'mcu')),
-    { do: 'say', who: 'lulu', text: "The tape is not the lock. The yard is Clary's, and Clary goes by the book." },
+    { do: 'say', who: 'lulu', text: "The tape isn't the lock. The yard is Clary's, and Clary goes by the book." },
     // 3. Clary, bored bark; the first card lands after her first line.
     cut(LC.single('clary', 'mcu')),
     { do: 'gesture', who: 'clary', name: 'shrug', s: 1, async: true },
@@ -77,13 +76,13 @@ export const RUTBOTTOM_IMPOUND_INTRO: SceneScript = {
     { do: 'gesture', who: 'lulu', name: 'crossArms', s: 1, async: true },
     beat('pause'),
     cut(LC.single('clary', 'mcu')),
-    { do: 'say', who: 'clary', text: 'HOA entered three riders. Beat them. Three laps. Go on, then.' },
+    { do: 'say', who: 'clary', text: 'HOA entered three riders. Beat them. Three laps, flat count.' },
     // 4. The turn: Lulu cannot, which is the joke; the player can, which is the job.
     { do: 'face', who: 'lulu', at: 'clary', s: 0.3, async: true },
     cut(LC.single('lulu', 'mcu')),
-    { do: 'say', who: 'lulu', text: 'I would beat them blind. She calls that a conflict of interest.' },
+    { do: 'say', who: 'lulu', text: "I'd beat them blind. She calls that a conflict of interest." },
     cut(LC.single('clary', 'mcu')),
-    { do: 'say', who: 'clary', text: 'It is one. Dirt bike on the grid. The berm remembers.' },
+    { do: 'say', who: 'clary', text: "It is one. Dirt bike on the grid. Don't make me file it." },
     cut(PC.single('player', 'mcu')),
     { do: 'say', who: 'player', text: "I'll take the bike." },
     // 5. Button: three clipboards come up as one. The HOA riders have been there the whole time.
@@ -130,7 +129,7 @@ export const RUTBOTTOM_IMPOUND_OUTRO: SceneScript = {
     cut(shot('clary', 'ms', { toward: 'player', side: 30 })),
     { do: 'gesture', who: 'clary', name: 'point', s: 1.4, async: true },
     { do: 'sfx', id: 'whistle', at: 'clary', gain: 0.5, async: true },
-    { do: 'say', who: 'clary', text: 'Carburettors. Single file. Go on, then.' },
+    { do: 'say', who: 'clary', text: "Carburettors. Single file. Flag's up." },
     // 2. The green flag drops, and the column rolls: six rides, six sets of headlights, one engine note.
     ...COLUMN.map((c) => ({ do: 'drive' as const, vehicle: c.id, path: [c.start, [1070, -546.5] as Vec2], speed: 6.5, async: true })),
     { do: 'sfx', id: 'engine-rev', at: 'ride-1', gain: 0.7, async: true },
@@ -151,7 +150,7 @@ export const RUTBOTTOM_IMPOUND_OUTRO: SceneScript = {
     cut(CP.single('clary', 'mcu')),
     { do: 'give', from: 'clary', to: 'player', prop: 'brass-key', s: 0.9 },
     { do: 'sfx', id: 'keys', at: 'clary', gain: 0.5, async: true },
-    { do: 'say', who: 'clary', text: 'Dirt bike. Yours. Banks stay banked. The berm remembers.' },
+    { do: 'say', who: 'clary', text: 'Dirt bike. Yours. Keep it off my banks.' },
     cut(CP.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Thanks, Clary.' },
     cut(shot('clary', 'ms', { toward: 'player', side: 25 })),

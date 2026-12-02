@@ -40,9 +40,9 @@ Hall; the scene cuts out to the door the way a film cuts to the welcome.
 | # | Time | Beat | What happens |
 | --- | --- | --- | --- |
 | 1 | 0-6 | Hook | Ground level at the round door: a squeak, a clatter, Nubbin leaning on a sack that will not go over the step. |
-| 2 | 6-18 | Setup | "Eleven days late, and the sack has grown." The door opens on lamplight; Tumblesoil comes out: "Our guest first, and then the post." |
-| 3 | 18-28 | Turn | "This door has not been shut since you carried him home." The player: "I heard there were jobs." Three small ones, then the Burrowfolk are yours. |
-| 4 | 28-31 | Sincere | "I have never asked anyone for anything. It feels like a draught." |
+| 2 | 6-18 | Setup | "A week late, and my cousins' post has grown the sack." The door opens on lamplight; Tumblesoil comes out: "Our guest first, and then the post." |
+| 3 | 18-28 | Turn | "This door hasn't been shut since you carried him home." The player: "I heard there were jobs." Three small ones, then the Burrowfolk are yours. |
+| 4 | 28-31 | Sincere | "I've never asked anyone for anything. It feels like a draught." |
 | 5 | 31-34 | Button | Nubbin takes the sack in first and the sack takes Nubbin; one bass thump through the step. |
 
 ## 6. Shot list
@@ -64,12 +64,12 @@ No camera sits above a mole.
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Nubbin | Oh dear. Eleven days late, and the sack has grown. | post is late (his flaw, the side quest's joke) |
+| Nubbin | Oh dear. A week late, and my cousins' post has grown the sack. | post is late (his flaw, the side quest's joke); the cousins are the Hedgeworth Sifts of #48 |
 | Tumblesoil | Nubbin. Our guest first, dear, and then the post. | |
-| Tumblesoil | Dear one. This door has not been shut since you carried him home. | the thanks, again, as a fact |
+| Tumblesoil | Dear one. This door hasn't been shut since you carried him home. | the thanks, again, as a fact |
 | Player | I heard there were jobs. | tips the hat |
 | Tumblesoil | Three small ones. Roots, lamps, the post. Then the Burrowfolk are yours. | the promise, said plainly |
-| Tumblesoil | I have never asked anyone for anything. It feels like a draught. | the sincere line, no gag on top |
+| Tumblesoil | I've never asked anyone for anything. It feels like a draught. | the sincere line, no gag on top |
 | Nubbin | Most kind, Ma'am. I shall take the sack in first. | the gag is the picture |
 
 Names checked: `npm run lore -- find "Tumblesoil"`, `"Burrow Door"`. Tumblesoil and Nubbin have their cards from #24.

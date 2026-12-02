@@ -6,7 +6,9 @@
 // - p3 and the final's intro: the summit forecourt west of the dome (dome (1258, 158) r 9, door (1247.5, 158)), the
 //   sighting stand on the west rim at (1222, 152) and the survey string; the existing stage `betony` gives both parts.
 // - final mid: the top of Dean's Leap's run-up (x 1238, z 182 -> 135; the lip near z 119.5, the north slope below).
-// - final outro: Rootwell Field's very small tower (1228, 508) and the deck chair beside it, then the runway (x 1300).
+// - final field beat: Rootwell Field's very small tower (1228, 508) and the deck chair beside it, and Wally's Crop Duster
+//   on the runway (x 1300) abreast of it, nose north. The final outro is in the air over the summit forecourt (the
+//   `anthill-forecourt` marks for Betony and Pip) with Wally still at his chair.
 import { cam, car, mark, type Stage } from '../kit';
 
 const P1 = 'm46-starfall-at-the-anthill-p1';
@@ -148,11 +150,11 @@ export const STAGES: readonly Stage[] = [
     ],
     cameras: [
       cam('chair', [1238, 1.6, 520], [1231, 1, 510.5], 'onto Wally in his chair, the tower behind', 44),
-      cam('runway', [1286, 1.2, 470], [1300, 1.5, 440], 'from the runway edge onto the plane at the threshold', 50),
+      cam('runway', [1283, 1.4, 538], [1300, 1.6, 514], 'from the grass by the runway onto the plane, nose north at the Anthill', 46),
     ],
     walks: [],
     vehicles: [
-      car('wally-plane', 'parked', 'plane', [1300, 430], 0, 'wally', 'on the runway threshold, nose south, engine warm'),
+      car('wally-plane', 'parked', 'plane', [1300, 516], Math.PI, 'wally', 'on the runway abreast of the tower, nose north at the Anthill, engine warm'),
     ],
     paths: [],
     set: [],

@@ -302,7 +302,7 @@ The 70 built main quests, from [story-outline.md](story-outline.md) and `games/g
 | 50 | `m50-trellisdown-tasting` | Trellisdown Tasting | Part three, money: slip into the Countess's tasting for the ledger; Vesper and the player share a frame. |
 | 51 | `m51-the-flock-stands` | The Flock Stands | Drive the Standing Lady to Hedgeworth with the Flock following on one leg. |
 | 52 | `m52-the-test-cut` | The Test Cut | Part four, the deck. Extended. `-p1` Tee Time. `-p2` Mow Line. `-p3` Against the Deck. Final: Through the Hedge; Vesper names the Even Cut. |
-| 53 | `ch3-tundra-drift-run` | Volatile on Ice | Bracken lends the Stopping Stone; run it to the Dust Flats Overlook past HOA spotters. |
+| 53 | `ch3-tundra-drift-run` | The Stopping Stone | Bracken lends the Stopping Stone; run it to the Dust Flats Overlook past HOA spotters. |
 
 ### Act IV: *Sandpit Protocol / The Even Cut* (rows 54-70)
 

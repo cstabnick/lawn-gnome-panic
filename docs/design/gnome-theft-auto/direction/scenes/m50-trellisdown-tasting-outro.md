@@ -37,10 +37,10 @@ ledger page, the Countess's signature.
 | # | Time | Beat | What happens |
 | --- | --- | --- | --- |
 | 1 | 0-6 | Hook | Gravel, a stride, a lantern coming up in the gap; the player stops with the tray level. |
-| 2 | 6-18 | Setup | "The list says six waiters. I have never had a seventh." He walks up. "A waiter folds the napkin inward. You folded it over something." |
+| 2 | 6-18 | Setup | "The list says six waiters. I've never had a seventh." He walks up. "A waiter folds the napkin inward. You folded it over something." |
 | 3 | 18-24 | Turn | The corner is lifted, and put back. "I was told to count the waiters. Not to read the trays." "Thank you." |
-| 4 | 24-29 | Sincere | "Mind the lane. The Dew was never mine to burn." The player tips his hat. No gag on top. |
-| 5 | 29-34 | Button | He straightens a tendril on the pier; the signed page in the lamp, one caption. |
+| 4 | 24-29 | Sincere | "Watch the lane. The Dew was never mine to burn." The player tips his hat. No gag on top. |
+| 5 | 29-34 | Button | He straightens a tendril on the pier; the signed page in the lamp, two captions: what it says, and what it will do in act IV (it pays off in #65 The Countess Relents). |
 
 ## 6. Shot list
 
@@ -61,11 +61,11 @@ All on `coverage('chicory','player',1)`; no crossings.
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Chicory | The list says six waiters. I have never had a seventh. | dry; the call at the objective said "one more than ordered" |
+| Chicory | The list says six waiters. I've never had a seventh. | dry; the call at the objective said "one more than ordered" |
 | Chicory | A waiter folds the napkin inward. You folded it over something. | exact |
 | Chicory | I was told to count the waiters. Not to read the trays. | the rule and the kindness |
 | Player | Thank you. | two words |
-| Chicory | Mind the lane. The Dew was never mine to burn. | the sincere line, with a small sigh |
+| Chicory | Watch the lane. The Dew was never mine to burn. | the sincere line, with a small sigh |
 
 Caption: "W. Brassknock. The Combine, third part: the money. Six harvests, paid and signed." (the one narration in the scene).
 

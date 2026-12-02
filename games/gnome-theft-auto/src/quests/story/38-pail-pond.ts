@@ -62,15 +62,15 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['gentian', 'Previously: you have a bunk and no plan. Up, up, up! I have half a plan.'],
-        ['gentian', 'An HOA radio went through the Pail Pond ice. Fish it out, and mind the bears.'],
-        ['gentian', 'It may say where the HOA takes its parts. Two hundred fifty acorns.'],
+        ['gentian', 'Good morning! You\'ve got a bunk and no plan. I\'ve got half a plan.'],
+        ['gentian', 'An HOA radio sank in Pail Pond. Fish it out. Don\'t poke the bears.'],
+        ['gentian', 'It may say where the HOA takes its parts. Wear a hat. Wear two.'],
       ),
       1: call(
         ['thermos theo', 'Three holes, one radio. The ice will tell you which, if you hold still.'],
-        ['thermos theo', 'The bears are relaxed. Do not take it personally.'],
+        ['thermos theo', 'The bears are relaxed, friend. Mind your boots. Don\'t take it personally.'],
       ),
-      2: call(['gentian', 'Stove is ready! Bring it in before it learns to like the cold.']),
+      2: call(['gentian', 'Stove\'s ready! Bring it in before it learns to like the cold.']),
     },
   },
   bulletins: {

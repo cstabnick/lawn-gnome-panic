@@ -60,9 +60,9 @@ export const STORY: StoryFile = {
   comms: {
     'm49-loamdeep': {
       0: brief(
-        ['tumblesoil', 'Previously: you brought Nubbin home, dear one. The Hall has not forgotten.'],
+        ['tumblesoil', 'You carried Nubbin home, dear one, and spared his cousins. The Hall remembers.'],
         ['tumblesoil', 'Three small jobs in Loamdeep: roots, lamps, the post. Then the Burrowfolk are yours.'],
-        ['tumblesoil', 'Four hundred acorns, and the one thing nobody has ever asked of us.'],
+        ['tumblesoil', "Nubbin will show you down. We're not used to asking."]
       ),
       1: call(['nubbin', 'Most kind. Now the lamps, if you please. Mistress Delve keeps the tapers.']),
       2: call(['nubbin', 'Last, the post. Mister Sift is far too polite to say it is late.']),

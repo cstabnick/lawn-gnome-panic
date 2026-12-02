@@ -206,6 +206,7 @@ export const GAME_LINKS = {
   golf: { game: 'gnome-golf', title: 'Gnome Golf', port: 5184 },
   party: { game: 'gnome-party', title: 'Gnome Party', port: 5191 },
   music: { game: 'music-room', title: 'Music Room', port: 5192 },
+  cinema: { game: 'gnome-cinema', title: 'Gnomeplex Cinema', port: 5211 },
   prix: { game: 'lawn-prix', title: 'Lawn Prix', port: 5193 },
   chain: { game: 'mower-chain', title: 'Mower Chain', port: 5190 },
   panic: { game: 'sample-3d', title: 'Lawn Gnome Panic', port: 5174 },

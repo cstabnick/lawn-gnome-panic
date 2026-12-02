@@ -135,4 +135,5 @@ Every new game adds its row: a slice idea, or why not (yet).
 | gnomelock-orb-rush | gnomelock | later: 40 s 4-gnome Soul Acorn last-hit & deny race; full 2v2 MOBA has too many verbs for a party slice | later |
 | hose-dodge | gnome-souls | later: 40 s 4-gnome dodge survival in the Sunken Spigot Basin against Slink's sweeps; full Souls combat has too many verbs for a party slice | later |
 | sneak-across | hedge-protocol | later: 40 s 4-gnome "cross the yard unseen" race past sweeping cones; needs the stage/guard modules callable from a slice first | later |
+| — | gnome-cinema | Not a party slice: a film to watch, no verb to play | no |
 | — | dead-grid | Not a party slice: open-ended WASM society simulation sandbox with thousands of agents | no |

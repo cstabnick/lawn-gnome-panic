@@ -106,6 +106,31 @@ export function loadingProgress(n: number, label: string): void {
   if (bar) bar.style.width = `${Math.min(100, Math.round(((n + 1) / stepCount) * 100))}%`;
 }
 
+/** Work longer than this (ms) between breaths keeps the loader from answering taps. */
+const BREATH_EVERY_MS = 50;
+let lastBreath = 0;
+
+/**
+ * Let the page breathe while the world is built (HB1, L122): when more than BREATH_EVERY_MS of work has passed, wait
+ * for a painted frame and the input queue, so the postcards flip on a tap and the bar moves. Resolves at once
+ * otherwise. Never waits more than ~100 ms (rAF does not run in a hidden tab).
+ */
+export function loadingBreath(): Promise<void> {
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (hidden || typeof window === 'undefined' || now - lastBreath < BREATH_EVERY_MS) return Promise.resolve();
+  return new Promise((resolve) => {
+    let done = false;
+    const go = (): void => {
+      if (done) return;
+      done = true;
+      lastBreath = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      resolve();
+    };
+    requestAnimationFrame(() => setTimeout(go, 0));
+    setTimeout(go, 100);
+  });
+}
+
 /** Removes the loader from the page (fades it out). Safe to call more than once. */
 export function hideLoading(): void {
   const root = el('gta-loader');

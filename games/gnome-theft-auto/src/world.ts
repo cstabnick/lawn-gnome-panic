@@ -667,7 +667,30 @@ function scatterVendingMachines(scene: THREE.Scene, boxes: Box[]): VendingSpot[]
   return out;
 }
 
-export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): World {
+/** Build the whole world at once (tests, tools). */
+export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGLRenderer): World {
+  const steps = buildWorldSteps(scene, renderer);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+  }
+}
+
+/**
+ * Build the world in steps, awaiting `pause()` between them (HB1, L122): the page's loading screen stays responsive
+ * (its postcards flip on a tap) instead of freezing for the whole build. Same result as buildWorld.
+ */
+export async function buildWorldAsync(scene: THREE.Scene, renderer: THREE.WebGLRenderer, pause: () => Promise<void>): Promise<World> {
+  const steps = buildWorldSteps(scene, renderer);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+    await pause();
+  }
+}
+
+/** buildWorld's body as a generator: it yields between its sections. */
+function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): Generator<void, World, void> {
   const rnd = mulberry32(REGIONS.turfton.base.seed ?? 7);
   const boxes: Box[] = [];
   const walkPoints: { x: number; z: number }[] = [];
@@ -689,6 +712,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   scene.add(sun);
   scene.add(sun.target);
 
+  yield;
   // ---- Ground: the city colour everywhere, then one polygon per region (data.border), then the city square on top ------
   // Draw layers (@lawn/depth LAYER, a polygon offset that holds at any distance) and small lifts in the same order:
   // base ground -0.12; region polygons tint 0.004; city square area 0.008; roads 0.02; sidewalks edge 0.03;
@@ -721,6 +745,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   if (citySquare) scene.add(citySquare);
   }
 
+  yield;
   // ---- Roads: city grid, highways (merged per colour) -------------------------------------------------------------
   const roadGeos: THREE.BufferGeometry[] = [];
   const sidewalkGeos: THREE.BufferGeometry[] = [];
@@ -784,6 +809,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
     if (mesh) scene.add(mesh);
   }
 
+  yield;
   // ---- Road graph ---------------------------------------------------------------------------------------------------
   const nodes: RoadNode[] = [];
   const nodeAt = new Map<string, number>();
@@ -829,6 +855,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   // Roundabouts (roundabouts.ts): ring nodes marked, ring links one-way.
   applyRoundabouts(nodes);
 
+  yield;
   // ---- Blocks: towers downtown, garden-object buildings elsewhere, and the park --------------------------------------
 
   /** The park: fountain, picnic tables and bushes (the old layout shifted to the park block). */
@@ -1081,6 +1108,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
     });
   }
 
+  yield;
   // ---- District props, food truck, vending machines, Under-Deck portals, and billboards -----------------------------
   const gnomaTruck = tryInstantiate(scene, 'gta-gnoma-truck', { footprint: 5.5 }, GNOMA_TRUCK.x, GNOMA_TRUCK.z, GNOMA_TRUCK.yaw);
   if (gnomaTruck) boxes.push(boxOf(gnomaTruck));
@@ -1089,34 +1117,45 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   const vending = scatterVendingMachines(scene, boxes);
   const dressing = buildDistrictDressing(scene, boxes);
 
+  yield;
   // ---- The biomes: everything that stands on the biome ground (Fort Sandpit, the airfield, villages, farms) ----------
   const biomes = buildBiomes(scene);
   for (const b of biomes.boxes) boxes.push(b);
+  yield;
   // ---- Countryside landscaping (scenery.ts): tree belts on the hills, hedgerows and walls along the country roads --------
   // ---- Outer-region settlements (settlements.ts): house clusters along the outer roads, in each region's theme -------
   buildSettlements(scene, boxes);
   buildScenery(scene, boxes);
+  yield;
   // ---- Water (Epic 4): river, canal, loch and sea surfaces; bridges, docks, locks and their moored boats -------------
   const water = buildWaterMeshes(scene);
   const waterworks = buildWaterworks(scene, boxes);
   placeBillboards(scene, boxes);
+  yield;
   // ---- E28: the Wickets into Pardonlin, the roundabout islands, the Unmown's gate ----------------------------------------
   buildWickets(scene, boxes);
   buildRoundaboutIslands(scene, boxes);
   buildUnmownGate(scene, boxes);
+  yield;
   // ---- E30: Pardonlin's town (pardonlin/town.ts): terraces, squares, quays, signs, colliders; the European traffic zone ----
   buildPardonlinTown(scene, boxes);
+  yield;
   // ---- E11: Saltbucket Shore's coast (coast/): the boardwalk, Long Spoon Pier, the Bathtub Queen ------------------------
   buildCoast(scene, boxes);
+  yield;
   // ---- E13: Rootwell (campus/): the university, the Anthill Observatory, Rootwell Field, Pinwheel Ridge ------------------
   buildRootwell(scene, boxes);
+  yield;
   // ---- E17: the underground societies (societies/): the Underspan, Wader's Rest, the Burrow Door -----------------------
   buildSocieties(scene, boxes);
+  yield;
   // ---- E31: the living world (living/build.ts): the Unmown preserve, the band hamlets, the High Tarn, roadside life ----
   buildLivingWorld(scene, boxes);
+  yield;
   // ---- E16: the countryside (country/): Even-Estates sites, Trellisdown Vineyard, Brassknock Manor, Windfall Croft, camps --
   buildCountryside(scene, boxes);
 
+  yield;
   // ---- Walk points on sidewalks (every 8 units, the middle of the strip) --------------------------------------------
   for (const axis of ['vert', 'horz'] as Axis[]) {
     for (const v of ROAD_LINES) {
@@ -1136,6 +1175,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   parkWalkPoints();
   for (const p of biomes.walkPoints) walkPoints.push(p);
 
+  yield;
   // ---- Parked mowers (kerb side, not in a box, not on a highway, 6+ apart) -----------------------------------------
   const parked: ParkedSpot[] = [
     { x: -3.8, z: 22, yaw: 0, kind: 'ride-on' },
@@ -1179,6 +1219,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   // E31: parked vehicles in the outer bands and the Unmown (living/parked.ts).
   for (const p of livingParked(boxes)) parked.push(p);
 
+  yield;
   // ---- Road graph output and the World ------------------------------------------------------------------------------
   const world: World = {
     boxes,

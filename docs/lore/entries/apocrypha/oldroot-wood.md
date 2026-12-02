@@ -22,7 +22,7 @@ The old trees at the west end of the Unmown, north of Wood Hide: big trunks, log
 
 ## The truth
 
-The wood lies north-north-west of Wood Hide (-1700, -1330), around (-1690, -1500). The trees are old (small trunk colliders), with logs, moss and ferns between. The fairy ring is ten toadstools around a tiny gnome-size chair: the rangers insist it was there when they came, and the HOA's survey team insist they were not asked to count it. The wood keeps the Unmown's foxes and hedgehogs; the name is the rangers' own, for the preserve's oldest roots.
+The wood lies north of Wood Hide (-1700, -1330), from its south edge at about z -1360 to z -1730, between x -1800 and -1540 (R-265). It is a real wood: some four hundred old trees standing well over a gnome's head, with logs, moss, ferns, brambles and toadstools between, three small glades, and a forest floor of leaf litter. The fairy ring stands in the nearest glade, about 70 m in front of Wood Hide at (-1695, -1400), so the hide's window looks over the ferns straight at it; the ranger's lost hat hangs on a bramble at the wood's south edge. The fairy ring is ten toadstools around a tiny gnome-size chair: the rangers insist it was there when they came, and the HOA's survey team insist they were not asked to count it. The wood keeps the Unmown's foxes and hedgehogs; the name is the rangers' own, for the preserve's oldest roots.
 
 ## In the games
 

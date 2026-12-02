@@ -43,7 +43,7 @@ const PROMISED_PAINT: Partial<Record<Exclude<RegionId, 'turfton'>, PaintKind[]>>
   'east-campus': ['grass', 'dirt'],
   'west-estates': ['grass', 'meadow'],
   pardonlin: ['grass', 'meadow'],
-  'the-unmown': ['meadow', 'moss'],
+  'the-unmown': ['straw', 'moss', 'forest'],
 };
 
 /** Points of a region on a `step` grid. */

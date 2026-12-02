@@ -35,7 +35,57 @@ const SLEEP_LINES = [
 ];
 
 /** A piece in a camp's local frame (front = +z; yaw is added to the camp's). */
-interface Local { prefab: string; x: number; z: number; yaw?: number; solid?: boolean }
+interface Local { prefab: string; x: number; z: number; yaw?: number; scale?: number; solid?: boolean }
+
+/** A small setting round a camp: a copse wrapped round its back and sides, or a hedge corner. The front (+z) stays open. */
+export type CampSetting = 'copse' | 'hedge-corner';
+
+/** Which camps have a setting (by id). Other regions can opt in by adding a row. */
+const SETTING: Readonly<Record<string, CampSetting>> = {
+  'camp-west-1': 'copse',
+  'camp-west-2': 'hedge-corner',
+  'camp-west-3': 'copse',
+  'camp-north-1': 'hedge-corner',
+};
+
+/** Copse rows: angle from straight behind the camp (degrees, + = the camp's left), radius, prefab, scale. */
+const COPSE: readonly { a: number; r: number; prefab: string; s: number }[] = [
+  { a: -105, r: 9, prefab: 'broadleaf-tree', s: 1.1 },
+  { a: -78, r: 10.5, prefab: 'giant-oak', s: 0.9 },
+  { a: -50, r: 8.5, prefab: 'round-bush', s: 1.2 },
+  { a: -24, r: 10, prefab: 'broadleaf-tree', s: 0.85 },
+  { a: 4, r: 9.5, prefab: 'giant-oak', s: 1 },
+  { a: 30, r: 8.5, prefab: 'broadleaf-tree', s: 1.2 },
+  { a: 56, r: 10.5, prefab: 'round-bush', s: 1 },
+  { a: 80, r: 9, prefab: 'broadleaf-tree', s: 0.95 },
+  { a: 106, r: 10, prefab: 'giant-oak', s: 0.8 },
+];
+
+const TRUNK_HALF = 0.4, TRUNK_H = 3;
+
+/** The setting's pieces (trees and hedges carry no collider of their own) and its small trunk boxes, in camp-local metres. */
+function settingOf(c: CampDef): { pieces: Local[]; trunks: { x: number; z: number; half: number }[] } {
+  const pieces: Local[] = [];
+  const trunks: { x: number; z: number; half: number }[] = [];
+  const kind = SETTING[c.id];
+  if (kind === 'copse') {
+    COPSE.forEach((t, i) => {
+      const a = (t.a * Math.PI) / 180;
+      const x = Math.sin(a) * t.r, z = -Math.cos(a) * t.r;
+      pieces.push({ prefab: t.prefab, x, z, yaw: i * 1.7, scale: t.s * 1.4, solid: false });
+      if (t.prefab !== 'round-bush') trunks.push({ x, z, half: TRUNK_HALF * t.s * 1.4 });
+    });
+    pieces.push({ prefab: 'fallen-log', x: -6.2, z: -3.6, yaw: 0.5, solid: false });
+  } else if (kind === 'hedge-corner') {
+    // Back run along x at z -6, side run along z at x -8, meeting at the corner (-8, -6) where a tree stands.
+    for (const x of [-6, -2, 2]) pieces.push({ prefab: 'hedgerow', x, z: -6 });
+    for (const z of [-4, 0]) pieces.push({ prefab: 'hedgerow', x: -8, z, yaw: Math.PI / 2 });
+    pieces.push({ prefab: 'giant-oak', x: -8.6, z: -6.6, yaw: 0.8, scale: 0.9, solid: false });
+    trunks.push({ x: -8.6, z: -6.6, half: TRUNK_HALF });
+    pieces.push({ prefab: 'round-bush', x: 4.8, z: -5.6, scale: 1.1, solid: false });
+  }
+  return { pieces, trunks };
+}
 
 const FIRE_SPOT: Record<string, { x: number; z: number }> = {
   tent: { x: 0, z: 2 },
@@ -103,13 +153,22 @@ function toPiece(c: CampDef, l: Local): HomePiece {
   return {
     prefab: l.prefab, x: p.x, z: p.z, yaw: c.yaw + (l.yaw ?? 0),
     ...(l.solid === undefined ? {} : { solid: l.solid }),
+    ...(l.scale === undefined ? {} : { scale: l.scale }),
   };
 }
 
 /** Every camp's pieces, in one batch. Pushes the colliders into `boxes`. */
 export function buildCamps(scene: THREE.Scene, boxes: Box[]): void {
   const pieces: HomePiece[] = [];
-  for (const c of CAMPS) for (const l of layout(c)) pieces.push(toPiece(c, l));
+  for (const c of CAMPS) {
+    for (const l of layout(c)) pieces.push(toPiece(c, l));
+    const set = settingOf(c);
+    for (const l of set.pieces) pieces.push(toPiece(c, l));
+    for (const t of set.trunks) {
+      const p = worldOf(c, t.x, t.z);
+      boxes.push({ minX: p.x - t.half, maxX: p.x + t.half, minZ: p.z - t.half, maxZ: p.z + t.half, h: heightAt(p.x, p.z) + TRUNK_H });
+    }
+  }
   for (const b of buildPieces(scene, pieces, 'hunter-camps')) boxes.push(b);
 }
 

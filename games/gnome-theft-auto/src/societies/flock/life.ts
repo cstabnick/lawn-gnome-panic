@@ -27,7 +27,7 @@ function towardLady(x: number, z: number): number {
 const RING_FIVE: readonly { name: string; bubble: string; angle: number }[] = [
   { name: 'Brother Crake', bubble: 'Nine cups owed by me. Eleven if you count the one I spilled on Thursday.', angle: -80 },
   { name: 'Sister Avocet', bubble: 'Balance is not standing still. It is standing still with feelings.', angle: -40 },
-  { name: 'Sister Spoonbill', bubble: 'I was told the Lady is a flamingo. I was told that by a flamingo. It did not look at me.', angle: 0 },
+  { name: 'Sister Spoonbill', bubble: 'I was told the Lady is a flamingo. I was told that by a flamingo. It did not look at me.', angle: -120 },
   { name: 'Brother Snipe', bubble: 'If you hop, it is a prayer. If you walk, it is a shortcut. Walk in the shade.', angle: 40 },
   { name: 'Sister Rail', bubble: 'Two legs are for sitting, and sitting is for Tuesday, and it is not Tuesday.', angle: 80 },
 ];

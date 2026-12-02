@@ -13,7 +13,7 @@ export const GTA_COUNTRY_MANOR: readonly PrefabDef[] = [
     tags: ['manor', 'house', 'mansion', 'brassknock', 'stone', 'slate', 'terrace', 'knocker', 'trellisdown', 'gta'],
     emoji: [],
     footprint: { r: 12.5, h: 8.2 },
-    about: 'Gnome Theft Auto: Brassknock Manor. Half-size (game scale 2): 23 x 9 m pale stone body, walls 5 tall, a hipped slate roof to y 8, seven chimneys, a projecting centre bay with a green door and a brass knocker, a front terrace with balustrade and three steps. Front on +z.',
+    about: 'Gnome Theft Auto: Brassknock Manor. Half-size (game scale 2): 23 x 9 m pale stone body, walls 5 tall, a hipped slate roof to y 8, seven chimneys, a projecting centre bay with a green door and a brass knocker, a front terrace with balustrade and three steps. Front on +z. The back (-z) facade is the overlay prefab brassknock-manor-back (the part limit is 40), placed with it.',
     examine: [
       'A long pale house with seven chimneys and a slate roof, and a dark green door under a brass knocker the size of a cart wheel.',
       'Saying: the knocker was hung when the charter was signed, and nobody has used it since. Everyone goes round the back.',
@@ -57,6 +57,45 @@ export const GTA_COUNTRY_MANOR: readonly PrefabDef[] = [
       { s: 'box', d: [0.7, 2, 0.7], at: [6.6, 8.6, 0], c: 'stone' },
       { s: 'box', d: [0.7, 2, 0.7], at: [10, 8.6, 0], c: 'stone' },
       { s: 'ball', d: [0.28], at: [0, 10.1, 0], c: 'stone', scale: [1, 0.8, 1] },                          // smoke puff, middle chimney
+    ],
+  },
+  {
+    id: 'brassknock-manor-back', name: 'Brassknock Manor, back', category: 'prop', uses: ['place'],
+    tags: ['manor', 'house', 'brassknock', 'back', 'servants', 'door', 'porch', 'trellisdown', 'gta'],
+    emoji: [],
+    footprint: { r: 12.5, h: 8.2 },
+    about: 'Gnome Theft Auto: the working side of Brassknock Manor, an overlay placed at the same spot, yaw and scale as brassknock-manor (half size, scale 2). On the -z wall: two rows of eight windows, a modest green servants\' door at x 0 with a two-tier stone step, a boot scraper, a brass bell pull, a brass plate beside the door, a slate lean-to service porch on two posts, and two black drainpipes.',
+    examine: [
+      'The back of the house: rows of dark windows, a plain green door under a slate lean-to, and a bell pull that has been pulled a great deal.',
+      'Saying: the front of a house is for the portrait, and the back is for the people who keep it standing.',
+      'Tip: this is the door that opens. Wipe your boots on the scraper first, or the housekeeper will remember.',
+      'Joke: the brass plate beside it welcomes tradesmen, visitors and everyone, in that order, and means all three.',
+      'The bell pull cord has been replaced many times, always with the same straw-coloured twine, and the bell has never once been late.',
+    ],
+    parts: [
+      { s: 'box', d: [0.1, 0.1, 0.1], at: [0, 2.5, 4.4], c: STONE },                                         // buried in the front wall: centres the overlay's bounds
+      { s: 'box', d: [0.9, 1.4, 0.06], at: [4, 2.0, -4.53], c: PANE, mirror: true },                       // lower back windows
+      { s: 'box', d: [0.9, 1.4, 0.06], at: [6, 2.0, -4.53], c: PANE, mirror: true },
+      { s: 'box', d: [0.9, 1.4, 0.06], at: [8, 2.0, -4.53], c: PANE, mirror: true },
+      { s: 'box', d: [0.9, 1.4, 0.06], at: [10, 2.0, -4.53], c: PANE, mirror: true },
+      { s: 'box', d: [0.9, 1.4, 0.06], at: [4, 3.9, -4.53], c: PANE, mirror: true },                       // upper back windows
+      { s: 'box', d: [0.9, 1.4, 0.06], at: [6, 3.9, -4.53], c: PANE, mirror: true },
+      { s: 'box', d: [0.9, 1.4, 0.06], at: [8, 3.9, -4.53], c: PANE, mirror: true },
+      { s: 'box', d: [0.9, 1.4, 0.06], at: [10, 3.9, -4.53], c: PANE, mirror: true },
+      { s: 'box', d: [0.8, 1.65, 0.06], at: [0, 1.25, -4.53], c: DOOR },                                    // servants' back door
+      { s: 'box', d: [1.4, 0.2, 0.5], at: [0, 0.1, -4.8], c: 'stone' },                                     // back step, low
+      { s: 'box', d: [1.3, 0.2, 0.25], at: [0, 0.3, -4.675], c: 'stone' },                                  // back step, top
+      { s: 'box', d: [0.04, 0.2, 0.04], at: [0.85, 0.1, -5.2], c: 'black' },                               // boot scraper posts
+      { s: 'box', d: [0.04, 0.2, 0.04], at: [1.2, 0.1, -5.2], c: 'black' },
+      { s: 'box', d: [0.4, 0.04, 0.05], at: [1.025, 0.22, -5.2], c: 'black' },                             // boot scraper blade
+      { s: 'box', d: [0.04, 0.04, 0.2], at: [-1.0, 1.55, -4.62], c: 'brass' },                             // bell bracket
+      { s: 'ball', d: [0.07], at: [-1.0, 1.4, -4.7], c: 'brass', scale: [1, 1.1, 1] },                     // bell
+      { s: 'cyl', d: [0.01, 0.01, 0.7], at: [-1.0, 0.95, -4.7], c: 'straw', seg: 6 },                      // bell pull cord
+      { s: 'ball', d: [0.035], at: [-1.0, 0.58, -4.7], c: 'brass' },                                       // pull handle
+      { s: 'box', d: [1.05, 0.5, 0.04], at: [2.05, 2.1, -4.53], c: 'brass' },                                // back door plate (text added in game)
+      { s: 'box', d: [3.0, 0.06, 1.0], at: [0, 2.6, -4.95], rot: [-8, 0, 0], c: SLATE },                  // service porch lean-to roof
+      { s: 'cyl', d: [0.04, 0.04, 2.5], at: [1.4, 1.25, -5.35], c: 'bark', seg: 6, mirror: true },         // porch posts
+      { s: 'cyl', d: [0.04, 0.04, 5.0], at: [9, 2.5, -4.6], c: 'black', seg: 6, mirror: true },            // drainpipes
     ],
   },
   {

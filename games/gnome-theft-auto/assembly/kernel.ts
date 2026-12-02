@@ -1203,7 +1203,9 @@ function evalRegionPaint(reg: i32, x: f64, z: f64, slope: f64, height: f64, rDis
   if (reg == 12) {
     // the-unmown
     if (slope > 0.35) return 2; // dirt
-    return fbmStd(x / 150.0, z / 150.0, 115, 2) > 0.45 ? 11 : 12; // moss : meadow
+    if (x > -1800.0 && x < -1540.0 && z > -1730.0 && z < -1340.0) return 10; // forest (Oldroot Wood)
+    if (wDist < 6.0) return 11; // moss
+    return fbmStd(x / 150.0, z / 150.0, 115, 2) > 0.55 ? 10 : 13; // forest (olive) : straw (FX15)
   }
   return 0;
 }

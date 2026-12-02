@@ -11,6 +11,8 @@ import { VINEYARD, type Footprint, type Rect, type Spot } from './types';
 const SEG = 5;
 const HALF_PI = Math.PI / 2;
 const WOOD = 0x5a4330;
+/** Rows east of the path stay out of the yard below this z (the old first row), so the stage spots there stay open. */
+const YARD_MIN_Z = -112;
 
 /** Distance from a point to an axis-aligned rectangle (0 inside). */
 function distToRect(x: number, z: number, r: Rect): number {
@@ -57,6 +59,8 @@ export function buildVineyard(scene: THREE.Scene, boxes: Box[]): void {
   // A segment is left out if it crosses the path, comes within 3 m of a building or within 4 m of a story or loop spot.
   const segmentFree = (x0: number, z: number): boolean => {
     if (x0 < path.maxX && x0 + SEG > path.minX) return false;
+    // The press-house yard (east of the path, up to the press-house): the frost-pots, the first vines and the tanker's turn.
+    if (z > YARD_MIN_Z && x0 >= path.maxX && x0 <pressHouse.x + pressHouse.w / 2 + 3) return false;
     const seg: Rect = { minX: x0, maxX: x0 + SEG, minZ: z, maxZ: z };
     if (buildings.some((b) => rectDist(seg, b) < 3)) return false;
     return !points.some((p) => distToRect(p.x, p.z, seg) < 4);
@@ -86,9 +90,44 @@ export function buildVineyard(scene: THREE.Scene, boxes: Box[]): void {
     if (rowIndex % 3 === 0) {
       rowPieces.push({ prefab: 'frost-pot', x: rows.minX - 1, z, yaw: 0, solid: false });
       rowPieces.push({ prefab: 'frost-pot', x: rows.maxX + 1, z, yaw: 0, solid: false });
+    } else {
+      // Baskets and grape crates at the other row ends.
+      const kit = rowIndex % 3 === 1 ? 'wicker-basket' : 'grape-crate';
+      rowPieces.push({ prefab: kit, x: rows.minX - 1.8, z: z + 0.4, yaw: 0.4 * rowIndex, solid: false });
+      if (rowIndex % 2 === 0) rowPieces.push({ prefab: kit, x: rows.maxX + 1.8, z: z - 0.4, yaw: -0.3 * rowIndex, solid: false });
+    }
+    // End posts on every row: both outer ends, and either side of the path where the row stops.
+    const westLast = rows.minX + SEG * (Math.floor((path.minX - rows.minX) / SEG) - 1);
+    const eastFirst = rows.minX + SEG * Math.ceil((path.maxX - rows.minX) / SEG);
+    const ends = [
+      { x0: rows.minX, px: rows.minX + 0.1 },
+      { x0: westLast, px: westLast + SEG - 0.1 },
+      { x0: eastFirst, px: eastFirst + 0.1 },
+      { x0: rows.maxX - SEG, px: rows.maxX - 0.1 },
+    ];
+    for (const e of ends) {
+      if (segmentFree(e.x0, z)) rowPieces.push({ prefab: 'wooden-post', x: e.px, z, yaw: HALF_PI, solid: false });
     }
   }
   buildPieces(scene, rowPieces, 'vineyard-rows');
+
+  // Terrace walls: low dry-stone retaining walls across the hill, each in two runs with a gap at the path.
+  const WALL_LEN = 3.06;
+  const wallPieces: HomePiece[] = [];
+  for (const wz of VINEYARD.terraceZ) {
+    for (const [from, to] of [[rows.minX, path.minX - 2], [path.maxX + 2, rows.maxX]] as const) {
+      const n = Math.floor((to - from) / WALL_LEN);
+      let top = -Infinity;
+      for (let i = 0; i < n; i++) {
+        const cx = from + WALL_LEN * (i + 0.5);
+        if (points.some((p) => Math.hypot(p.x - cx, p.z - wz) < 3)) continue;
+        wallPieces.push({ prefab: 'drystone-wall', x: cx, z: wz, yaw: 0, solid: false });
+        top = Math.max(top, heightAt(cx, wz));
+      }
+      if (n > 0 && top > -Infinity) boxes.push({ minX: from, maxX: from + n * WALL_LEN, minZ: wz - 0.3, maxZ: wz + 0.3, h: top + 0.9 });
+    }
+  }
+  buildPieces(scene, wallPieces, 'vineyard-terraces');
 
   // Gate: piers are the only colliders; the 8 m gap stays open.
   const gatePieces: HomePiece[] = [
@@ -130,8 +169,13 @@ export function buildVineyard(scene: THREE.Scene, boxes: Box[]): void {
     lodgeSignX, heightAt(lodgeSignX, lodgeSignZ) + 1.5, lodgeSignZ, 0, { w: 0.9, h: 0.4 }));
 
   // Ground: the path up the middle and a gravel apron in front of the press-house arch.
-  const pathMat = flatLayer(new THREE.MeshLambertMaterial({ color: 0x8a6e4b, side: THREE.DoubleSide }), LAYER.road);
-  const pathMesh = new THREE.Mesh(groundSheet(path.minX, path.maxX, path.minZ, path.maxZ, 104, 0.06, 6), pathMat);
+  // Grass verges 1.2 m either side (a fresher green than the hill), then pale gravel on top of them.
+  const vergeMat = flatLayer(new THREE.MeshLambertMaterial({ color: 0x6f9a48, side: THREE.DoubleSide }), LAYER.area);
+  const verge = new THREE.Mesh(groundSheet(path.minX - 1.2, path.maxX + 1.2, path.minZ, path.maxZ, 104, 0.04, 2), vergeMat);
+  verge.name = 'vineyard-path-verge';
+  scene.add(verge);
+  const pathMat = flatLayer(new THREE.MeshLambertMaterial({ color: 0xcfc4a8, side: THREE.DoubleSide }), LAYER.road);
+  const pathMesh = new THREE.Mesh(groundSheet(path.minX, path.maxX, path.minZ, path.maxZ, 104, 0.06, 2), pathMat);
   pathMesh.name = 'vineyard-path';
   scene.add(pathMesh);
   const apronMat = flatLayer(new THREE.MeshLambertMaterial({ color: 0x9c9385, side: THREE.DoubleSide }), LAYER.area);

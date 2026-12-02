@@ -3,7 +3,8 @@
 // scarecrow, the oak's soil patch, the dirt tracks, and three vignettes that tell the croft's story without text.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { buildPieces, textPlate, type HomePiece } from '../homes/pieces';
+import { buildPieces, planPieces, textPlate, type HomePiece } from '../homes/pieces';
+import { buildStaticCells } from '../cull';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
 import { BEDS, CROFT } from '../farm/types';
@@ -50,13 +51,111 @@ function rectPatch(scene: THREE.Scene, name: string, x0: number, x1: number, z0:
   flatPatch(scene, name, new THREE.PlaneGeometry(x1 - x0, z1 - z0), (x0 + x1) / 2, (z0 + z1) / 2, layer, color, lift);
 }
 
+// ---- Run down before the croft is bought, tidy after (review G6#23) ----------------------------------------------------
+
+let croftOwned = false;
+let rundownGroup: THREE.Group | null = null;
+let tidyGroup: THREE.Group | null = null;
+
+function applyOwned(): void {
+  if (rundownGroup) rundownGroup.visible = !croftOwned;
+  if (tidyGroup) tidyGroup.visible = croftOwned;
+}
+
+/** Show the croft tidy (bought) or run down (for sale). Safe to call before buildCroft: the state is kept. */
+export function setCroftOwned(owned: boolean): void {
+  croftOwned = owned;
+  applyOwned();
+}
+
+/** A culled static batch of the pieces, as one group (nothing is added to the scene; colliders are not made). */
+function pieceGroup(pieces: readonly HomePiece[], name: string): THREE.Group {
+  const plan = planPieces(pieces);
+  if (plan.missing.length) console.warn(`${name}: missing prefabs: ${plan.missing.join(', ')}`);
+  if (plan.placements.length) {
+    return buildStaticCells(plan.placements, { lights: false, name, cls: 'building' });
+  }
+  const g = new THREE.Group();
+  g.name = name;
+  return g;
+}
+
+/** A small deterministic 0..1 hash, so the weeds stand in the same places every run. */
+function rnd(i: number, k: number): number {
+  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/** Weeds in every bed, long grass round the fence and the field, a sagging gate and a smashed pane. */
+function rundownPieces(): HomePiece[] {
+  const out: HomePiece[] = [];
+  // Weeds in the beds: nine clumps and a thistle or two in each.
+  for (const b of BEDS) {
+    for (let i = 0; i < 9; i++) {
+      const k = b.index * 31 + i;
+      out.push({ prefab: 'croft-weed-clump', x: b.x + (rnd(k, 1) - 0.5) * (b.w - 0.4), z: b.z + (rnd(k, 2) - 0.5) * (b.d - 0.6),
+        yaw: rnd(k, 3) * 6.28, scale: 0.9 + rnd(k, 4) * 0.7, solid: false });
+    }
+    for (let i = 0; i < 1 + (b.index % 2); i++) {
+      const k = b.index * 17 + i + 500;
+      out.push({ prefab: 'croft-thistle', x: b.x + (rnd(k, 1) - 0.5) * (b.w - 0.6), z: b.z + (rnd(k, 2) - 0.5) * (b.d - 0.8),
+        yaw: rnd(k, 3) * 6.28, scale: 0.9 + rnd(k, 4) * 0.4, solid: false });
+    }
+  }
+  // Long grass: along the inside of the fence and scattered through the field, off the beds, tracks, yard and orchard.
+  const clear = (x: number, z: number): boolean => {
+    for (const b of BEDS) if (Math.abs(x - b.x) < b.w / 2 + 1 && Math.abs(z - b.z) < b.d / 2 + 1) return false;
+    if (x > 60 && x < 113 && z > 533.2 && z < 537) return false; // gate track
+    if (x > 110 && x < 114 && z > 511 && z < 537) return false; // house track
+    if (x > 110 && x < 123 && z > 511 && z < 516) return false; // door track
+    if (x > 114 && x < 123 && z > 544 && z < 560) return false; // farmyard
+    if (x > 120 && x < 136 && z > 504 && z < 522) return false; // farmhouse
+    if (x > 120 && x < 136 && z > 544 && z < 562) return false; // barn
+    if (x > 62 && x < 72 && z > 520 && z < 545) return false; // stall, rack and board by the gate
+    if (z > 552 && z < 566) return false; // orchard
+    return true;
+  };
+  let n = 0;
+  for (let i = 0; i < 400 && n < 110; i++) {
+    const edge = i % 2 === 0;
+    const x = edge ? 62 + rnd(i, 7) * 76 : 64 + rnd(i, 5) * 74;
+    const z = edge ? (rnd(i, 8) < 0.5 ? 506.2 + rnd(i, 9) * 2.4 : 561.5 + rnd(i, 9) * 1.4) : 506 + rnd(i, 6) * 48;
+    if (!clear(x, z)) continue;
+    out.push({ prefab: 'seed-head-grass', x, z, yaw: rnd(i, 10) * 6.28, scale: 1.3 + rnd(i, 11) * 0.8, solid: false });
+    n++;
+  }
+  // The gate: the north leaf sagging to the grass, the south leaf a stub, and a tuft growing through the gap.
+  out.push({ prefab: 'croft-gate-sagging', x: 61, z: 531, yaw: -HALF_PI, scale: 0.9, solid: false });
+  out.push({ prefab: 'croft-gate-sagging', x: 61, z: 539, yaw: HALF_PI, scale: 0.45, solid: false });
+  out.push({ prefab: 'seed-head-grass', x: 61.3, z: 533.6, yaw: 1, scale: 1.4, solid: false });
+  // The farmhouse's left window (local x -4 on the +z face, 5.04 out): world x = 128 - 5.04, z = 513 - 4.
+  out.push({ prefab: 'croft-broken-pane', x: 128 - 5.04, z: 509, yaw: -HALF_PI, solid: false });
+  return out;
+}
+
+/** What the owner does with the place: a mended pane and a level gate. */
+function tidyPieces(): HomePiece[] {
+  return [
+    { prefab: 'croft-gate-neat', x: 61, z: 531, yaw: -HALF_PI, scale: 0.9, solid: false },
+    { prefab: 'croft-mended-pane', x: 128 - 5.04, z: 509, yaw: -HALF_PI, solid: false },
+  ];
+}
+
 export function buildCroft(scene: THREE.Scene, boxes: Box[]): void {
   const { x: gx, z: gz } = CROFT.gate;
   const pieces: HomePiece[] = [];
 
   // Fence: a 1 m inset rectangle, with the 8 m gate gap in the west side (z 531..539).
   const x0 = SITE.minX + INSET, x1 = SITE.maxX - INSET, z0 = SITE.minZ + INSET, z1 = SITE.maxZ - INSET;
-  pieces.push(...fenceRun(x0, x1, z0, true), ...fenceRun(x0, x1, z1, true));
+  pieces.push(...fenceRun(x0, x1, z0, true));
+  // South side: picket fence at the corners, a low dry-stone wall along the orchard (x 66..116) with windfalls over it.
+  const wallX0 = 66, wallX1 = 116;
+  pieces.push(...fenceRun(x0, wallX0, z1, true), ...fenceRun(wallX1, x1, z1, true));
+  const nWall = Math.round((wallX1 - wallX0) / 2.94);
+  for (let i = 0; i < nWall; i++) {
+    const len = (wallX1 - wallX0) / nWall;
+    pieces.push({ prefab: 'drystone-wall', x: wallX0 + (i + 0.5) * len, z: z1, yaw: 0, scale: len / 3.06, solid: false });
+  }
   pieces.push(...fenceRun(z0, z1, x1, false));
   pieces.push(...fenceRun(z0, gz - 4, x0, false), ...fenceRun(gz + 4, z1, x0, false));
   wall(boxes, x0, x1, z0 - 0.1, z0 + 0.1);
@@ -102,6 +201,14 @@ export function buildCroft(scene: THREE.Scene, boxes: Box[]): void {
     pieces.push({ prefab: 'crab-apple', x, z, yaw: i * 1.3, solid: false });
   }
 
+  // More windfalls, on both sides of the wall: in the orchard grass, and outside it rolling away in the verge.
+  for (let i = 0; i < 14; i++) {
+    const x = 67 + i * 3.5 + rnd(i, 21) * 1.5;
+    const inside = i % 3 !== 0;
+    const z = inside ? 562 + rnd(i, 22) * 1.3 : 565.3 + rnd(i, 23) * 3.2;
+    pieces.push({ prefab: 'crab-apple', x, z, yaw: i * 2.1, solid: false });
+  }
+
   // Scarecrow in the field, facing west, in its Levelright hard hat.
   pieces.push({ prefab: 'croft-scarecrow', x: 78, z: 540, yaw: -HALF_PI });
 
@@ -132,6 +239,11 @@ export function buildCroft(scene: THREE.Scene, boxes: Box[]): void {
   }
 
   boxes.push(...buildPieces(scene, pieces, 'croft'));
+
+  rundownGroup = pieceGroup(rundownPieces(), 'croft-rundown');
+  tidyGroup = pieceGroup(tidyPieces(), 'croft-tidy');
+  scene.add(rundownGroup, tidyGroup);
+  applyOwned();
 
   scene.add(textPlate('APPLES FREE. PLEASE.', 136.4, heightAt(136.4, 533.6) + 0.7, 533.6, -HALF_PI,
     { w: 0.6, h: 0.3, bg: 0xf3e9cf, fg: 0x3b2a1a }));

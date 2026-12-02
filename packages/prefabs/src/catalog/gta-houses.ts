@@ -35,7 +35,7 @@ export const GTA_HOUSES: readonly PrefabDef[] = [
     tags: ['cottage', 'house', 'home', 'gnome', 'thatch', 'straw', 'round', 'meadow', 'farm', 'village'], emoji: [],
     tint: 'paper', trim: 'straw',
     footprint: { r: 3.5, h: 4.8 },
-    about: 'Gnome Theft Auto: the Thatched Cottage. Life-size metres, front door on +z. White walls take the tint (paper), a thick rounded thatch roof takes the trim (straw). Low porch, round window.',
+    about: 'Gnome Theft Auto: the Thatched Cottage. Life-size metres, front door on +z. White walls take the tint (paper), a thick rounded thatch roof takes the trim (straw). Low porch, round window, a pitched thatch with eaves hanging over the walls, a ridge and a chimney.',
     examine: [
       'White walls under a thick roof of straw that comes down low on every side, like a hat pulled over the eyes.',
       'Saying: a thatch roof is never finished, only fixed a little more each spring, the way a gnome is never finished with a hat.',
@@ -45,8 +45,12 @@ export const GTA_HOUSES: readonly PrefabDef[] = [
     ],
     parts: [
       { s: 'box', d: [7, 2.4, 5], at: [0, 1.2, 0], c: 'tint' },                                    // walls
-      { s: 'ball', d: [1], at: [0, 3.3, 0], scale: [3.8, 1.5, 3.0], c: 'trim', seg: 8 },            // thatch dome
-      { s: 'cyl', d: [0.35, 0.35, 5.6], at: [0, 4.5, 0], rot: [0, 0, 90], c: 'trim', seg: 6 },     // thatch ridge
+      { s: 'wedge', d: [7.8, 2.2, 3.0], at: [0, 3.45, 1.5], rot: [0, 180, 0], c: 'trim' },         // thatch, front pitch, eaves overhang the walls
+      { s: 'wedge', d: [7.8, 2.2, 3.0], at: [0, 3.45, -1.5], c: 'trim' },                          // thatch, back pitch
+      { s: 'cyl', d: [0.2, 0.2, 7.8], at: [0, 2.42, 3.0], rot: [0, 0, 90], c: 'trim', seg: 6 },     // rolled eave, front
+      { s: 'cyl', d: [0.2, 0.2, 7.8], at: [0, 2.42, -3.0], rot: [0, 0, 90], c: 'trim', seg: 6 },    // rolled eave, back
+      { s: 'cyl', d: [0.28, 0.28, 8.0], at: [0, 4.55, 0], rot: [0, 0, 90], c: 'trim', seg: 6 },     // thatch ridge
+      { s: 'box', d: [0.5, 1.6, 0.5], at: [2.4, 4.2, -0.9], c: 'stone' },                          // chimney
       { s: 'box', d: [0.8, 1.4, 0.04], at: [0, 0.7, 2.52], c: 'wood-dark' },                       // door
       { s: 'cyl', d: [0.35, 0.35, 0.05], at: [2.0, 1.5, 2.52], rot: [90, 0, 0], c: 'glass', seg: 8 }, // round window
       { s: 'cyl', d: [0.35, 0.35, 0.05], at: [-2.0, 1.5, 2.52], rot: [90, 0, 0], c: 'glass', seg: 8 },

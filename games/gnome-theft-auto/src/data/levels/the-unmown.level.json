@@ -192,15 +192,16 @@
     {
       "id": "unmown-hide-1",
       "kind": "slot",
-      "x": -50,
-      "z": -50,
+      "x": -70,
+      "z": -97,
       "data": {
         "hw": 6,
         "hd": 6,
         "kind": "building",
         "epic": "E31",
         "flat": false,
-        "label": "Reedmere Hide"
+        "label": "Reedmere Hide",
+        "parent": "unmown-wetland"
       }
     },
     {

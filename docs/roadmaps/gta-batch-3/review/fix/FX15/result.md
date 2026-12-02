@@ -1,0 +1,45 @@
+# FX15 result: the Unmown's tall grass and the west country
+
+Branch `fix/FX15`. Roadmap: [roadmap.md](roadmap.md). Shots (git-ignored, local) under
+`docs/roadmaps/gta-batch-3/review/shots/FX15/` (after), `FX15/before/` (before, same spots), and per issue `FX15/<id>/`.
+Lore: ruling R-265 (next free number on this branch; renumber at merge).
+
+| Finding | Status | What landed | Evidence |
+|---|---|---|---|
+| G6#1 (must, D16) The Unmown is mown | fixed | New `unmown/tallGrass.ts`: ~80 000 instanced low-poly clumps (three self-generated 24-triangle clump kinds; a prefab tuft is 100-300 triangles, too heavy for a field), 1.2-2 m with oat heads on the tall kind, a soft 0.5-0.9 m fringe, 64 m cells culled as 'prop', no shadows. Mown strip = trail half-width + 2 m; clear round the vignettes, people, trail furniture, hides' view corridors (max 0.5 m), the station; the mower's 1 m stripe stands in tall grass. New `straw` ground paint (texture, PaintKind, kernel code 13, Wasm rebuilt): straw with olive (forest-floor) patches, leaf litter under Oldroot, moss only on Reedmere's wet rim. HOA survey hat lifted onto the tripod head (D16 vignette re-check). | `FX15/meadow.png`, `mower.png`, `station.png`, `U1/meadow-in2.png`; `unmown/tallGrass.test.ts`, `landforms.test.ts` |
+| G6#4 (must) Manor has no back | fixed | Companion prefab `brassknock-manor-back` (the main prefab was at its part limit): two rows of windows, servants' door with stone step, boot scraper, bell pull, brass plate, slate lean-to porch, drainpipes; plate text "TRADESMEN / VISITORS / EVERYONE"; gravel apron meeting `manor-path-back`; potting lean-to, cold frame, pots and crates at the east end. The door lands on the interior's back-door prompt. | `FX15/manor-back.png`, `M1/manor-door.png` |
+| G6#8 Wader's Rest not reedy | fixed | Reed wall ~1 100 clumps, 4 deep, 1.5-2.4 m (one in three a prefab reed/bulrush clump, the rest instanced reed-height grass for perf), broken only at the gate lane; pale gravel spit under the camp; gravel path gate to circle; three lily pools; reed fences and a "PLEASE STAND ON ONE LEG" bell at the gate (new prefabs `flock-reed-fence`, `flock-gate-bell`). The south fence stands back to leave m25's van spawn clear. | `FX15/waders-gate.png`, `waders-circle.png`, `F1/waders-far.png` |
+| Added: Spoonbill on the south entry | fixed | Sister Spoonbill moved from ring angle 0 to -120 (5.2 m off the tent-door line, 7 m+ from the others). | `FX15/waders-circle.png` |
+| G6#9 Oldroot not a wood | fixed | South edge pulled to z -1360; ~420 trees scaled to 6-14 m (the prefabs are built small), half spread evenly, half towards the middle; ~1 500 undergrowth pieces (ferns, giant ferns, moss, logs, brambles, toadstools) thicker at the edges; three glades; the fairy ring moved to a glade 70 m in front of the Wood Hide, which now aims at it through an 8 m corridor of low ferns; the ranger's hat on a bramble at the new edge. | `FX15/wood.png`, `r3/wood-in.png` |
+| G6#10 Reedmere Hide far from water | fixed | Hide moved to the north shore (-1070, -1597) (config, level marker as a child of `unmown-wetland`), aimed north-west over the water; reeds x3 in a dense edge band with islands; a reed-free 10 m view corridor; duckboard spur from the trail to its back door; 106 lily pads; two `grey-heron` (new prefab). | `FX15/reedmere-hide.png`, `boardwalk.png`, `U3/` |
+| G6#12 Vineyard gate onto empty lawn | fixed | Rows start 8 m inside the gate west of the path (east of it the press-house yard stays open for the m50/stage spots); path narrowed to 4 m of pale gravel with verges; three low dry-stone terrace walls with a gap at the path; end posts, baskets, crates and frost-pots at row ends. Not done: the distance canopy LOD (optional). | `FX15/vine-gate.png`, `V1/vine-wall2.png` |
+| G6#20 (D18) Espalier End | fixed | Twelve houses jittered off the circle with lopsided, different topiary entries; staggered plinths; a long wobbly road hedge with gaps and a rose-arch gate; No. 3/No. 4 hedge at two heights; a pear tree in every garden, pears in transit at the road edge (gutter, wheelbarrow); pear stand + pear-shaped honesty box by the pump; `thatched-cottage` roof rebuilt as pitched thatch with eaves and a ridge. New prefabs `pear-tree`, `fallen-pear`, `pear-stand`, `pear-honesty-box`. | `FX15/espalier-2.png`, `E1/espalier-cottage.png`, `E1/espalier-pump.png` |
+| G6#22 (D16) Empty west country | partly | New `country/westCountry.ts`: 18 wavering hedge and dry-stone-wall runs (~970 pieces, walls more to the west), 11 field gates (new `field-gate` prefab), 12 stiles, 6 copses, unmown margins (6 400 instanced clumps via the U1 field builder, denser westward), a lone oak with a bench at (-1205, 285), the deer pond at (-1272, -648). The four west camps sit in copses / hedge corners. Not done: "mow stripes fading west of x -1000": no stripe source exists in the west-estates paint (its blocks are the grass/meadow fbm in `landforms/westEstates.ts`; the stripes the croft worker saw are Cloverfield's `farm` texture furrows). Carried over. | `FX15/west-fields.png`, `W1/deer.png`, `W1/oak.png`, `FX15/camp-tent.png` |
+| G6#23 Croft not run down | fixed | `setCroftOwned` toggles a run-down group (weeds and thistles in the beds, long grass, sagging gate, smashed pane with a board) and a tidy group (neat gate, mended pane), wired from `farm/runtime.ts`; the orchard's south side is a low dry-stone wall with windfalls on both sides. The owned state is not shot (code-checked only). | `FX15/croft-beds.png`, `C1/croft-orchard.png`, `C1/croft-house.png` |
+| G6#27 (could) Reused names | fixed | Teasel's Tent -> Bistort's Tent, Old Burdock's Shack -> Old Mullein's Shack, Cutback Hide Social Club -> Quiet Hours Social Club, Cutback Hide -> The Spare Hide, plus four more owner collisions (Comfrey -> Eyebright, Mallow -> Fumitory, Yarrow -> Woundwort, Thimble -> Knapweed). Ids unchanged. Lore entry + R-265. | `country/camps.ts`, `npm run lore` |
+
+## Checks
+
+- `npm run build -w games/gnome-theft-auto`: pass.
+- `npm test -w games/gnome-theft-auto`: 565 files pass. The one failure, `layout.golden.test.ts`, came from the lead's later edits and was regenerated on purpose (`UPDATE_GOLDEN=1`). After that the golden, flora guard, quest-trap and quest-static checks pass when re-run on their own (14/14).
+- `npm test -w packages/prefabs`: 4455 pass. `npm run lore`: OK (854 entries).
+- `bash tools/smoke.sh http://localhost:5515/ gta-gnomlet`: SMOKE OK.
+- `npm run zfight`: not run, on the orchestrator's instruction (the machine is loaded). Every new flat surface has its own draw layer: the grass and paint, Wader's gravel/path/pools on tint/road/area, the deer pond on tint/area, the vineyard path on road over verges on area, and the manor apron on edge. Carried to the merge check.
+- `cutscene-report`: no scenes changed.
+
+**Perf (GR9).** `node tools/gta-perf.mjs --cpu 4 --speed 15`, phone 390x844, custom legs. Base is a copy of `upstream/gta-batch-3b` on port 5516 and fix is this branch on 5515, run alternately. The machine was heavily loaded, so single runs swing by up to 2x; the table gives p50 ms per run.
+
+| Leg | base p50 (runs 1/2/4) | fix p50 (runs 1/2/3) | tris base -> fix (k) |
+|---|---|---|---|
+| Long Meadow | 82 / 68 / 56 (mean 69) | 60 / 68 / 84 (mean 71) | 390 -> 527 |
+| Oldroot | 74 / 68 / 56 (mean 66) | 60 / 67 / 66 (mean 64) | 327 -> 447 |
+| West fringe | 76 / 69 / 69 (mean 71) | 130* / 76 / 67 (median 76) | 600 -> 673 |
+| Waders | 91 / 68 / 63 (mean 74) | 165* / 103* / 75 | 960 -> 1165 |
+
+\* Before the lead's reed-wall split. Wader's 1 100 prefab reed clumps (+330k triangles) doubled the frame time there. Two in three clumps are now drawn as instanced reed-height grass, and run 3 (after the split) is within noise of base. The density passes stay within +15% on the medians, but the noise is large: a quiet-machine re-measure at merge is advised (Wader's Rest and the west fringe first).
+
+## Notes
+
+- Lead fixes after the waves: grass normals point up (thin double-sided blades lit by their own faces went black), lighter roots, thinner and more blades; the Oldroot trees scaled to real size and the wood densified; the moss margin cut to 6 m (at 18 m the teal moss read as flood water round the moved hide); the manor plate widened; a gap in one west wall where it crossed a scatter bush (flora's guard); the Wader's Rest south fence moved out of m25's van spawn (the lane widens there into a pull-in); the reed wall split for perf; `layout.golden.json` regenerated on purpose (one line: the new content).
+- Self-generated grass geometry instead of prefabs: a dense field cannot be prefab instances at 100-300 triangles each; the file header says so.
+- Files outside the brief's list, all small and additive: `textures.ts`, `terrainPaint.ts`, `landforms/types.ts`, `landforms.test.ts` (the straw paint), `living/build.ts` and `country/index.ts` (one call each), the level marker for the moved hide, `farm/runtime.ts` (two calls to `setCroftOwned`), `layout.golden.json`.

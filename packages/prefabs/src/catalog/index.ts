@@ -229,6 +229,11 @@ import { GTA_CITY_HALL } from './gta-city-hall';
 import { GTA_DOUBLE_POT } from './gta-double-pot';
 import { GTA_CONDEMNED } from './gta-condemned';
 import { GTA_SURVEY_KIT } from './gta-survey-kit';
+import { GTA_TURFTON_HOMES } from './gta-turfton-homes';
+import { GTA_SAUCER_COURT_KIT } from './gta-saucer-court-kit';
+import { GTA_BODEGA_SHOP } from './gta-bodega-shop';
+import { GTA_UNDERSPAN_STRUNG } from './gta-underspan-strung';
+import { GTA_GUTTER_BOWLS_WALL } from './gta-gutter-bowls-wall';
 
 export const CATALOG: readonly PrefabDef[] = [
   ...WEAPONS, ...ARMOR, ...CONSUMABLES, ...MATERIALS, ...TRINKETS, ...DOCUMENTS, ...TOOLS, ...FURNITURE, ...PROPS, ...BOWLING, ...CASINO, ...GNOMEOKEMON,
@@ -281,4 +286,5 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_STORY_ACT12, ...GTA_STORY_GEAR, ...GTA_STORY_ACT3, ...GTA_STORY_GEAR3, ...GTA_STORY_ACT4, ...GTA_STORY_GEAR4,
   ...HEDGE_PROTOCOL,
   ...GTA_CITY_HALL, ...GTA_DOUBLE_POT, ...GTA_CONDEMNED, ...GTA_SURVEY_KIT,
+  ...GTA_TURFTON_HOMES, ...GTA_SAUCER_COURT_KIT, ...GTA_BODEGA_SHOP, ...GTA_UNDERSPAN_STRUNG, ...GTA_GUTTER_BOWLS_WALL,
 ];

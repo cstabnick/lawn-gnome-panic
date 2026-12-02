@@ -23,6 +23,8 @@ Juniper Vance's narrow terrace of identical houses in Turfton. Her home plate re
 
 Built by E10 (batch 3): Juniper's home. A stop in `city-kerbside-rounds` and `ch1-two-coat-tail`. Plate on the map once the player has stood at the door (R-180).
 
+The terrace is three narrow houses of terracotta and glaze ("pots in Continental hats", R-261), each with a pot-rim cornice and a round drainage-hole window. A neighbour on his knees repaints the kerb white, one stretch at a time, which is what the street sign means by "row: ongoing" (R-263).
+
 ## Loose threads
 
 Whether the ticket on the bike has ever been paid.

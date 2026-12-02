@@ -23,6 +23,8 @@ The public skate park in Downtown Turfton, made from old Tall-One roof gutters: 
 
 The park stands at (-30, 90), inside Founders' Green. The Long Gutter half-pipe along the south side, the Gutter Bowl with its bank in the north-west, a street section with a kicker, a flat rail, a ledge, a platform with stairs and a handrail, and a downspout rail. Fennel's deck is on legs at the Long Gutter's west end, and the Board Library stands at the north entrance. Four lines from Fennel's list: First Push, Round the Kidney, The Long Gutter, Asphalt's Way Down. Side quest `sq-gutter-bowls-sessions`. Story quest #9 (`m09-where-asphalt-sleeps`): Asphalt the cat is found at the Bowls; skate one line to get the bottlecap back.
 
+The south wall faces the street with a full-length mural (an acorn on a sun, the GB tag, a crown, "THE GUTTER BOWLS est. the day it rained"), a stair up with handrails, two benches of spectators and a plate: "NO SKATING ON THE WALL (SKATE IN THE WALL)" (R-263).
+
 ## Everyday
 
 - The Board Library's rule ("take one, leave one") is painted on the rack. The four lines on Fennel's list are pinned by the north entrance: First Push, Round the Kidney, The Long Gutter, Asphalt's Way Down.

@@ -107,7 +107,8 @@ defineInterior({
     // Vignette 2: the lawn measured to the millimetre.
     kit.put('rug', 5.5, 2, 0, { solid: false, size: 1.6, tint: 0x6b8e23 });
     kit.put('brass-calipers', 5.5, 2, 0, { y: 0.02, solid: false });
-    kit.put('tall-one-pencil', 6.9, 2, 0, { solid: false, size: 1.6, by: 'h' });
+    kit.put('levelright-long-level', 8.3, 2, 0, { solid: false });
+    kit.sign('CALIBRATED TO THORNE', 8.95, 0.9, 2, -Math.PI / 2, { w: 1.1, h: 0.25, ...poster });
 
     // Vignette 3: the waiting area, one chair turned to face the wall.
     kit.put('chair', 0.5, 6.2, Math.PI);

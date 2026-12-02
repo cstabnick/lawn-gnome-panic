@@ -2,6 +2,7 @@
 // last two on foot; store the vehicle you drive into a LockupSite (T or the store button), take out / scrap at the
 // garage sheet, and call any of them in from the phone's Sling-Lift (a scripted chopper, with a drop rule per kind).
 // Keeps the one-instance-per-uid rule. app.ts makes one with createLockup and calls update every frame.
+import { formatAcorns } from '../gnomlet/kit';
 import type * as THREE from 'three';
 import type { Economy } from '../economy';
 import type { Phone } from '../phone/phone';
@@ -411,7 +412,7 @@ export function createLockup(deps: LockupDeps): Lockup {
     id: 'sling-lift',
     label: 'Sling-Lift',
     icon: '🚁',
-    detail: () => `${ownedKinds().map((k) => `${tabLabel(k)} ${store.list(k).length}/${store.capacity(k)}`).join(' · ')} · from ${LOCKUP.delivery.fee} Acorns`,
+    detail: () => `${ownedKinds().map((k) => `${tabLabel(k)} ${store.list(k).length}/${store.capacity(k)}`).join(' · ')} · from ${formatAcorns(LOCKUP.delivery.fee)}`,
     run() {
       const why = deps.blocked();
       if (why) deps.hud.toast(why);

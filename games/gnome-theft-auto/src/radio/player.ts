@@ -6,6 +6,8 @@ import {
   setMuteKey,
   setSongMuffled,
   setSongSpatial,
+  setMusicBoost,
+  setMusicDuck,
   stopSong,
 } from '@lawn/music';
 import { liveAt } from './broadcast';
@@ -15,10 +17,13 @@ import { buildRadioSong } from './music/build';
 import { RADIO_SONGS } from './music/songs';
 import { CHARS_PER_SECOND, getTextSpeed, holdSeconds, typeSeconds } from '../cutscene/textSpeed';
 import { getRadioText } from './prefs';
+import { getMusicVolume, onMusicVolume } from '../sound/bus';
 import { speakRadio, stopRadio } from './radioVoice';
 import { createProgram, type Segment } from './schedule';
 import { computeSpeakerAcoustics } from './spatial';
 
+/** The radio's level while a mission call or briefing is on (sound bible ducking table). */
+const CALL_DUCK = 0.35;
 const DIAL_KEY = 'gta.radio';
 /** The same storage key audio.ts uses for the mute toggle (keys.ts KEYS.mute), so one press silences the sound effects and the radio. */
 const MUTE_KEY = 'gta.muted';
@@ -72,6 +77,8 @@ export interface Radio {
    * waits for the next drive. News that arrives while a bulletin is on air waits behind it.
    */
   news(key: string): void;
+  /** A mission call or briefing is on: duck the radio to 0.35 (0.3 s in, 0.6 s out). Combines with the cutscene duck. */
+  setCallDuck(on: boolean): void;
   /** Advance the programme by a frame. */
   update(dt: number): void;
 }
@@ -438,8 +445,18 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
     else render();
   }
 
+  // Radio and music volume (Options > Sound): a dB boost on the song, live. The call duck is a separate transient duck.
+  const applyMusicVolume = (v: number): void => setMusicBoost(20 * Math.log10(Math.max(0.0001, v)));
+  applyMusicVolume(getMusicVolume());
+  onMusicVolume(applyMusicVolume);
+
   return {
     get station() { return program.station; },
+    setCallDuck(on) {
+      // 0.35 of the level is -9.1 dB; it stacks with the cutscene duck (a separate gain), so the two only deepen it.
+      if (on) setMusicDuck(20 * Math.log10(CALL_DUCK), 0.3);
+      else setMusicDuck(0, 0.6);
+    },
     cycle() {
       stopRadio();
       program.cycle();

@@ -31,7 +31,7 @@ export interface ToggleOption extends OptionBase {
   kind: 'toggle';
   get(): boolean;
   set(on: boolean): void;
-  /** Words for on / off. Default ['on', 'off']. */
+  /** Words for on / off. Default ['On', 'Off']. Printed with the first letter upper-cased. */
   words?: readonly [string, string];
 }
 
@@ -85,7 +85,7 @@ export const SECTIONS = {
   world: { title: 'World', order: 50 },
   audio: { title: 'Sound', order: 60 },
   online: { title: 'Multiplayer', order: 70 },
-  cheats: { title: 'Cheats', order: 80 },
+  cheats: { title: 'Handling', order: 80 },
   save: { title: 'Save', order: 90 },
   dev: { title: 'Profiler', order: 100 },
 } as const satisfies Record<string, { title: string; order: number }>;
@@ -155,11 +155,13 @@ export function getOption(id: string): OptionDef | undefined {
   return options.get(id);
 }
 
-/** The text a row shows after its label: 'on' / 'off', the cycle value's label, or the slider's percent. */
+const titleCase1 = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The text a row shows after its label: 'On' / 'Off', the cycle value's label, or the slider's percent. */
 export function optionValueText(o: OptionDef): string {
   switch (o.kind) {
-    case 'toggle': return (o.words ?? ['on', 'off'])[o.get() ? 0 : 1];
-    case 'cycle': return o.values.find((v) => v.id === o.get())?.label ?? o.get();
+    case 'toggle': return titleCase1((o.words ?? ['On', 'Off'])[o.get() ? 0 : 1]);
+    case 'cycle': return titleCase1(o.values.find((v) => v.id === o.get())?.label ?? o.get());
     case 'slider': return `${Math.round(o.get() * 100)}%`;
     case 'button': return '';
   }

@@ -21,6 +21,8 @@ import { showShiftCard } from '../workplaces/shiftCard';
 import type { JobHudView } from './hud';
 import { createJobBoard } from './board';
 import type { BoardActions, BoardRow, BoardView, WorkRow } from './board';
+import { openGnomlet } from '../gnomlet/gnomlet';
+import { mountGnomletApp } from '../gnomlet/registry';
 import { WORK_JOBS, workPerkLines, workTitle } from './workDefs';
 import { createJobVisuals } from './visuals';
 import type { JobVisuals, SeatMood } from './visuals';
@@ -554,7 +556,7 @@ export function installJobs(deps: JobsDeps): Jobs {
   }
 
   function openBoard(): void {
-    board.open(boardView());
+    openGnomlet('jobs');
   }
 
   const actions: BoardActions = {
@@ -648,6 +650,7 @@ export function installJobs(deps: JobsDeps): Jobs {
     detail: () => (duty ? 'On duty: ' + JOBS[duty].title : 'Taxi, courier, pilot, boat, chef, mechanic, comedian'),
     run: openBoard,
   });
+  mountGnomletApp('jobs', (root) => board.mount(root, boardView()));
   hud.onAction(() => {
     const label = actionLabel();
     if (label === 'Drop cargo') actionFlag = true;

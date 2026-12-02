@@ -40,7 +40,7 @@ const DIM = 'rgba(255,255,255,.3)';
 export const OPTIONS_CSS = `
 #gta-options{display:flex;flex-direction:column;gap:6px;font:600 14px system-ui,sans-serif;color:#fff;}
 #gta-options button{font:inherit;color:#fff;touch-action:manipulation;cursor:pointer;}
-#gta-options h3{margin:10px 0 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:${GOLD};}
+#gta-options h3{margin:14px 0 2px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:${GOLD};}
 #gta-options h3:first-child{margin-top:0;}
 #gta-options .gta-opt-note{font-weight:400;font-size:12px;opacity:.8;line-height:1.3;}
 #gta-options .gta-opt-sub{font-weight:700;font-size:12px;opacity:.9;margin-top:4px;}
@@ -297,7 +297,7 @@ function registerBuiltInOptions(
   registerSoundOptions();
 
   // Cheats: driving realism, the physics family every ground vehicle uses (a fun extra, not a primary control).
-  registerOptionsSection('cheats', 'Cheats', (box) => {
+  registerOptionsSection('cheats', 'Handling', (box) => {
     box.insertAdjacentHTML('beforeend', '<div class="gta-opt-note">Just for fun. Driving realism changes how every ground vehicle handles; each still drives like itself.</div>');
     const tuneBtns = new Map<string, HTMLButtonElement>();
     const mark = (): void => tuneBtns.forEach((b, id) => { b.style.borderColor = id === getTune().id ? GOLD : DIM; });
@@ -312,7 +312,7 @@ function registerBuiltInOptions(
       box.append(el('div', 'gta-opt-sub', title), list);
     };
     group('Driving realism', 'realism');
-    group('Silly handling', 'silly');
+    group('Silly handling (cheats)', 'silly');
     return { show: mark };
   });
 
@@ -327,7 +327,9 @@ function registerBuiltInOptions(
   });
 
   // Profiler: toggle hitch profiling + upload, live perf overlay, and manual flush.
-  registerOptionsSection('dev', 'Profiler', (box) => {
+  registerOptionsSection('dev', 'For developers', (box) => {
+    const fold = el('details', 'gta-opt-fold');
+    fold.append(el('summary', 'gta-opt-sub', 'Profiler'));
     const list = el('div', 'gta-opt-list');
     const profNote = el('div', 'gta-opt-note');
     let timer = 0;
@@ -349,9 +351,9 @@ function registerBuiltInOptions(
       const on = isProfiling();
       const ov = isOverlayOpen();
       profBtn.style.borderColor = on ? GOLD : DIM;
-      profBtn.innerHTML = `${on ? 'Profiling & Upload: ON' : 'Profile & Upload: OFF'}<small>Record hitches &gt;${perfCounts().thresholdMs} ms and 5 s frame samples; kept across reloads.</small>`;
+      profBtn.innerHTML = `Profiler and upload: ${on ? 'On' : 'Off'}<small>Record hitches &gt;${perfCounts().thresholdMs} ms and 5 s frame samples; kept across reloads.</small>`;
       overlayBtn.style.borderColor = ov ? GOLD : DIM;
-      overlayBtn.innerHTML = `${ov ? 'Perf Overlay: ON' : 'Perf Overlay: OFF'}<small>Show live FPS, CPU/GPU ms, draw calls and slowest systems.</small>`;
+      overlayBtn.innerHTML = `Perf overlay: ${ov ? 'On' : 'Off'}<small>Show live FPS, CPU/GPU ms, draw calls and slowest systems.</small>`;
       uploadNowBtn.style.display = on ? 'block' : 'none';
       if (!on) {
         profNote.textContent = 'Off (or open with ?profile=upload). View reports at /admin/profiler/.';
@@ -364,7 +366,8 @@ function registerBuiltInOptions(
       else profNote.textContent = `${c.reports} hitches, ${c.samples} samples · ${u.sent} sent, ${u.queued} queued`;
     }
     list.append(profBtn, overlayBtn, uploadNowBtn);
-    box.append(list, profNote);
+    fold.append(list, profNote);
+    box.append(fold);
     return {
       show: () => { paint(); window.clearInterval(timer); timer = window.setInterval(paint, 1000); },
       hide: () => window.clearInterval(timer),

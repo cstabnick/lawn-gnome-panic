@@ -5,7 +5,21 @@ import { installFakeDom } from '../testing/fakeDom';
 import type { GiverDef, QuestDef, QuestSave } from '../quests/types';
 
 installFakeDom();
-const { exchangeRows, allCityDone } = await import('./exchangeApp');
+const { exchangeRows, allCityDone, lockedPreview } = await import('./exchangeApp');
+type Row = import('./exchangeApp').ExchangeRow;
+
+const lockedRow = (id: string, unlockedBy?: string): Row => ({
+  questId: id,
+  title: `Job ${id}`,
+  giverId: 'g1',
+  who: 'Giver One',
+  place: 'Bus Stop',
+  reward: 100,
+  state: 'locked',
+  city: false,
+  note: unlockedBy ? `After "Mission ${unlockedBy}"` : '',
+  unlockedBy,
+});
 const { CITY_QUESTS } = await import('../quests/cityQuests');
 
 const giver = (id: string, name: string, x: number, z: number): GiverDef => ({
@@ -79,6 +93,12 @@ describe('exchangeRows', () => {
     expect(rows[0].note).toBe('Perk: Datum Map');
   });
 
+  it('records the unlocking quest on a locked row', () => {
+    const rows = exchangeRows(quests, givers, {}, null);
+    expect(rows.find((r) => r.questId === 'sq-b')?.unlockedBy).toBe('sq-a');
+    expect(rows.find((r) => r.questId === 'sq-c')?.unlockedBy).toBeUndefined();
+  });
+
   it('takes the reward from rewardAcorns, defaulting to 250, and carries the giver id', () => {
     const rows = exchangeRows(quests, givers, {}, null);
     expect(rows.find((r) => r.questId === 'sq-a')).toMatchObject({ reward: 120, giverId: 'g1' });
@@ -104,6 +124,39 @@ describe('exchangeRows', () => {
     expect(open[0].questId).toBe(cityId);
     expect(open[0].city).toBe(true);
     expect(rows.find((r) => r.questId === 'sq-a')?.city).toBe(false);
+  });
+});
+
+describe('lockedPreview (D43)', () => {
+  const rows = [lockedRow('a', 'm1'), lockedRow('b', 'm2'), lockedRow('c', 'm3'), lockedRow('d')];
+
+  it('shows the first two locked rows and counts the rest', () => {
+    const { shown, more } = lockedPreview(rows, () => true);
+    expect(shown.map((r) => r.questId)).toEqual(['a', 'b']);
+    expect(more).toBe(2);
+  });
+
+  it('reports no extra rows when there are two or fewer', () => {
+    expect(lockedPreview(rows.slice(0, 2), () => true)).toEqual({ shown: rows.slice(0, 2), more: 0 });
+  });
+
+  it('names the unlocking mission only when it has been seen in the journal', () => {
+    const { shown } = lockedPreview(rows, (id) => id === 'm1');
+    expect(shown[0].note).toBe('After "Mission m1"');
+    expect(shown[1].note).toBe('Later in the story');
+  });
+
+  it('leaves a row with no unlocking quest unchanged, and does not touch the input', () => {
+    const { shown } = lockedPreview([lockedRow('d')], () => false);
+    expect(shown[0].note).toBe('');
+    expect(rows[1].note).toBe('After "Mission m2"');
+  });
+
+  it('ignores rows that are not locked', () => {
+    const mixed = [{ ...lockedRow('x', 'm9'), state: 'open' as const }, lockedRow('y', 'm8')];
+    const { shown, more } = lockedPreview(mixed, () => false);
+    expect(shown.map((r) => r.questId)).toEqual(['y']);
+    expect(more).toBe(0);
   });
 });
 

@@ -84,4 +84,50 @@ export const LOADING_PAGES: readonly LoadingPage[] = [
       '<text x="14" y="26" ' + TXT + '>Loch Moss (do not drain)</text>' +
       '<text x="150" y="70" ' + TXT + '>shell: 5 gnome-lengths</text></svg>',
   },
+  {
+    title: 'The Anthill Observatory',
+    caption: 'A dome on a mound. The ants are the landlords; the rent is sugar.',
+    svg: HEAD + PAPER +
+      '<path d="M20 186 Q70 150 110 120 L210 120 Q250 150 300 186 Z" fill="#c9a06a" stroke="#4a3b2a" stroke-width="1.6"/>' +
+      '<path d="M128 120 Q128 80 160 80 Q192 80 192 120 Z" fill="#e9e4d4" stroke="#4a3b2a" stroke-width="1.6"/>' +
+      '<path d="M160 80 V120" ' + INK + '/>' +
+      '<path d="M166 96 L186 70" ' + INK + ' stroke-width="3"/>' +
+      '<path d="M60 168 L100 138 M262 170 L222 138" ' + INK + ' stroke-dasharray="3 3"/>' +
+      '<circle cx="64" cy="40" r="2" fill="#6b4f2d"/><circle cx="240" cy="30" r="2" fill="#6b4f2d"/><circle cx="276" cy="60" r="2" fill="#6b4f2d"/>' +
+      '<ellipse cx="86" cy="170" rx="6" ry="3.5" fill="#4a3b2a"/><circle cx="94" cy="168" r="2.5" fill="#4a3b2a"/>' +
+      '<text x="14" y="22" ' + TXT + '>Anthill Observatory (level, they say)</text>' +
+      '<text x="226" y="150" ' + TXT + '>Dean\'s Leap</text>' +
+      '<text x="110" y="196" ' + TXT + '>landlord, paid in sugar</text></svg>',
+  },
+  {
+    title: 'Pardonlin, from the rooftops',
+    caption: 'Pots on every sill, a queue on every street. Pardon.',
+    svg: HEAD + PAPER +
+      '<path d="M14 150 H306" ' + INK + '/>' +
+      '<path d="M20 150 V116 L44 98 L68 116 V150 M80 150 V104 L104 86 L128 104 V150 M200 150 V112 L222 94 L244 112 V150 M254 150 V122 L274 106 L294 122 V150" fill="#d9b48a" stroke="#4a3b2a" stroke-width="1.6"/>' +
+      '<path d="M146 150 L160 30 L174 150 M152 110 H168 M156 70 H164" ' + INK + '/>' +
+      '<path d="M150 60 q-10 10 0 20 M170 80 q10 10 0 20" fill="none" stroke="#5f8a4f" stroke-width="2"/>' +
+      '<rect x="30" y="108" width="8" height="8" fill="#c8402f" stroke="#4a3b2a"/><rect x="96" y="96" width="8" height="8" fill="#c8402f" stroke="#4a3b2a"/><rect x="226" y="104" width="8" height="8" fill="#c8402f" stroke="#4a3b2a"/>' +
+      '<path d="M14 170 H306" ' + INK + ' opacity=".6"/>' +
+      '<circle cx="60" cy="166" r="3" ' + INK + '/><circle cx="76" cy="166" r="3" ' + INK + '/><circle cx="92" cy="166" r="3" ' + INK + '/>' +
+      '<text x="14" y="22" ' + TXT + '>PARDONLIN (pardon)</text>' +
+      '<text x="176" y="36" ' + TXT + '>Bean Tower: 1 in, 2 out</text>' +
+      '<text x="110" y="188" ' + TXT + '>the queue to cross</text></svg>',
+  },
+  {
+    title: 'The Unmown, from a hide',
+    caption: 'Read the board before the birds. Please do not count the grass.',
+    svg: HEAD + PAPER +
+      '<path d="M20 160 V100 M30 160 V84 M42 160 V110 M56 160 V90 M70 160 V104 M240 160 V96 M254 160 V82 M268 160 V108 M284 160 V92 M298 160 V106" ' + INK + ' stroke-width="2.4"/>' +
+      '<path d="M10 150 Q80 130 160 142 T310 140" fill="#a9c27a" stroke="#4a3b2a" stroke-width="1.6" opacity=".8"/>' +
+      '<ellipse cx="170" cy="124" rx="16" ry="9" fill="#9a7b55" stroke="#4a3b2a" stroke-width="1.6"/>' +
+      '<circle cx="184" cy="116" r="6" fill="#9a7b55" stroke="#4a3b2a" stroke-width="1.6"/>' +
+      '<path d="M190 116 L198 118 M164 132 V142 M174 132 V142" ' + INK + '/>' +
+      '<circle cx="186" cy="115" r="1.4" fill="#4a3b2a"/>' +
+      '<path d="M120 70 q8 -8 16 0 q8 -8 16 0" ' + INK + '/>' +
+      '<rect x="6" y="6" width="308" height="30" fill="#4a3b2a" opacity=".85"/>' +
+      '<rect x="6" y="164" width="308" height="30" fill="#4a3b2a" opacity=".85"/>' +
+      '<text x="14" y="26" ' + TXT + ' fill="#f4ead2">the slot (feeder out of shot)</text>' +
+      '<text x="14" y="184" ' + TXT + ' fill="#f4ead2">The fox was here first. Knock before entering.</text></svg>',
+  },
 ];

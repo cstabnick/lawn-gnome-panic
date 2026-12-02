@@ -10,6 +10,8 @@ import type { FishStore } from './fishSave';
 import { BAITS, DEFAULT_BAIT, RODS } from './tackle';
 import { FISH_SPECIES, catchValue, fishById } from './species';
 import { FISH, SHOP } from './types';
+import { closeGnomlet, isGnomletOpen, openGnomlet } from '../gnomlet/gnomlet';
+import { kitCard, kitChip, kitEl, kitSection } from '../gnomlet/kit';
 
 export type ShopTab = 'shop' | 'journal';
 
@@ -36,6 +38,8 @@ export interface ShopUi {
   isOpen(): boolean;
   /** Re-render if open (after a catch). */
   refresh(): void;
+  /** Render the journal into a Gnomlet app body (the tablet). Returns the cleanup. */
+  mountJournal(root: HTMLElement): () => void;
 }
 
 const ROOT_ID = 'gta-fish-shop';
@@ -119,6 +123,7 @@ export function createShopUi(ui: HTMLElement, deps: ShopUiDeps): ShopUi {
   let tab: ShopTab = 'shop';
   let atCounter = false;
   let keeperLine = KEEPER_LINES[0];
+  let journalRoot: HTMLElement | null = null;
 
   const root = el('div', 'gf-sheet');
   root.id = ROOT_ID;
@@ -304,6 +309,48 @@ export function createShopUi(ui: HTMLElement, deps: ShopUiDeps): ShopUi {
     body.appendChild(grid);
   }
 
+  /** The journal inside the tablet: kit cards. The counter sheet keeps renderJournal above. */
+  function renderJournalKit(into: HTMLElement): void {
+    const d = deps.store.data();
+    into.appendChild(kitSection(`${deps.store.speciesCaught()} of ${FISH_SPECIES.length} species`));
+    into.appendChild(kitEl('div', 'gnl-note', `Landed: ${d.caught}`));
+    const list = kitEl('div', 'gnl-list');
+    for (const sp of FISH_SPECIES) {
+      const entry = d.journal[sp.id];
+      const landed = entry !== undefined && entry.caught > 0;
+      const waters = !landed && sp.rarity === 'mythic' ? '???' : sp.waters.map(cap).join(', ');
+      const meta = [`${cap(sp.rarity)} · ${waters}`];
+      if (landed && entry) {
+        meta.push(sp.blurb);
+        list.appendChild(kitCard({
+          icon: prefabIconElement(sp.prefab, '🐟', 40),
+          title: sp.name,
+          meta,
+          chip: kitChip('Landed', 'yours'),
+          stats: [['Landed', entry.caught], ['Best', `${entry.best} cm`], ['First', entry.first]],
+        }));
+      } else {
+        list.appendChild(kitCard({ icon: '❔', title: '???', meta, chip: kitChip('Not yet', 'locked') }));
+      }
+    }
+    into.appendChild(list);
+  }
+
+  function renderJournalInto(): void {
+    if (journalRoot === null) return;
+    journalRoot.innerHTML = '';
+    renderJournalKit(journalRoot);
+  }
+
+  function mountJournal(into: HTMLElement): () => void {
+    journalRoot = into;
+    renderJournalInto();
+    return () => {
+      journalRoot = null;
+      into.innerHTML = '';
+    };
+  }
+
   function render(): void {
     for (const t of tabBtns) {
       const on = t.id === tab;
@@ -326,6 +373,11 @@ export function createShopUi(ui: HTMLElement, deps: ShopUiDeps): ShopUi {
   }
 
   function open(t: ShopTab, at: boolean): void {
+    // The journal is a tablet app now (FX20 / D37): the HUD and any other caller land there.
+    if (t === 'journal') {
+      openGnomlet('fishJournal');
+      return;
+    }
     tab = t;
     atCounter = at;
     keeperLine = KEEPER_LINES[Math.floor(Math.random() * KEEPER_LINES.length)];
@@ -340,6 +392,7 @@ export function createShopUi(ui: HTMLElement, deps: ShopUiDeps): ShopUi {
   }
 
   function close(): void {
+    if (journalRoot !== null && isGnomletOpen()) closeGnomlet();
     if (!opened) return;
     opened = false;
     window.removeEventListener('keydown', onKeydown);
@@ -352,9 +405,11 @@ export function createShopUi(ui: HTMLElement, deps: ShopUiDeps): ShopUi {
   return {
     open,
     close,
-    isOpen: () => opened,
+    isOpen: () => opened || journalRoot !== null,
     refresh() {
       if (opened) render();
+      renderJournalInto();
     },
+    mountJournal,
   };
 }

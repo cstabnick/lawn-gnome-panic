@@ -83,7 +83,7 @@ export function installFarm(deps: JobsDeps): FarmRuntime {
   // ---- registration (the Ledger lists the property; the produce is food the bag can hold) ----
   registerProperty({
     id: FARM.propertyId, name: FARM.name, price: FARM.price, down: FARM.down, interest: FARM.interest, blurb: FARM.blurb,
-    buyHint: FARM.buyHint,
+    buyHint: FARM.buyHint, remoteBuy: true,
   });
   for (const c of CROPS) {
     if (!c.item) continue;

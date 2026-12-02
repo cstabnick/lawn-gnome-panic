@@ -7,6 +7,8 @@ import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';
 import { currentGlyphSet } from '../ui/inputSource';
 import { itemInfo, type HuntStore } from './huntSave';
 import { HUNT, LODGE, SPECIES } from './species';
+import { closeGnomlet, isGnomletOpen, openGnomlet } from '../gnomlet/gnomlet';
+import { kitCard, kitChip, kitEl, kitEmpty, kitSection } from '../gnomlet/kit';
 
 export type LodgeTab = 'lodge' | 'journal';
 
@@ -29,6 +31,8 @@ export interface LodgeUi {
   isOpen(): boolean;
   /** Re-render the open sheet (after the bag changed). */
   refresh(): void;
+  /** Render the journal into a Gnomlet app body (the tablet). Returns the cleanup. */
+  mountJournal(root: HTMLElement): () => void;
 }
 
 const ROOT_ID = 'gta-hunt-lodge';
@@ -100,6 +104,7 @@ export function createLodgeUi(ui: HTMLElement, deps: LodgeUiDeps): LodgeUi {
   let tab: LodgeTab = 'lodge';
   let atLodge = false;
   let keeperLine = KEEPER_LINES[0];
+  let journalRoot: HTMLElement | null = null;
 
   const root = el('div', 'gh-sheet');
   root.id = ROOT_ID;
@@ -218,6 +223,54 @@ export function createLodgeUi(ui: HTMLElement, deps: LodgeUiDeps): LodgeUi {
     }
   }
 
+  /** The journal inside the tablet: kit cards. The counter sheet keeps renderJournal above. */
+  function renderJournalKit(into: HTMLElement): void {
+    const d = deps.store.data();
+    const taken = deps.store.speciesTaken();
+    into.appendChild(kitSection(`${taken} of ${SPECIES.length} species`));
+    if (taken === 0) into.appendChild(kitEmpty({ icon: '📓', text: 'Nothing combed yet. Every species waits somewhere in the Mossy Wood.' }));
+    const list = kitEl('div', 'gnl-list');
+    for (const sp of SPECIES) {
+      const entry = d.journal[sp.id];
+      if (entry && entry.taken > 0) {
+        list.appendChild(kitCard({
+          title: sp.name,
+          meta: [regionName(sp.region), sp.blurb],
+          chip: kitChip('Combed', 'yours'),
+          stats: [
+            ['Combed', entry.taken],
+            ['Keepsakes', entry.keepsakes],
+            ['First', entry.first],
+            ['Best shot', `${Math.round(entry.bestShot)} m`],
+          ],
+        }));
+      } else {
+        const name = sp.legendary === true ? '???' : sp.name;
+        list.appendChild(kitCard({
+          title: name,
+          meta: [regionName(sp.region), sp.hint],
+          chip: kitChip('Not yet', 'locked'),
+        }));
+      }
+    }
+    into.appendChild(list);
+  }
+
+  function renderJournalInto(): void {
+    if (journalRoot === null) return;
+    journalRoot.innerHTML = '';
+    renderJournalKit(journalRoot);
+  }
+
+  function mountJournal(into: HTMLElement): () => void {
+    journalRoot = into;
+    renderJournalInto();
+    return () => {
+      journalRoot = null;
+      into.innerHTML = '';
+    };
+  }
+
   function render(): void {
     for (const t of tabBtns) {
       const on = t.id === tab;
@@ -240,6 +293,11 @@ export function createLodgeUi(ui: HTMLElement, deps: LodgeUiDeps): LodgeUi {
   }
 
   function open(t: LodgeTab, at: boolean): void {
+    // The journal is a tablet app now (FX20 / D37): the HUD and any other caller land there.
+    if (t === 'journal') {
+      openGnomlet('huntJournal');
+      return;
+    }
     tab = t;
     atLodge = at;
     keeperLine = KEEPER_LINES[Math.floor(Math.random() * KEEPER_LINES.length)];
@@ -254,6 +312,7 @@ export function createLodgeUi(ui: HTMLElement, deps: LodgeUiDeps): LodgeUi {
   }
 
   function close(): void {
+    if (journalRoot !== null && isGnomletOpen()) closeGnomlet();
     if (!opened) return;
     opened = false;
     window.removeEventListener('keydown', onKeydown);
@@ -266,9 +325,11 @@ export function createLodgeUi(ui: HTMLElement, deps: LodgeUiDeps): LodgeUi {
   return {
     open,
     close,
-    isOpen: () => opened,
+    isOpen: () => opened || journalRoot !== null,
     refresh() {
       if (opened) render();
+      renderJournalInto();
     },
+    mountJournal,
   };
 }

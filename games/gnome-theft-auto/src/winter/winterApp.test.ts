@@ -14,6 +14,19 @@ class FakeEl {
   type = '';
   private listeners: Array<() => void> = [];
   constructor(readonly tagName: string) {}
+  className = '';
+  dataset: Record<string, string> = {};
+  attrs: Record<string, string> = {};
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  append(...cs: FakeEl[]): void {
+    for (const c of cs) this.appendChild(c);
+  }
+  replaceChildren(...cs: FakeEl[]): void {
+    this.children = [];
+    this.append(...cs);
+  }
   appendChild(c: FakeEl): FakeEl {
     c.parent = this;
     this.children.push(c);
@@ -95,7 +108,7 @@ describe('Snowdrop app', () => {
     const tablet = { close: () => closed.push('closed'), home: () => {}, setTitle: () => {} };
     app?.open?.(root, tablet);
     const rootEl = root as unknown as FakeEl;
-    expect(rootEl.text()).toContain('the Wool Run');
+    expect(rootEl.text()).toContain('The Wool Run');
     const first = rootEl.find((e) => e.tagName === 'button');
     first?.click();
     expect(calls).toEqual(['wool-run']);
@@ -111,10 +124,10 @@ describe('Snowdrop app', () => {
     getGnomletApp('ski-runs')?.open?.(root, tablet);
     const rootEl = root as unknown as FakeEl;
     const text = rootEl.text();
-    expect(text).toContain('the Nursery');
-    expect(text.indexOf('the Nursery')).toBeGreaterThan(text.indexOf('the Wool Run'));
-    expect(text.indexOf('the Nursery')).toBeLessThan(text.indexOf('the Tea-Tray Run'));
-    expect(text).toContain(`clean in ≤ ${BLACK_DIAMOND_S.toFixed(1)} s`);
+    expect(text).toContain('The Nursery');
+    expect(text.indexOf('The Nursery')).toBeGreaterThan(text.indexOf('The Wool Run'));
+    expect(text.indexOf('The Nursery')).toBeLessThan(text.indexOf('The Tea-Tray Run'));
+    expect(text).toContain(`Clean in ≤ ${BLACK_DIAMOND_S.toFixed(1)} s`);
     const buttons = rootEl.findAll((e) => e.tagName === 'button');
     buttons[1]?.click();
     expect(calls).toEqual(['nursery']);

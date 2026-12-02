@@ -233,7 +233,8 @@ import { installInputSource } from './ui/inputSource';
 import { ensureButtonStyle, getTouchLayout } from './ui/style';
 import { ensureGlyphStyle } from './ui/glyphs';
 import { createDock } from './ui/dock';
-import { createGnomlet } from './gnomlet/gnomlet';
+import { createGnomlet, setGnomletClock, setGnomletSound } from './gnomlet/gnomlet';
+import { playUiSound } from './sound/ui';
 import { registerGnomeyBird } from './gnomlet/apps/gnomeyBird';
 import { hideLoading, loadingBreath, loadingProgress } from './loading/loader';
 import { bandAchievement } from './bandAchievements';
@@ -253,6 +254,8 @@ ensureGlyphStyle();
 document.body.dataset.touchLayout = getTouchLayout();
 createDock(ui);
 createGnomlet(ui);
+// The tablet's clay tok, close and tap tick (D40).
+setGnomletSound((k) => playUiSound(k === 'open' ? 'tablet-open' : k === 'close' ? 'tablet-close' : 'tap'));
 registerGnomeyBird({ unlock: (id) => void achievements.unlock(id) });
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -442,6 +445,8 @@ const radio = createRadio(ui, {
 });
 const economy = createEconomy();
 const atmosphere = world.sun && world.hemi ? createAtmosphere(scene, world.sun, world.hemi) : null;
+// The Gnomlet's clock shows game time, not the device's (G9#27).
+setGnomletClock(() => atmosphere?.displayPhase() ?? null);
 // ?time=noon|golden|night: start in that part of the day (demos and scripted checks).
 {
   const t = new URLSearchParams(location.search).get('time');
@@ -758,7 +763,7 @@ const cutscene = createCutscene(scene, ui, {
     } catch { /* storage blocked: no race */ }
   }
 }
-const briefing = createBriefing(ui);
+const briefing = createBriefing(ui, { onActiveChange: (on) => radio.setCallDuck(on) });
 // Radio hosts share the voice engine with dialogue: they keep quiet while a scene or a comms line is talking.
 setRadioVoiceBusy(() => cutscene.active || introTour.active || briefing.active);
 /** E10: the home runtime (installed after the interiors); the move-in quest signs the flat's loan through it. */
@@ -949,7 +954,7 @@ const phone = createPhone(ui, {
     ? 'Not now.' : deathT > 0 ? 'You are in no state to make a call.' : null),
   toast: (t) => hud.toast(t),
 });
-phone.addApp({ id: 'taxi', label: 'Turfton Taxi', icon: '🚕', detail: () => 'Back to the Central Bus Stop', run: () => window.dispatchEvent(new Event('gta:taxi')) });
+phone.addApp({ id: 'taxi', label: 'Kerbstone Cabs', icon: '🚕', detail: () => 'Back to the Central Bus Stop', run: () => window.dispatchEvent(new Event('gta:taxi')) });
 // The city hub (city/install.ts): the Kerbside Exchange phone app, the Newcomers' Card probes and its achievement.
 cityHub = installCityHub({
   ui, phone, quests, hud, economy, player, unlock: (id) => void achievements.unlock(id),

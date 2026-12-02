@@ -19,6 +19,12 @@ export const STEP_SOUNDS = [
   'step-asphalt', 'step-ice', 'step-snow', 'step-sand', 'step-mud', 'step-grass', 'step-farm', 'step-rock', 'step-dirt',
   'step-gravel', 'step-water',
 ] as const satisfies readonly `step-${SurfaceKind}`[];
+/** Footsteps on built surfaces, picked from where the feet are rather than the terrain paint (watchLife.ts stepSurface). */
+export const BUILT_STEP_SOUNDS = ['step-wood', 'step-stone'] as const;
+/** The Gnomlet, the call ring and Gnomey Bird (recipes/ui.ts; played through sound/ui.ts). */
+export const UI_SOUNDS = [
+  'ui-tablet-open', 'ui-tablet-close', 'ui-tap', 'ui-ring', 'ui-bird-flap', 'ui-bird-point', 'ui-bird-crash',
+] as const;
 /** Splashes, shops, doors, crowds, events and other world things (recipes/world.ts). */
 export const WORLD_SOUNDS = [
   'splash-small', 'splash-big', 'shop-bell', 'door-creak', 'cash', 'event-start', 'event-end', 'crowd-cheer',
@@ -40,14 +46,15 @@ export const REGION_SOUNDS = [
 export type VehicleSoundId = (typeof VEHICLE_SOUNDS)[number];
 export type CombatSoundId = (typeof COMBAT_SOUNDS)[number];
 export type CritterSoundId = (typeof CRITTER_SOUNDS)[number];
-export type StepSoundId = (typeof STEP_SOUNDS)[number];
+export type StepSoundId = (typeof STEP_SOUNDS)[number] | (typeof BUILT_STEP_SOUNDS)[number];
+export type UiSoundId = (typeof UI_SOUNDS)[number];
 export type WorldOnlySoundId = (typeof WORLD_SOUNDS)[number];
 export type RegionSoundId = (typeof REGION_SOUNDS)[number];
 /** Built-in ids. registerSound() may add more at runtime (string ids), e.g. gun-mod variants. */
-export type WorldSoundId = VehicleSoundId | CombatSoundId | CritterSoundId | StepSoundId | WorldOnlySoundId | RegionSoundId;
+export type WorldSoundId = VehicleSoundId | CombatSoundId | CritterSoundId | StepSoundId | WorldOnlySoundId | RegionSoundId | UiSoundId;
 
 export const ALL_SOUNDS: readonly WorldSoundId[] = [
-  ...VEHICLE_SOUNDS, ...COMBAT_SOUNDS, ...CRITTER_SOUNDS, ...STEP_SOUNDS, ...WORLD_SOUNDS, ...REGION_SOUNDS,
+  ...VEHICLE_SOUNDS, ...COMBAT_SOUNDS, ...CRITTER_SOUNDS, ...STEP_SOUNDS, ...BUILT_STEP_SOUNDS, ...WORLD_SOUNDS, ...REGION_SOUNDS, ...UI_SOUNDS,
 ];
 
 /** What a recipe knows about this play. */

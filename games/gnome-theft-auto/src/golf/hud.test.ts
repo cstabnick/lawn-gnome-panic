@@ -133,8 +133,8 @@ describe('golf HUD', () => {
     expect(labels).toContain('SWING');
     expect(labels).toContain('◀ Aim');
     expect(labels).toContain('Aim ▶');
-    expect(labels).toContain('Club −');
-    expect(labels).toContain('Club +');
+    expect(labels).toContain('◀ Club');
+    expect(labels).toContain('Club ▶');
     expect(labels).not.toContain('To my ball');
     expect(box.text()).toContain('Tap SWING three times: start, power, accuracy');
   });
@@ -144,6 +144,47 @@ describe('golf HUD', () => {
     hud.set(view({ phase: 'walk', atBall: false }));
     expect(buttonLabels(box)).toContain('To my ball');
     expect(buttonLabels(box)).not.toContain('SWING');
+  });
+
+  it('the to-ball button reads Drive to ball when the player is in a cart', () => {
+    const { hud, box } = setup();
+    hud.set(view({ phase: 'walk', atBall: false, inCart: true }));
+    expect(buttonLabels(box)).toContain('Drive to ball');
+    expect(buttonLabels(box)).not.toContain('To my ball');
+    hud.set(view({ phase: 'walk', atBall: false, inCart: false }));
+    expect(buttonLabels(box)).toContain('To my ball');
+  });
+
+  it('the club badge shows the club name and its carry in aim', () => {
+    const { hud, box } = setup();
+    hud.set(view({ phase: 'aim', club: '7I', clubName: '7 Iron', clubYards: 138 }));
+    expect(box.text()).toContain('7 Iron');
+    expect(box.text()).toContain('138 yd');
+    const badge = box.all((e) => e.className === 'gh-club')[0];
+    expect(badge.style.display).toBe('flex');
+    hud.set(view({ phase: 'flight', clubName: '7 Iron', clubYards: 138 }));
+    expect(badge.style.display).toBe('none');
+  });
+
+  it('ballPointer(null) hides the ball marker', () => {
+    const { hud, box } = setup();
+    hud.ballPointer({ x: 100, y: 200, onScreen: true, metres: 30 });
+    const tag = box.all((e) => e.className === 'gh-ball-tag')[0];
+    expect(tag.style.display).toBe('block');
+    expect(tag.textContent).toBe('▼ 30 m');
+    hud.ballPointer(null);
+    expect(tag.style.display).toBe('none');
+    expect(box.all((e) => e.className === 'gh-ball-edge')[0].style.display).toBe('none');
+  });
+
+  it('an off-screen ball shows its distance at the clamped screen edge', () => {
+    const { hud, box } = setup();
+    hud.ballPointer({ x: 5000, y: 300, onScreen: false, metres: 180 });
+    const edge = box.all((e) => e.className === 'gh-ball-edge')[0];
+    expect(edge.style.display).toBe('flex');
+    expect(edge.style.left).toBe(`${960 - 48}px`);
+    expect(edge.style.top).toBe('300px');
+    expect(edge.children[1].textContent).toBe('180 m');
   });
 
   it('a holed view shows Next hole', () => {

@@ -104,6 +104,66 @@ export const GTA_GOLF_GEAR: readonly PrefabDef[] = [
     ],
   },
   {
+    id: 'golf-driver', name: 'Golf Driver', category: 'tool', uses: ['hold'],
+    tags: ['club', 'driver', 'wood', 'golf', 'persimmon', 'shaft', 'grip', 'hold', 'gta'], emoji: [],
+    grip: [0, 0.9, 0],
+    about: 'A golf driver: a big rounded dark persimmon head on the longest shaft of the set and a black grip. Held upright, about 1 long.',
+    examine: [
+      'A big rounded persimmon head the colour of strong tea, on the longest shaft in the bag, with a black grip at the top.',
+      'Old saying: the driver is for the shot that gets everyone looking, and the iron is for the shot that gets everyone paying.',
+      'Tip: let the head do the work. A gnome who swings with the shoulders and hopes is only swinging at the sky.',
+      'Joke: the head is so big that Basil says it is not a club but a small and eager mallet for hitting very far away.',
+      'The face has a worn patch the size of a ball, which is the nicest thing anyone can say about a driver.',
+    ],
+    parts: [
+      { s: 'ball', d: [0.5], at: [0, 0.045, 0.02], scale: [0.12, 0.09, 0.15], c: 'wood-dark', seg: 10 },   // rounded head (min.y = 0)
+      { s: 'box', d: [0.11, 0.006, 0.12], at: [0, 0.003, 0.02], c: 'brass' },                              // sole plate
+      { s: 'cyl', d: [0.009, 0.009, 0.06], at: [0, 0.1, 0], c: 'steel', seg: 6 },                        // hosel
+      { s: 'cyl', d: [0.009, 0.009, 0.82], at: [0, 0.48, 0], c: 'steel', seg: 6 },                       // shaft
+      { s: 'cyl', d: [0.017, 0.017, 0.17], at: [0, 0.85, 0], c: 'black', seg: 8 },                       // grip
+    ],
+  },
+  {
+    id: 'golf-wedge', name: 'Golf Wedge', category: 'tool', uses: ['hold'],
+    tags: ['club', 'wedge', 'sand', 'lob', 'golf', 'shaft', 'blade', 'grip', 'silver', 'hold', 'gta'], emoji: [],
+    grip: [0, 0.66, 0],
+    about: 'A golf wedge: a wide, lofted, shiny blade at the foot of a short shaft and a black grip. Held upright, about 0.75 long.',
+    examine: [
+      'A short club with a wide, shiny, steeply tilted blade at the foot, made for getting a ball up and over something.',
+      'Old saying: the wedge is the club that gets you out of trouble, and the trouble is usually the last wedge.',
+      'Tip: open the face and trust the loft. The sand is only cross because you are in its bunker.',
+      'Joke: Basil names his wedges after the hazards they have met, and the sand wedge is called Ninth Time Lucky.',
+      'The face is scored with fine grooves, and nobody has ever counted them without losing count at about forty.',
+    ],
+    parts: [
+      { s: 'box', d: [0.035, 0.05, 0.14], at: [0, 0.025, 0.04], c: 'silver' },                         // wide blade (min.y = 0)
+      { s: 'box', d: [0.02, 0.04, 0.14], at: [0.02, 0.03, 0.04], rot: [0, 0, -22], c: 'silver' },      // lofted face
+      { s: 'cyl', d: [0.008, 0.008, 0.05], at: [0, 0.075, 0], c: 'steel', seg: 6 },                     // hosel
+      { s: 'cyl', d: [0.009, 0.009, 0.6], at: [0, 0.38, 0], c: 'steel', seg: 6 },                      // shaft
+      { s: 'cyl', d: [0.017, 0.017, 0.15], at: [0, 0.64, 0], c: 'black', seg: 8 },                     // grip
+    ],
+  },
+  {
+    id: 'golf-putter', name: 'Golf Putter', category: 'tool', uses: ['hold'],
+    tags: ['club', 'putter', 'mallet', 'green', 'golf', 'shaft', 'grip', 'hold', 'gta'], emoji: [],
+    grip: [0, 0.6, 0],
+    about: 'A golf putter: a flat mallet head with a white sight line, a short shaft and a fat black grip. Held upright, about 0.65 long.',
+    examine: [
+      'A short club with a flat, wide mallet head with a white sight line along the top and a thick black grip.',
+      'Old saying: you drive for show and putt for dough, and Basil has been waiting for the dough ever since.',
+      'Tip: let it swing like a pendulum. A putt hit with the wrists goes where the wrists were thinking, which is nowhere good.',
+      'Joke: the sight line is perfectly straight, which is more than anyone has ever said for the putt.',
+      'The head is dented at the toe from the time it was thrown, gently, into the pond on the sixth.',
+    ],
+    parts: [
+      { s: 'box', d: [0.05, 0.035, 0.11], at: [0, 0.0175, 0.025], c: 'iron-dark' },                    // mallet head (min.y = 0)
+      { s: 'box', d: [0.01, 0.004, 0.09], at: [0, 0.037, 0.025], c: 'white' },                         // sight line
+      { s: 'cyl', d: [0.008, 0.008, 0.04], at: [0, 0.055, 0], c: 'steel', seg: 6 },                    // hosel
+      { s: 'cyl', d: [0.008, 0.008, 0.53], at: [0, 0.3, 0], c: 'steel', seg: 6 },                      // shaft
+      { s: 'cyl', d: [0.022, 0.022, 0.18], at: [0, 0.57, 0], c: 'black', seg: 8 },                     // thick grip
+    ],
+  },
+  {
     id: 'kicked-board-plank', name: 'Kicked Board Plank', category: 'armor', uses: ['wear-back'],
     tags: ['board', 'plank', 'fence', 'strap', 'rope', 'nail', 'wood', 'back', 'reward', 'gta'], emoji: [],
     about: 'The Kicked Board: one weathered fence board worn across the back on rope straps, a bent nail in it and a boot-print scuff. About 0.9 long.',

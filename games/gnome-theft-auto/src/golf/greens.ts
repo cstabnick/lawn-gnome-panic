@@ -10,12 +10,15 @@ import { getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
 import { prefabBox } from '../homes/pieces';
 import type { Box } from '../types';
 import { courseGroundY } from './course';
+import { fairwaySamples, type FairwaySample } from './fairway';
 import { CART_PATHS, CART_PATH_W, HOLES, TEE_HALF_M, type HedgeworthHole } from './types';
 
 type Pt = { x: number; z: number };
 
 const FAIRWAY = 0x5fae3e;
 const STRIPE = 0x6dbd49;
+const FIRST_CUT = 0x68b743;
+const CUT_W = 0.8;
 const TEE_FRINGE = 0x4f9a36;
 const TEE_TOP = 0x86c860;
 const TEE_LIGHT = 0x93d26c;
@@ -29,6 +32,9 @@ const CUP = 0x1d2a18;
 const GRAVEL = 0xc8b48a;
 const SAND = 0xe8d7a0;
 const LIFT = 0.02;
+// HB2: the fairway sits lowest (lift grows with the draw layer: fairway 0.006 < fringe 0.012 < green 0.02 < cup 0.03),
+// so its apron never pokes up through the fringe or the green.
+const FAIRWAY_LIFT = 0.006;
 const STRIPE_BAND = 6;
 const SAMPLE = 2;
 const RED = 0xd93636;
@@ -165,28 +171,90 @@ function roundedRect(c: Pt, aim: number, a: number, b: number, corner: number, l
   return disc(c, 1, 48, 4, (x, z) => heightAt(x, z) + lift, (th) => roundedRectRadius(a, b, corner, th - aim));
 }
 
-/** Fairway, stripes and the rest of one hole's ground: the stripes on alternate 6 m bands along the fairway. */
-function holeGround(h: HedgeworthHole): { fairway: THREE.Mesh; stripes: THREE.Mesh[] } {
-  const path = h.path;
-  const L = lengthOf(path);
-  const s0 = h.fairwayStart;
-  const s1 = Math.max(s0, L - h.green.r);
-  const set = new Set<number>([s1]);
-  for (let s = s0; s <= s1; s += SAMPLE) set.add(s);
-  for (let s = s0; s <= s1; s += STRIPE_BAND) set.add(s);
-  const all = [...set].sort((a, b) => a - b);
-  const line = all.map((s) => ({ s, p: pointAt(path, s) }));
-  const fairway = ribbon(line.filter((v) => v.s <= s1 + 1e-6).map((v) => v.p), h.fairwayWidth, flat(FAIRWAY, LAYER.tint), `fairway-${h.number}`);
-
-  const stripes: THREE.Mesh[] = [];
-  const bands = Math.ceil((s1 - s0) / STRIPE_BAND);
-  for (let b = 1; b < bands; b += 2) {
-    const a = s0 + b * STRIPE_BAND;
-    const e = Math.min(s1, a + STRIPE_BAND);
-    const run = line.filter((v) => v.s >= a - 1e-6 && v.s <= e + 1e-6).map((v) => v.p);
-    if (run.length > 1) stripes.push(ribbon(run, h.fairwayWidth, flat(STRIPE, LAYER.area), `fairway-stripe-${h.number}-${b}`));
+/**
+ * A band of the fairway shape between samples i0..i1, from lateral offset lat0(half) to lat1(half) (metres from the
+ * centreline, left positive), cut into `cols` columns so it follows the ground (and the green's rise near the apron).
+ */
+function shapeBand(
+  P: readonly FairwaySample[], i0: number, i1: number, lat0: (half: number) => number, lat1: (half: number) => number,
+  cols: number, mat: THREE.Material, name: string,
+): THREE.Mesh | null {
+  if (i1 <= i0) return null;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = i0; i <= i1; i++) {
+    const p = P[i];
+    const a = lat0(p.half), b = lat1(p.half);
+    for (let c = 0; c <= cols; c++) {
+      const off = a + ((b - a) * c) / cols;
+      const x = p.x + p.nx * off, z = p.z + p.nz * off;
+      pos.push(x, courseGroundY(x, z) + FAIRWAY_LIFT, z);
+    }
   }
-  return { fairway, stripes };
+  const w = cols + 1;
+  for (let i = 0; i < i1 - i0; i++) {
+    for (let c = 0; c < cols; c++) {
+      const a = i * w + c, b = a + 1, d = a + w, e = d + 1;
+      idx.push(a, d, b, b, d, e);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.name = name;
+  return mesh;
+}
+
+/** Merge several band meshes (one material) into one mesh. */
+function mergeBands(bands: (THREE.Mesh | null)[], mat: THREE.Material, name: string): THREE.Mesh | null {
+  const parts = bands.filter((m): m is THREE.Mesh => m !== null);
+  if (!parts.length) return null;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (const m of parts) {
+    const base = pos.length / 3;
+    pos.push(...(m.geometry.getAttribute('position').array as Float32Array));
+    for (const k of m.geometry.getIndex()!.array) idx.push(base + k);
+    m.geometry.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.name = name;
+  return mesh;
+}
+
+/**
+ * One hole's fairway from its shape (golf/fairway.ts): the grass, a lighter first cut along both edges, and mowing
+ * stripes on alternate 6 m bands that follow the curve and width. Layers: grass tint; stripes and first cut area (they
+ * never overlap: the cut is the outer 0.8 m, the stripes the rest).
+ */
+function holeGround(h: HedgeworthHole): { fairway: THREE.Mesh; extras: THREE.Mesh[] } {
+  const P = fairwaySamples(h);
+  const last = P.length - 1;
+  const fairway = shapeBand(P, 0, last, (hf) => -hf, (hf) => hf, 6, flat(FAIRWAY, LAYER.tint), `fairway-${h.number}`)!;
+  const cutW = (hf: number): number => Math.min(CUT_W, hf * 0.45);
+  const extras: THREE.Mesh[] = [];
+  const cutMat = flat(FIRST_CUT, LAYER.area);
+  const cut = mergeBands([
+    shapeBand(P, 0, last, (hf) => hf - cutW(hf), (hf) => hf, 1, cutMat, ''),
+    shapeBand(P, 0, last, (hf) => -hf, (hf) => -hf + cutW(hf), 1, cutMat, ''),
+  ], cutMat, `fairway-cut-${h.number}`);
+  if (cut) extras.push(cut);
+  const per = Math.max(1, Math.round(STRIPE_BAND / (P.length > 1 ? P[1].s - P[0].s : 1.5)));
+  const stripeMat = flat(STRIPE, LAYER.area);
+  const bands: (THREE.Mesh | null)[] = [];
+  for (let i0 = per; i0 < last; i0 += 2 * per) {
+    bands.push(shapeBand(P, i0, Math.min(last, i0 + per), (hf) => -(hf - cutW(hf)), (hf) => hf - cutW(hf), 4, stripeMat, ''));
+  }
+  const stripes = mergeBands(bands, stripeMat, `fairway-stripes-${h.number}`);
+  if (stripes) extras.push(stripes);
+  // The stripes and the first cut are triangulated differently from the fairway under them, so at equal lift the
+  // fairway pokes through by a fraction of a millimetre: lift them a few mm (still under the fringe's 0.012).
+  for (const m of extras) m.position.y = 0.005;
+  return { fairway, extras };
 }
 
 /** A green disc: rings every metre, vertex heights on courseGroundY so the tilt shows. */
@@ -194,7 +262,7 @@ function greenMesh(h: HedgeworthHole): THREE.Mesh {
   const g = h.green;
   const rings = Math.max(2, Math.ceil(g.r));
   const geo = disc({ x: g.x, z: g.z }, g.r, 32, rings, (x, z) => courseGroundY(x, z) + 0.02);
-  const mesh = new THREE.Mesh(geo, flat(GREEN, LAYER.marking));
+  const mesh = new THREE.Mesh(geo, flat(GREEN, LAYER.edge));
   mesh.name = `green-${h.number}`;
   return mesh;
 }
@@ -319,8 +387,8 @@ export function buildCourseGround(scene: THREE.Scene): { boxes: Box[]; update(dt
     hole.name = `hedgeworth-hole-${h.number}`;
     root.add(hole);
 
-    const { fairway, stripes } = holeGround(h);
-    hole.add(fairway, ...stripes);
+    const { fairway, extras } = holeGround(h);
+    hole.add(fairway, ...extras);
 
     // Tee box (lit, mown): a darker fringe, a lighter rounded top and four mown stripes along the first leg. An elevated
     // tee (the shed roof) lifts by teeY and gets a coir mat border instead of grass.
@@ -350,8 +418,8 @@ export function buildCourseGround(scene: THREE.Scene): { boxes: Box[]; update(dt
     const g = h.green;
     const fringeRings = 2;
     const fringe = new THREE.Mesh(
-      annulus({ x: g.x, z: g.z }, g.r, g.r + 1.2, 32, fringeRings, (x, z) => courseGroundY(x, z) + 0.01),
-      flat(FRINGE, LAYER.edge),
+      annulus({ x: g.x, z: g.z }, g.r, g.r + 1.2, 32, fringeRings, (x, z) => courseGroundY(x, z) + 0.012),
+      flat(FRINGE, LAYER.road),
     );
     fringe.name = `fringe-${h.number}`;
     hole.add(fringe);
@@ -362,7 +430,7 @@ export function buildCourseGround(scene: THREE.Scene): { boxes: Box[]; update(dt
     // The cup: a small dark disc at the pin, above the green.
     const cup = new THREE.Mesh(
       disc(h.pin, 0.12, 16, 1, (x, z) => courseGroundY(x, z) + 0.03),
-      flat(CUP, LAYER.marker),
+      flat(CUP, LAYER.marking),
     );
     cup.name = `cup-${h.number}`;
     hole.add(cup);

@@ -2,6 +2,7 @@
 // lies, in the package's golf frame (gnome yards, see golf/types.ts). Pure apart from reading the terrain.
 import { featureLie, type CourseEnv, type HoleDef, type Lie, type Vec3 } from '@lawn/golf';
 import { heightAt } from '../terrain';
+import { fairwayAt } from './fairway';
 import {
   ARCH_GAP, GOLF_LIFT, HEDGES, HEDGE_ARCHES, HEDGE_H, HOLES, MAZE_H, MAZE_HEDGES, POTTING_SHED, YD, greenRise, toGolf, toWorld,
   type HedgeworthHole,
@@ -53,7 +54,13 @@ export function golfHeight(gx: number, gz: number): number {
 
 /** The lie at golf (gx, gz). Water is a pond (featureLie); never the package's sea. */
 export function golfLie(gx: number, gz: number): Lie {
-  return featureLie(HOLES_YD, gx, gz);
+  const l = featureLie(HOLES_YD, gx, gz);
+  if (l !== 'fairway' && l !== 'rough') return l;
+  // Fairway versus rough follows the drawn fairway shape (golf/fairway.ts), not the old constant-width band. A pond under
+  // the point still wins, as it is drawn over the grass.
+  for (const h of HOLES_YD) for (const p of h.ponds) if (Math.hypot(gx - p.x, gz - p.z) < p.r) return 'water';
+  const w = toWorld(gx, gz);
+  return fairwayAt(w.x, w.z) ? 'fairway' : 'rough';
 }
 
 /** The lie at world (x, z). */

@@ -7,7 +7,7 @@ import {
 } from '@lawn/golf';
 import { courseGroundY, golfEnv, golfStart, golfToWorld, HOLES_YD, lieAtWorld, yardsBetween } from './course';
 import type { CardView, HudView, RoundEvent, RoundState } from './types';
-import { HOLE_ORDER, HOLES, MAX_STROKES, MAX_WIND, POND_NAME } from './types';
+import { HOLE_ORDER, HOLES, MAX_STROKES, MAX_WIND, POND_NAME, distToLine } from './types';
 
 const BANNER_SECONDS = 3;
 const BALL_REST_LIFT = 0.04;
@@ -65,9 +65,26 @@ export function startHole(s: RoundState, hole: number): void {
 export function addressBall(s: RoundState): void {
   if (s.phase !== 'walk') return;
   s.phase = 'aim';
-  s.club = defaultClub(s.lie, pinYards(s));
-  const pin = HOLES[s.hole].pin;
-  s.aimYaw = yawBetween(s.ball.x, s.ball.z, pin.x, pin.z);
+  // HB2: aim down the hole, not across it: at the next dogleg corner ahead of the ball, or at the pin when no corner is
+  // left (or the pin is within the club's reach). A straight line at the pin cut over the pond on The Long Week.
+  const t = aimTarget(s);
+  s.club = defaultClub(s.lie, yardsBetween(s.ball, t));
+  s.aimYaw = yawBetween(s.ball.x, s.ball.z, t.x, t.z);
+}
+
+/** Where a fresh address aims: the first fairway corner at least 10 m further along the hole than the ball, unless the
+ *  pin is in range of a full driver from this lie; else the pin. */
+export function aimTarget(s: RoundState): { x: number; z: number } {
+  const h = HOLES[s.hole];
+  const pin = h.pin;
+  if (h.path.length <= 2 || pinYards(s) <= estimateCarry('DR', s.lie, 1)) return pin;
+  const along = distToLine(h.path, s.ball.x, s.ball.z).along;
+  let walked = 0;
+  for (let i = 1; i < h.path.length - 1; i++) {
+    walked += Math.hypot(h.path[i].x - h.path[i - 1].x, h.path[i].z - h.path[i - 1].z);
+    if (walked > along + 10) return h.path[i];
+  }
+  return pin;
 }
 
 /** Step back from the ball. Only from 'aim'. */

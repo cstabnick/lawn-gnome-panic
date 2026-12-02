@@ -204,3 +204,7 @@ The editors' pointers are in each finding's "Where" line above (file, function, 
 - Bell rings on the in-game hour at the steeple (a unit test for the schedule).
 - All 1 must findings are resolved; should and could findings are resolved or listed as deferred (with the reason) in the lead's report.
 - The lead reports in at most 30 lines: branch, what landed per finding ID, what was deferred, perf numbers (if a density pass), known issues.
+
+## Added after FX17 (orchestrator)
+
+- G7#16 (D34) second lock-up in Pardonlin was carried from FX17 because it needs a new building in the town: build it if it fits your plan, otherwise carry it to round 2.

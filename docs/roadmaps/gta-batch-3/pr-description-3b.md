@@ -10,6 +10,8 @@ Follow-up to #372 (merged). Continues the batch-3 plan (`docs/roadmaps/gta-batch
 
 - **HB3 NPC driving:** cars no longer overshoot turns (worst 24–36 m off the lane before, under 2 m now), the same on every handling preset; police and scripted drivers on the same model; four broken traffic collision pairs fixed.
 
+- **FX17 vehicle content:** Pay 'n' Glaze works on every ride the Forecourt sells, hats fit the cabs (sunroof on the Petit Pois), police follow roads, Respray no longer undercuts Repair, more breakable parts, round tarmac at roundabouts, horns.
+
 ### In progress
 - **HB1 hotfixes (done, see above)** for reports after #372: crash on iPhone Safari, crash on the Spokewheel ferris wheel, can't leave a crashed plane ("too close to ground"), loading-screen postcards not clickable, distant camera shaking when walking down a slope.
 - **Editorial-review fix epics** still open: FX07, FX08, FX10, FX13–FX20, FX22–FX24 (`docs/roadmaps/gta-batch-3/review/fix-plan.md`), plus **HB2** golf play (fairway shapes, club clipping, swing animation, aim trail, ball visibility and finder, club shown, golf cart) and **HB3** NPC driving (turn overshoot, traffic collision gaps).

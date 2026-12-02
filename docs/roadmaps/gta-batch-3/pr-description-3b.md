@@ -18,6 +18,8 @@ Follow-up to #372 (merged). Continues the batch-3 plan (`docs/roadmaps/gta-batch
 
 - **FX13 Capwood and the Hatbrim:** the Capwood Run re-laid as one hairpin and a flowing loop (no more six parallel straights), Capwood reads as a forest with a faint night glow, Brim Gap's slopes broken up with rocks and walls, Gill Ford a real stream crossing.
 
+- **FX10 Pardonlin life:** full, moving queues (the town's main joke now lands), cyclists round the Hatwheel, townsfolk on balconies and in doorways, shop names that don't repeat, the church bell on the hour, district sounds, lit windows at night, a bronze hat monument, a customs officer at the Wicket.
+
 ### In progress
 - **HB1 hotfixes (done, see above)** for reports after #372: crash on iPhone Safari, crash on the Spokewheel ferris wheel, can't leave a crashed plane ("too close to ground"), loading-screen postcards not clickable, distant camera shaking when walking down a slope.
 - **Editorial-review fix epics** still open: FX07, FX08, FX10, FX13–FX20, FX22–FX24 (`docs/roadmaps/gta-batch-3/review/fix-plan.md`), plus **HB2** golf play (fairway shapes, club clipping, swing animation, aim trail, ball visibility and finder, club shown, golf cart) and **HB3** NPC driving (turn overshoot, traffic collision gaps).

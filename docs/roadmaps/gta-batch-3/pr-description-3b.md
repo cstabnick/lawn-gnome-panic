@@ -12,6 +12,8 @@ Follow-up to #372 (merged). Continues the batch-3 plan (`docs/roadmaps/gta-batch
 
 - **FX17 vehicle content:** Pay 'n' Glaze works on every ride the Forecourt sells, hats fit the cabs (sunroof on the Petit Pois), police follow roads, Respray no longer undercuts Repair, more breakable parts, round tarmac at roundabouts, horns.
 
+- **FX07 Turfton landmarks:** City Hall is an upside-down terracotta pot, the Double Pot two terracotta pots, Founders' Green stays "the condemned blocks" until quest #15, and the Even-Estates sites go from surveyed plot to build to cancelled or beige.
+
 ### In progress
 - **HB1 hotfixes (done, see above)** for reports after #372: crash on iPhone Safari, crash on the Spokewheel ferris wheel, can't leave a crashed plane ("too close to ground"), loading-screen postcards not clickable, distant camera shaking when walking down a slope.
 - **Editorial-review fix epics** still open: FX07, FX08, FX10, FX13–FX20, FX22–FX24 (`docs/roadmaps/gta-batch-3/review/fix-plan.md`), plus **HB2** golf play (fairway shapes, club clipping, swing animation, aim trail, ball visibility and finder, club shown, golf cart) and **HB3** NPC driving (turn overshoot, traffic collision gaps).

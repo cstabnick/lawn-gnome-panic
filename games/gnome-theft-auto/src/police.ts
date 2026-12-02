@@ -13,7 +13,8 @@ import { nodeY } from './highways/roads';
 import { runOverHit } from './runOver';
 import { clearHandsUp, gnomeState, makeGnome, poseHandsUp, randomGnomeName, randomTownLook } from './gnomes';
 import { createRagdoll, impulse, poseRagdoll, ragdollCentre, resetPose, stepRagdoll, type Ragdoll } from './ragdoll';
-import { createVehicle, exitPoint, removeVehicle, stepVehicle, syncVehicleMesh } from './vehicles';
+import { createVehicle, exitPoint, removeVehicle, syncVehicleMesh } from './vehicles';
+import { driveToward } from './npcChassis';
 import type { Box, Fx, Npc, RoadNode, Vehicle, VehicleKind, Watch, WatchContext, WatchSearch, World } from './types';
 
 /** Body radius for collisions with boxes and the world edge. */
@@ -648,12 +649,10 @@ export function createWatch(
         continue;
       }
 
-      const desired = Math.atan2(dx, dz);
-      const diff = angleDiff(desired, v.yaw);
-      const steer = Math.max(-1, Math.min(1, -diff * 2.2));
-      const throttle = dist > 7 ? 1 : dist > 4 ? 0.35 : 0;
-      stepVehicle(v, { throttle, steer, lift: 0 }, dt, world);
-      if (p.kind !== 'hoa-van' && v.speed > 21) v.speed = 21;
+      // Same driving model as traffic (npcChassis.ts, G7#5): the Casual chassis near the player, steering by curvature and
+      // slowing for the turn it needs; the hat van still tops out at 21 m/s (a speed target now, not a clamp on the body).
+      const chase = p.kind === 'hoa-van' ? v.spec.maxSpeed : Math.min(21, v.spec.maxSpeed);
+      driveToward(v, tx, tz, dist > 7 ? chase : dist > 4 ? 0.35 * chase : 0, dt, world);
       syncVehicleMesh(v, dt);
       if (v.rider) {
         const s = v.spec.seat;

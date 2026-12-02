@@ -1,7 +1,6 @@
 // Public free-roam World Events: rotates every 110s through 6 dynamic events.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { angleDiff } from './collide';
 import { BODEGA, CLAY_MART, GNOMECINO, SIDE_VALVE } from './config';
 import type { Economy } from './economy';
 import { gnomeState, makeGnome, randomTownLook } from './gnomes';
@@ -9,7 +8,8 @@ import { perkRewardScale } from './perks';
 import type { Blip, Hud, Player, Sfx, Vehicle, World } from './types';
 import { heightAt } from './terrain';
 import { placeOnGround } from './terrainMesh';
-import { createVehicle, removeVehicle, stepVehicle, syncVehicleMesh } from './vehicles';
+import { createVehicle, removeVehicle, syncVehicleMesh } from './vehicles';
+import { driveToward } from './npcChassis';
 
 export type WorldEventKind =
   | 'dew-convoy'
@@ -304,13 +304,12 @@ export function createWorldEvents(deps: WorldEventsDeps): WorldEvents {
       if (active.kind === 'dew-convoy' && active.vehicle) {
         const hauler = active.vehicle;
         if (hauler.driver === 'npc' && !hauler.exploded) {
-          const diff = angleDiff(Math.atan2(0 - hauler.x, 120 - hauler.z), hauler.yaw);
-          stepVehicle(hauler, { throttle: 0.75, steer: Math.max(-1, Math.min(1, diff * 2)), lift: 0 }, dt, deps.world);
+          // Shared NPC driving (npcChassis.ts driveToward, G7#5); the old steer had its sign flipped and turned away.
+          driveToward(hauler, 0, 120, 0.75 * hauler.spec.maxSpeed, dt, deps.world);
           syncVehicleMesh(hauler, dt);
         }
         if (active.escort && active.escort.driver === 'npc' && !active.escort.exploded) {
-          const diff = angleDiff(Math.atan2(hauler.x - active.escort.x, hauler.z + 12 - active.escort.z), active.escort.yaw);
-          stepVehicle(active.escort, { throttle: 0.75, steer: Math.max(-1, Math.min(1, diff * 2)), lift: 0 }, dt, deps.world);
+          driveToward(active.escort, hauler.x, hauler.z + 12, 0.75 * active.escort.spec.maxSpeed, dt, deps.world);
           syncVehicleMesh(active.escort, dt);
         }
         if (hauler.driver === 'player' || hauler.exploded) {
@@ -362,8 +361,7 @@ export function createWorldEvents(deps: WorldEventsDeps): WorldEvents {
             const r = active.rivals[i];
             if (r.driver === 'npc' && !r.exploded) {
               const laneX = i === 0 ? -3.5 : 3.5;
-              const diff = angleDiff(Math.atan2(laneX - r.x, 150 - r.z), r.yaw);
-              stepVehicle(r, { throttle: 1.0, steer: Math.max(-1, Math.min(1, diff * 2)), lift: 0 }, dt, deps.world);
+              driveToward(r, laneX, 150, r.spec.maxSpeed, dt, deps.world);
               syncVehicleMesh(r, dt);
               if (r.z >= 150 && Math.abs(r.x) <= 12) {
                 deps.hud.toast('Street Drag lost — rival crossed the finish first!', 4500);
@@ -381,9 +379,8 @@ export function createWorldEvents(deps: WorldEventsDeps): WorldEvents {
         const combine = active.vehicle;
         if (combine.driver === 'none' && !combine.exploded) {
           const targetZ = combine.z > 0 ? -120 : 320;
-          const diff = angleDiff(Math.atan2(0 - combine.x, targetZ - combine.z), combine.yaw);
           const wobble = Math.sin(active.elapsed * 2.3) * 0.2;
-          stepVehicle(combine, { throttle: 0.95, steer: Math.max(-1, Math.min(1, diff * 2 + wobble)), lift: 0 }, dt, deps.world);
+          driveToward(combine, 0, targetZ, 0.95 * combine.spec.maxSpeed, dt, deps.world, wobble);
           syncVehicleMesh(combine, dt);
         }
         if (combine.driver === 'player' || combine.exploded) {

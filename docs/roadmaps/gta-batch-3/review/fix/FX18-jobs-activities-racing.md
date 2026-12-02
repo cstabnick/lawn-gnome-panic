@@ -274,3 +274,7 @@ The editors' pointers are in each finding's "Where" line above (file, function, 
 ## Added after FX03 (orchestrator)
 
 - G8#33 (partly fixed by FX03): pull the court camera in (`court/view.ts`). Fishing still needs the touch activity mode (FX03's `src/activityMode.ts`); check with `node tools/gta-touch-check.mjs`.
+
+## Added after HB2 (orchestrator)
+
+- HB2 found the golf view invisible because `src/cull.ts` treated the whole view as one far prop. Check the court, skate and winter views (and other activity views) for the same culling bug.

@@ -100,6 +100,8 @@ export interface KitchenOpts {
   tickets: Ticket[];
   /** Sage's lines at start, after a good ticket, after a walkout (menu.ts SAGE_LINES). */
   say(text: string): void;
+  /** A line Sage says as the shift opens, after the usual start line (the first, gentle shift). */
+  intro?: string;
   /** A ticket was served (for sounds): stars 1..5. */
   onServe(ticket: Ticket, stars: number): void;
   /** The shift is over (all tickets served or gone, or quit). The UI has closed itself. */

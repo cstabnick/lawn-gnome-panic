@@ -148,6 +148,8 @@ export interface RaceRunOpts {
   endOnAbandon?: boolean;
   onEvent?: (e: RaceEvent) => void;
   onTick?: (s: RaceTick) => void;
+  /** HUD pill text (trusted HTML, short) shown in place of `POS p/n`; null keeps the position. Time trials show best and ghost gap. */
+  pill?: () => string | null;
 }
 
 export function raceRun(
@@ -392,11 +394,12 @@ export function raceRun(
     } else {
       if (raceTime < GO_TEXT) html += '<div class="go">GO!</div>';
       const { p } = place();
+      const pos = opts.pill?.() ?? `POS ${p}/${fieldSize()}`;
       if (closed) {
         const lap = Math.min(obj.laps, tracker.laps + 1);
-        html += `<div class="pill">POS ${p}/${fieldSize()}&nbsp; LAP ${lap}/${obj.laps}&nbsp; ${clock(raceTime)}</div>`;
+        html += `<div class="pill">${pos}&nbsp; LAP ${lap}/${obj.laps}&nbsp; ${clock(raceTime)}</div>`;
       } else {
-        html += `<div class="pill">POS ${p}/${fieldSize()}&nbsp; CP ${checkpoints()}/${cpTotal}&nbsp; ${clock(raceTime)}</div>`;
+        html += `<div class="pill">${pos}&nbsp; CP ${checkpoints()}/${cpTotal}&nbsp; ${clock(raceTime)}</div>`;
       }
     }
     if (html !== hudKey) {

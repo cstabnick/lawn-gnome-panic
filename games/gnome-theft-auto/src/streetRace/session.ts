@@ -1,10 +1,10 @@
 // E26 race modes: pickup races at the meets (rivals + a wager), solo time trials (best time + ghost) and online races
 // (other players via RaceNet), all run on the quest race runner (quests/objectivesRace.ts raceRun with RaceRunOpts).
 import { raceRun, type RaceEvent, type RaceRunOpts, type RaceTick } from '../quests/objectivesRace';
-import type { QuestDeps, Run } from '../quests/types';
+import type { QuestDeps, RaceRival, Run } from '../quests/types';
 import { isStreetTrack, trackById } from '../raceTrack/tracks';
 import type { Blip, Vehicle } from '../types';
-import { createGhostRecorder, loadGhost, saveGhost } from './ghost';
+import { createGhostRecorder, ghostTimeAtGate, loadGhost, saveGhost } from './ghost';
 import { createGhostView, type GhostView } from './ghostView';
 import type { RacingStore } from './save';
 import type { RaceModeStart, RaceNet, RaceResult, RaceSession } from './types';
@@ -23,9 +23,52 @@ export interface RaceSessionDeps {
   increment(id: string, by?: number): void;
 }
 
-/** Acorns paid back for a pickup stake: twice the wager on a win, nothing otherwise. */
+/**
+ * The bookie's cut and the stake field (FX18). A win pays back WIN_MULT x the stake (net +0.8x, not +1x); a friendly
+ * (0 stake) win pays a small purse so a free race is still worth finishing. A bigger stake brings faster rivals:
+ * `bigStake` and up: the roster's `bigCount` fastest by pace only, pace x`bigPace`, grip x`bigGrip`; `midStake` and up
+ * (below bigStake): the whole roster at pace x`midPace`; under that, the roster as given.
+ */
+export const STAKE_FIELD = {
+  winMult: 1.8,
+  purse: 15,
+  midStake: 100,
+  midPace: 1.03,
+  bigStake: 250,
+  bigCount: 2,
+  bigPace: 1.06,
+  bigGrip: 1.03,
+} as const;
+
+/** Acorns paid back for a pickup race: 1.8x the wager on a win (the purse when it was free), nothing otherwise. */
 export function pickupPayout(wager: number, place: number): number {
-  return place === 1 ? 2 * wager : 0;
+  if (place !== 1) return 0;
+  return wager > 0 ? Math.round(STAKE_FIELD.winMult * wager) : STAKE_FIELD.purse;
+}
+
+/** The rivals a stake brings from the meet's roster (see STAKE_FIELD). Pure: the roster is not changed. */
+export function rivalsForStake(roster: readonly RaceRival[], wager: number): RaceRival[] {
+  const F = STAKE_FIELD;
+  if (wager >= F.bigStake) {
+    return [...roster]
+      .sort((a, b) => b.pace - a.pace)
+      .slice(0, F.bigCount)
+      .map((r) => ({ ...r, pace: r.pace * F.bigPace, grip: r.grip * F.bigGrip }));
+  }
+  if (wager >= F.midStake) return roster.map((r) => ({ ...r, pace: r.pace * F.midPace }));
+  return roster.map((r) => ({ ...r }));
+}
+
+/** The time-trial HUD pill: `BEST 1:02.3 · GHOST −0.8` (green ahead, red behind). No best yet: `BEST --`; no gap: no ghost part. */
+export function trialPill(best: number | undefined, gap: number | null): string {
+  let html = `BEST ${best === undefined ? '--' : fmtTime(best)}`;
+  if (gap !== null) {
+    const rounded = Math.round(gap * 10) / 10;
+    const text = rounded < 0 ? `−${(-rounded).toFixed(1)}` : `+${rounded.toFixed(1)}`;
+    const color = gap < 0 ? '#7ddc7d' : '#ff7a7a';
+    html += ` · GHOST <span style="color:${color}">${text}</span>`;
+  }
+  return html;
 }
 
 function fmtTime(t: number): string {
@@ -128,7 +171,7 @@ export function createRaceSession(deps: RaceSessionDeps): RaceSession {
       trackId,
       vehicle: s.vehicle,
       laps: s.laps,
-      rivals: [...(s.rivals ?? [])],
+      rivals: kind === 'pickup' ? rivalsForStake(s.rivals ?? [], wager) : [...(s.rivals ?? [])],
       mustPlace: 1,
       hint: track.name,
     };
@@ -152,8 +195,8 @@ export function createRaceSession(deps: RaceSessionDeps): RaceSession {
       if (kind === 'pickup') {
         won = pickupPayout(wager, e.place);
         if (won > 0) {
-          q.economy?.earn(won, 'Street race winnings');
-          deps.store.notePickupWin(wager);
+          q.economy?.earn(won, wager > 0 ? 'Street race winnings' : 'Street race purse');
+          deps.store.notePickupWin(Math.max(0, won - wager));
           if (wager > 0) deps.increment('gta-street-wager', wager);
         }
       } else if (kind === 'trial') {
@@ -172,8 +215,28 @@ export function createRaceSession(deps: RaceSessionDeps): RaceSession {
       last = { kind, trackId, time: e.t, place: e.place, of: e.of, best, won };
     };
 
+    // Trial HUD: the gap to the ghost at the last gate passed (race time there minus the ghost's), BEST from the store.
+    let ghostGap: number | null = null;
+    let nextCross = 0;
+    let lastGhostT = 0;
+    const crossings: { d: number; x: number; z: number }[] = [];
+    if (kind === 'trial' && ghost) {
+      const L = track.length();
+      const lapCount = track.closed ? Math.max(1, s.laps) : 1;
+      const total = track.closed ? lapCount * L : track.finishS() - track.startS();
+      for (let lap = 0; lap < lapCount; lap++) {
+        for (const g of track.gates()) {
+          const rel = track.closed ? (((g.s - track.startS()) % L) + L) % L : g.s - track.startS();
+          const d = rel + lap * L;
+          if (d > 1 && d < total - 1) crossings.push({ d, x: g.x, z: g.z });
+        }
+      }
+      crossings.sort((a, b) => a.d - b.d);
+    }
+
     const opts: RaceRunOpts = {
       seat: deps.seat,
+      pill: kind === 'trial' ? () => trialPill(deps.store.data().best[trackId], ghostGap) : undefined,
       anyPlace: true,
       noPodium: true,
       endOnAbandon: true,
@@ -182,6 +245,16 @@ export function createRaceSession(deps: RaceSessionDeps): RaceSession {
         myDist = t.dist;
         if (rec && t.phase === 'racing') rec.sample(t.t, t.x, t.y, t.z, t.yaw);
         ghostView?.update(t.phase === 'racing' ? t.t : 0);
+        if (ghost && t.phase === 'racing') {
+          while (nextCross < crossings.length && t.dist >= crossings[nextCross].d) {
+            const gt = ghostTimeAtGate(ghost, crossings[nextCross], lastGhostT);
+            if (gt !== null) {
+              ghostGap = t.t - gt;
+              lastGhostT = gt;
+            }
+            nextCross++;
+          }
+        }
         if (net && !resolved && t.phase === 'racing') net.progress({ dist: t.dist, finishedAt: null, dnf: false });
       },
     };

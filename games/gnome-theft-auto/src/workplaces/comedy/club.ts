@@ -146,7 +146,7 @@ defineInterior({
     kit.sign('RESERVED: THE CRITICS\n(THEY WILL NOT LAUGH)', -w / 2 + 0.05, 2.0, cz, Math.PI / 2, { w: 1.9, h: 0.6, bg: 0x1a0c10, fg: 0xf5e6b8 });
 
     // --- Signs ----------------------------------------------------------------------------------------------
-    kit.sign('TONIGHT: YOU', -4.6, 2.7, north + 0.05, 0, { w: 1.8, h: 0.6, bg: 0xf5e6b8, fg: 0x1a0c10 });
+    // The "TONIGHT:" poster grows with the comedian's level: a runtime sign (runtime.ts), not a static one.
     kit.sign('PLEASE DO NOT\nFEED THE COMEDIANS', -w / 2 + 0.05, 2.0, 3.0, Math.PI / 2, { w: 1.9, h: 0.7, bg: 0x1a0c10, fg: 0xf5e6b8 });
   },
 });

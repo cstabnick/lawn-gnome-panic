@@ -29,6 +29,11 @@ const CSS = `
 
 let open: HTMLElement | null = null;
 
+/** The quote line as shown: wrapped in quote marks, unless the quote already has its own (`Kippy: "Shift complete."`). */
+export function quoteText(q: string): string {
+  return q.includes('"') ? q : `"${q}"`;
+}
+
 /** Show the card (replaces one already up). Closes on OK, Enter or Escape. */
 export function showShiftCard(ui: HTMLElement, v: ShiftCardView): void {
   if (typeof document === 'undefined') return;
@@ -50,7 +55,7 @@ export function showShiftCard(ui: HTMLElement, v: ShiftCardView): void {
     return d;
   };
   add('sc-title', `${v.icon} ${v.title}`);
-  if (v.quote) add('sc-quote', `"${v.quote}"`);
+  if (v.quote) add('sc-quote', quoteText(v.quote));
   if (v.stars > 0) add('sc-stars', '★'.repeat(v.stars) + '☆'.repeat(5 - v.stars));
   for (const l of v.lines) add('sc-line', l);
   add('sc-total', `Paid ${v.total} 🌰`);

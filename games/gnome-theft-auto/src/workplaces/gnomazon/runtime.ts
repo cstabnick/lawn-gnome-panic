@@ -1,6 +1,9 @@
 // E25 Gnomazon job runtime: clock in at a packing station on the FC-1 floor, pack against the quota, get paid.
+import * as THREE from 'three';
+import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { play2d } from '../../sound/bus';
 import { enterInterior } from '../../interiors/runtime';
+import { interiorToWorld } from '../../interiors';
 import { WORK_ACHIEVEMENTS, WORK_JOBS, QUOTA_BONUS, workTitle } from '../../jobs/workDefs';
 import { finishShift, workLevel } from '../shift';
 import { registerJobs3Sounds } from '../sounds3';
@@ -17,8 +20,38 @@ export function installGnomazon(deps: WorkDeps): WorkJobRuntime {
 
   let session: PackSession | null = null;
   let built = false;
+  // The order tote: slides along the conveyor toward station 1 when a new order comes up.
+  let tote: THREE.Object3D | null = null;
+  let toteT = 1;
+  const TOTE_FROM = 9.4;
+  const TOTE_TO = 3.0;
+  const TOTE_Z = -2.6;
+  const TOTE_Y = 0.9;
+  const TOTE_S = 1.2;
+
+  function toteAt(f: number): void {
+    if (!tote) return;
+    const [wx, wz] = interiorToWorld(GNOMAZON_FLOOR_ID, TOTE_FROM + (TOTE_TO - TOTE_FROM) * f, TOTE_Z);
+    tote.position.set(wx, TOTE_Y, wz);
+  }
+  function newTote(): void {
+    if (!getPrefab('gnomazon-tote')) return;
+    if (!tote) {
+      tote = buildPrefab('gnomazon-tote', { scale: TOTE_S });
+      tote.rotation.y = Math.PI / 2;
+      deps.scene.add(tote);
+    }
+    toteT = 0;
+    toteAt(0);
+  }
+  function dropTote(): void {
+    if (tote) deps.scene.remove(tote);
+    tote = null;
+  }
 
   function onEnd(r: ShiftResult): void {
+    deps.showroom(null);
+    dropTote();
     const n = r.parcels.length;
     const met = n > 0 && n >= r.quota;
     const rightSized = r.parcels.filter((p) => p.rightBox).length;
@@ -43,6 +76,9 @@ export function installGnomazon(deps: WorkDeps): WorkJobRuntime {
       return;
     }
     const level = workLevel('gnomazon');
+    // A fixed camera behind station 1, looking north over the conveyor and the other stations.
+    const [cx, cz] = interiorToWorld(GNOMAZON_FLOOR_ID, 4.6, -1.6);
+    deps.showroom({ x: cx, y: 0.9, z: cz, radius: 4, fixedYaw: Math.PI, fixedPitch: 0.5, distance: 9 });
     session = openPackStation(deps.ui, {
       level,
       title: workTitle('gnomazon', level),
@@ -50,9 +86,10 @@ export function installGnomazon(deps: WorkDeps): WorkJobRuntime {
       quota: quotaFor(level),
       shiftS: GNOMAZON.shiftS,
       kippy: (l) => {
-        deps.hud.toast('Kippy: "' + l + '"', 3500);
+        void l; // the panel shows Kippy's line itself; only the chime plays here
         play2d('kippy-chime');
       },
+      onOrder: newTote,
       onParcel: (s) => {
         play2d('tape-screech');
         play2d(s.stars >= 3 ? 'scanner-beep' : 'kippy-error');
@@ -80,8 +117,9 @@ export function installGnomazon(deps: WorkDeps): WorkJobRuntime {
         buildWarehouseOutside(deps.scene, deps.world);
       }
       if (!session) return;
+      if (tote && toteT < 1) { toteT = Math.min(1, toteT + dt / 0.9); toteAt(toteT); }
       session.update(dt);
-      if (!session.isOpen()) session = null;
+      if (!session.isOpen()) { session = null; deps.showroom(null); dropTote(); }
     },
     isOpen: () => !!session?.isOpen(),
     blips() {

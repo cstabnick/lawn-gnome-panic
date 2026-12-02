@@ -67,4 +67,23 @@ describe('createBinView', () => {
     expect(arm.rotation.z).toBeLessThan(ARM.max * 0.5);
     view.clear();
   });
+
+  it('carries the bin on the claw once grabbed, and leaves it on the kerb before', () => {
+    const scene = new THREE.Scene();
+    const view = createBinView(scene);
+    const r = round();
+    view.show(r);
+    const lorry = fakeLorry();
+    const arm = lorry.object.getObjectByName('arm')!;
+    const bin = scene.children[0];
+    const kerb = bin.position.clone();
+    view.pose(r.stops[0], { ...lift(0), phase: 'grab' }, lorry);
+    expect(bin.position.distanceTo(kerb)).toBeLessThan(1e-6);
+    view.pose(r.stops[0], { ...lift(0.5), phaseT: 2 }, lorry);
+    lorry.object.updateMatrixWorld(true);
+    const claw = arm.localToWorld(new THREE.Vector3(ARM.tip[0], ARM.tip[1], ARM.tip[2]));
+    expect(bin.position.distanceTo(claw)).toBeLessThan(1);
+    expect(bin.position.distanceTo(kerb)).toBeGreaterThan(5);
+    view.clear();
+  });
 });

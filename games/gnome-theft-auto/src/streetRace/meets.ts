@@ -22,6 +22,7 @@ export const MEETS: Readonly<Record<MeetId, StreetMeet>> = {
   // The paving west of the Boulevard, where the Boucle starts; the road is closed for the day, the geraniums are not.
   pardonlin: {
     id: 'pardonlin', name: 'Quai de la Boucle', centre: { x: -1724, z: -91 }, area: { x: -1724, z: -91, hw: 15, hd: 15 },
+    crowdOnlyWhenRacing: true,
     tracks: ['pardonlin-boucle'],
     organiser: { x: -1727.9, z: -92.8, yaw: 1.5 }, bookie: { x: -1728.2, z: -88.8, yaw: 1.5 }, flagger: { x: -1706.3, z: -83.5, yaw: 1.5 },
     crowd: [
@@ -35,6 +36,8 @@ export const MEETS: Readonly<Record<MeetId, StreetMeet>> = {
   // A sandy lay-by east of the band road, south of the anthill roundabout; the Dash starts on the road beside it.
   saltbucket: {
     id: 'saltbucket', name: 'The Saltbucket Lay-By', centre: { x: 975, z: 140 }, area: { x: 975, z: 140, hw: 22, hd: 22 },
+    // R1 FX18 (D15b): a tarmac pull-in from the road edge east to under the organiser and bookie.
+    pad: { x: 969, z: 140, hw: 16, hd: 18, yaw: 0 },
     tracks: ['saltbucket-dash'],
     organiser: { x: 979, z: 141.4, yaw: -1.54 }, bookie: { x: 978.9, z: 137.4, yaw: -1.54 }, flagger: { x: 949.3, z: 113.8, yaw: -1.54 },
     crowd: [

@@ -72,6 +72,14 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       { hat: 0xd8342c, shirt: 0xe8d9a0, beard: 0x4a3a2a }, { hat: 0xffd21f, shirt: 0x3a3a3a, beard: null, freckles: true },
       { hat: 0x6b2a8a, shirt: 0x24242c, beard: 0x8a7a6a, glasses: true },
     ],
+    cheers: [
+      'Go on, my son! Go on, my lovely pair of ankles!',
+      'That was not a corner. That was a suggestion, and you ignored it.',
+      'Ten acorns says the lowrider sheds a hubcap by the bend.',
+      'Is it a race? I thought it was a bring-a-ladder.',
+      'My nan could go faster, and she is in a wheelchair. Well, a pram.',
+      'Wave the flag, Wick! Wave it at somebody!',
+    ],
   },
 
   pardonlin: {
@@ -131,6 +139,14 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       { hat: 0xf2e6c8, shirt: 0x5a6a4a, beard: 0xd0c8b8, glasses: true }, { hat: 0xd8342c, shirt: 0x1f3a6a, beard: null },
       { hat: 0x2a2a2a, shirt: 0xf4f4f4, beard: 0x2a2a2a },
     ],
+    cheers: [
+      'Pardon! Pardon! Faster, pardon!',
+      'Bravo! Oh, pardon, was that your corner? Bravo anyway.',
+      'The queue for the grandstand is round the geraniums. Worth the wait!',
+      'Odette lowers the flag once, politely. Please go politely fast.',
+      'Allez, allez! Mind the Boulevard, it is very good this year.',
+      'I have waited in worse queues. Not many. Go on!',
+    ],
   },
 
   saltbucket: {
@@ -189,6 +205,14 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       { hat: 0xe8d9a0, shirt: 0x2a7a8a, beard: 0xc0b8a8 }, { hat: 0xff5fa2, shirt: 0xf4f4f4, beard: null, dress: true },
       { hat: 0xffd21f, shirt: 0xd8342c, beard: null, freckles: true }, { hat: 0x2a7a8a, shirt: 0xe8d9a0, beard: 0x6a5a4a },
       { hat: 0xf4f4f4, shirt: 0x1a3a6a, beard: 0xd8c8a8, glasses: true },
+    ],
+    cheers: [
+      'Spade, drop the flag before the gulls drop theirs!',
+      'Sand in the gearbox! That is the coast road talking!',
+      'Go on, go on! The sea is that way, but so is the finish!',
+      'A gull took my chip. Race it, race the gull!',
+      'Spade is on his fourth flag. Do not let it blow off, Spade!',
+      'Faster! The tide is coming and it has no brakes either!',
     ],
   },
 };

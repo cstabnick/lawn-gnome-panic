@@ -24,7 +24,7 @@ export const PEACEFUL_INTERIORS: readonly string[] = [
 
 /** Who can switch the activity mode on. Each key is set by its own module; several can be on at once. */
 export type ActivityKey =
-  | 'golf' | 'comedy' | 'court' | 'skate' | 'winter' | 'chef' | 'gnomazon' | 'lift' | 'hose' | 'farm' | 'shift' | 'workplace';
+  | 'golf' | 'comedy' | 'court' | 'skate' | 'winter' | 'chef' | 'gnomazon' | 'lift' | 'hose' | 'farm' | 'shift' | 'workplace' | 'fishing';
 
 /** A button of input.ts's touch cluster that an activity keeps (everything else is hidden while the activity runs). */
 export type ActivityButton = 'enter' | 'jump' | 'down' | 'horn' | 'boost' | 'radio' | 'banger' | 'swap' | 'reload' | 'aim' | 'fire' | 'gas' | 'brake';

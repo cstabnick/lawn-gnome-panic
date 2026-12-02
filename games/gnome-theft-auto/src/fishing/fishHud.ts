@@ -3,6 +3,7 @@
 // value changed. Styled inline (no stylesheet of its own). The fishing toggle is a dock button; the catch journal is a
 // More menu action.
 import { prefabIconElement } from '@lawn/prefabs';
+import { setActivityOn, setTouchActivity } from '../activityMode';
 import { registerAction } from '../ui/actions';
 import { dockButton } from '../ui/dock';
 import { fillHint } from '../ui/glyphs';
@@ -273,6 +274,9 @@ export function createFishHud(ui: HTMLElement, input: FishInput, onJournal: () =
     }
     if (s.fishing !== c.fishing) {
       c.fishing = s.fishing;
+      // Rod out: holster the gun and hide the game's own touch cluster (keeping the stick and Enter), so these buttons need not dodge it.
+      setActivityOn('fishing', s.fishing);
+      setTouchActivity('fishing', s.fishing ? { stick: true, buttons: ['enter'] } : null);
       if (s.fishing) fillHelp();
       const d = s.fishing ? 'flex' : 'none';
       holdBtn.style.display = d;
@@ -366,6 +370,8 @@ export function createFishHud(ui: HTMLElement, input: FishInput, onJournal: () =
 
     dispose(): void {
       release();
+      setActivityOn('fishing', false);
+      setTouchActivity('fishing', null);
       box.remove();
     },
   };

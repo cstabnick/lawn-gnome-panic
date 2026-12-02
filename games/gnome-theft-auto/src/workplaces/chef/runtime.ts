@@ -2,20 +2,30 @@
 // the career, takes good dishes home as snacks and unlocks the chef achievements. Plan: docs/roadmaps/gta-batch-3/E24/.
 import { play2d } from '../../sound/bus';
 import { addItem, registerItem } from '../../inventory';
+import { currentInterior, interiorToWorld } from '../../interiors';
+import { enterInterior } from '../../interiors/runtime';
+import { sharedJobsStore } from '../../jobs/career';
 import { WORK_ACHIEVEMENTS, WORK_JOBS, workTitle } from '../../jobs/workDefs';
 import { finishShift, workLevel } from '../shift';
 import { registerWorkSounds } from '../sounds';
 import type { WorkDeps, WorkJobRuntime } from '../types';
 import { SAGE_LINES, DISHES, isRush, makeTickets } from './menu';
 import { openKitchen } from './kitchenUi';
-import { CHEF_START_EVENT, DISH_IDS, dishItemId, type KitchenSession, type ShiftSummary } from './types';
+import { CHEF_KITCHEN_ID, CHEF_START_EVENT, DISH_IDS, dishItemId, type KitchenSession, type ShiftSummary } from './types';
 
 /** Localstorage key: the dish ids the player has ever served (The Whole Menu). */
 const MENU_KEY = 'gta-chef-menu-v1';
 /** Dishes taken home from one shift, at most. */
 const BAG_MAX = 3;
+/** Tickets served in all before a rush shift can happen. */
+const RUSH_AFTER = 8;
+/** Seconds between tickets on the very first shift. */
+const FIRST_GAP_S = 18;
 /** Acorns for a rush shift with no walkouts and no quit. */
 const RUSH_BONUS = 20;
+
+/** Camera yaw: from the line side (the north wall is cut away) looking south over the hob to Sage and the pass (tuned with shots). */
+const CAM_YAW = 0;
 
 const pick = (a: readonly string[]): string => a[Math.floor(Math.random() * a.length)] ?? '';
 
@@ -48,6 +58,7 @@ export function installChef(deps: WorkDeps): WorkJobRuntime {
   let session: KitchenSession | null = null;
 
   function onEnd(summary: ShiftSummary): void {
+    deps.showroom(null);
     const dishes = summary.served.reduce((n, s) => n + s.dishes.length, 0);
     const fiveStarTickets = summary.served.filter((s) => s.stars === 5).length;
     const rushBonus = summary.rush && !summary.quit && summary.walkouts === 0;
@@ -56,7 +67,7 @@ export function installChef(deps: WorkDeps): WorkJobRuntime {
       extra: { dishes, fiveStarDishes: fiveStarTickets },
       bonus: rushBonus ? RUSH_BONUS : 0,
       bonusNote: rushBonus ? 'Rush bonus' : undefined,
-      quote: pick(SAGE_LINES.end),
+      quote: summary.quit || dishes === 0 ? pick(SAGE_LINES.quit) : pick(SAGE_LINES.end),
     });
 
     // Good dishes (4+ stars) go home in the bag, in order, up to BAG_MAX.
@@ -99,14 +110,24 @@ export function installChef(deps: WorkDeps): WorkJobRuntime {
       return;
     }
     const level = workLevel('chef');
-    const rush = isRush(deps.timeLabel());
-    const tickets = makeTickets(level, rush, Date.now() & 0xffff);
+    // Career tickets served so far: no rush before RUSH_AFTER, and the very first shift is slow and gentle.
+    const doneSoFar = sharedJobsStore().get().work.chef.done;
+    const first = doneSoFar === 0;
+    const rush = doneSoFar >= RUSH_AFTER && isRush(deps.timeLabel());
+    const tickets = makeTickets(level, rush, Date.now() & 0xffff, first ? { gapS: FIRST_GAP_S } : undefined);
+    // Fixed camera on the pass and the hob, from the dining side looking north (only from inside the kitchen).
+    if (currentInterior() === CHEF_KITCHEN_ID) {
+      const [cx, cz] = interiorToWorld(CHEF_KITCHEN_ID, -0.8, -2.0);
+      deps.showroom({ x: cx, y: 1.0, z: cz, radius: 1.5, fixedYaw: CAM_YAW, fixedPitch: 0.55, distance: 5 });
+    }
     session = openKitchen(deps.ui, {
       level,
       title: workTitle('chef', level),
       rush,
       tickets,
-      say: (t) => deps.hud.toast('Sage: "' + t + '"', 3500),
+      intro: first ? pick(SAGE_LINES.gentle) : undefined,
+      // Sage speaks in the kitchen panel's own speech strip (kitchenUi.ts); a toast would sit behind it.
+      say: () => {},
       onServe: (_t, stars) => play2d(stars >= 4 ? 'chef-bell' : 'chef-ticket'),
       onEnd,
     });
@@ -114,9 +135,12 @@ export function installChef(deps: WorkDeps): WorkJobRuntime {
 
   window.addEventListener(CHEF_START_EVENT, start);
 
-  // Dev hook: ?chefshift starts a shift 2 s after load (screenshots and smoke tests).
+  // Dev hook: ?chefshift walks into the diner kitchen, then starts a shift 2 s later (screenshots and smoke tests).
   if (new URLSearchParams(location.search).has('chefshift')) {
-    setTimeout(start, 2000);
+    setTimeout(() => {
+      enterInterior(CHEF_KITCHEN_ID);
+      setTimeout(start, 2000);
+    }, 1500);
   }
 
   const def = WORK_JOBS.chef;

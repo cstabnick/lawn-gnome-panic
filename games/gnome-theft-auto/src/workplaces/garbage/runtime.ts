@@ -7,6 +7,7 @@ import { setTouchActivity } from '../../activityMode';
 import { play2d } from '../../sound/bus';
 import { heightAt, waterAt } from '../../terrain';
 import type { Blip, Vehicle } from '../../types';
+import { createSimDrive } from '../../simdrive';
 import { createVehicle, removeVehicle } from '../../vehicles';
 import { finishShift, workLevel } from '../shift';
 import { createShiftHud } from '../shiftHud';
@@ -15,7 +16,7 @@ import type { WorkDeps, WorkJobRuntime, WorkWaypoint } from '../types';
 import { createBinView } from './bins';
 import { buildDepot, updateDepot, type Depot } from './depot';
 import { openLiftUi, type LiftUi } from './liftUi';
-import { makeRound } from './round';
+import { binLocal, binOnArm, makeRound } from './round';
 import { GARBAGE, GARBAGE_START_EVENT, LIFT } from './types';
 import type { BinRound, BinStop, LiftEvent, LiftResult } from './types';
 
@@ -157,11 +158,13 @@ export function installGarbage(deps: WorkDeps): WorkJobRuntime {
     if (!lorry || lift) return;
     const l = lorry;
     liftStop = stop;
-    const yaw = Math.atan2(stop.x - l.x, stop.z - l.z);
+    // Three-quarter view from behind the lorry on the bin's side: the arm, the bin and the swing all read.
+    const yaw = l.yaw + (binLocal(l, stop).lx < 0 ? 0.7 : -0.7);
     const cx = l.x + (stop.x - l.x) * 0.5;
     const cz = l.z + (stop.z - l.z) * 0.5;
-    // Square on to the lorry-bin line, so the lorry and the bin stand side by side with the arm between.
-    deps.showroom({ x: cx, y: heightAt(cx, cz) - 0.5, z: cz, radius: 3, distance: 9, fixedYaw: yaw + Math.PI / 2, fixedPitch: 0.3 });
+    // Landscape: aim low so the arm and bin sit in the upper two thirds, above the strip. Portrait: pull back instead.
+    const portrait = window.innerHeight > window.innerWidth;
+    deps.showroom({ x: cx, y: heightAt(cx, cz) - (portrait ? 0.1 : 0.7), z: cz, radius: 3, distance: portrait ? 9 : 7.5, fixedYaw: yaw,fixedPitch: 0.3 });
     const leave = (): void => {
       lift = null;
       liftStop = null;
@@ -181,6 +184,8 @@ export function installGarbage(deps: WorkDeps): WorkJobRuntime {
     });
   }
 
+  /** Full bins within stopRadius but not beside the arm: toast once per bin until the lorry leaves it. */
+  const toasted = new Set<number>();
   function nearFull(): BinStop | null {
     if (!round || !lorry) return null;
     let best: BinStop | null = null;
@@ -188,6 +193,8 @@ export function installGarbage(deps: WorkDeps): WorkJobRuntime {
     for (const s of round.stops) {
       if (s.state !== 'full') continue;
       const d = Math.hypot(s.x - lorry.x, s.z - lorry.z);
+      if (d > GARBAGE.stopRadius + 1) toasted.delete(s.id);
+      if (d <= GARBAGE.stopRadius && !binOnArm(lorry, s)) continue;
       if (d <= bd) {
         bd = d;
         best = s;
@@ -204,6 +211,13 @@ export function installGarbage(deps: WorkDeps): WorkJobRuntime {
     if (!round || !lorry || lift || deps.player.vehicle !== lorry) return null;
     if (Math.abs(lorry.speed) >= GARBAGE.stopSpeed) return null;
     if (nearFull()) return 'lift';
+    for (const s of round.stops) {
+      if (s.state !== 'full' || toasted.has(s.id)) continue;
+      if (Math.hypot(s.x - lorry.x, s.z - lorry.z) > GARBAGE.stopRadius) continue;
+      toasted.add(s.id);
+      deps.hud.toast('Pull up with the bin on the kerb side');
+      break;
+    }
     if (depot && !nextBin() && Math.hypot(lorry.x - depot.tip.x, lorry.z - depot.tip.z) <= GARBAGE.tipRadius) return 'tip';
     return null;
   }
@@ -255,11 +269,14 @@ export function installGarbage(deps: WorkDeps): WorkJobRuntime {
     const s = round.stops[0];
     const l = lorry;
     // The arm is on the lorry's -x side: park with it toward the bin.
-    l.x = s.x + Math.sin(s.yaw) * 3.5;
-    l.z = s.z + Math.cos(s.yaw) * 3.5;
+    l.yaw =s.yaw - Math.PI / 2;
+    // Level with the arm's mount along the lorry (the arm sits GARBAGE.armZ behind the centre).
+    l.x = s.x + Math.sin(s.yaw) * 3.5 + Math.sin(l.yaw) * -GARBAGE.armZ;
+    l.z = s.z + Math.cos(s.yaw) * 3.5 + Math.cos(l.yaw) * -GARBAGE.armZ;
     l.y = heightAt(l.x, l.z);
-    l.yaw = s.yaw - Math.PI / 2;
     l.speed = 0;
+    // The seated lorry is driven by its own chassis, which would put it back: rebuild that at the new spot.
+    if (l.sim) l.sim = createSimDrive(l);
     openLift(s);
   }
 

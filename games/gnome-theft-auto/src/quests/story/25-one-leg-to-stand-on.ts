@@ -3,8 +3,9 @@
 // return it if the player stands one-legged through her whole sermon (E17: WADERS_REST, societies/flock/sermon.ts, the
 // press-and-hold on the action button; SOCIETY_PROBES.sermon counts a sermon stood). The sermon names the Even Cut, on the
 // longest day, and she looks at the player when she says it: funny first, ominous on the last line, never explained or
-// answered. First reach of Wader's Rest. The raft is towed home behind a combine, as Driftwood's lawn-boat was in the
-// castaway quest. Scenes: cutscene/scenes/story/m25-one-leg-to-stand-on.ts.
+// answered. First reach of Wader's Rest. The Flock punt the raft across the loch and cart it up to the loch road's junction with
+// the west highway (-720, -30); the player tows it from there with the barrow buggy to its mooring on the Southern Drainage
+// Canal (57, 230), where row 32 starts (about 1.0 km by road, not the old 1.6 km combine tow to the trailer). Scenes: cutscene/scenes/story/m25-one-leg-to-stand-on.ts.
 import { WADERS_REST, SOCIETY_PROBES } from '../../societies/config';
 import { brief, call, type StoryFile } from './kit';
 
@@ -42,27 +43,30 @@ export const STORY: StoryFile = {
         },
         {
           kind: 'steal-deliver',
-          text: "Tow Driftwood's raft home to his trailer",
-          vehicleKind: 'combine',
-          spawnAt: [-1054, -636, Math.PI / 2],
-          dropAt: [34.4, 463.6],
-          radius: 9,
-          hint: "Driftwood's trailer, Cloverfield",
+          text: "Tow Driftwood's raft from the loch road to its mooring on the canal",
+          vehicleKind: 'barrow-buggy',
+          spawnAt: [-720, -30, Math.PI / 2],
+          dropAt: [51.5, 220.6],
+          radius: 7,
+          hint: "Driftwood's mooring, the Southern Drainage Canal",
           banter: ['Driftwood (radio): "Gently, mate. She is not used to being wanted."'],
         },
       ],
-      doneText: "The raft is home, a little blessed. Driftwood is delighted, and you cannot quite stop hearing 'the Even Cut'.",
+      doneText: "The raft is back at her mooring, a little blessed. Driftwood is delighted, and you cannot quite stop hearing 'the Even Cut'.",
     },
   ],
   comms: {
     'm25-one-leg-to-stand-on': {
       0: brief(
-        ['driftwood', 'Previously: I waved you off at the sprinklers. Now I am hiring, friend.'],
+        ['driftwood', 'Last time I waved you off at the sprinklers. Now I am hiring, friend.'],
         ['driftwood', 'The Flock of the One Leg borrowed my raft. Nobody asked. Not even the raft.'],
-        ['driftwood', "Wader's Rest, west along the loch road. Three hundred acorns, and a story."],
+        ['driftwood', "Wader's Rest, west along the loch road. I pay in a story."],
       ),
       1: call(['saxifrage', 'One leg, friend, the whole sermon. Hold the button. So it is stood.']),
-      2: call(['driftwood', 'You stood! I felt it in my hat. Tow her home, mate.']),
+      2: call(
+        ['driftwood', 'You stood! I felt it in my hat.'],
+        ['driftwood', 'The Flock punted her to the loch road. Tow her to my mooring, mate.'],
+      ),
     },
   },
   plans: {

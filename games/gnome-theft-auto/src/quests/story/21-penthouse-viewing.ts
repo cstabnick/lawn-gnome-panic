@@ -64,6 +64,7 @@ export const STORY: StoryFile = {
       0: brief(
         ['vesper', 'The penthouse in the Double Pot is ready to view, friend. There are no conditions.'],
         ['vesper', 'Present this card at the Patio Gate. Three hundred acorns for your time.'],
+        ['granny', 'He wants you to see what you said no to. Go. Count the guards. Touch nothing.'],
       ),
       1: call(['gary', 'Sigh. Card is good. Thorne Tower, lobby. Mind the beige.']),
       2: call(['vesper', 'If you take the key, it will hang in flat 3B. If not, it will wait.']),

@@ -55,7 +55,7 @@ export const M28_INTRO: SceneScript = {
     cut(shot('juniper', 'mcu', { toward: 'player', side: 30 })),
     { do: 'sfx', id: 'paper', at: 'juniper', gain: 0.5, async: true },
     { do: 'walk', who: 'player', path: [HALT_AT], speed: 1.5, async: true },
-    { do: 'say', who: 'juniper', text: 'Eleven permits. Ten signatures. One brother.' },
+    { do: 'say', who: 'juniper', text: 'Three permits. Three signatures. One brother.' },
     // 2. Setup: the player asks the one question; Juniper answers the forecourt.
     cut(FORECOURT.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Reginald?' },
@@ -116,6 +116,7 @@ export const M28_MID: SceneScript = {
     { do: 'gesture', who: 'reginald', name: 'lean', s: 1.6, async: true },
     { do: 'wait', s: 1.1 },
     { do: 'sfx', id: 'tap', at: 'reginald', gain: 0.55, async: true },
+    { do: 'face', who: 'reginald', at: 'player', s: 0.5 },
     cut(shot('reginald', 'ms', { toward: 'player', side: -30, height: 'high' })),
     { do: 'say', who: 'reginald', text: 'Nineteen inches. Municipal maximum, eighteen and three quarters.' },
     { do: 'walk', who: 'player', path: [[27.6, -48.6]], speed: 1.5, async: true },
@@ -175,7 +176,7 @@ export const M28_OUTRO: SceneScript = {
     { do: 'sfx', id: 'clatter', at: 'hedda', gain: 0.45, async: true },
     { do: 'wait', s: 1.3 },
     cut(DESK_HEDDA.single('hedda', 'mcu')),
-    { do: 'say', who: 'hedda', text: 'Permits. Eleven. Councilwoman present. Inspector present. Confirm.' },
+    { do: 'say', who: 'hedda', text: 'Permits. Three. Councilwoman present. Inspector present. Confirm.' },
     // 2. Setup: the double act, through Hedda, eyes on the street.
     cut(DESK_JUNIPER.single('juniper', 'mcu')),
     { do: 'say', who: 'juniper', text: 'Tell my brother the permits are in order.' },

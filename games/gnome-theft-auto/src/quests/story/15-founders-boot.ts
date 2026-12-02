@@ -1,8 +1,11 @@
 // Story row 15 (docs/design/gnome-theft-auto/story-outline.md): Founder's Boot, the extended quest that turns act I into
-// act II. p1 Parade Permits: Hedda Galley tells the player where the Boot float's keys are; the player lifts them from the
-// parade office. p2 Dress Rehearsal: a night run of the float round the Even-Estates hoarding with the night watch giving
-// chase, and home before dawn. The final (kept id, objectives and order from chapter1.ts so old saves resume): the
-// tribunal crash, the bailiffs, the getaway; its outro is Juniper's ribbon for Founders' Green, then Vesper.
+// act II. p1 Parade Permits: the Tattler says Vesper's Trim Day tribunal will condemn three blocks (the court, the skate
+// bowls and the street between, by Gnorwin Park); Pip's plan, the act's one "Okay, hear me out": the Boot in the jury
+// box; Hedda Galley says where the float's keys are and the player lifts them from the parade office. p2 Dress
+// Rehearsal: a night run of the float round the Even-Estates hoarding with the night watch giving chase, and home before
+// dawn. The final (kept id, objectives and order from chapter1.ts so old saves resume): the tribunal crash (Pip jams the
+// Hat Watch band with #10's jammer), the bailiffs, the getaway in Pip's Zero-Turn; its outro is Juniper's ribbon (the
+// name Founders' Green arrives there, W03), then Vesper.
 // Scenes: cutscene/scenes/story/m15-founders-boot.ts (p1, p2) and ch1d.ts (the final's intro and outro).
 import type { GnomeLook } from '@lawn/gnome';
 import { AMPHITHEATER, SIDE_VALVE } from '../../config';
@@ -140,8 +143,8 @@ export const STORY: StoryFile = {
         },
         {
           kind: 'steal-deliver',
-          text: 'Escape the 4-Hat HOA Van pursuit in Pip\'s getaway Combine back to Side-Valve Salvage',
-          vehicleKind: 'combine',
+          text: 'Escape the 4-Hat HOA Van pursuit in Pip\'s getaway Zero-Turn back to Side-Valve Salvage',
+          vehicleKind: 'zero-turn',
           spawnAt: [AMPHITHEATER.x - 16, AMPHITHEATER.z + 10, Math.PI],
           dropAt: BAY,
           radius: 10,
@@ -149,15 +152,15 @@ export const STORY: StoryFile = {
           heatOnEnter: 4,
         },
       ],
-      doneText: 'Tribunal adjourned. Tansy\'s deed is stamped, and Vesper knows you\'re not playing by HOA rules.',
+      doneText: 'Tribunal adjourned. Three blocks saved as a park, and Vesper knows your hat.',
     },
   ],
   comms: {
     [P1]: {
       0: brief(
-        ['tansy', 'Hedda Galley edits the Tattler. She owed Juniper a favour, so she told you.'],
-        ['tansy', 'The Boot float keys sit in the parade office. Nobody guards a parade.'],
-        ['tansy', 'Bring them to me. Three hundred acorns. Mind the Hat Watch clerk next door.'],
+        ['tansy', 'Saturday the tribunal condemns three blocks. The court, the bowls, the street between.'],
+        ['pip', 'No keys, no Boot. No Boot, no jury box. No jury box, no court.'],
+        ['tansy', 'Parade office. Nobody guards a parade. Mind the Hat Watch clerk next door.'],
       ),
       1: call(['hedda', 'Keys never on the hook. Mayor\'s cigar box. Source: nobody.']),
       2: call(['juniper', 'Hedda tells me you were in the parade office. I did not hear that.']),
@@ -166,7 +169,7 @@ export const STORY: StoryFile = {
       0: brief(
         ['tansy', 'Nobody has driven the Boot since last Trim Day. Saturday is no day to learn.'],
         ['tansy', 'Round the hoarding at the Even-Estates, every gate. Nobody lives there to complain.'],
-        ['pip', 'Five hundred acorns if it comes back whole! Tansy said whole. I said mostly.'],
+        ['pip', 'It has to come back whole! Tansy said whole. I said mostly.'],
       ),
       1: call(
         ['pip', 'The night watch called the Hat Watch! Lights off, take it home!'],
@@ -178,10 +181,11 @@ export const STORY: StoryFile = {
         ['tansy', 'Founder\'s Trim Day. Gnorwin\'s Boot rolls in the parade.'],
         ['tansy', 'Gnorwin Clayfoot, first king of Fescue. Allegedly my great-great-something.'],
         ['tansy', 'Vesper\'s tribunal is at the Amphitheater. Put the Boot in the jury box.'],
+        ['pip', 'Hat Watch band is jammed! I did not jam it. Birds!'],
       ),
       1: call(['pip', 'Boot\'s in the jury box! Reginald is very upset. Crack his Enforcers!']),
       2: call(
-        ['tansy', 'Four hats on your tail. Bring the Combine home. The stamp\'s inked.'],
+        ['tansy', 'Four hats on your tail. Pip left his Zero-Turn running. Bring it home.'],
         ['juniper', 'Get them home in one piece. I have three blocks to sign at dusk.'],
       ),
     },
@@ -197,7 +201,7 @@ export const STORY: StoryFile = {
       'The parade office would like its keys back before Trim Day. A Hat Watch clerk saw a hat go in and is writing a very long report about it.',
     ],
     [P2]: [
-      'Night workers at the Even-Estates site report a thirty-foot boot going round the hoarding twice, with its lights off. Levelright Construction says the hoarding is fine.',
+      'Night workers at the Even-Estates site report a boot the size of a shed going round the hoarding twice, with its lights off. Levelright Construction says the hoarding is fine.',
       'The Hat Watch chased a parade float across the west fringe last night and lost it. A spokesman says boots are hard to see in the dark.',
     ],
   },

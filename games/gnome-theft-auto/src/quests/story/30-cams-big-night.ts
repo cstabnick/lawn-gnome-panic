@@ -54,9 +54,9 @@ const CAMS_BIG_NIGHT: QuestDef = {
       vehicle: { kind: 'ride-on', at: [-146, 68, Math.PI] },
       maxDamage: 0.6,
       banter: [
-        'Cam: Entry fee was six weeks of tips.',
-        'Cam: Lulu races there. She will not know my name.',
-        'Cam: The broom is for luck. Do not ask.',
+        'Cam: "Entry fee was six weeks of tips."',
+        'Cam: "Lulu races there. She will not know my name."',
+        'Cam: "The broom is for luck. Do not ask."',
       ],
       onBoard: 'Cam climbs on behind you and holds the broom upright, like a flag.',
       onDrop: 'Cam looks up at the floodlights for a while and says nothing.',
@@ -85,15 +85,15 @@ const CAMS_BIG_NIGHT: QuestDef = {
       vehicle: { kind: 'ride-on', at: [722, -384, Math.PI / 2] },
       maxDamage: 0.6,
       banter: [
-        'Cam: Last. Not by much. By a lot.',
-        'Cam: Somebody has to be last. Somebody has to sweep.',
-        'Cam: Do not tell Tansy about the line.',
+        'Cam: "You gave me a lead. I gave it back."',
+        'Cam: "Somebody has to be last. Somebody has to sweep."',
+        'Cam: "Do not tell Tansy about the line."',
       ],
       onBoard: 'Cam sits down with the broom across his knees, and does not look back at the track.',
       onDrop: 'Cam stands at the storeroom door. The bay lamp makes him very small.',
     },
   ],
-  doneText: 'Last place, and a ride home. Cam took an envelope he did not mention, and you did not ask. Three hundred and fifty acorns.',
+  doneText: 'Last place, and a ride home. Cam took an envelope he did not mention, and you did not ask.',
 };
 
 export const STORY: StoryFile = {
@@ -103,10 +103,10 @@ export const STORY: StoryFile = {
       0: brief(
         ['turncoat cam', 'Entry slip for the Lost and Found Speedway. One race. I saved for it.'],
         ['turncoat cam', 'Be my pit crew. Pick me up at Side-Valve and run the support leg.'],
-        ['turncoat cam', 'Do it and there are three hundred fifty acorns, and an entry for you.'],
+        ['turncoat cam', 'You drive the first leg. I bring it home. The entry money back, someday.'],
       ),
-      1: call(['tansy', 'Cam is racing. Good for him. Do not let him bet the bench.']),
-      2: call(['turncoat cam', 'Last. Flat last. Thanks for the stint. Home, please.']),
+      1: call(['tansy', 'Cam is racing. Good for him. Tips are tips. He sweeps here.']),
+      2: call(['turncoat cam', 'Last. Flat last. The lead was yours; I gave it back. Home, please.']),
     },
   },
   plans: { 'm30-cams-big-night': { suite: 'story', expect: 'pass' } },

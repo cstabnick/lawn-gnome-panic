@@ -195,6 +195,8 @@ export const M31_GRANNY_CRACKS_OUTRO: SceneScript = {
     { do: 'say', who: 'player', text: 'Where is it?' },
     // 4. The answer is a refusal, gently.
     cut(COT.single('granny', 'mcu')),
+    { do: 'say', who: 'granny', text: 'Not the one in the yard, sugar. His.' },
+    cut(COT.single('granny', 'mcu', { height: 'low' })),
     { do: 'say', who: 'granny', text: 'Somewhere nobody counts. Not yet, dear.' },
     beat('silence'),
     // 5. Button: she hands over the dented tin. The last picture is the player's hands round it.

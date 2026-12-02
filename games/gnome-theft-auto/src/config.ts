@@ -757,12 +757,13 @@ export const PEDESTRIANS = {
 export const RUN_OVER = { minSpeed: 6, reach: 0.9 } as const;
 
 export const NPC_FIRST = [
-  'Burdock', 'Sorrel', 'Yarrow', 'Clover', 'Primrose', 'Nettle', 'Hollyhock', 'Chervil', 'Lupin', 'Sedge',
-  'Teasel', 'Marjoram', 'Rue', 'Comfrey', 'Lovage', 'Woodruff', 'Campion', 'Vetch', 'Mallow', 'Dill',
+  // G10#27: no cast names here (Burdock, Sorrel, Yarrow, Nettle, Teasel and Lovage belong to named characters).
+  'Feverfew', 'Groundsel', 'Fleabane', 'Clover', 'Primrose', 'Bistort', 'Hollyhock', 'Chervil', 'Lupin', 'Sedge',
+  'Agrimony', 'Marjoram', 'Rue', 'Comfrey', 'Self-Heal', 'Woodruff', 'Campion', 'Vetch', 'Mallow', 'Dill',
 ] as const;
 export const NPC_LAST = [
-  'Loamsby', 'Clodbury', 'Spadewell', 'Pebblecup', 'Mudkettle', 'Rakeham', 'Sievewright', 'Kettleby',
-  'Gravelbottom', 'Hoesworth', 'Twinebarrow', 'Bucketts', 'Peatley', 'Dibbler',
+  'Loamsby', 'Clodbury', 'Trugford', 'Pebblecup', 'Mudkettle', 'Rakeham', 'Sievewright', 'Kettleby',
+  'Potterhill', 'Hoesworth', 'Twinebarrow', 'Bucketts', 'Peatley', 'Hedgecombe',
 ] as const;
 /** What a gnome says when a mower flings it (toasted as `Name: "line"`). Dry, no gore. */
 export const RUNOVER_LINES = [

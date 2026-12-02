@@ -52,9 +52,9 @@ export const STORY: StoryFile = {
   comms: {
     'm14-drainpipe-court': {
       0: brief(
-        ['pip', 'Okay, hear me out. I lost my toolbox on a bet at Drainpipe Court.'],
+        ['pip', 'I lost my toolbox at Drainpipe Court. I bet it, actually. Lost is kinder.'],
         ['pip', 'Cardoon Trowelly has it. Beat him to seven points and I get it back.'],
-        ['pip', 'Three hundred acorns for you. Okay, Tansy pays. Do not tell her.'],
+        ['pip', 'Tansy pays you. Do not tell her. Do not tell her I said so.'],
       ),
       1: call(
         ['pip', 'Swish says seven points, and he will go easy. He never goes easy.'],

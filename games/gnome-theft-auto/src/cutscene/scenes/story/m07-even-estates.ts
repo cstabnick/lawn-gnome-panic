@@ -57,8 +57,8 @@ export const EVEN_ESTATES_INTRO: SceneScript = {
     { do: 'say', who: 'player', text: 'Your Ride-On?' },
     // Button: her own ride, parked and spotless, with a flag on it.
     cut(JP.single('juniper', 'mcu')),
-    { do: 'face', who: 'juniper', at: 'juniper-ride', s: 0.5 },
     { do: 'say', who: 'juniper', text: 'Mine has a flag. Nobody sneaks anywhere with a flag.' },
+    { do: 'face', who: 'juniper', at: 'juniper-ride', s: 0.5 },
     { do: 'sfx', id: 'flutter', at: 'juniper-ride', gain: 0.7, async: true },
     { do: 'cam', shot: { kind: 'cut', pos: up(20.2, -65.4, 1.3), look: 'juniper-ride', fov: 40 } },
     { do: 'wait', s: 1.8 },
@@ -102,7 +102,7 @@ export const EVEN_ESTATES_MID: SceneScript = {
     { id: 'player', player: true, at: SITE_PLAYER.at, yaw: SITE_PLAYER.yaw, held: 'field-camera' },
     { id: 'juniper', preset: 'juniper', name: 'Councilwoman Vance', at: SITE_JUNIPER.at, yaw: SITE_JUNIPER.yaw, held: null },
     { id: 'chard', preset: 'chard', name: 'Chard Levelright', at: SITE_CHARD.at, yaw: SITE_CHARD.yaw, held: 'torch', hidden: true },
-    { id: 'watch-a', name: 'Night-Watchman Plumb', look: WATCH_LOOK, at: SITE_WATCH_A.at, yaw: SITE_WATCH_A.yaw, hidden: true },
+    { id: 'watch-a', name: 'Night-Watchman Dowel', look: WATCH_LOOK, at: SITE_WATCH_A.at, yaw: SITE_WATCH_A.yaw, hidden: true },
     { id: 'watch-b', name: 'Night-Watchman Bevel', look: WATCH_LOOK, at: SITE_WATCH_B.at, yaw: SITE_WATCH_B.yaw, hidden: true },
   ],
   vehicles: mid,
@@ -115,6 +115,7 @@ export const EVEN_ESTATES_MID: SceneScript = {
   ],
   steps: [
     // Hook: the shutter, the three permits, level to the quarter-inch.
+    { do: 'face', who: 'juniper', at: 'player', s: 0.2, async: true },
     cut(PERMITS_SHOT),
     { do: 'sfx', id: 'shutter', gain: 0.8 },
     { do: 'wait', s: 1.5 },

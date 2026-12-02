@@ -1,7 +1,7 @@
-// Chapter 1 story scenes, fourth file: Founder's Boot (intro) and the chapter 1 closer.
+// Act I story scenes, fourth file: Founder's Boot (intro) and the act I closer.
 // Owner: the Story A re-direction lane; E20 row 15 extended the outro. Played by ch1-founders-boot (quests/story/15-founders-boot.ts).
 import type { ScriptActor, SceneScript, Step, Vec2 } from '../../script';
-import { beat, coverage, cut, pushIn, shot } from '../../direct';
+import { cut, pushIn, shot } from '../../direct';
 import { carMark, markOf, pathOf, spot, up } from './kit';
 
 type Look = NonNullable<ScriptActor['look']>;
@@ -12,13 +12,9 @@ const MAYOR_LOOK: Look = { hat: 0x2c3e50, shirt: 0x8b1e24, beard: 0xeeeeee, glas
 const ENFORCER_LOOK: Look = { hat: 0x18181e, shirt: 0xc9b99b };
 
 const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
-/** Pip and Tansy at the bay: every shot of their exchange on one side of their line. */
-const BAY = coverage('pip', 'tansy', 1);
 
 // ---- Stage marks (quests/stages/turfton.ts, turftonB.ts) ---------------------------------------------------------------
 const BAY_PLAYER = markOf('side-valve-bay', 'player');
-const BAY_TANSY = markOf('side-valve-bay', 'tansy');
-const BAY_PIP = markOf('side-valve-bay', 'pip');
 
 const AMPH_BAILIFF_A = markOf('amphitheater', 'hoa-bailiff', 0);
 const AMPH_BAILIFF_B = markOf('amphitheater', 'hoa-bailiff', 1);
@@ -58,9 +54,10 @@ const BODEGA = markOf('bodega-front', 'bodega');
 const CAT_AT: Vec2 = [-78.4, 88.4];
 
 /**
- * Founder's Boot, intro: Vesper's HOA tribunal during Founder's Trim Day. Tansy tells the crew; the Amphitheater (Reginald
- * reads the charges and plants the Whirligig; a bailiff; the Mayor in a fresh coat); the Boot float on parade; then Pip's
- * first "Okay, hear me out" at the bay, the plan, and Tansy's flat "...Yes." Notes:
+ * Founder's Boot, intro: Vesper's HOA tribunal during Founder's Trim Day. The player already knows the tribunal, the three
+ * blocks and Pip's plan (parade-permits-intro, #15 p1, where act I's one "Okay, hear me out" is spent), so this is only
+ * the day itself: the Amphitheater (Reginald reads the charges against the three blocks and plants the Whirligig; a
+ * bailiff; the Mayor in a fresh coat), then the Boot float on parade. Notes:
  * docs/design/gnome-theft-auto/direction/scenes/founders-boot-intro.md.
  */
 export const FOUNDERS_BOOT_INTRO: SceneScript = {
@@ -71,32 +68,23 @@ export const FOUNDERS_BOOT_INTRO: SceneScript = {
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/founders-boot-intro.md' },
   actors: [
     { id: 'player', player: true, at: BAY_PLAYER.at, yaw: BAY_PLAYER.yaw },
-    { id: 'tansy', preset: 'tansy', at: BAY_TANSY.at, yaw: BAY_TANSY.yaw },
-    { id: 'pip', preset: 'pip', at: BAY_PIP.at, yaw: BAY_PIP.yaw },
     // Reginald stands on the dais floor in front of the lectern (his mark's dais edge is a wall).
-    { id: 'reginald', preset: 'reginald', at: [-86, -91], yaw: 0, hidden: true },
-    { id: 'bailiff-a', name: 'HOA Bailiff', look: ENFORCER_LOOK, at: AMPH_BAILIFF_A.at, yaw: AMPH_BAILIFF_A.yaw, hidden: true },
-    { id: 'bailiff-b', name: 'HOA Bailiff', look: ENFORCER_LOOK, at: AMPH_BAILIFF_B.at, yaw: AMPH_BAILIFF_B.yaw, hidden: true },
-    { id: 'mayor', name: 'Mayor Mulch', look: MAYOR_LOOK, at: [-88, -80], yaw: 0, hidden: true },
+    { id: 'reginald', preset: 'reginald', at: [-86, -91], yaw: 0 },
+    { id: 'bailiff-a', name: 'HOA Bailiff', look: ENFORCER_LOOK, at: AMPH_BAILIFF_A.at, yaw: AMPH_BAILIFF_A.yaw },
+    { id: 'bailiff-b', name: 'HOA Bailiff', look: ENFORCER_LOOK, at: AMPH_BAILIFF_B.at, yaw: AMPH_BAILIFF_B.yaw },
+    { id: 'mayor', name: 'Mayor Mulch', look: MAYOR_LOOK, at: [-88, -80], yaw: 0 },
   ],
   vehicles: [
     { id: 'boot', kind: 'boot-float', at: PARADE[0], yaw: -Math.PI / 2, hidden: true },
   ],
   steps: [
-    // 1. Hook: Tansy at her bay, the news first.
-    cut({ kind: 'cut', pos: [-142.88, 1.25, 69.8], look: 'tansy', fov: 46 }),
-    { do: 'say', who: 'tansy', text: 'Vesper has called an emergency HOA zoning tribunal at the Amphitheater.' },
-    { do: 'say', who: 'tansy', text: 'During Founder\'s Trim Day. So nobody can protest it.' },
-    // 2. The Amphitheater: the charges, read by Reginald.
-    { do: 'spawn', id: 'reginald' },
-    { do: 'spawn', id: 'bailiff-a' },
-    { do: 'spawn', id: 'bailiff-b' },
-    { do: 'spawn', id: 'mayor' },
+    // 1. Hook: the Amphitheater on Trim Day, the tribunal sitting (the player knows why from p1). The charges, by Reginald.
     cut(spot('amphitheater', 'wide')),
-    { do: 'wait', s: 2.2 },
+    { do: 'sfx', id: 'knock', at: 'reginald', gain: 0.5, async: true },
+    { do: 'wait', s: 2.6 },
     { do: 'sfx', id: 'paper', at: 'reginald', gain: 0.4, async: true },
     cut(shot('reginald', 'mcu')),
-    { do: 'say', who: 'reginald', text: 'Municipal Code four-oh-four, dash B: unlawful grass is a crime against the Tribunal.' },
+    { do: 'say', who: 'reginald', text: 'Municipal Code four-oh-four, dash B: three blocks of unlawful grass. Condemned in full.' },
     cut(shot('reginald', 'cu')),
     // The plant: the Whirligig, cited under "unauthorised verticality" (named again in chapter 3).
     { do: 'say', who: 'reginald', text: 'Item two: unauthorised verticality. One Whirligig, Fort Sandpit.' },
@@ -109,30 +97,19 @@ export const FOUNDERS_BOOT_INTRO: SceneScript = {
     { do: 'sfx', id: 'bell', at: 'mayor', gain: 0.5, async: true },
     { do: 'gesture', who: 'mayor', name: 'wave', s: 1.2, async: true },
     { do: 'say', who: 'mayor', text: 'Fresh coat for the occasion! Ding, ding!' },
-    // 3. The Boot on parade: a follow on the float, then cut away while it rolls on.
+    // 2. The Boot on parade, heading for them: a follow on the float, then the dolly holds as it rolls on. The player's cue.
     { do: 'spawn', id: 'boot' },
     { do: 'cam', shot: { kind: 'follow', who: 'boot', offset: [0, 4, -13], lag: 0.5 } },
     { do: 'sfx', id: 'engine-rev', at: 'boot', gain: 0.4, async: true },
     { do: 'drive', vehicle: 'boot', path: PARADE.slice(0, -1), speed: 11, async: true },
     { do: 'wait', s: 6 },
-    { do: 'cam', shot: { kind: 'dolly', from: up(-74, -134, 9), to: up(-80, -131, 9), look: 'boot', s: 5, fov: 50 } },
+    { do: 'cam', shot: { kind: 'dolly', from: up(-74, -134, 14), to: up(-80, -131, 13), look: 'boot', s: 5, fov: 50 } },
     { do: 'wait', s: 5 },
-    // 4. Back at the bay: Pip's first "Okay, hear me out", then Tansy's answer. One side of the line all scene.
-    { do: 'walk', who: 'player', path: [[-147, 67]], speed: 1.4, async: true },
-    { do: 'cam', shot: BAY.single('pip', 'mcu', { handheld: 0.02 }) },
-    { do: 'say', who: 'pip', text: 'Okay, hear me out.' },
-    { do: 'gesture', who: 'pip', name: 'point', s: 1.1, async: true },
-    { do: 'cam', shot: BAY.single('pip', 'ms', { handheld: 0.02 }) },
-    { do: 'say', who: 'pip', text: 'We steal the Boot and park it in the jury box.' },
-    beat('pause'),
-    { do: 'cam', shot: BAY.single('tansy', 'mcu') },
-    { do: 'face', who: 'tansy', at: [-136, 82], s: 0.3 },
-    { do: 'say', who: 'tansy', text: '...Yes.' },
   ],
 };
 
 /**
- * Chapter 1 closer (row 15's final outro), at dusk: Juniper cuts the ribbon in the Amphitheater with the Boot still in the
+ * Act I closer (row 15's final outro), at dusk: Juniper cuts the ribbon in the Amphitheater with the Boot still in the
  * jury box and rezones Vesper's three condemned blocks as Founders' Green; Tansy's "Stamped. Filed. Ours."; Hedda's
  * headline; Asphalt knew; then Vesper alone at the window of his tower, and the threat. Ends on Vesper, never a gag.
  * Notes: docs/design/gnome-theft-auto/direction/scenes/founders-boot-outro.md.
@@ -219,7 +196,7 @@ export const FOUNDERS_BOOT_OUTRO: SceneScript = {
     // The button: the threat, held. The title comes up over him.
     { do: 'music', track: null, fade: 1.2 },
     { do: 'wait', s: 1.0 },
-    { do: 'title', text: 'END OF CHAPTER 1' },
+    { do: 'title', text: 'END OF ACT I' },
     { do: 'wait', s: 3 },
     { do: 'title', text: null },
   ],

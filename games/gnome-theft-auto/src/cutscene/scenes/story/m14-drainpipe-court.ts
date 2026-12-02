@@ -42,7 +42,7 @@ const INTRO: SceneScript = {
     ...exchangeLooks('pip', 'player', 0.05),
     cut(PIP_PLAYER.single('pip', 'mcu')),
     { do: 'sfx', id: 'thud', at: up(-86, 30, 0.5), gain: 0.35, async: true },
-    { do: 'say', who: 'pip', text: 'Okay, hear me out. I lost my toolbox at this court.' },
+    { do: 'say', who: 'pip', text: 'I lost my toolbox at this court. I bet it, actually. Lost is kinder.' },
     cut(PIP_PLAYER.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Lost it how?' },
     cut(PIP_PLAYER.single('pip', 'mcu')),
@@ -174,7 +174,7 @@ const OUTRO: SceneScript = {
     // Pip turns to the player, but the camera stays on the court side: his face, not the player's shoulder.
     { do: 'face', who: 'pip', at: [-92.8, 25.5], s: 0.8 },
     beat('pause'),
-    { do: 'say', who: 'pip', text: 'Back home, everything is already built. The lawns. The jobs. Us.' },
+    { do: 'say', who: 'pip', text: 'Back in Fescue, everything is already built. The lawns. The jobs. Us.' },
     cut(PIP_CARDOON.single('pip', 'cu')),
     { do: 'say', who: 'pip', text: 'A Potsworth gets a stool and a ledger. Mine had my name on it.' },
     cut(PIP_PLAYER.single('player', 'mcu')),

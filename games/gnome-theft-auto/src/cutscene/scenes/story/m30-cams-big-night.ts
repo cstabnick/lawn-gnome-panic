@@ -94,6 +94,10 @@ export const M30_CAMS_BIG_NIGHT_INTRO: SceneScript = {
     { do: 'say', who: 'player', text: 'Does Tansy know?' },
     cut(ASK.single('cam', 'mcu')),
     { do: 'say', who: 'cam', text: 'She says do not bet the bench.' },
+    cut(ASK.single('player', 'mcu')),
+    { do: 'say', who: 'player', text: 'You park cars for Patio Heights?' },
+    cut(ASK.single('cam', 'mcu')),
+    { do: 'say', who: 'cam', text: 'Tips. For the entry.' },
     // 5. The turn: the sincere line, flat, said to the bay and not to the person.
     cut(pushIn('cam', 'mcu', 3.6, { toward: 'player', side: 25 })),
     { do: 'say', who: 'cam', text: 'Nobody has ever come to watch me.' },
@@ -165,7 +169,7 @@ export const M30_CAMS_BIG_NIGHT_MID: SceneScript = {
     { do: 'say', who: 'lulu', text: 'He did. Nobody finishes last on purpose.' },
     // 5. The turn: Cam says thanks, flat, and goes to the line.
     cut(pushIn('cam', 'ms', 3.2, { toward: 'lulu', side: -25 })),
-    { do: 'say', who: 'cam', text: 'Thanks.' },
+    { do: 'say', who: 'cam', text: 'Thanks. You gave me a lead. I gave it back.' },
     { do: 'walk', who: 'cam', path: [LINE_SWEEP[0]], speed: 1.8, async: true },
     { do: 'wait', s: 1.0 },
     // 6. Button: he sweeps the finish line. Her laugh runs out under the floodlights.

@@ -68,7 +68,8 @@ export const M22_OFF_AIR_INTRO: SceneScript = {
     { do: 'say', who: 'sorrel', text: 'Nothing. They want me quiet.' },
     // 4. The turn: she wants Pip, and says he will not want to come.
     cut(shot('sorrel', 'cu', { side: -20 })),
-    { do: 'say', who: 'sorrel', text: 'The van went west. Bring Pip. He knows vans, and he will not want to come.' },
+    { do: 'say', who: 'sorrel', text: 'The van went west. Bring Pip. The Elder asked for him.' },
+    { do: 'say', who: 'sorrel', text: 'He will not want to come.' },
     // 5. Pip, at the bay, hears his name.
     cut(shot('pip', 'mcu')),
     { do: 'sfx', id: 'clatter', at: 'pip', gain: 0.35, async: true },

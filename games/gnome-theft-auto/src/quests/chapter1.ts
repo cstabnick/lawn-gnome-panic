@@ -82,7 +82,7 @@ export const CHAPTER_1_QUESTS: readonly QuestDef[] = [
         text: 'Crack the HOA Enforcers guarding the clamped Cloverfield bikes',
         targets: [
           { id: 'hoa-clamp-1', name: 'HOA Enforcer Finch', near: [56, -60], hint: 'Downtown Block (60, -60)', look: HOA_LOOK },
-          { id: 'hoa-clamp-2', name: 'HOA Enforcer Bramble', near: [64, -60], hint: 'Downtown Block (60, -60)', look: HOA_LOOK },
+          { id: 'hoa-clamp-2', name: 'HOA Enforcer Grommet', near: [64, -60], hint: 'Downtown Block (60, -60)', look: HOA_LOOK },
         ],
       },
       {
@@ -151,7 +151,7 @@ export const CHAPTER_1_QUESTS: readonly QuestDef[] = [
         text: 'Crack Vesper\'s HOA bodyguards covering the handover',
         targets: [
           { id: 'tail-hoa-1', name: 'HOA Bodyguard Felt', near: [160, -160], hint: 'Patio Heights', look: HOA_LOOK },
-          { id: 'tail-hoa-2', name: 'HOA Bodyguard Loam', near: [170, -170], hint: 'Patio Heights', look: HOA_LOOK },
+          { id: 'tail-hoa-2', name: 'HOA Bodyguard Tack', near: [170, -170], hint: 'Patio Heights', look: HOA_LOOK },
         ],
       },
       {

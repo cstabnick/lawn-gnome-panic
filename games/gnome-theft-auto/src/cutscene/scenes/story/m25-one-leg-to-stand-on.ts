@@ -1,11 +1,12 @@
 // Story row 25: One Leg to Stand On. Wader's Rest at dusk: the Flock of the One Leg stand on one leg before the Standing Lady,
 // Brother Godwit wobbles and owes two cups, and Mother Saxifrage Wader offers Driftwood's raft for one sermon on one leg.
 // After the sermon (the hold game, E17) she says the one line that is never explained, looking straight at the player: the
-// Even Cut, on the longest day. Back at the trailer Driftwood has his raft, with a feather he did not order, and the player does
+// Even Cut, on the longest day. Back at his canal mooring Driftwood has his raft, with a feather he did not order, and the player does
 // not laugh. Funny first, ominous on the last line (the mid scene); nothing answers it.
 // Notes: docs/design/gnome-theft-auto/direction/scenes/m25-one-leg-to-stand-on-{intro,mid,outro}.md
-import type { ScriptActor, SceneScript } from '../../script';
+import type { ScriptActor, SceneScript, Vec3 } from '../../script';
 import { beat, coverage, cut, exchangeLooks, shot } from '../../direct';
+import { waterAt } from '../../../terrain';
 import { carMark, markOf, spot, up } from './kit';
 
 type Look = NonNullable<ScriptActor['look']>;
@@ -15,16 +16,17 @@ const GREY: Look = { hat: 0x9aa0a8, shirt: 0x8d9096, pants: 0x6f7378 };
 
 // ---- Stage marks (quests/stages/story/s25-one-leg-to-stand-on.ts) -------------------------------------------------------------
 const CIRCLE = 'waders-circle';
-const HITCH = 'driftwood-hitch';
+const MOORING = 'driftwood-mooring';
 const MOTHER = markOf(CIRCLE, 'saxifrage');
 const GODWIT = markOf(CIRCLE, 'godwit');
 const CIRCLE_PLAYER = markOf(CIRCLE, 'player');
-const DRIFTWOOD = markOf(HITCH, 'driftwood');
-const HITCH_PLAYER = markOf(HITCH, 'player');
-const COMBINE = carMark(HITCH, 'hitch-combine');
+const DRIFTWOOD = markOf(MOORING, 'driftwood');
+const MOORING_PLAYER = markOf(MOORING, 'player');
+const BUGGY = carMark(MOORING, 'mooring-buggy');
+const RAFT = carMark(MOORING, 'mooring-raft');
 
-/** The raft, towed to a stop behind the combine (east of the hitch), nose to the trailer. */
-const RAFT_AT: [number, number] = [43.5, 458.6];
+/** A point `h` metres above the canal surface: the plume and the cup ride on the water, not on the bed. */
+const onWater = (x: number, z: number, h: number): Vec3 => [x, (waterAt(x, z)?.surface ?? up(x, z, 0)[1]) + h, z];
 
 const SAX = coverage('saxifrage', 'player', 1);
 const SAX_GOD = coverage('saxifrage', 'godwit', -1);
@@ -98,7 +100,7 @@ const MID: SceneScript = {
     cut(SAX.single('saxifrage', 'ms')),
     { do: 'sfx', id: 'cloth', at: 'saxifrage', gain: 0.35, async: true },
     { do: 'gesture', who: 'saxifrage', name: 'cheer', s: 1.4, async: true },
-    { do: 'say', who: 'saxifrage', text: 'Well stood, friend. The raft waits at the east gate, with a feather on.' },
+    { do: 'say', who: 'saxifrage', text: 'Well stood, friend. The Flock punt the raft to the loch road. Feather on.' },
     cut(SAX.single('player', 'mcu')),
     { do: 'sfx', id: 'flutter', at: 'saxifrage', gain: 0.3, async: true },
     { do: 'say', who: 'player', text: 'Why a feather?' },
@@ -132,28 +134,29 @@ const OUTRO: SceneScript = {
   sky: 'golden',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/m25-one-leg-to-stand-on-outro.md', kind: 'outro' },
   actors: [
-    { id: 'player', player: true, at: HITCH_PLAYER.at, yaw: HITCH_PLAYER.yaw },
+    { id: 'player', player: true, at: MOORING_PLAYER.at, yaw: MOORING_PLAYER.yaw },
     { id: 'driftwood', preset: 'driftwood', at: DRIFTWOOD.at, yaw: DRIFTWOOD.yaw },
   ],
   vehicles: [
-    { id: 'combine', kind: COMBINE.kind, from: 'player', at: COMBINE.at, yaw: COMBINE.yaw },
+    { id: 'buggy', kind: BUGGY.kind, from: 'player', at: BUGGY.at, yaw: BUGGY.yaw },
+    // The raft sits in the canal at its mooring, where row 32 starts.
+    { id: 'raft', kind: RAFT.kind, at: RAFT.at, yaw: RAFT.yaw },
   ],
   props: [
-    { id: 'raft', prefab: 'walnut-dinghy', at: up(RAFT_AT[0], RAFT_AT[1], 0), yaw: Math.PI / 2, size: 3.4 },
-    { id: 'plume', prefab: 'flamingo-plume', at: up(RAFT_AT[0] + 0.6, RAFT_AT[1], 1.1), yaw: 0.4, size: 0.9 },
-    { id: 'cup', prefab: 'reed-tea-cup', at: up(RAFT_AT[0] - 0.4, RAFT_AT[1] + 0.2, 0.62), yaw: 0 },
+    { id: 'plume', prefab: 'flamingo-plume', at: onWater(RAFT.at[0] - 1.1, RAFT.at[1], 1.1), yaw: 0.4, size: 0.9 },
+    { id: 'cup', prefab: 'reed-tea-cup', at: onWater(RAFT.at[0] + 0.3, RAFT.at[1] + 0.2, 0.62), yaw: 0 },
   ],
   steps: [
     // Hook: the raft, with a pink plume tied to its tiller, and a man seeing it for the first time.
-    cut(spot(HITCH, 'raft')),
-    { do: 'sfx', id: 'creak', at: up(RAFT_AT[0], RAFT_AT[1], 0.5), gain: 0.4, async: true },
-    { do: 'walk', who: 'driftwood', path: [[RAFT_AT[0] - 3.4, RAFT_AT[1] - 2.2]], speed: 1.5, async: true },
+    cut(spot(MOORING, 'raft')),
+    { do: 'sfx', id: 'creak', at: onWater(RAFT.at[0], RAFT.at[1], 0.5), gain: 0.4, async: true },
+    { do: 'walk', who: 'driftwood', path: [[DRIFTWOOD.at[0] + 1.2, DRIFTWOOD.at[1] + 0.4]], speed: 1.5, async: true },
     { do: 'wait', s: 2.4 },
     { do: 'face', who: 'driftwood', at: 'player', s: 0.4 },
     cut(DRIFT.single('driftwood', 'mcu')),
     { do: 'say', who: 'driftwood', text: 'My raft. She has a feather. Why has my raft got a feather?' },
     cut(DRIFT.single('player', 'mcu')),
-    { do: 'say', who: 'player', text: 'They blessed it.' },
+    { do: 'say', who: 'player', text: 'They punted her across the loch. And blessed her.' },
     cut(DRIFT.single('driftwood', 'mcu')),
     { do: 'say', who: 'driftwood', text: 'She was blessed already. The canal did that.' },
     // The turn: the favour, and the question he asks the way he asks the tide.

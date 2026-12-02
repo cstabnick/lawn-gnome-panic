@@ -52,7 +52,7 @@ export const QUARTER_INCH_INTRO: SceneScript = {
     cut(TALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Why not ask him?' },
     cut(TALK.single('juniper', 'mcu', { height: 'low' })),
-    { do: 'say', who: 'juniper', text: 'We last spoke at a funeral. He measured the flowers.' },
+    { do: 'say', who: 'juniper', text: 'We last spoke properly at a funeral. He measured the flowers.' },
     // The player's face takes it.
     ...reaction('player', { toward: 'juniper', hold: 'pause' }),
     // The calipers, from her hand to theirs.

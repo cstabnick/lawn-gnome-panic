@@ -128,6 +128,8 @@ const FLUSH_SOUND_RANGE = 60;
 const DEBUG_BIRD_DIST = 12;
 /** Near the hide (for the HUD hint). */
 const HIDE_HINT_RANGE = 30;
+/** The life-list pill shows within this many metres of the hide (D39). */
+const PILL_RANGE = 60;
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
@@ -575,6 +577,7 @@ export function createBirding(deps: BirdingDeps): Birding {
         claimable: store.claimable(BIRDS.length).length > 0,
         wind: wildName(windAt(f.time)),
         hint: nearHide ? `${HIDE.name}: talk to ${HIDE.keeper}` : null,
+        pill: viewing || Math.hypot(px - HIDE.x, pz - HIDE.z) <= PILL_RANGE,
       });
       scopeUi.setHidden(f.paused);
       scopeUi.update(f.dt);

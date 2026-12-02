@@ -24,7 +24,7 @@ export const PLACE_STYLE: Readonly<Record<PlaceKind, { name: string; color: stri
   skyway: { name: 'Skyway', color: '#8a8f9c' },
   hangar: { name: 'Hangar Two (your aircraft)', color: '#2b5f8a' },
   boathouse: { name: 'Mossbank Boathouse (your boats)', color: '#2a8f8a' },
-  lockup: { name: 'Side-Valve Lock-Up', color: '#c4661f' },
+  lockup: { name: 'Side-Valve Lock-Up (your vehicles)', color: '#c4661f' },
   lodge: { name: 'Tuft & Tally Lodge', color: '#7a9a3a' },
   hide: { name: 'Reedwatch Hide', color: '#5a9a8a' },
   tackle: { name: 'The Bent Pin', color: '#3f8fb0' },
@@ -57,6 +57,28 @@ const PLACE_SET: ReadonlySet<string> = new Set<string>(Object.keys(PLACE_STYLE))
 const OUTLINE = '#0c0f13';
 const WHITE = '#ffffff';
 const TAU = Math.PI * 2;
+
+/** The big-map legend's groups (G9#14), in the order the legend lists them. */
+export type LegendGroup = 'quests' | 'services' | 'shops' | 'sport' | 'yours' | 'places';
+export const LEGEND_GROUP_NAME: Readonly<Record<LegendGroup, string>> = {
+  quests: 'Quests', services: 'Services', shops: 'Shops', sport: 'Sport and fun', yours: 'Your things', places: 'Places',
+};
+/** Which legend group a place kind is listed under. */
+export const PLACE_GROUP: Readonly<Record<PlaceKind, LegendGroup>> = {
+  hospital: 'services', glaze: 'services', salvage: 'services', exchange: 'services', works: 'services',
+  shop: 'shops', mart: 'shops', casino: 'shops', tackle: 'shops', 'dealer-car': 'shops', 'dealer-boat': 'shops',
+  'dealer-air': 'shops',
+  speedway: 'sport', court: 'sport', skate: 'sport', golf: 'sport', ski: 'sport', icefish: 'sport', bears: 'sport',
+  lodge: 'sport', hide: 'sport', whirligig: 'sport', stage: 'sport',
+  hangar: 'yours', boathouse: 'yours', lockup: 'yours', home: 'yours',
+  tower: 'places', airfield: 'places', skyway: 'places', onramp: 'places', town: 'places', park: 'places', edge: 'places',
+  campus: 'places', observatory: 'places', windfarm: 'places', story: 'quests',
+};
+
+/** One style for map names (G4#33): a name that starts with a lower-case "the " takes a capital ("The Capwood Run"). */
+export function labelCase(text: string): string {
+  return text.startsWith('the ') ? `T${text.slice(1)}` : text;
+}
 
 export function isPlace(b: Blip): b is Blip & { kind: PlaceKind } {
   return b.kind !== undefined && PLACE_SET.has(b.kind);

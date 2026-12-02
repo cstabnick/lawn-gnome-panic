@@ -1,8 +1,10 @@
 // Entry: the full game, or (#minigame) this game's Gnome Party slice played alone against 3 CPUs.
+import { installCrashReport, markLoadStage } from './crashReport';
 import { loadMyGnome } from '@lawn/gnome';
 import { initGtaWasm } from './wasm/gtaWasm';
 import { hideLoading, loadingProgress, showLoading } from './loading/loader';
 
+installCrashReport();
 showLoading(['Fetching your gnome', 'Syncing your save', 'Building Turfton', 'Planting the gnomes']);
 loadingProgress(0, 'Fetching your gnome');
 await Promise.all([loadMyGnome(), initGtaWasm()]);
@@ -14,5 +16,6 @@ if (/[#&]minigame\b/.test(location.hash)) {
   loadingProgress(1, 'Syncing your save');
   await (await import('./cloudSave')).startCloudSave();
   loadingProgress(2, 'Building Turfton');
+  markLoadStage('Building Turfton');
   await import('./app');
 }

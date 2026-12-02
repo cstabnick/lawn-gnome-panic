@@ -225,12 +225,15 @@ export function createEngineVoice(ctx: AudioContext, dest: AudioNode): EngineVoi
   const last: Partial<Record<Key, number>> = {};
   /** Glide a param, skipping changes under 0.5% so a steady engine schedules nothing. */
   const glide = (key: Key, param: AudioParam, v: number, now: number, tau: number): void => {
+    // A non-finite value makes setTargetAtTime throw (and a throw in the frame stops the game): keep the last one.
+    if (!Number.isFinite(v)) return;
     const prev = last[key];
     if (prev !== undefined && Math.abs(v - prev) <= 0.005 * Math.abs(prev) + 1e-5) return;
     last[key] = v;
     param.setTargetAtTime(v, now, tau);
   };
   const jump = (key: Key, param: AudioParam, v: number, now: number): void => {
+    if (!Number.isFinite(v)) return;
     last[key] = v;
     param.cancelScheduledValues(now);
     param.setValueAtTime(v, now);

@@ -152,3 +152,12 @@ export function dopplerRatio(
   const r = (SOUND_SPEED - vl) / (SOUND_SPEED - vs);
   return Math.min(1.25, Math.max(0.8, r));
 }
+
+/**
+ * Speed as a share of top speed for the engine sound (over 1 on a boost). A vehicle that never drives itself has
+ * maxSpeed 0 (the Spokewheel gondola): 0 / 0 was NaN, Web Audio threw on it inside the frame, and the game froze (L121).
+ */
+export function speedFraction(speed: number, maxSpeed: number): number {
+  if (!(maxSpeed > 0) || !Number.isFinite(speed)) return 0;
+  return Math.abs(speed) / maxSpeed;
+}

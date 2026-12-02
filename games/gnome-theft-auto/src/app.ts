@@ -112,6 +112,9 @@ import { SAVE_KEY as QUEST_SAVE_KEY } from './quests/quests';
 import { surfaceAt } from './surfaces';
 import * as terrain from './terrain';
 import { aboveGround, heightAt } from './terrain';
+import { flyerExit, flyerHeight } from './craft/exitGuard';
+import { markLoaded, reportCrash } from './crashReport';
+import { speedFraction } from './sound/engineModel';
 import { createTraffic } from './traffic';
 import type { BiomeId, Blip, CameraMode, Driver, HudRoute, Npc, Vehicle, VehicleKind } from './types';
 import { beginMount, doorsOf, stepMount, type MountSeq } from './mount';
@@ -142,7 +145,8 @@ import { playGunShot } from './gunSounds';
 import { aimZoom, decodeGunWire, encodeGunWire, loadoutIds, stepAim } from './gunMods';
 import { buyMods, fitLoadout, fittedLoadout, onGunModsChange } from './gunModStore';
 import { crackAchievements, modFitAchievements, shotAchievements } from './gunAchievements';
-import { buildWorld } from './world';
+import { buildWorldAsync } from './world';
+import { mark as markLoadTime } from '@lawn/profiler';
 import { beginPlantHarvest } from './flora/harvest';
 import { createFlora } from './flora/runtime';
 import { createPhysicsAchievements } from './physicsAchievements';
@@ -219,7 +223,7 @@ import { defaultLoadout, encodeLoadout, isStockLoadout, normalizeLoadout, type L
 import { ownedLoadout } from './glazeStore';
 import { glazeAchievements } from './glazeAchievements';
 import { createGlazeStage, type GlazeStage } from './glazeStage';
-import { beginFrame, endFrame, initPerf, measure, section } from './perf';
+import { beginFrame, endFrame, initPerf, section } from './perf';
 import { cullAll, cullStats, registerLate, registerScenery, setCullScale, syncCullSet, updateCull } from './cull';
 import { createQualityGovernor, initialTier, shadowFrame } from './quality';
 import { followSunShadow, sizeSunShadow } from './sunShadow';
@@ -231,7 +235,7 @@ import { ensureGlyphStyle } from './ui/glyphs';
 import { createDock } from './ui/dock';
 import { createGnomlet } from './gnomlet/gnomlet';
 import { registerGnomeyBird } from './gnomlet/apps/gnomeyBird';
-import { hideLoading } from './loading/loader';
+import { hideLoading, loadingBreath, loadingProgress } from './loading/loader';
 import { bandAchievement } from './bandAchievements';
 
 // Phones: a lighter render keeps the frame rate up (fewer pixels, a smaller shadow map): quality.ts starts them on 'medium'.
@@ -275,16 +279,22 @@ function resize(): void {
 window.addEventListener('resize', resize);
 resize();
 
+await loadingBreath();
 const hud = createHud(ui);
 const sceneryFrom = scene.children.length;
 // Mowable plants (flora/): small plants leave the static batches while the world is built; createFlora draws and mows them.
 // ?flora=0 keeps them static and solid as before (to compare).
 if (new URLSearchParams(location.search).get('flora') !== '0') beginPlantHarvest();
-const world = measure('world build', () => buildWorld(scene, renderer));
+// Built in steps with a breath between them, so the loading screen keeps answering taps (HB1, L122).
+const worldT0 = performance.now();
+const world = await buildWorldAsync(scene, renderer, loadingBreath);
+markLoadTime('world build', performance.now() - worldT0);
 // The Turfton Skyway and the Unfinished Span (highways/): colliders, meshes, and spawns kept off them.
 installSkyways(scene, world);
 world.boxes.push(...buildLockupMarking(scene));
 hud.setWorld(world);
+loadingProgress(3, 'Planting the gnomes');
+await loadingBreath();
 // Render quality (quality.ts): pixel ratio, the sun's shadow box and map, and the culler's distances (cull.ts), stepped
 // down and back up by measured frame time unless ?quality= fixes it.
 const quality0 = initialTier(location.search, COARSE);
@@ -578,6 +588,7 @@ const outskirts = createOutskirts({
   teleport: (x, z, yaw) => { player.respawn(x, z, yaw); chase.yaw = yaw; },
 });
 world.boxes.push(...outskirts.boxes);
+await loadingBreath();
 const worldSound = createWorldSound();
 let lastFootX = 0;
 let lastFootZ = 0;
@@ -928,6 +939,7 @@ bindSkyTraffic(sky);
 const boatTraffic = createBoatTraffic(scene, vehicles, world);
 const wakes = createWakes(scene);
 
+await loadingBreath();
 // The phone (📱, P, pad Back) and the Side-Valve Lock-Up (lockup/): 5 owned vehicles, stored by driving into the
 // Side-Valve bay, and the Sling-Lift that lowers one beside the player. The taxi is a phone app too.
 const phone = createPhone(ui, {
@@ -1297,6 +1309,7 @@ const hobbyIntros = installHobbyIntros({
   onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !cutscene.active,
 });
 
+await loadingBreath();
 const stats = { cracked: 0, driven: new Set<VehicleKind>(), whirligigStolen: false, trespassed: false };
 
 // Flight and biome state. A gnome that bails with an open canopy and lands on its feet earns the skydiver achievement.
@@ -1471,7 +1484,8 @@ function boardRide(host: number, seat: number, name: string): void {
 
 /** Get off a mower a remote player drives. A flyer only lets you out low down; higher up you ride it down. */
 function getOffRide(v: Vehicle): void {
-  if (v.spec.flies && v.y > 1.5) {
+  const f = v.spec.flies ? flyerExit(v, flyerHeight(v)) : 'out';
+  if (f === 'bail' || f === 'tooLow') {
     hud.toast('Too high to jump out. Ask them to land.');
     return;
   }
@@ -1485,7 +1499,7 @@ function leaveRide(): void {
   riding = null;
   const v = player.vehicle;
   if (v && !v.exploded) speakerVehicle = v;
-  if (v && v.spec.flies && aboveGround(v.x, v.y, v.z) > BAIL_MIN_ALTITUDE) player.bail(v);
+  if (v && v.spec.flies && flyerHeight(v) > BAIL_MIN_ALTITUDE) player.bail(v);
   else player.exit();
   input.refresh();
   radio.stop({ keepPlaying: !!v && !v.exploded });
@@ -1509,7 +1523,9 @@ function getOut(): void {
     getOffRide(v);
     return;
   }
-  if (v.spec.flies && aboveGround(v.x, v.y, v.z) > BAIL_MIN_ALTITUDE) {
+  // Height over the floor under the flyer (ground, deck, roof or water), never world y (L125).
+  const flyer = v.spec.flies ? flyerExit(v, flyerHeight(v)) : 'out';
+  if (flyer === 'bail') {
     // Bail out in mid-air: the parachute opens by itself (see player.updateAir).
     v.driver = 'none';
     speakerVehicle = v;
@@ -1520,11 +1536,11 @@ function getOut(): void {
     hud.toast('Bailing out!');
     return;
   }
-  if (v.spec.flies && v.y > 1.5) {
+  if (flyer === 'tooLow') {
     hud.toast('Too low to jump. Land first.');
     return;
   }
-  if (v.spec.fixedWing && v.y <= 1.5 && Math.abs(v.speed) > 6) {
+  if (flyer === 'slowDown') {
     hud.toast('Slow down first.');
     return;
   }
@@ -1908,9 +1924,18 @@ function cutsceneSkyFrame(dt: number, live: LiveWorld | null): void {
 }
 
 let loaderGone = false;
+/** One frame. A throw inside it is reported (crashReport.ts) and the loop goes on, instead of freezing the game. */
 function frame(now: number): void {
+  try {
+    frameBody(now);
+  } catch (e) {
+    reportCrash(e, 'frame');
+    requestAnimationFrame(frame);
+  }
+}
+function frameBody(now: number): void {
   // The loading screen (index.html, loading/) goes once the first frame has been drawn.
-  if (!loaderGone) { loaderGone = true; requestAnimationFrame(() => hideLoading()); }
+  if (!loaderGone) { loaderGone = true; markLoaded(); requestAnimationFrame(() => hideLoading()); }
   beginFrame();
   beginVehicleFrame();
   quality.update(now - last);
@@ -2191,7 +2216,8 @@ function frame(now: number): void {
       chase.shake?.(Math.min(0.3, slam * 0.05));
       if (seaState() === 'blustery' && slam > 5 && Math.abs(v.speed) > v.spec.maxSpeed * 0.6) damageVehicle(v, 0.03);
     }
-    setEngine(true, Math.abs(v.speed) / v.spec.maxSpeed, v.spec.flies, v.spec.kind === 'plane', { throttle: v.driver === 'player' ? inp.moveY : 0, spec: v.enginePitch ? { ...v.spec, pitch: v.enginePitch } : v.spec, variant: v.variant, hp: v.hp, waterlog: v.waterlog, stalled: v.waterlogStalled, propOut: wb && (wb.air ?? 0) > 0.05 ? 1 : 0 });
+    // maxSpeed 0 (the Spokewheel gondola, L121) gave 0 / 0 = NaN revs, and the Web Audio call threw and stopped the frame loop.
+    setEngine(true, speedFraction(v.speed, v.spec.maxSpeed), v.spec.flies, v.spec.kind === 'plane', { throttle: v.driver === 'player' ? inp.moveY : 0, spec: v.enginePitch ? { ...v.spec, pitch: v.enginePitch } : v.spec, variant: v.variant, hp: v.hp, waterlog: v.waterlog, stalled: v.waterlogStalled, propOut: wb && (wb.air ?? 0) > 0.05 ? 1 : 0 });
   } else {
     player.updateFoot(inp, chase.yaw, dt, world);
     if (buff.speedMult > 1 && Math.hypot(inp.moveX, inp.moveY) > 0.1) {
@@ -3046,7 +3072,15 @@ if (stageParams.get('cull') !== '0') {
   registerLate(scene, lateFrom, new Set([player.model.object, ...vehicles.map((veh) => veh.object), ...npcs.list.map((n) => n.model.object)]));
 }
 // Compile every material's shader now, off-screen ones included, so the first look at a new area does not stall.
-measure('shader warm-up', () => renderer.compile(scene, camera));
+// compileAsync lets the browser link programs in parallel and keeps the loading screen answering taps meanwhile (HB1).
+await loadingBreath();
+const warmT0 = performance.now();
+try {
+  await renderer.compileAsync(scene, camera);
+} catch {
+  renderer.compile(scene, camera);
+}
+markLoadTime('shader warm-up', performance.now() - warmT0);
 requestAnimationFrame(frame);
 
 // Save Trainer (src/trainer/): F9 or `, Options > Save Trainer, the 🛠 button under ?debug. Lazy: nothing loads until opened.

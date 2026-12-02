@@ -544,6 +544,7 @@ export interface EngineOpts {
 export function setEngine(on: boolean, speed01: number, flying: boolean, plane = false, opts: EngineOpts = {}): void {
   if (!ctx || !master) return;
   if (!engine && !on) return;
+  if (!Number.isFinite(speed01)) speed01 = 0;
   if (!engine) engine = createEngineVoice(ctx, master);
   const now = ctx.currentTime;
   const dt = engineT < 0 ? 0 : Math.min(0.1, Math.max(0, now - engineT));

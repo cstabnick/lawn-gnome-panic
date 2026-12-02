@@ -673,6 +673,8 @@ export interface Traffic {
   update(dt: number, vehicles: Vehicle[], world: World, playerX: number, playerZ: number, view?: TrafficView): void;
   /** Tests and ?debug: every ambient car, near (live) or off-screen. */
   debugGhosts?(): readonly { id: number; kind: VehicleKind; x: number; z: number; live: boolean; from: number; to: number }[];
+  /** Tests: the road segment a live driver is on and what it is doing (pulling out, backing out, parked, blocked), or null. */
+  debugDriver?(id: number): { from: number; to: number; next: number | null; passing: boolean; reversing: boolean; visiting: boolean; blocked: boolean } | null;
   /** The NPC driver leaves v (rider model removed, v.driver = 'none'). Returns where they stand, their look and where they were headed (an errand, "to the park for a picnic"), or null if none. */
   ejectDriver(v: Vehicle): { x: number; z: number; look: GnomeLook; reason: string | null } | null;
   /**

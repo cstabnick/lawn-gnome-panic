@@ -9,7 +9,7 @@ import type { Blip, Box, Npc, Vehicle } from '../types';
 import { normalizeLoadout } from '@lawn/glaze';
 import { collideVehicles, createVehicle, removeVehicle, setVehicleLook, syncVehicleMesh } from '../vehicles';
 import { restoreVehicle } from './questPins';
-import { stepNpcCar } from '../npcChassis';
+import { driveToward } from '../npcChassis';
 import { createFollowWatchdog, setFollowStats } from './followWatchdog';
 import type { ObjectiveDef, QuestDeps, Run } from './types';
 import { heightAt } from '../terrain';
@@ -74,15 +74,9 @@ function makeGroundRing(scene: THREE.Scene, x: number, z: number, radius: number
   return m;
 }
 
+/** Drive a quest NPC (the follow leader, a hauler) toward (tx, tz) at `speed` m/s on the shared NPC model (npcChassis.ts driveToward, HB3). */
 function steerToward(v: Vehicle, tx: number, tz: number, speed: number, dt: number, deps: QuestDeps): void {
-  const dx = tx - v.x;
-  const dz = tz - v.z;
-  const targetYaw = Math.atan2(dx, dz);
-  const diff = angleDiff(targetYaw, v.yaw);
-  const steer = Math.max(-1, Math.min(1, -diff * 2.2));
-  const turnScale = Math.abs(diff) > 0.45 ? 0.55 : 1;
-  const throttle = Math.min(1, (speed * turnScale) / Math.max(1, v.spec.maxSpeed));
-  stepNpcCar(v, { throttle, steer, lift: 0 }, dt, deps.world);
+  driveToward(v, tx, tz, speed, dt, deps.world);
   syncVehicleMesh(v, dt);
 }
 

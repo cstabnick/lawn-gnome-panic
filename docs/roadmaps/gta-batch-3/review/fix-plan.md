@@ -491,3 +491,5 @@ Assigned by severity: 38 blockers, 238 polish, 98 nits. Spirit findings are all 
 ## Carried over from fix epics (orchestrator)
 
 - G6#26 (towers see-through from Windfall Croft): needs tower materials or `cull.ts`; give to FX19 or the round-2 fix.
+
+- From FX19: "Entering Mossy Wood" at the Bin Depot comes from region data (G8#25); the see-through towers from Windfall Croft are distance fog on the skyline (G6#26): fog or tower materials. Round 2.

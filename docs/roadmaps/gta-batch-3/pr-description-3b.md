@@ -26,6 +26,8 @@ Follow-up to #372 (merged). Continues the batch-3 plan (`docs/roadmaps/gta-batch
 
 - **FX15 the Unmown and the west country:** waist-high grass in the preserve, the manor's back with a door, a reedy Wader's Rest, a denser Oldroot Wood, an asymmetric Espalier End, hedged fields, copses and a deer pond across the west.
 
+- **FX19 HUD, map and phone layout:** no more overlapping buttons on phones (checked at 390x844 and 844x390), big-map labels no longer pile up and the phone map fills the screen, a decluttered minimap, one toast queue, the Options and Ledger fixes.
+
 ### In progress
 - **HB1 hotfixes (done, see above)** for reports after #372: crash on iPhone Safari, crash on the Spokewheel ferris wheel, can't leave a crashed plane ("too close to ground"), loading-screen postcards not clickable, distant camera shaking when walking down a slope.
 - **Editorial-review fix epics** still open: FX07, FX08, FX10, FX13–FX20, FX22–FX24 (`docs/roadmaps/gta-batch-3/review/fix-plan.md`), plus **HB2** golf play (fairway shapes, club clipping, swing animation, aim trail, ball visibility and finder, club shown, golf cart) and **HB3** NPC driving (turn overshoot, traffic collision gaps).

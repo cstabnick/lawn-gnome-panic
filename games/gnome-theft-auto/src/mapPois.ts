@@ -13,7 +13,8 @@ import { landmarkPlaces } from './towers';
 import { TOWN } from './outskirts/town';
 import { CAMPUS, OBSERVATORY, ROOTWELL_FIELD } from './campus/types';
 import { BURROW_DOOR, UNDERSPAN, WADERS_REST } from './societies/config';
-import { PARKS } from './parks/blocks';
+import { PARKS, parkNameNow } from './parks/blocks';
+import { greenOpen } from './parks/greenOpen';
 import { EDGE_LABELS, EDGE_NAMES, type EdgeId } from './fringe/belt';
 import type { Blip } from './types';
 
@@ -24,7 +25,7 @@ function compassOf(from: { x: number; z: number }, to: { x: number; z: number })
   return dz < 0 ? 'north' : 'south';
 }
 
-export function placeBlips(): Blip[] {
+export function placeBlips(open: boolean = greenOpen()): Blip[] {
   const at = (kind: PlaceKind, x: number, z: number, label: string): Blip =>
     ({ x, z, color: PLACE_STYLE[kind].color, kind, label });
   const defs = skywayDefs();
@@ -59,8 +60,10 @@ export function placeBlips(): Blip[] {
     ...stunts,
     at('skyway', 255, -130, 'East Beltway'),
     ...SKYWAY_SITES.map((s) => at('works', s.x, s.z, s.name)),
-    // One blip per park name: Founders' Green is three PARKS rows (L92).
-    ...PARKS.filter((p, i) => PARKS.findIndex((q) => q.name === p.name) === i).map((p) => at('park', p.x, p.z, p.name)),
+    // One blip per park name: Founders' Green is two PARKS rows (L92). FX07 (D1): "The condemned blocks" until W03.
+    ...PARKS.filter((p, i) => PARKS.findIndex((q) => q.name === p.name) === i).map((p) => at('park', p.x, p.z, parkNameNow(p, open))),
+    // FX07 (D8): Turfton City Hall, the upside-down planter on the north-east block (stage 'city-hall-steps').
+    at('town', 30, -90, 'Turfton City Hall'),
     ...(Object.keys(EDGE_NAMES) as EdgeId[]).map((id) => at('edge', EDGE_LABELS[id].x, EDGE_LABELS[id].z, EDGE_NAMES[id])),
     // Pardonlin, the Unmown and the roads between them (E28). Kinds reuse existing ones: town, park, edge, skyway.
     at('town', -1600, -100, 'Pardonlin'),

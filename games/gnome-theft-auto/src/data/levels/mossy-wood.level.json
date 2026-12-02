@@ -467,8 +467,8 @@
     },
     {
       "prefab": "garden-rock",
-      "x": 70,
-      "z": -120,
+      "x": 55,
+      "z": -60,
       "rot": 1.04,
       "scale": 6,
       "solid": true

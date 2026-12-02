@@ -49,8 +49,8 @@ export const SIDE_UNLOCKS: readonly SideUnlock[] = [
   { questId: 'sq-mulch-pyramid', after: 'ch1-founders-boot', why: 'Patio Heights to Side-Valve haul; end of act I, before the bay is seized.' },
   { questId: 'nc-skyway', after: 'ch1-founders-boot', why: 'End of act I: the player can drive well enough for the deck.' },
   { questId: 'nc-odd-jobs', after: 'ch1-founders-boot', why: 'Act II costs Acorns and the flat has a loan; the sim jobs earn them.' },
-  { questId: 'sq-gutter-bowls-sessions', after: 'ch1-founders-boot', why: "Fennel gave the cap back and keeps a list of lines nobody has skated; the Gutter Bowls are in Founders' Green." },
-  { questId: 'sq-court-regulars', after: 'm14-drainpipe-court', why: "Swish's court is in Founders' Green, open once the player has been through the park; Cardoon beats Pip in m14." },
+  { questId: 'sq-gutter-bowls-sessions', after: 'ch1-founders-boot', why: "Fennel gave the cap back and keeps a list of lines nobody has skated; the Gutter Bowls, condemned until #15, are in Founders' Green now." },
+  { questId: 'sq-court-regulars', after: 'm14-drainpipe-court', why: "Swish's court is on the condemned blocks, a squat the regulars run; open once the player has been through the park; Cardoon beats Pip in m14." },
   // E17 societies (societyQuests.ts, loamdeepQuests.ts) and the Dewdrop (E18, dewdropQuests.ts): Hogweed under the Span.
   { questId: 'sq-underspan-verticality', after: 'm10-under-the-span', why: 'Hogweed under the Unfinished Span; the player can drive the Skyway by now. He meets the player in m10.' },
   { questId: 'sq-dewdrop-1', after: 'm10-under-the-span', why: "The Rolling Prototype: Hogweed's ball rolls loose past the player under the Span (m10)." },

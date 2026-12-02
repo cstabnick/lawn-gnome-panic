@@ -140,7 +140,7 @@ describe("Founders' Green app", () => {
     _resetGnomletApps();
     registerFoundersApp(fakeDeps(fakeSave(false), null, null, []));
     const app = getGnomletApp('founders-green');
-    expect(app?.label).toBe("Founders' Green");
+    expect(app?.label).toBe('The Courts');
     expect(app?.group).toBe('fun');
     expect(app?.detail?.()).toBe('Court: 3 of 4 won. Lines done: 3');
   });

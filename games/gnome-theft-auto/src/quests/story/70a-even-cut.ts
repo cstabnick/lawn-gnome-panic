@@ -25,7 +25,8 @@ const QUESTS: readonly QuestDef[] = [
     // E23 L103: a squad shoot-out; the Hat Watch may notice (1 hat) but sends no pursuits.
     hoaSteps: { 0: { cap: 1 } },
     title: 'Air Support',
-    giver: 'dust-overlook',
+    // G12#1 (FX24): Tansy waits at the crossing where row 69 left the player, not back at the overlook.
+    giver: 'meridian-crossing',
     prereq: 'm69-the-combine-wakes',
     chapter: 5,
     rewardAcorns: 500,
@@ -49,8 +50,10 @@ const QUESTS: readonly QuestDef[] = [
   {
     id: P2,
     title: 'Deck Drop',
-    giver: 'dust-overlook',
+    giver: 'meridian-crossing',
     prereq: P1,
+    // G12#1 (FX24): starts itself where p1 ends (the giver is the fallback after a reload between parts).
+    continues: true,
     chapter: 5,
     rewardAcorns: 500,
     radioBulletin: P2,
@@ -72,6 +75,19 @@ const QUESTS: readonly QuestDef[] = [
 
 export const STORY: StoryFile = {
   quests: QUESTS,
+  givers: {
+    // G12#1 (FX24): the finale's giver, on the south kerb of the z = 0 road at the meridian, where row 69 ends.
+    'meridian-crossing': {
+      id: 'meridian-crossing',
+      name: 'The downtown crossing',
+      label: 'Talk to Tansy',
+      x: -14,
+      z: 7,
+      exit: { x: -12.5, z: 5.5, yaw: Math.PI },
+      room: 'street',
+      letter: 'T',
+    },
+  },
   comms: {
     [P1]: {
       0: brief(

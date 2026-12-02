@@ -29,8 +29,10 @@ const QUESTS: readonly QuestDef[] = [
     // E23 L103: a squad shoot-out; the Hat Watch may notice (1 hat) but sends no pursuits.
     hoaSteps: { 0: { cap: 1 } },
     title: 'The Gilded Lawn-Throne',
-    giver: 'dust-overlook',
+    giver: 'meridian-crossing',
     prereq: 'ch5-even-cut-p2',
+    // G12#1 (FX24): starts itself where p2 ends (the giver is the fallback after a reload between parts).
+    continues: true,
     chapter: 5,
     rewardAcorns: 500,
     radioBulletin: P3,
@@ -53,8 +55,9 @@ const QUESTS: readonly QuestDef[] = [
   {
     id: FINAL,
     title: 'The Even Cut',
-    giver: 'dust-overlook',
+    giver: 'meridian-crossing',
     prereq: P3,
+    continues: true,
     chapter: 5,
     rewardAcorns: 2500,
     achievement: 'gta-even-cut',

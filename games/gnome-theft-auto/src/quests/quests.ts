@@ -29,7 +29,7 @@ import { TESSIE } from '../config';
 import { createQuestPins, recoverVehicleNear } from './questPins';
 import type { QuestPins } from './questPins';
 import { hoaCap, hoaPolicyFor } from './hoaPolicy';
-import type { CutsceneRequest, CutsceneSpec, GiverDef, ObjectiveDef, QuestDef, QuestDeps, QuestSave, Run, TargetDef } from './types';
+import type { ChoiceOption, CutsceneRequest, CutsceneSpec, GiverDef, ObjectiveDef, QuestDef, QuestDeps, QuestSave, Run, TargetDef } from './types';
 
 export type { QuestDeps, Run };
 
@@ -38,6 +38,9 @@ const TARGET_COLOR = '#ff7a00';
 /** A target runs when the player gets this close. */
 const SPOOK_DISTANCE = 16;
 const SPOOK_COOLDOWN = 5;
+/** G12#1 (FX24): seconds after a part's completion banner before its `continues` part starts itself. */
+export const CONTINUE_DELAY_S = 3;
+
 /** How near the player must stand to a giver to use it. */
 const GIVER_RANGE = 4.2;
 /** What a target wears under the colours its definition sets, so its poster and its body always match. */
@@ -483,6 +486,8 @@ export function createQuests(
   const pins = createQuestPins();
   let retryIn = 0;
   let rideWreckT = 0;
+  /** G12#1 (FX24): a `continues` part waiting to start itself where its prereq part ended, and seconds until it does. */
+  let pendingContinue: { id: string; t: number } | null = null;
 
   let clockT = 0;
   /** One giver's 3D marker parts. `kind` is the colour they were last set to. */
@@ -656,8 +661,12 @@ export function createQuests(
       next();
       return;
     }
-    // A 'choice' ending's own payoff scene wins over the quest's outro.
-    const ending = run.outro?.();
+    // A 'choice' ending's own payoff scene wins over the quest's outro; D48: a choice-gated variant of it wins over that.
+    let ending = run.outro?.();
+    const chosen = chosenOption(q, save);
+    if (chosen?.outroWhen && (saves[chosen.outroWhen.quest]?.ending === 'B' ? 'B' : 'A') === chosen.outroWhen.is) {
+      ending = chosen.outroWhen.outro;
+    }
     run.cleanup();
     run = null;
     activeId = null;
@@ -671,7 +680,30 @@ export function createQuests(
     notifySaveChanged();
     tessieCheck();
     noticeUnlocks();
-    payOut(q, ending ? { kind: 'script', script: ending } : q.outro);
+    payOut(q, ending ? { kind: 'script', script: ending } : q.outro, chosen?.doneText);
+  }
+
+  /** The option a finished quest's 'choice' objective picked (save.ending), or undefined. */
+  function chosenOption(q: QuestDef, save: QuestSave): ChoiceOption | undefined {
+    const choice = q.objectives.find((o): o is Extract<ObjectiveDef, { kind: 'choice' }> => o.kind === 'choice');
+    if (!choice || !save.ending) return undefined;
+    return save.ending === 'B' ? choice.optionB : choice.optionA;
+  }
+
+  /** G12#1: the `continues` part that follows `q` (its prereq), if it is now available. */
+  function continuationOf(q: QuestDef): QuestDef | undefined {
+    return questList.find((n) => n.continues && n.prereq === q.id && isQuestAvailable(n, saves));
+  }
+
+  /** G12#1: start a `continues` part in place: its intro where the player stands, then activate it (no giver walk). */
+  function startContinuation(next: QuestDef): void {
+    const req = requestFor(next);
+    deps.cutscene.play(req, () => {
+      if (activeId !== null || !isQuestAvailable(next, saves)) return;
+      activate(next);
+      deps.hud.banner('NEW CONTRACT', 3000);
+      deps.play('whistle');
+    }, { onTrigger: triggerFor(next) });
   }
 
   /** Plays a quest's mid-quest scene (a SCENES id), then `after`; straight to `after` when there is none. */
@@ -686,7 +718,7 @@ export function createQuests(
   }
 
   /** The completion payout: acorns, debt, bulletin, banner and toast. */
-  function payOut(q: QuestDef, outroSpec: CutsceneSpec | undefined): void {
+  function payOut(q: QuestDef, outroSpec: CutsceneSpec | undefined, doneText = q.doneText): void {
     const reward = q.rewardAcorns ?? 250;
     deps.economy?.earn(reward, `Quest: ${q.title}`);
     if ((q.chapter === 1 || q.chapter === 2 || q.id === 'first-contract') && deps.economy) {
@@ -700,7 +732,7 @@ export function createQuests(
 
     const announce = (): void => {
       deps.hud.banner('CONTRACT COMPLETE', 3500);
-      deps.hud.toast(q.doneText, 9000);
+      deps.hud.toast(doneText, 9000);
       deps.play('steal');
       if (q.achievement) deps.unlock(q.achievement);
       deps.hud.setObjective({
@@ -709,6 +741,9 @@ export function createQuests(
         demo: !!q.demo,
       });
       hideTrackerIn = 14;
+      // G12#1: the next part of a split set piece starts itself here, once the banner has been read.
+      const next = continuationOf(q);
+      if (next) pendingContinue = { id: next.id, t: CONTINUE_DELAY_S };
     };
     // The payoff scene first (the save is already done, so a reload never replays the quest), then the banner.
     const outro = outroSpec ? specRequest(q, outroSpec) : null;
@@ -825,6 +860,14 @@ export function createQuests(
         m.side.position.y = bob;
       }
       run?.update(dt, px, pz);
+      if (pendingContinue && !activeId && !deps.cutscene.active) {
+        pendingContinue.t -= dt;
+        if (pendingContinue.t <= 0) {
+          const next = quest(pendingContinue.id);
+          pendingContinue = null;
+          if (next && isQuestAvailable(next, saves)) startContinuation(next);
+        }
+      }
       if (activeId) {
         const pl = deps.player;
         const pv = pl?.vehicle;

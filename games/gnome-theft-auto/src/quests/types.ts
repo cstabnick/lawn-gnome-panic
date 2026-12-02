@@ -322,6 +322,13 @@ export interface ChoiceOption {
   achievement?: string;
   /** A SCENES id played when the quest ends this way (instead of the quest's `outro`). */
   outro?: string;
+  /**
+   * D48 (FX24): a choice-gated outro. When quest `quest`'s own choice picked `is`, play `outro` instead of this option's
+   * `outro` (e.g. the finale's ending played with Cam left in his cell, row 62's option B).
+   */
+  outroWhen?: { quest: string; is: 'A' | 'B'; outro: string };
+  /** D48 (FX24): the completion toast when the quest ends this way (instead of the quest's `doneText`). */
+  doneText?: string;
 }
 
 export interface QuestDef {
@@ -330,6 +337,12 @@ export interface QuestDef {
   giver: string;
   /** Prerequisite quest id that must be 'done' before this quest is offered. */
   prereq?: string;
+  /**
+   * G12#1 (FX24): a part that follows its `prereq` part starts itself where that part ended: a few seconds after the
+   * prereq's outro (and completion banner), its intro plays in place and it activates. The giver stays as the fallback
+   * (a reload between the two parts offers it there); a continued part never starts twice (it is 'active' once begun).
+   */
+  continues?: true;
   /** Story chapter number (1..5), used for Kiln-Debt paydown and pacing. */
   chapter?: number;
   /** Acorn reward on completion (defaults to 250). */

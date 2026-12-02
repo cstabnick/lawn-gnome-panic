@@ -28,8 +28,10 @@ export interface WorldChangeDef {
   where: string;
   /** The Turfton FM news line, played the first time the player is in a vehicle after the change turns on ('' = none). */
   bulletin: string;
-  /** W17 only: the Ending B line (Ending A uses `bulletin`). */
+  /** The option-B line (option A uses `bulletin`): W17's Ending B, or `choiceQuest`'s option B. */
   bulletinB?: string;
+  /** G12#3 (FX24): whose 'choice' picks `bulletinB` (default the finale, ch5-even-cut): W19 reads row 62's. */
+  choiceQuest?: string;
 }
 
 export const WORLD_CHANGES: readonly WorldChangeDef[] = [
@@ -72,8 +74,9 @@ export const WORLD_CHANGES: readonly WorldChangeDef[] = [
     bulletin: 'Turfton FM news: clover is growing on the meridian. The grass is, the council says, uneven. The council says it fondly.',
     bulletinB: 'Turfton FM news: the meridian now lights up at night in a grid. The council is calling it a feature.' },
   // E22: Cam's epilogue line (row 62's choice): freed, he sweeps the new Green; left for the Watch, his broom waits on a bench.
-  { id: 'W19', title: "Cam's broom", after: ['ch5-even-cut', 'm62-cams-cell'], where: "Founders' Green",
-    bulletin: "Turfton FM news: somebody is sweeping Founders' Green before anybody asked. Nobody is complaining. He apologises anyway." },
+  { id: 'W19', title: "Cam's broom", after: ['ch5-even-cut', 'm62-cams-cell'], where: "Founders' Green", choiceQuest: 'm62-cams-cell',
+    bulletin: "Turfton FM news: somebody is sweeping Founders' Green before anybody asked. Nobody is complaining. He apologises anyway.",
+    bulletinB: "Turfton FM news: a broom has been left on a bench on Founders' Green. Nobody has claimed it. It is very well kept." },
 ];
 
 const BY_ID = new Map(WORLD_CHANGES.map((w) => [w.id, w]));
@@ -118,6 +121,12 @@ export function isChanged(id: string, saves?: Record<string, QuestSave>): boolea
     }
   }
   return activeWorldChanges(s ?? {}).includes(id);
+}
+
+/** G12#3 (FX24): the option that picks a change's bulletin: its `choiceQuest`'s choice, else the finale's ending. */
+export function bulletinChoiceOf(id: string, saves: Record<string, QuestSave>): 'A' | 'B' {
+  const q = worldChangeDef(id)?.choiceQuest;
+  return q ? choiceOf(saves, q) : endingOf(saves);
 }
 
 /** The Turfton FM bulletin key for a change (radio/content.ts EVENT_BULLETINS). */

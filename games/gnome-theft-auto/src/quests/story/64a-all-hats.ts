@@ -86,6 +86,8 @@ const QUESTS: readonly QuestDef[] = [
     title: 'All Hats: By Air',
     giver: 'dust-overlook',
     prereq: P1,
+    // G12#1 (FX24): starts itself where p1 ends (the giver is the fallback after a reload between parts).
+    continues: true,
     chapter: 4,
     rewardAcorns: 300,
     radioBulletin: P2,

@@ -1,13 +1,21 @@
 // Gnome Theft Auto HUD: Hat Watch hats, health bar, gun and ammo, flight readout, cracked count, crosshair, prompts,
 // toasts, a biome label, a big banner and a minimap. Everything lives in one #gta-hud container appended to #ui.
 import { damagedDef, getPrefab, prefabIcon, prefabIconElement } from '@lawn/prefabs';
-import { CITY_HALF, GUNS, MAX_HEAT, ROAD_WIDTH, ROOTWELL_AIRFIELD } from './config';
-import { REGIONS, REGION_IDS, waterBodies, waterPaths } from './levels';
+import { CITY_HALF, GUNS, MAX_HEAT, ROAD_WIDTH, ROOTWELL_AIRFIELD, TERRAIN, WORLD_HALF } from './config';
+import { REGIONS, REGION_IDS, regionAt, waterBodies, waterPaths } from './levels';
 import { BODIES } from './water';
-import { normalAt, terrainFlat } from './terrain';
+import { GRID_N, normalAt, terrainFlat } from './terrain';
 import type { Blip, GunKind, Hud, HudState, RoadNode, WatchSearch, World } from './types';
 import { isTyping, KEYS } from './keys';
-import { drawPlaceIcon, isPlace, layoutMapLabels, PLACE_STYLE, RIM_PLACES, type MapLabelWish, type PlaceKind } from './mapIcons';
+import {
+  drawPlaceIcon, isPlace, labelCase, layoutMapLabels, LEGEND_GROUP_NAME, PLACE_GROUP, PLACE_STYLE, RIM_PLACES,
+  type LegendGroup, type MapLabelWish, type PlaceKind,
+} from './mapIcons';
+import { Z } from './ui/layers';
+import { currentInterior } from './interiors/runtime';
+import { paintGridBytes } from './terrainPaint';
+import { GROUND_KIND } from './terrainMesh';
+import { PAINT_KINDS, type PaintKind } from './landforms';
 import { PIT_LANE, TRACK, trackSamples } from './raceTrack/track';
 import { ALL_TRACKS } from './raceTrack/tracks';
 import { ROUTES, routesOfKind } from './mountainRoutes/routes';
@@ -21,39 +29,49 @@ import { currentGlyphSet, onInputSourceChange } from './ui/inputSource';
 
 const CSS = `
 #gta-hud{position:fixed;inset:0;pointer-events:none;font-family:system-ui,sans-serif;font-weight:700;color:#fff;
-  text-shadow:0 1px 3px rgba(0,0,0,.85);
+  z-index:${Z.hudChrome};text-shadow:0 1px 3px rgba(0,0,0,.85);
   --sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);
   --sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--m:max(18px,4vw);}
+body.gta-bigmap-open #gta-hud{z-index:${Z.bigMap};}
 #gta-hud .gta-tl{position:absolute;top:calc(var(--sat) + var(--m));left:calc(var(--sal) + var(--m));max-width:190px;
   padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.25);font-size:12px;box-sizing:border-box;}
 #gta-hud .gta-label{font-size:11px;letter-spacing:.08em;opacity:.95;}
-#gta-hud .gta-hats{display:flex;gap:4px;margin-top:4px;}
 /*
- * The right-hand column, top to bottom: the minimap, the icon row (two faces, then the settings gear), the gun with its
- * ammo, and the gun's name. --gta-map is the minimap's size in px; the settings gear uses the same offset (options.ts).
+ * The right-hand column, top to bottom: the minimap, the button row (the pinned shortcuts, then the Gnomlet button; both
+ * gnomlet.ts), then .gta-rcol: the status (Clay and the Hat Watch, which are read-outs, not buttons, so they have no
+ * round chrome), the gun with its ammo and the gun's name. --gta-map is the minimap's size in px (gnomlet.ts reads it).
  */
-#gta-hud .gta-meters{position:absolute;top:calc(var(--sat) + var(--m) + var(--gta-map, 128px) + 8px);right:calc(var(--sar) + 62px);
-  height:44px;display:flex;align-items:center;gap:8px;}
-@media (max-height:500px){#gta-hud .gta-evade.on{top:calc(var(--sat) + var(--m) + var(--gta-map, 128px) + 64px);right:calc(var(--sar) + var(--m) + 104px);}}
-#gta-hud .gta-evade{position:absolute;top:calc(var(--sat) + var(--m) + var(--gta-map, 128px) + 146px);right:calc(var(--sar) + var(--m));
-  display:none;flex-direction:column;align-items:flex-end;gap:2px;max-width:calc(100vw - 2 * var(--m) - 62px);pointer-events:none;
-  font-size:11px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);}
-#gta-hud .gta-evade.on{display:flex;}
-#gta-hud .gta-evade-bar{width:64px;height:6px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden;}
-#gta-hud .gta-evade-fill{height:100%;width:0;background:#6fd36f;}
-#gta-hud .gta-evade-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
-#gta-hud .gta-meter{position:relative;display:block;width:40px;height:40px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));}
-#gta-hud .gta-meter img{position:absolute;left:3px;top:3px;width:34px;height:34px;}
+#gta-more-pins{right:calc(env(safe-area-inset-right,0px) + 62px)!important;}
+/* The lock-on talk buttons (social/socialHud.ts) go under the right-hand column, never over the ammo. */
+#gta-social .gta-social-btns{top:max(38%,calc(env(safe-area-inset-top,0px) + max(18px,4vw) + var(--gta-map,128px) + 250px))!important;}
+@media (max-height:500px){#gta-social .gta-social-btns{top:calc(env(safe-area-inset-top,0px) + max(18px,4vw) + var(--gta-map,96px) + 8px)!important;
+  right:calc(env(safe-area-inset-right,0px) + max(18px,4vw) + 110px)!important;}}
+#gta-hud .gta-rcol{position:absolute;top:calc(var(--sat) + var(--m) + var(--gta-map, 128px) + 58px);right:calc(var(--sar) + var(--m));
+  display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+#gta-hud .gta-status{display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
+#gta-hud .gta-srow{display:flex;align-items:center;gap:6px;}
+#gta-hud .gta-meter{position:relative;display:block;width:30px;height:30px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));}
+#gta-hud .gta-meter img{position:absolute;left:0;top:0;width:30px;height:30px;}
 #gta-hud .gta-meter svg{display:block;position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;}
-#gta-hud .gta-meter.hot{animation:gta-pulse .9s ease-in-out infinite;}
-#gta-hud .gta-meter.hoa{animation:gta-pulse .65s ease-in-out infinite;
-  filter:drop-shadow(0 0 5px rgba(212,175,55,.85)) drop-shadow(0 1px 2px rgba(0,0,0,.7));}
+#gta-hud .gta-meter.hoa{filter:drop-shadow(0 0 5px rgba(212,175,55,.85)) drop-shadow(0 1px 2px rgba(0,0,0,.7));}
+#gta-hud .gta-clay{width:64px;height:7px;border-radius:4px;background:rgba(0,0,0,.5);box-shadow:0 0 0 1px rgba(255,255,255,.35);overflow:hidden;}
+#gta-hud .gta-clay-fill{height:100%;width:100%;border-radius:4px;transition:width .2s ease-out,background-color .2s;}
+#gta-hud .gta-wanted{display:none;}
+#gta-hud .gta-wanted.on{display:flex;}
+#gta-hud .gta-pips{display:flex;gap:2px;}
+#gta-hud .gta-pip{display:block;width:16px;height:18px;}
+#gta-hud .gta-pips.hot .gta-pip.lit{animation:gta-pulse .9s ease-in-out infinite;}
+#gta-hud .gta-evade{display:none;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none;
+  font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9);}
+#gta-hud .gta-evade.on{display:flex;}
+#gta-hud .gta-evade-bar{width:96px;height:7px;border-radius:4px;background:rgba(0,0,0,.5);overflow:hidden;}
+#gta-hud .gta-evade-fill{height:100%;width:0;background:#6fd36f;}
+#gta-hud .gta-evade-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(220px,60vw);}
 #gta-hud .gta-hoa{display:none;align-items:center;gap:5px;margin-bottom:4px;padding:3px 8px;border-radius:999px;
   background:#18181f;border:1.5px solid #d4af37;color:#ffd23f;font-size:10px;font-weight:800;letter-spacing:.1em;
   box-shadow:0 0 8px rgba(212,175,55,.45);animation:gta-pulse .9s ease-in-out infinite;width:fit-content;}
 #gta-hud .gta-hoa.on{display:inline-flex;}
-#gta-hud .gta-gunblock{position:absolute;right:calc(var(--sar) + var(--m));top:calc(var(--sat) + var(--m) + var(--gta-map, 128px) + 60px);
-  display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+#gta-hud .gta-gunblock{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
 #gta-hud .gta-gunname{font-size:11px;letter-spacing:.06em;opacity:.9;}
 /* The ammo number floats over the left of the gun; the gun shows on the right. */
 #gta-hud .gta-gunbox{position:relative;width:92px;height:48px;}
@@ -71,14 +89,18 @@ const CSS = `
 #gta-hud .gta-acorns{font-size:13px;font-weight:800;line-height:1.25;color:#ffd23f;font-variant-numeric:tabular-nums;}
 #gta-hud .gta-debt{font-size:11px;line-height:1.25;color:#f5b7b1;margin-top:2px;font-variant-numeric:tabular-nums;}
 #gta-hud .gta-cracked{font-size:12px;margin-top:4px;}
-#gta-hud .gta-substats{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:11px;opacity:.92;}
+#gta-hud .gta-stunts{font-size:11px;margin-top:4px;color:#bff3ff;}
+#gta-hud .gta-time{font-size:11px;margin-top:3px;opacity:.85;font-variant-numeric:tabular-nums;}
+#gta-hud .gta-fade{transition:opacity .5s ease;}
+#gta-hud .gta-fade.gone{opacity:0;}
 #gta-hud .gta-buff{margin-top:4px;padding:2px 8px;border-radius:999px;background:rgba(247,230,28,.2);border:1px solid #f7e61c;color:#fff799;font-size:11px;width:fit-content;}
 #gta-hud .gta-boost-wrap{width:140px;height:7px;border-radius:999px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);overflow:hidden;display:none;}
 #gta-hud .gta-boost-fill{height:100%;width:100%;background:linear-gradient(90deg,#f59e0b,#38bdf8);transition:width .06s linear;}
-#gta-hud .gta-callout{position:absolute;left:50%;top:16%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:25;}
+#gta-hud .gta-callout{position:absolute;left:50%;top:16%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:2;
+  width:max-content;max-width:calc(100vw - 32px);}
 #gta-hud .gta-callout-main{font-size:clamp(22px,5vw,42px);font-weight:900;letter-spacing:.04em;color:#ffd23f;text-shadow:0 2px 8px rgba(0,0,0,.95);animation:gta-scale-in .25s ease-out both;}
 #gta-hud .gta-callout-sub{font-size:clamp(13px,2.5vw,18px);font-weight:700;color:#bff3ff;text-shadow:0 1px 4px rgba(0,0,0,.95);margin-top:2px;}
-#gta-hud .gta-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40;transition:opacity .28s ease-out;}
+#gta-hud .gta-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4;transition:opacity .28s ease-out;}
 #gta-hud .gta-quest{display:none;margin-top:10px;font-size:11.5px;line-height:1.3;}
 #gta-hud .gta-qtitle{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.7;}
 #gta-hud .gta-qline{margin-top:3px;font-weight:600;animation:gta-qline-in .35s ease-out both;}
@@ -91,7 +113,7 @@ const CSS = `
   box-shadow:0 2px 6px rgba(0,0,0,.4);pointer-events:auto;cursor:zoom-in;touch-action:none;}
 #gta-hud .gta-big{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
   padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
-  box-sizing:border-box;background:rgba(0,0,0,.78);pointer-events:auto;z-index:30;}
+  box-sizing:border-box;background:rgba(0,0,0,.78);pointer-events:auto;z-index:3;}
 #gta-hud .gta-big.open{display:flex;}
 body.gta-bigmap-open #gta-touch,body.gta-bigmap-open #gta-dock,body.gta-bigmap-open #gta-more-btn,
 body.gta-bigmap-open #gta-more-pins{visibility:hidden;}
@@ -111,20 +133,27 @@ body.gta-bigmap-open #gta-more-pins{visibility:hidden;}
 #gta-hud .gta-bmhome{right:6px;bottom:106px;font-size:20px;}
 #gta-hud .gta-bigbar{display:flex;align-items:center;gap:10px;max-width:100%;}
 #gta-hud .gta-big .gta-bighint{font-size:12px;opacity:.9;line-height:1.25;}
-#gta-hud .gta-legendpanel{display:none;gap:6px;overflow:auto;box-sizing:border-box;touch-action:pan-y;overscroll-behavior:contain;}
-#gta-hud .gta-legendpanel.on{display:flex;}
-#gta-hud .gta-legendpanel.side{flex-direction:column;flex-wrap:nowrap;width:210px;align-items:flex-start;}
-#gta-hud .gta-legendpanel.below{flex-direction:row;flex-wrap:wrap;align-content:flex-start;justify-content:center;}
-#gta-hud .gta-legendpanel.over{position:absolute;left:6px;right:60px;bottom:6px;max-height:33%;flex-direction:row;flex-wrap:wrap;
-  align-content:flex-start;padding:6px;border-radius:10px;background:rgba(10,12,16,.78);}
-#gta-hud .gta-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 3px;border-radius:999px;
-  background:rgba(20,22,28,.78);border:1px solid rgba(255,255,255,.25);font:600 12px system-ui,sans-serif;white-space:nowrap;}
+/* A phone (G9#13): the map fills the safe area; the Legend button floats top-left, the legend is a sheet at the bottom. */
+#gta-hud .gta-big.full{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));}
+#gta-hud .gta-big.full .gta-bigbar{position:absolute;left:6px;top:6px;}
+#gta-hud .gta-big.full .gta-bighint{display:none;}
+#gta-hud .gta-legendpanel{display:none;overflow:auto;box-sizing:border-box;touch-action:pan-y;overscroll-behavior:contain;}
+#gta-hud .gta-legendpanel.on{display:block;}
+#gta-hud .gta-legendpanel.side{align-self:center;}
+#gta-hud .gta-legendpanel.over{position:absolute;left:6px;right:60px;bottom:6px;max-height:40%;padding:6px 8px;border-radius:12px;
+  background:rgba(10,12,16,.86);}
+#gta-hud .gta-lgroup{break-inside:avoid;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:flex-start;}
+#gta-hud .gta-legendpanel.side .gta-lgroup{flex-direction:column;flex-wrap:nowrap;}
+#gta-hud .gta-lhead{flex-basis:100%;font:800 10px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin:2px 0 0 2px;}
+#gta-hud .gta-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 3px;border-radius:999px;max-width:100%;
+  box-sizing:border-box;background:rgba(20,22,28,.78);border:1px solid rgba(255,255,255,.25);font:600 12px system-ui,sans-serif;white-space:nowrap;}
+#gta-hud .gta-chip span{overflow:hidden;text-overflow:ellipsis;min-width:0;}
 #gta-hud .gta-chip canvas{width:26px;height:26px;flex:none;}
 #gta-hud .gta-big .gta-legendbtn{min-width:44px;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(255,255,255,.8);
   background:rgba(20,20,20,.6);color:#fff;font:700 13px system-ui,sans-serif;pointer-events:auto;cursor:pointer;touch-action:manipulation;}
 #gta-hud .gta-big .gta-legendbtn[aria-pressed="true"]{background:rgba(255,210,63,.3);border-color:#ffd23f;}
 #gta-hud .gta-toasts{position:absolute;top:calc(var(--sat) + var(--m));left:50%;transform:translateX(-50%);
-  display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:50vw;}
+  display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:50vw;z-index:1;}
 #gta-hud .gta-pill{background:rgba(0,0,0,.62);border-radius:999px;padding:6px 14px;font-size:14px;
   line-height:1.25;text-align:center;box-sizing:border-box;max-width:100%;}
 #gta-hud .gta-toast{transition:opacity .4s ease;}
@@ -143,41 +172,51 @@ body.gta-bigmap-open #gta-more-pins{visibility:hidden;}
 #gta-hud .gta-banner-text.out{animation:gta-fade-out .4s ease-in both;}
 #gta-hud .gta-vhint{font-size:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;
   max-width:min(92vw,640px);}
-#gta-hud .gta-online{position:absolute;right:calc(var(--sar) + var(--m));top:calc(var(--sat) + var(--m) + var(--gta-map, 128px) + 124px);font-size:12px;}
+#gta-hud .gta-online{font-size:12px;}
 @keyframes gta-pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.18);}}
 @keyframes gta-blink{0%,100%{opacity:1;}50%{opacity:.35;}}
 @keyframes gta-scale-in{0%{transform:scale(2.2);opacity:0;}60%{transform:scale(.95);opacity:1;}100%{transform:scale(1);opacity:1;}}
 @keyframes gta-fade-out{from{opacity:1;}to{opacity:0;}}
 @keyframes gta-qline-in{from{opacity:0;transform:translateX(-6px);}to{opacity:1;transform:none;}}
 @media (max-width:600px){
-  #gta-hud .gta-toasts{top:calc(var(--sat) + 210px);max-width:80vw;}
+  #gta-hud .gta-toasts{max-width:80vw;}
   #gta-hud .gta-qtitle{font-size:9px;}
   #gta-hud .gta-qline{font-size:11px;margin-top:3px;}
 }
-/* Portrait phone: the touch buttons fill the bottom ~260 px, so the prompt sits above them. */
+/*
+ * Portrait phone: the touch buttons fill the bottom ~260 px, so the prompt sits above them. The toasts and callouts go
+ * under the right-hand column (G9#18, G7#23), and the card stops short of the pinned shortcuts (G9#3).
+ */
 @media (max-width:600px) and (min-height:501px){
+  #gta-hud .gta-tl{max-width:min(190px,calc(100vw - 2 * var(--m) - 160px));}
   #gta-hud .gta-bottom{bottom:calc(var(--sab) + 275px);}
+  #gta-hud .gta-toasts{top:calc(var(--sat) + var(--m) + var(--gta-map, 96px) + 190px);}
+  #gta-hud .gta-callout{top:52%;}
+  /* The region card sits just above the toasts, left of the right-hand column. */
+  #gta-hud .gta-biome{top:calc(var(--sat) + var(--m) + var(--gta-map, 96px) + 150px);padding:0 104px 0 12px;font-size:22px;}
 }
-@media (max-width:420px){
-}
-/* Short screens (a phone in landscape): smaller panel, prompt down low between the stick and the buttons. */
+/*
+ * Short screens (a phone in landscape): smaller panel, prompt down low between the stick and the buttons. The status
+ * moves left of the minimap, so the gun block ends above the touch buttons (G9#18); callouts sit under the toasts.
+ */
 @media (max-height:500px){
   #gta-hud .gta-tl{transform:scale(.78);transform-origin:top left;}
   #gta-hud .gta-bottom{bottom:calc(var(--sab) + 104px);left:22%;right:22%;padding:0;}
   #gta-hud .gta-bottom .gta-pill{font-size:12px;padding:4px 10px;}
   #gta-hud .gta-help{display:none;}
   #gta-hud .gta-toasts{top:calc(var(--sat) + 8px);max-width:40vw;}
+  #gta-hud .gta-callout{top:30%;}
+  #gta-hud .gta-rcol{top:calc(var(--sat) + var(--m) + var(--gta-map, 96px) + 56px);}
+  #gta-hud .gta-status{position:absolute;top:calc(-1 * (var(--gta-map, 96px) + 56px));right:calc(var(--gta-map, 96px) + 12px);}
 }
 `;
 
 /*
- * The two meters are faces, after the Doom status face: the head shows the level in five stages, and a ring round it
- * fills to the exact share, so the amount reads without a number.
+ * The two meters are faces, after the Doom status face: the head shows the level in five stages. Clay has a bar beside
+ * it and the Hat Watch a row of hat pips, so the exact amount reads at a glance.
  *  - Clay (life): the face cracks and chunks off as health drops, down to a crumbled head.
  *  - Hat Watch (wanted): the face goes from calm to alarmed as the watch rises, and gets a cap from the second stage.
  */
-const METER_R = 14.5;
-const RING_C = 2 * Math.PI * METER_R;
 /** Chunks knocked out of a life head: [shape, the stage at or below which it is gone]. */
 const CHUNKS: [string, number][] = [
   ['19,4 30,5 28,13 22,10 18,8', 3],
@@ -237,13 +276,12 @@ function featuresSvg(kind: 'life' | 'wanted', stage: number, ink: string): strin
 }
 
 let maskSeq = 0;
-/** A meter face: `stage` (0..4) sets its look, and `share` (0..1) sets how far the ring is filled. */
-function faceSvg(kind: 'life' | 'wanted', stage: number, share: number, color: string): string {
+/**
+ * A meter face: `stage` (0..4) sets its look. No ring round it (G9#16): a ring made the faces read as round buttons; the
+ * amount now shows beside the face (Clay's bar, the Hat Watch's hat pips).
+ */
+function faceSvg(kind: 'life' | 'wanted', stage: number, color: string): string {
   const s = Math.max(0, Math.min(4, stage));
-  const sh = clamp01(share);
-  const ring = `<circle cx="16" cy="16" r="${METER_R}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2.4"/>` +
-    `<circle cx="16" cy="16" r="${METER_R}" fill="none" stroke="${color}" stroke-width="2.4" ` +
-    `stroke-dasharray="${(sh * RING_C).toFixed(2)} ${RING_C.toFixed(2)}" transform="rotate(-90 16 16)"/>`;
   const life = kind === 'life';
   const ink = life ? '#2b1b10' : '#ffffff';
   const headFill = life ? color : s === 4 ? '#8a2a2a' : 'rgba(255,255,255,.14)';
@@ -257,7 +295,7 @@ function faceSvg(kind: 'life' | 'wanted', stage: number, share: number, color: s
       `<g mask="url(#${id})">${head}<g fill="none" stroke="rgba(40,20,10,.75)" stroke-width="0.9">${cracks}</g></g>`;
   }
   const feat = `<g fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${featuresSvg(kind, s, ink)}</g>`;
-  return `<svg viewBox="0 0 32 32" aria-hidden="true">${ring}${body}${life ? GNOME_HAT : ''}${feat}</svg>`;
+  return `<svg viewBox="0 0 32 32" aria-hidden="true">${body}${life ? GNOME_HAT : ''}${feat}</svg>`;
 }
 
 /**
@@ -274,28 +312,52 @@ function faceArt(kind: 'life' | 'wanted', level: number): string | null {
   }
 }
 
-/** The ring round a meter: its arc is the share (0..1) and it sits round the 40 px face. */
-function ringSvg(share: number, color: string): string {
-  const C = 2 * Math.PI * 18;
-  return '<svg viewBox="0 0 40 40" aria-hidden="true">' +
-    '<circle cx="20" cy="20" r="18" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2.6"/>' +
-    `<circle cx="20" cy="20" r="18" fill="none" stroke="${color}" stroke-width="2.6" ` +
-    `stroke-dasharray="${(clamp01(share) * C).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 20 20)"/></svg>`;
-}
-
-/** Draws a meter: its 3D face at `level` with the ring at `share`, or the SVG face if there is no picture. */
-function drawMeter(slot: HTMLElement, kind: 'life' | 'wanted', level: number, share: number, color: string): void {
+/** Draws a meter face: its 3D face at `level`, or the SVG face if there is no picture. */
+function drawMeter(slot: HTMLElement, kind: 'life' | 'wanted', level: number, color: string): void {
   const art = faceArt(kind, level);
   if (!art) {
     const stage = kind === 'life' ? 4 - level : level;
-    slot.innerHTML = faceSvg(kind, stage, share, color);
+    slot.innerHTML = faceSvg(kind, stage, color);
     return;
   }
   const img = document.createElement('img');
   img.src = art;
   img.alt = '';
   slot.replaceChildren(img);
-  slot.insertAdjacentHTML('beforeend', ringSvg(share, color));
+}
+
+/** How many Hat Watch pips there are: one per watch level (the last is THE HOA's gold one). */
+export const HEAT_PIPS = Math.max(MAX_HEAT, 4);
+
+/**
+ * The Hat Watch level as pips (G9#16, the GTA stars in gnome style): `lit` pointed hats filled, the next one part-filled
+ * by the fraction. Pip i is lit when heat >= i + 1. THE HOA's pip (the last) is gold.
+ */
+export function heatPips(heat: number): { lit: number; part: number } {
+  const h = Math.max(0, Math.min(HEAT_PIPS, heat));
+  const lit = Math.floor(h + 1e-6);
+  return { lit, part: lit >= HEAT_PIPS ? 0 : h - lit };
+}
+
+/** One pointed-hat pip: `fill` 0..1 is how much of it is coloured (from the brim up). */
+function pipSvg(fill: number, gold: boolean): string {
+  const color = gold ? '#d4af37' : '#d93636';
+  const id = `gta-pip-${++maskSeq}`;
+  const top = (18 - 17 * clamp01(fill)).toFixed(2);
+  const hat = 'M8 1 L14.5 15 H1.5 Z';
+  const cls = fill >= 1 ? 'gta-pip lit' : 'gta-pip';
+  return `<svg class="${cls}" viewBox="0 0 16 18" aria-hidden="true"><defs><clipPath id="${id}"><rect x="0" y="${top}" width="16" height="18"/></clipPath></defs>` +
+    `<path d="${hat}" fill="rgba(0,0,0,.45)" stroke="rgba(255,255,255,.7)" stroke-width="1.1" stroke-linejoin="round"/>` +
+    `<path d="${hat}" fill="${color}" clip-path="url(#${id})"/>` +
+    `<rect x="0.5" y="14.6" width="15" height="2.6" rx="1.3" fill="${fill > 0 ? color : 'rgba(255,255,255,.55)'}"/></svg>`;
+}
+
+/** The Hat Watch pips as SVG. */
+function pipsSvg(heat: number): string {
+  const { lit, part } = heatPips(heat);
+  let out = '';
+  for (let i = 0; i < HEAT_PIPS; i++) out += pipSvg(i < lit ? 1 : i === lit ? part : 0, i === HEAT_PIPS - 1);
+  return out;
 }
 
 // Centred crosshair: a dot with four ticks. A dark halo under a white line reads on light and dark ground.
@@ -315,6 +377,15 @@ const MAP_VIEW = MAP_RANGE * 2;   // world units across the minimap
 const MAP_BG_MAX_PX = 2048;
 const MAP_BLANK = '#0b0d10';
 const BIOME_SHOW_MS = 3000;
+/** D38: how long Kiln-Debt shows after it changes, and the stunt count after a landing, ms. */
+const DEBT_SHOW_MS = 4000;
+const STUNTS_SHOW_MS = 5000;
+/** G7#22: how long a vehicle's name pill shows after you get in, ms. */
+const VEHICLE_NAME_MS = 3000;
+/** Toasts on screen at once (desktop, phone), and the most that may wait. */
+const TOAST_MAX = 3;
+const TOAST_MAX_PHONE = 2;
+const TOAST_QUEUE_MAX = 6;
 const HELP_TOUCH = 'Stick to move · drag to look · Aim · Fire · Reload · Enter / Exit';
 const hexColor = (n: number) => '#' + n.toString(16).padStart(6, '0');
 /** Big-map name positions where the average of the border would land on a corner (world coordinates). */
@@ -501,19 +572,29 @@ function drawMarker(g: CanvasRenderingContext2D, x: number, y: number, r: number
   }
 }
 
-interface LegendRow { text: string; blip?: Blip; place?: PlaceKind; route?: string; dot?: string }
+interface LegendRow { text: string; group: LegendGroup; blip?: Blip; place?: PlaceKind; route?: string; dot?: string }
 /** One legend row per place kind, in PLACE_STYLE's order. */
-const PLACE_ROWS: LegendRow[] = (Object.keys(PLACE_STYLE) as PlaceKind[]).map((place) => ({ text: PLACE_STYLE[place].name, place }));
+const PLACE_ROWS: LegendRow[] = (Object.keys(PLACE_STYLE) as PlaceKind[])
+  .map((place) => ({ text: PLACE_STYLE[place].name, group: PLACE_GROUP[place], place }));
 const LEGEND: LegendRow[] = [
-  { text: 'Story mission', blip: { x: 0, z: 0, color: PIN, kind: 'main' } },
-  { text: 'Side quest (colour = who offers it)', blip: { x: 0, z: 0, color: '#3ad1c4', kind: 'side' } },
-  { text: 'Current objective', blip: { x: 0, z: 0, color: '#ff7a00', kind: 'objective' } },
-  { text: 'Turfton Taxi', blip: { x: 0, z: 0, color: TAXI_YELLOW, kind: 'taxi' } },
-  { text: 'Route to waypoint', route: '#ffd23f' },
+  { text: 'Story mission', group: 'quests', blip: { x: 0, z: 0, color: PIN, kind: 'main' } },
+  { text: 'Side quest (colour = who offers it)', group: 'quests', blip: { x: 0, z: 0, color: '#3ad1c4', kind: 'side' } },
+  { text: 'Current objective', group: 'quests', blip: { x: 0, z: 0, color: '#ff7a00', kind: 'objective' } },
+  { text: 'Turfton Taxi', group: 'quests', blip: { x: 0, z: 0, color: TAXI_YELLOW, kind: 'taxi' } },
+  { text: 'Route to waypoint', group: 'quests', route: '#ffd23f' },
   ...PLACE_ROWS,
-  { text: 'Parked vehicle', dot: '#ffd23f' },
-  { text: 'Other player', dot: '#7cf0ff' },
+  { text: 'Parked vehicle', group: 'yours', dot: '#ffd23f' },
+  { text: 'Other player', group: 'places', dot: '#7cf0ff' },
 ];
+/** The legend's groups in the order it lists them (G9#14). */
+const LEGEND_GROUPS: readonly LegendGroup[] = ['quests', 'services', 'shops', 'sport', 'yours', 'places'];
+
+/** Legend rows grouped (G9#14): each non-empty group, in LEGEND_GROUPS order, with its rows in LEGEND order. */
+export function groupLegendRows<R extends { group: LegendGroup }>(rows: readonly R[]): { group: LegendGroup; name: string; rows: R[] }[] {
+  return LEGEND_GROUPS
+    .map((group) => ({ group, name: LEGEND_GROUP_NAME[group], rows: rows.filter((r) => r.group === group) }))
+    .filter((g) => g.rows.length > 0);
+}
 
 /** The legend rows that have something on the map right now: a place kind only when a blip of it exists, the route only when
  * one is set. Order is LEGEND's (quests, route, places, then the dots). */
@@ -567,6 +648,44 @@ function drawLegendIcon(c: HTMLCanvasElement, row: LegendRow): void {
     g.lineWidth = 1;
     g.stroke();
   }
+}
+
+/** The minimap's side, CSS px: 96 on a phone (narrow, or short like a landscape phone), else 128. */
+function minimapPx(): number {
+  return window.innerWidth < 420 || window.innerHeight <= 500 ? 96 : 128;
+}
+
+/** How many ordinary places the minimap shows at most (G9#15); services and quest pins are on top of this. */
+export const MINIMAP_PLACES = 5;
+/** How many services (RIM_PLACES) the minimap shows at most, nearest first. */
+export const MINIMAP_SERVICES = 4;
+
+/**
+ * The places the minimap draws (G9#15): the MINIMAP_SERVICES nearest services (RIM_PLACES) in range, then the
+ * MINIMAP_PLACES nearest other places in range. Never a `tower` (downtown's skyline would fill the map). `range`: world units from the player to the edge.
+ * Returned nearest first, each with its distance (the larger of |dx| and |dz|, the minimap's square measure).
+ */
+export function minimapPlaces<B extends Blip>(blips: readonly B[], px: number, pz: number, range: number): { b: B; d: number }[] {
+  const services: { b: B; d: number }[] = [];
+  const others: { b: B; d: number }[] = [];
+  for (const b of blips) {
+    if (!isPlace(b) || b.kind === 'tower') continue;
+    const d = Math.max(Math.abs(b.x - px), Math.abs(b.z - pz));
+    if (d >= range) continue;
+    (RIM_PLACES.has(b.kind) ? services : others).push({ b, d });
+  }
+  others.sort((a, c) => a.d - c.d);
+  services.sort((a, c) => a.d - c.d);
+  return [...services.slice(0, MINIMAP_SERVICES), ...others.slice(0, MINIMAP_PLACES)].sort((a, c) => a.d - c.d);
+}
+
+/**
+ * The region card's text (G9#31): the biome and the district, without the biome twice when the district already names
+ * it ("Downtown Turfton", not "Turfton · Downtown Turfton").
+ */
+export function regionCardText(biome: string, district: string | null | undefined): string {
+  if (!district) return biome;
+  return district.toLowerCase().includes(biome.toLowerCase()) ? district : `${biome} · ${district}`;
 }
 
 /** E23: the one-line EVADE label under the hats. */
@@ -675,6 +794,62 @@ function drawHillshade(g: CanvasRenderingContext2D, H: number, W: number, r: Map
   g.drawImage(img, x0, y0, x1 - x0, y1 - y0, x0 / per, y0 / per, (x1 - x0) / per, (y1 - y0) / per);
 }
 
+/** Map colour per painted ground kind. Thin kinds (trail dirt, shingle, bank mud) are left out: at a map cell they are noise. */
+const PAINT_MAP: Partial<Record<PaintKind, number>> = {
+  snow: 0xeef3f7, ice: 0xbfe2f0, sand: MAP.sand, rock: 0x8d8b84, grass: 0x7fbf5e, meadow: 0x9fcd5a,
+  forest: MAP.forest, moss: MAP.loch, farm: MAP.farmland,
+};
+/** Painted-ground picture cell, world units (a multiple of TERRAIN.step). */
+const PAINT_CELL = 8;
+
+/**
+ * The painted ground as a picture (mirrored like buildBackground, transparent where unpainted or where the paint matches
+ * the region's own ground), or null on flat terrain. Built once per world size: one paint-grid sample per PAINT_CELL.
+ */
+let paintedCache: { half: number; img: HTMLCanvasElement | null } | null = null;
+function paintedGroundImage(H: number): HTMLCanvasElement | null {
+  if (paintedCache && paintedCache.half === H) return paintedCache.img;
+  paintedCache = { half: H, img: null };
+  const bytes = paintGridBytes();
+  if (!bytes || typeof document === 'undefined') return null;
+  const C = GRID_N - 1;
+  const n = Math.ceil((2 * H) / PAINT_CELL);
+  const off = document.createElement('canvas');
+  off.width = n;
+  off.height = n;
+  const og = off.getContext('2d');
+  if (!og) return null;
+  const img = og.createImageData(n, n);
+  const d = img.data;
+  let any = false;
+  for (let pv = 0; pv < n; pv++) {
+    const z = H - (pv + 0.5) * PAINT_CELL;
+    const j = Math.floor((z + WORLD_HALF) / TERRAIN.step);
+    if (j < 0 || j >= C) continue;
+    for (let pu = 0; pu < n; pu++) {
+      const x = H - (pu + 0.5) * PAINT_CELL;
+      const i = Math.floor((x + WORLD_HALF) / TERRAIN.step);
+      if (i < 0 || i >= C) continue;
+      const v = bytes[j * C + i];
+      if (v === 0) continue;
+      const kind = PAINT_KINDS[v - 1];
+      const color = PAINT_MAP[kind];
+      if (color === undefined) continue;
+      if (GROUND_KIND[REGIONS[regionAt(x, z)].data.region] === kind) continue;
+      const o = (pv * n + pu) * 4;
+      d[o] = (color >> 16) & 255;
+      d[o + 1] = (color >> 8) & 255;
+      d[o + 2] = color & 255;
+      d[o + 3] = 255;
+      any = true;
+    }
+  }
+  if (!any) return null;
+  og.putImageData(img, 0, 0);
+  paintedCache.img = off;
+  return off;
+}
+
 /** A rectangle in the picture's own (mirrored) world units: u = H - x across, v = H - z down. */
 interface MapRect { u0: number; v0: number; u1: number; v1: number }
 
@@ -745,6 +920,13 @@ function paintWorld(g: CanvasRenderingContext2D, world: World, s: number, ox: nu
   g.fillStyle = hexColor(MAP.city);
   g.fillRect(...rect(-CITY_HALF, CITY_HALF, -CITY_HALF, CITY_HALF));
 
+  // Painted ground (G4#5, G3#25): where the terrain paint lays a ground other than the region's own (the snow on Snowcap
+  // Rise and Snowdrop Slope, Pail Pond's ice, the lawn north of the Saltbucket sand), the map follows the paint.
+  const painted = paintedGroundImage(H);
+  if (painted) {
+    g.imageSmoothingEnabled = true;
+    g.drawImage(painted, 0, 0, W, W);
+  }
   // Hills: a hillshade over the ground colours (flat terrain draws nothing, so the map is unchanged).
   if (!terrainFlat()) drawHillshade(g, H, W, cull ?? { u0: 0, v0: 0, u1: W, v1: W });
 
@@ -922,23 +1104,33 @@ export function createHud(ui: HTMLElement): Hud {
   style.textContent = CSS;
   root.append(style);
 
-  // Top-left: Hat Watch, health, gun and ammo, flight readout, cracked count, first-visit help.
+  // Top-left: acorns, then only what matters now (D38): Kiln-Debt after it changes, Cracked under the watch, stunts after
+  // one lands, the flight readout, a buff, the clock on its own line and the objective.
   const tl = el('div', 'gta-tl');
-  // Meters, under the minimap and left of the gear: Hat Watch (wanted) and Clay (life).
-  const meters = el('div', 'gta-meters');
-  const wantedEl = el('span', 'gta-meter');
-  wantedEl.setAttribute('aria-label', 'Hat Watch');
+  // The status, under the minimap's button row (G9#16): Clay's face and bar, then (under the watch only) the Hat Watch's
+  // face, its hat pips and how to lose it. Read-outs, not buttons: no round chrome.
+  const statusEl = el('div', 'gta-status');
+  const lifeRow = el('div', 'gta-srow');
   const lifeEl = el('span', 'gta-meter');
   lifeEl.setAttribute('aria-label', 'Clay');
-  meters.append(wantedEl, lifeEl);
-  // E23: how to lose the Hat Watch, under the hats.
+  const clayBar = el('div', 'gta-clay');
+  const clayFill = el('div', 'gta-clay-fill');
+  clayBar.append(clayFill);
+  lifeRow.append(clayBar, lifeEl);
+  const wantedRow = el('div', 'gta-srow gta-wanted');
+  const wantedEl = el('span', 'gta-meter');
+  wantedEl.setAttribute('aria-label', 'Hat Watch');
+  const pipsEl = el('div', 'gta-pips');
+  wantedRow.append(pipsEl, wantedEl);
+  // E23: how to lose the Hat Watch, under the pips.
   const evadeEl = el('div', 'gta-evade');
   const evadeBar = el('div', 'gta-evade-bar');
   const evadeFill = el('div', 'gta-evade-fill');
   const evadeLabelEl = el('div', 'gta-evade-label');
   evadeBar.append(evadeFill);
-  evadeEl.append(evadeBar, evadeLabelEl);
-  // Under the icons: the gun with its ammo over it, then the gun's name (and RELOADING, when it applies).
+  evadeEl.append(evadeLabelEl, evadeBar);
+  statusEl.append(lifeRow, wantedRow, evadeEl);
+  // Under the status: the gun with its ammo over it, then the gun's name (and RELOADING, when it applies).
   const gunBlock = el('div', 'gta-gunblock');
   const gunName = el('span', 'gta-gunname');
   const gunBox = el('span', 'gta-gunbox');
@@ -960,14 +1152,14 @@ export function createHud(ui: HTMLElement): Hud {
   const debtEl = el('div', 'gta-debt');
   debtEl.style.display = 'none';
   const crackedEl = el('div', 'gta-cracked', 'Cracked: 0');
-  const substatsEl = el('div', 'gta-substats');
-  const timeEl = el('span');
-  const stuntsEl = el('span');
-  substatsEl.append(timeEl, stuntsEl);
+  crackedEl.style.display = 'none';
+  const stuntsEl = el('div', 'gta-stunts');
+  stuntsEl.style.display = 'none';
+  const timeEl = el('div', 'gta-time');
   const buffEl = el('div', 'gta-buff');
   buffEl.style.display = 'none';
   const questEl = el('div', 'gta-quest');
-  tl.append(hoaEl, flightEl, acornsEl, debtEl, crackedEl, substatsEl, buffEl, questEl);
+  tl.append(hoaEl, flightEl, acornsEl, debtEl, crackedEl, stuntsEl, buffEl, timeEl, questEl);
   // The help line is the first eight foot controls, each with its device's glyph (touch: the touch words).
   const help = el('div', 'gta-help');
   const helpSet = currentGlyphSet();
@@ -998,7 +1190,7 @@ export function createHud(ui: HTMLElement): Hud {
 
   // Bottom-centre: vehicle name, boost bar and prompt.
   const bottom = el('div', 'gta-bottom');
-  const vehicleEl = el('div', 'gta-pill');
+  const vehicleEl = el('div', 'gta-pill gta-fade');
   const boostWrap = el('div', 'gta-boost-wrap');
   const boostFill = el('div', 'gta-boost-fill');
   boostWrap.append(boostFill);
@@ -1076,7 +1268,9 @@ export function createHud(ui: HTMLElement): Hud {
   bigStage.append(bigCol, legendPanel);
   big.append(bigStage);
 
-  root.append(tl, tr, meters, evadeEl, gunBlock, toasts, cross, biomeEl, bannerBox, calloutBox, flashEl, bottom, online, big);
+  const rcol = el('div', 'gta-rcol');
+  rcol.append(statusEl, gunBlock, online);
+  root.append(tl, tr, rcol, toasts, cross, biomeEl, bannerBox, calloutBox, flashEl, bottom, big);
   ui.append(root);
 
   // ---- Minimap -------------------------------------------------------------------------------------------------
@@ -1089,6 +1283,7 @@ export function createHud(ui: HTMLElement): Hud {
   let bgHalf = 0; // the world half the background picture covers
   // The minimap is redrawn every 2nd frame (about 30 Hz): it was 2 % of a phone's frame.
   let mapFrame = 0;
+  let mapHidden = false;
 
   function sizeMap(px: number) {
     size = px;
@@ -1103,7 +1298,14 @@ export function createHud(ui: HTMLElement): Hud {
 
   function drawMap(s: HudState) {
     if (!mapCtx) return;
-    const want = window.innerWidth < 420 ? 96 : 128;
+    // Inside a room the surface map means nothing (D58, G6#30): the minimap steps away until you are back outside.
+    const indoors = currentInterior() !== null;
+    if (indoors !== mapHidden) {
+      mapHidden = indoors;
+      tr.style.display = indoors ? 'none' : '';
+    }
+    if (indoors) return;
+    const want = minimapPx();
     if (want !== size) sizeMap(want);
     const g = mapCtx;
     const dev = mapCanvas.width;
@@ -1147,13 +1349,21 @@ export function createHud(ui: HTMLElement): Hud {
       if (s.route && s.route.points.length >= 2) {
         drawRoute(g, s.route.points, (x, z) => [half - (x - px0) * ks, half - (z - pz0) * ks], s.route.color, t, true);
       }
-      // Places first, so quest objectives draw on top of them.
+      // Places first, so quest objectives draw on top of them (G9#15): the services and the few nearest other places,
+      // farthest first so the nearest sit on top, fading toward the edge.
+      const shown = minimapPlaces(s.blips, px0, pz0, MAP_RANGE);
+      for (let i = shown.length - 1; i >= 0; i--) {
+        const { b, d } = shown[i];
+        g.globalAlpha = 0.35 + 0.65 * clamp01((MAP_RANGE - d) / 40);
+        drawPlaceIcon(g, half - (b.x - px0) * ks, half - (b.z - pz0) * ks, size < 110 ? 6 : 7, b.kind as PlaceKind);
+      }
+      g.globalAlpha = 1;
       for (const b of s.blips) {
         if (!isPlace(b)) continue;
         const dx = b.x - px0;
         const dz = b.z - pz0;
         if (Math.abs(dx) < MAP_RANGE && Math.abs(dz) < MAP_RANGE) {
-          drawPlaceIcon(g, half - dx * ks, half - dz * ks, size < 110 ? 6 : 7, b.kind);
+          continue;
         } else if (RIM_PLACES.has(b.kind)) {
           // A service off the map sits on the rim, dimmed, so you can still see which way it is.
           const k3 = Math.max(Math.abs(dx), Math.abs(dz)) / (MAP_RANGE - 8);
@@ -1218,18 +1428,23 @@ export function createHud(ui: HTMLElement): Hud {
     g.stroke();
   }
 
-  sizeMap(window.innerWidth < 420 ? 96 : 128);
+  sizeMap(minimapPx());
 
   // ---- Big map ---------------------------------------------------------------------------------------------------
   let bigOpen = false;
-  let bigPx = 0; // the square map's side, CSS px
+  // The map's viewport, CSS px: a square on a desktop, the whole safe area on a phone (G9#13, `bigFull`).
+  let bigW = 0;
+  let bigH = 0;
+  let bigFull = false;
   let bigLast: HudState | null = null;
   let view: MapView = { cx: 0, cz: 0, scale: 0.1 };
   let bgWorld: World | null = null;
   const BIG_ZOOM_MAX = 12; // times the fitted scale
+  /** Zoom (times the fitted view) from which the big map names the ordinary places and landmarks (G9#2). */
+  const BIG_NAMES_ZOOM = 1.6;
   const bigVp = (): MapViewport => {
-    const minScale = fitScale(bigPx, bigPx, bgHalf);
-    return { w: bigPx, h: bigPx, half: bgHalf, minScale, maxScale: Math.max(minScale * BIG_ZOOM_MAX, 1.5) };
+    const minScale = fitScale(bigW, bigH, bgHalf);
+    return { w: bigW, h: bigH, half: bgHalf, minScale, maxScale: Math.max(minScale * BIG_ZOOM_MAX, 1.5) };
   };
 
   // Tiles: the map is re-drawn per zoom level into 512 px tiles (a small LRU), so it stays sharp at every zoom. Up to the
@@ -1269,61 +1484,104 @@ export function createHud(ui: HTMLElement): Hud {
     return c;
   }
 
-  /** Lay the big map out for the window: the map square, and where the legend goes (beside it, below it, or over it). */
+  /** Lay the big map out for the window: the map's viewport, and where the legend goes (beside it, below it, or over it). */
   type LegendSpot = 'side' | 'below' | 'over';
   let legendSpot: LegendSpot = 'over';
+  let layoutKey = '';
+  let legendRoomSide = 0;
+  // A phone (a coarse pointer, or a short side under 600 px) gets the whole safe area as the map (G9#13).
+  const coarse = matchMedia('(pointer: coarse)');
   function layoutBig(): void {
     const iw = window.innerWidth;
     const ih = window.innerHeight;
-    const landscape = iw >= ih;
-    const px = Math.max(160, Math.floor(Math.min(iw - 24, ih - 90)));
     const dpr = window.devicePixelRatio || 1;
-    const fitted = bigPx === 0 || view.scale <= fitScale(bigPx, bigPx, bgHalf) * 1.001;
-    if (px !== bigPx || Math.round(px * dpr) !== bigCanvas.width) {
-      bigPx = px;
-      bigCanvas.style.width = `${px}px`;
-      bigCanvas.style.height = `${px}px`;
-      bigCanvas.width = Math.round(px * dpr);
-      bigCanvas.height = Math.round(px * dpr);
+    const key = `${iw}x${ih}@${dpr}`;
+    if (key === layoutKey && bigW > 0) return;
+    layoutKey = key;
+    const landscape = iw >= ih;
+    const full = coarse.matches || Math.min(iw, ih) < 600;
+    let w: number;
+    let h: number;
+    if (full) {
+      // The overlay's padding is the safe area (at least 6 px); the map takes the rest, a rectangle.
+      const cs = getComputedStyle(big);
+      const padX = (parseFloat(cs.paddingLeft) || 6) + (parseFloat(cs.paddingRight) || 6);
+      const padY = (parseFloat(cs.paddingTop) || 6) + (parseFloat(cs.paddingBottom) || 6);
+      w = Math.max(160, Math.floor(iw - padX - 4));
+      h = Math.max(160, Math.floor(ih - padY - 4));
+    } else {
+      w = h = Math.max(160, Math.floor(Math.min(iw - 24, ih - 90)));
+    }
+    const fitted = bigW === 0 || view.scale <= fitScale(bigW, bigH, bgHalf) * 1.001;
+    if (full !== bigFull) {
+      bigFull = full;
+      big.classList.toggle('full', full);
+      (full ? bigMapBox : bigCol).append(bigBar);
+    }
+    if (w !== bigW || h !== bigH || Math.round(w * dpr) !== bigCanvas.width || Math.round(h * dpr) !== bigCanvas.height) {
+      bigW = w;
+      bigH = h;
+      bigCanvas.style.width = `${w}px`;
+      bigCanvas.style.height = `${h}px`;
+      bigCanvas.width = Math.round(w * dpr);
+      bigCanvas.height = Math.round(h * dpr);
       const vp = bigVp();
       view = fitted ? fitView(vp) : clampView(view, vp);
     }
-    // Room for the legend outside the map square.
-    const roomSide = iw - px - 24 - 12;
-    const roomBelow = ih - px - 90 - 12;
+    // Room for the legend outside the map square (a phone keeps it over the map, as a sheet at the bottom).
+    const roomSide = iw - w - 24 - 12;
+    const roomBelow = ih - h - 90 - 12;
     let spot: LegendSpot = 'over';
-    if (landscape && roomSide >= 210) spot = 'side';
-    else if (!landscape && roomBelow >= 110) spot = 'below';
+    if (!full && landscape && roomSide >= 210) spot = 'side';
+    else if (!full && !landscape && roomBelow >= 110) spot = 'below';
+    legendRoomSide = roomSide;
     if (spot !== legendSpot || legendPanel.parentElement === null) {
       legendSpot = spot;
       (spot === 'over' ? bigMapBox : bigStage).append(legendPanel);
-      bigStage.className = `gta-bigstage ${landscape ? 'row' : 'col'}`;
     }
     bigStage.className = `gta-bigstage ${landscape ? 'row' : 'col'}`;
     legendPanel.className = `gta-legendpanel ${spot}${legendOn ? ' on' : ''}`;
-    if (spot === 'side') legendPanel.style.maxHeight = `${px + 4}px`;
+    if (spot === 'side') legendPanel.style.maxHeight = `${h + 4}px`;
     else if (spot === 'below') legendPanel.style.maxHeight = `${Math.min(260, roomBelow)}px`;
     else legendPanel.style.maxHeight = '';
-    legendPanel.style.width = spot === 'below' ? `${px + 4}px` : '';
-    bigHint.style.maxWidth = `${Math.max(120, px - 70)}px`;
+    legendPanel.style.width = spot === 'below' ? `${w + 4}px` : '';
+    bigHint.style.maxWidth = `${Math.max(120, w - 70)}px`;
+    legendKey = ''; // the side legend's columns depend on the height
   }
 
-  // The legend list: only the kinds on the map, rebuilt when the set changes.
+  // The legend list (G9#14): only the kinds in view, in groups; beside the map it takes two columns when one would run
+  // past the map's height. Rebuilt only when the set changes.
   let legendKey = '';
-  function paintLegend(s: HudState): void {
-    const rows = legendRowsFor(s.blips, !!s.route && s.route.points.length >= 2);
+  function paintLegend(rows: LegendRow[]): void {
     const key = rows.map((r) => r.text).join('|');
     if (key === legendKey) return;
     legendKey = key;
+    const groups = groupLegendRows(rows);
     legendPanel.replaceChildren(
-      ...rows.map((row) => {
-        const chip = el('span', 'gta-chip');
-        const c = el('canvas');
-        drawLegendIcon(c, row);
-        chip.append(c, document.createTextNode(row.text));
-        return chip;
+      ...groups.map((g) => {
+        const box = el('div', 'gta-lgroup');
+        box.append(el('div', 'gta-lhead', g.name));
+        for (const row of g.rows) {
+          const chip = el('span', 'gta-chip');
+          const c = el('canvas');
+          drawLegendIcon(c, row);
+          chip.append(c, el('span', undefined, row.text));
+          chip.title = row.text;
+          box.append(chip);
+        }
+        return box;
       }),
     );
+    if (legendSpot === 'side') {
+      // A chip is about 32 px tall and a heading about 20: two columns when one would not fit, if there is room for them.
+      const tall = rows.length * 32 + groups.length * 26;
+      const cols = tall > bigH && legendRoomSide >= 460 ? 2 : 1;
+      legendPanel.style.columnCount = String(cols);
+      legendPanel.style.columnGap = '10px';
+      legendPanel.style.width = `${Math.min(cols * 250, Math.max(210, legendRoomSide))}px`;
+    } else {
+      legendPanel.style.columnCount = '';
+    }
   }
 
   function setBig(open: boolean) {
@@ -1335,7 +1593,11 @@ export function createHud(ui: HTMLElement): Hud {
     if (open) {
       if (document.pointerLockElement) document.exitPointerLock();
       layoutBig();
-      view = fitView(bigVp());
+      const vp = bigVp();
+      // A phone opens the map filling its screen round you (the world is square, the screen is not); pinch out for all of it.
+      view = bigFull && bigLast
+        ? clampView({ cx: bigLast.player.x, cz: bigLast.player.z, scale: Math.max(bigW, bigH) / (2 * bgHalf) }, vp)
+        : fitView(vp);
     }
   }
   registerAction('map', { run: () => setBig(!bigOpen) });
@@ -1417,8 +1679,8 @@ export function createHud(ui: HTMLElement): Hud {
   for (const type of ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'wheel', 'click', 'contextmenu']) {
     big.addEventListener(type, (e) => { e.stopPropagation(); if (e.target === big || e.target === bigStage) e.preventDefault(); }, { passive: false });
   }
-  bigActs.zoomIn = () => zoomBy(bigPx / 2, bigPx / 2, 1.6);
-  bigActs.zoomOut = () => zoomBy(bigPx / 2, bigPx / 2, 1 / 1.6);
+  bigActs.zoomIn = () => zoomBy(bigW / 2, bigH / 2, 1.6);
+  bigActs.zoomOut = () => zoomBy(bigW / 2, bigH / 2, 1 / 1.6);
   bigActs.home = () => {
     if (!bigLast) return;
     view = clampView({ cx: bigLast.player.x, cz: bigLast.player.z, scale: Math.max(view.scale, bigVp().minScale * 3) }, bigVp());
@@ -1435,7 +1697,8 @@ export function createHud(ui: HTMLElement): Hud {
     bigLast = s;
     const t = clock();
     layoutBig();
-    const px = bigPx;
+    const pw = bigW;
+    const ph = bigH;
     const dpr = window.devicePixelRatio || 1;
     const g = bigCanvas.getContext('2d');
     if (!g) return;
@@ -1444,8 +1707,8 @@ export function createHud(ui: HTMLElement): Hud {
     const H = bgHalf;
     const W = 2 * H;
     const sc = view.scale;
-    const SX = (x: number) => px / 2 + (view.cx - x) * sc; // mirrored, as on the minimap
-    const SY = (z: number) => px / 2 + (view.cz - z) * sc;
+    const SX = (x: number) => pw / 2 + (view.cx - x) * sc; // mirrored, as on the minimap
+    const SY = (z: number) => ph / 2 + (view.cz - z) * sc;
     // The background, in device pixels with snapped tile edges so no seams show.
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = MAP_BLANK;
@@ -1453,13 +1716,14 @@ export function createHud(ui: HTMLElement): Hud {
     g.imageSmoothingEnabled = true;
     const uc = H - view.cx; // the picture column at the screen centre
     const vc = H - view.cz;
-    const half = px / 2 / sc; // world units from the centre to the edge of the view
-    const u0 = Math.max(0, uc - half);
-    const u1 = Math.min(W, uc + half);
-    const v0 = Math.max(0, vc - half);
-    const v1 = Math.min(H * 2, vc + half);
-    const toDev = (u: number) => Math.round((px / 2 + (u - uc) * sc) * dpr);
-    const toDevY = (v: number) => Math.round((px / 2 + (v - vc) * sc) * dpr);
+    const halfU = pw / 2 / sc; // world units from the centre to the edge of the view, across and down
+    const halfV = ph / 2 / sc;
+    const u0 = Math.max(0, uc - halfU);
+    const u1 = Math.min(W, uc + halfU);
+    const v0 = Math.max(0, vc - halfV);
+    const v1 = Math.min(H * 2, vc + halfV);
+    const toDev = (u: number) => Math.round((pw / 2 + (u - uc) * sc) * dpr);
+    const toDevY = (v: number) => Math.round((ph / 2 + (v - vc) * sc) * dpr);
     const picPx = bgCanvas.width / W; // whole-world picture px per world unit
     // Draw the whole-world picture's part of the rectangle (ua..ub, va..vb): the fallback while a tile is made.
     const blitPic = (ua: number, va: number, ub: number, vb: number) => {
@@ -1519,11 +1783,11 @@ export function createHud(ui: HTMLElement): Hud {
 
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.imageSmoothingEnabled = true;
-    const onScreen = (x: number, y: number, m: number) => x > -m && x < px + m && y > -m && y < px + m;
+    const onScreen = (x: number, y: number, m: number) => x > -m && x < pw + m && y > -m && y < ph + m;
     if (s.search) {
       g.save();
       g.beginPath();
-      g.rect(0, 0, px, px);
+      g.rect(0, 0, pw, ph);
       g.clip();
       drawSearchCircle(g, SX(s.search.x), SY(s.search.z), s.search.r * sc, s.search, t, 1);
       g.restore();
@@ -1532,78 +1796,97 @@ export function createHud(ui: HTMLElement): Hud {
       drawRoute(g, s.route.points, (x, z) => [SX(x), SY(z)], s.route.color, t, false);
     }
     // Badges and markers first (they keep their pixel size at every zoom); their names are laid out after (mapIcons.ts
-    // layoutMapLabels): the active quest's, then the other quests' nearest first, then the places', each kept inside the
-    // map and skipped where another name sits. Zoomed in, more names fit.
+    // layoutMapLabels), so no two names print on top of each other (G9#2): the active quest's first, then the region
+    // names, the other quests' nearest first, the services', and (zoomed in past BIG_NAMES_ZOOM) the other places' and the
+    // landmarks'. Each is kept inside the map and skipped where another name sits. Another player's name is the only one
+    // drawn outside the layout, small, over their dot.
+    const zoomed = sc / vp.minScale;
+    const allNames = zoomed >= BIG_NAMES_ZOOM;
     const wishes: MapLabelWish[] = [];
+    const inView: Blip[] = [];
+    const players: { text: string; x: number; y: number }[] = [];
     s.blips.forEach((b, i) => {
       const bx = SX(b.x);
       const by = SY(b.z);
       if (!onScreen(bx, by, 40)) return;
+      if (onScreen(bx, by, 0)) inView.push(b);
       if (isPlace(b)) {
+        if (b.kind === 'tower' && !allNames) return; // downtown's skyline waits for the zoom
         drawPlaceIcon(g, bx, by, 9, b.kind);
         const label = b.label ?? (b.kind === 'shop' ? PLACE_STYLE.shop.name : undefined);
-        if (label) wishes.push({ text: label, x: bx, y: by, side: 'below', size: 11, prio: 1000 + i });
+        const service = RIM_PLACES.has(b.kind);
+        if (label && (service || allNames)) {
+          wishes.push({ text: labelCase(label), x: bx, y: by, side: 'below', size: 11, prio: (service ? 500 : 1000) + i });
+        }
         return;
       }
       if (b.quest) {
         drawMarker(g, bx, by, 8, t, b);
         const d = Math.hypot(b.x - s.player.x, b.z - s.player.z);
         wishes.push({
-          text: b.quest, x: bx, y: by, side: 'above', size: 12, pad: 2,
+          text: labelCase(b.quest), x: bx, y: by, side: 'above', size: 12, pad: 2,
           prio: b.kind === 'objective' ? 0 : 1 + Math.min(d, 9e4) / 1e5,
         });
         return;
       }
       g.fillStyle = b.color;
       g.beginPath();
-      g.arc(bx, by, 2, 0, Math.PI * 2);
+      g.arc(bx, by, b.player ? 2 : 2.6, 0, Math.PI * 2);
       g.fill();
-      if (b.label) {
-        // Another player's name, small, over their dot.
-        g.font = '700 11px system-ui,sans-serif';
-        g.textAlign = 'center';
-        g.lineWidth = 3;
-        g.strokeStyle = 'rgba(0,0,0,.8)';
-        g.strokeText(b.label, bx, by - 5);
-        g.fillStyle = '#fff';
-        g.fillText(b.label, bx, by - 5);
+      if (!b.player && b.label) {
+        g.strokeStyle = OUTLINE;
+        g.lineWidth = 1;
+        g.stroke();
       }
+      if (!b.label) return;
+      if (b.player) players.push({ text: b.label, x: bx, y: by - 5 });
+      else if (allNames) wishes.push({ text: labelCase(b.label), x: bx, y: by, side: 'below', size: 11, prio: 1500 + i });
     });
-    const spots = layoutMapLabels(wishes, (text, size) => {
-      g.font = `700 ${size}px system-ui,sans-serif`;
-      return g.measureText(text).width;
-    }, px, px);
-    g.textAlign = 'center';
-    g.lineWidth = 3;
-    g.strokeStyle = 'rgba(0,0,0,.8)';
-    g.fillStyle = '#fff';
-    for (const sp of spots) {
-      g.font = `700 ${sp.wish.size}px system-ui,sans-serif`;
-      // Quest names bob with their pin (the layout left room for it).
-      const ly = sp.y + (sp.wish.pad ? pinBob(t, 8) : 0);
-      g.strokeText(sp.text, sp.x, ly);
-      g.fillText(sp.text, sp.x, ly);
-    }
-    // One name per region, at its label point (the average of its border; two corner regions use an inner point). They
-    // fade out as you zoom in past about 2.5x the fitted view.
-    const zoomed = sc / vp.minScale;
+    // One name per region, at its label point (the average of its border; two corner regions use an inner point), in the
+    // layout like the rest. They fade out as you zoom in past about 2.5x the fitted view.
     const regionAlpha = clamp01(1 - (zoomed - 2.5) / 2.5);
+    const regionSize = pw < 360 ? 10 : 12;
     if (regionAlpha > 0.02) {
-      g.font = px < 360 ? '700 10px system-ui,sans-serif' : '700 12px system-ui,sans-serif';
-      g.textAlign = 'center';
-      g.fillStyle = `rgba(0,0,0,${(0.65 * regionAlpha).toFixed(3)})`;
       for (const id of REGION_IDS) {
         const r = REGIONS[id];
         const lp = LABEL_AT[id] ?? averagePoint(r.border);
-        const hw = g.measureText(r.name).width / 2 + 2;
         const rx = SX(lp[0]);
         const ry = SY(lp[1]);
-        if (!onScreen(rx, ry, hw)) continue;
-        // Kept inside the map's edge (a phone's map is narrow).
-        g.fillText(r.name, Math.min(px - hw, Math.max(hw, rx)), ry);
+        if (!onScreen(rx, ry, 0)) continue;
+        // `below` puts the baseline LABEL_BELOW (20 px) under the point; lift the point so the name sits on it.
+        wishes.push({ text: labelCase(r.name), x: rx, y: ry - 20, side: 'below', size: regionSize, prio: 0.5 });
       }
     }
-    paintLegend(s);
+    const regionNames = new Set(REGION_IDS.map((id) => labelCase(REGIONS[id].name)));
+    const spots = layoutMapLabels(wishes, (text, size) => {
+      g.font = `700 ${size}px system-ui,sans-serif`;
+      return g.measureText(text).width;
+    }, pw, ph);
+    g.textAlign = 'center';
+    g.lineWidth = 3;
+    for (const sp of spots) {
+      g.font = `700 ${sp.wish.size}px system-ui,sans-serif`;
+      if (sp.wish.prio === 0.5 && regionNames.has(sp.text)) {
+        // A region's name: dark ink on the ground, no halo.
+        g.fillStyle = `rgba(0,0,0,${(0.65 * regionAlpha).toFixed(3)})`;
+        g.fillText(sp.text, sp.x, sp.y);
+        continue;
+      }
+      // Quest names bob with their pin (the layout left room for it).
+      const ly = sp.y + (sp.wish.pad ? pinBob(t, 8) : 0);
+      g.strokeStyle = 'rgba(0,0,0,.8)';
+      g.fillStyle = '#fff';
+      g.strokeText(sp.text, sp.x, ly);
+      g.fillText(sp.text, sp.x, ly);
+    }
+    g.font = '700 11px system-ui,sans-serif';
+    for (const p of players) {
+      g.strokeStyle = 'rgba(0,0,0,.8)';
+      g.strokeText(p.text, p.x, p.y);
+      g.fillStyle = '#fff';
+      g.fillText(p.text, p.x, p.y);
+    }
+    paintLegend(legendRowsFor(inView, !!s.route && s.route.points.length >= 2));
     // Player arrow.
     const cx = SX(s.player.x);
     const cy = SY(s.player.z);
@@ -1649,6 +1932,50 @@ export function createHud(ui: HTMLElement): Hud {
     clearTimeout(biomeTimer);
     biomeTimer = window.setTimeout(() => biomeEl.classList.remove('show'), BIOME_SHOW_MS);
   }
+
+  // The loading screen (loading/loader.ts) is still up or fading: the region card and the toasts wait for it (G9#31).
+  const loading = (): boolean => document.getElementById('gta-loader') !== null;
+  let pendingCard: string | null = null;
+
+  // ---- Toast queue (G9, FX03's hand-off) ---------------------------------------------------------------------------
+  // Toasts take turns instead of piling up: at most TOAST_MAX on screen (fewer on a phone), none while the loading
+  // screen is up. A toast that says what the HUD already shows is dropped: the vehicle's name (its pill shows it) and
+  // "Entering <region>" (the region card shows it).
+  const toastQueue: { text: string; ms: number }[] = [];
+  const toastShown = new Set<string>();
+  const toastMax = (): number => (window.innerWidth < 600 || window.innerHeight <= 500 ? TOAST_MAX_PHONE : TOAST_MAX);
+  const saysWhatHudShows = (text: string): boolean =>
+    (last.vehicle !== undefined && last.vehicle !== null && text === last.vehicle) ||
+    (last.biome !== undefined && text === `Entering ${last.biome}`);
+  function showToast(text: string, ms: number): void {
+    const t = el('div', 'gta-pill gta-toast');
+    t.append(...richNodes(fillHint(text)));
+    toasts.append(t);
+    toastShown.add(text);
+    setTimeout(() => t.classList.add('out'), Math.max(0, ms - 400));
+    setTimeout(() => {
+      t.remove();
+      toastShown.delete(text);
+      pumpToasts();
+    }, ms);
+  }
+  function pumpToasts(): void {
+    if (toastQueue.length === 0 || loading()) return;
+    while (toastQueue.length > 0 && toastShown.size < toastMax()) {
+      const next = toastQueue.shift()!;
+      if (!saysWhatHudShows(next.text)) showToast(next.text, next.ms);
+    }
+  }
+
+  // D38: the stats card's timed lines.
+  let debtUntil = 0;
+  let debtShown = false;
+  let objectiveIsDebt = false;
+  let crackedShown = false;
+  let stuntsUntil = 0;
+  let stuntsShown = false;
+  let lastLifeLevel = -1;
+  let vehicleTimer = 0;
 
   // ---- Per-frame state (DOM written only on change) ----------------------------------------------------------------
   const last: {
@@ -1700,6 +2027,7 @@ export function createHud(ui: HTMLElement): Hud {
       },
     },
     set(s: HudState) {
+      bigLast = s;
       {
         const text = s.search ? evadeLabel(s.search) : null;
         if (text !== last.evadeText) {
@@ -1715,13 +2043,16 @@ export function createHud(ui: HTMLElement): Hud {
       }
       if (s.heat !== last.heat) {
         last.heat = s.heat;
-        const maxHeat = Math.max(MAX_HEAT, 4);
         const isHoa = s.heat >= 4;
-        const share = isHoa ? 1 : clamp01(s.heat / maxHeat);
         const tier = isHoa ? 4 : Math.min(3, Math.max(0, Math.floor(s.heat)));
         const color = isHoa ? '#d4af37' : tier >= 3 ? '#ff5a4d' : '#2f55d4';
-        drawMeter(wantedEl, 'wanted', tier, share, color);
-        wantedEl.classList.toggle('hot', s.heat >= 1);
+        // The Hat Watch row shows only under the watch (G9#16): the cop's face and the hat pips, GTA's stars.
+        wantedRow.classList.toggle('on', s.heat > 0);
+        if (s.heat > 0) {
+          drawMeter(wantedEl, 'wanted', tier, color);
+          pipsEl.innerHTML = pipsSvg(s.heat);
+        }
+        pipsEl.classList.toggle('hot', s.heat >= 1);
         wantedEl.classList.toggle('hoa', isHoa);
         hoaEl.classList.toggle('on', isHoa);
       }
@@ -1729,7 +2060,13 @@ export function createHud(ui: HTMLElement): Hud {
         last.health = s.health;
         const v = clamp01(s.health);
         // Clay's stage counts up from crumbled to smug; the 3D face's damage level counts the other way.
-        drawMeter(lifeEl, 'life', 4 - Math.min(4, Math.floor(v * 5)), v, dryColor(v));
+        const level = 4 - Math.min(4, Math.floor(v * 5));
+        if (level !== lastLifeLevel) {
+          lastLifeLevel = level;
+          drawMeter(lifeEl, 'life', level, dryColor(v));
+        }
+        clayFill.style.width = `${Math.round(v * 100)}%`;
+        clayFill.style.backgroundColor = dryColor(v);
       }
       if (s.ammo !== last.ammo || s.mag !== last.mag) {
         last.ammo = s.ammo;
@@ -1753,23 +2090,36 @@ export function createHud(ui: HTMLElement): Hud {
           acornsEl.textContent = `🌰 ${s.acorns.toLocaleString()}`;
         }
       }
+      // D38: Kiln-Debt shows for 4 s after it changes (the Ledger always shows it) and while the objective is about it.
+      const now = performance.now();
       if (s.debt !== last.debt) {
+        if (last.debt !== undefined && s.debt !== undefined) debtUntil = now + DEBT_SHOW_MS;
         last.debt = s.debt;
-        if (s.debt !== undefined && s.debt > 0) {
-          debtEl.style.display = '';
-          debtEl.textContent = `Kiln-Debt: ${s.debt.toLocaleString()}`;
-        } else {
-          debtEl.style.display = 'none';
-        }
+        if (s.debt !== undefined && s.debt > 0) debtEl.textContent = `Kiln-Debt: ${s.debt.toLocaleString()}`;
       }
+      const debtOn = s.debt !== undefined && s.debt > 0 && (now < debtUntil || objectiveIsDebt);
+      if (debtOn !== debtShown) {
+        debtShown = debtOn;
+        debtEl.style.display = debtOn ? '' : 'none';
+      }
+      // "Cracked" only while the Hat Watch is on you.
       if (s.cracked !== last.cracked) {
         last.cracked = s.cracked;
         crackedEl.textContent = `Cracked: ${s.cracked}`;
+      }
+      const crackedOn = s.heat > 0;
+      if (crackedOn !== crackedShown) {
+        crackedShown = crackedOn;
+        crackedEl.style.display = crackedOn ? '' : 'none';
       }
       if (s.vehicle !== last.vehicle) {
         last.vehicle = s.vehicle;
         vehicleEl.style.display = s.vehicle === null ? 'none' : '';
         vehicleEl.textContent = s.vehicle ?? '';
+        // The name shows as you get in, then fades so it never sits on a small vehicle (G7#22).
+        vehicleEl.classList.remove('gone');
+        clearTimeout(vehicleTimer);
+        if (s.vehicle !== null) vehicleTimer = window.setTimeout(() => vehicleEl.classList.add('gone'), VEHICLE_NAME_MS);
       }
       // Entering a car or aircraft (only changes call into this; nothing runs on other frames).
       const mode: 'foot' | 'drive' | 'fly' = s.altitude !== null ? 'fly' : s.vehicle !== null ? 'drive' : 'foot';
@@ -1804,20 +2154,31 @@ export function createHud(ui: HTMLElement): Hud {
         last.chute = s.chute;
         chuteEl.style.display = s.chute ? '' : 'none';
       }
-      const locLabel = s.district ? `${s.biome} · ${s.district}` : s.biome;
+      // The region card waits for the loading screen to finish fading (G9#31), and names the biome once.
       if (s.biome !== last.biome || s.district !== last.district) {
         last.biome = s.biome;
         last.district = s.district;
-        showBiome(locLabel);
+        pendingCard = regionCardText(s.biome, s.district);
+      }
+      if (pendingCard !== null && !loading()) {
+        showBiome(pendingCard);
+        pendingCard = null;
       }
       if (s.timeLabel !== last.timeLabel) {
         last.timeLabel = s.timeLabel;
         timeEl.textContent = s.timeLabel ?? '';
       }
+      // D38: stunts show for 5 s after one lands.
       const stuntText = s.stunts ? `Stunts: ${s.stunts.done}/${s.stunts.total}` : '';
       if (stuntText !== last.stunts) {
+        if (last.stunts !== undefined && stuntText !== '') stuntsUntil = now + STUNTS_SHOW_MS;
         last.stunts = stuntText;
         stuntsEl.textContent = stuntText;
+      }
+      const stuntsOn = stuntText !== '' && now < stuntsUntil;
+      if (stuntsOn !== stuntsShown) {
+        stuntsShown = stuntsOn;
+        stuntsEl.style.display = stuntsOn ? '' : 'none';
       }
       if (s.buff !== last.buff) {
         last.buff = s.buff;
@@ -1831,23 +2192,25 @@ export function createHud(ui: HTMLElement): Hud {
         if (boostVal !== null) boostFill.style.width = `${Math.max(0, Math.min(100, boostVal))}%`;
       }
       // A resize redraws at once, so the map never shows at the wrong size.
-      const mapWant = window.innerWidth < 420 ? 96 : 128;
+      const mapWant = minimapPx();
       if ((mapFrame++ & 1) === 0 || mapWant !== size) drawMap(s);
       if (bigOpen) drawBig(s);
+      pumpToasts();
     },
 
     toast(text: string, ms = 2600) {
-      const t = el('div', 'gta-pill gta-toast');
-      t.append(...richNodes(fillHint(text)));
-      toasts.append(t);
-      while (toasts.children.length > 4) toasts.firstElementChild?.remove();
-      setTimeout(() => t.classList.add('out'), Math.max(0, ms - 400));
-      setTimeout(() => t.remove(), ms);
+      // A toast already on screen or waiting is not said twice.
+      if (toastShown.has(text) || toastQueue.some((q) => q.text === text)) return;
+      toastQueue.push({ text, ms });
+      // A long backlog keeps the newest few (old news is dropped, not shown late).
+      while (toastQueue.length > TOAST_QUEUE_MAX) toastQueue.shift();
+      pumpToasts();
     },
 
     setObjective(o: { title: string; lines: string[]; demo: boolean } | null) {
       questEl.replaceChildren();
       questEl.style.display = o ? 'block' : 'none';
+      objectiveIsDebt = !!o && /kiln-debt|\bdebt\b/i.test(`${o.title} ${o.lines.join(' ')}`);
       if (!o) return;
       // Quiet by design: a small caption, then plain sentences with the names picked out in gold.
       const t = el('div', 'gta-qtitle', o.title);

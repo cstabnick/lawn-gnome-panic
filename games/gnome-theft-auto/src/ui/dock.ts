@@ -10,13 +10,15 @@ import { type ActionId, padBinding } from './actions';
 import { ensureButtonStyle } from './style';
 import { glyphText } from './glyphs';
 import { currentGlyphSet, onInputSourceChange, type GlyphSet } from './inputSource';
+import { Z } from './layers';
 
 const DOCK_ID = 'gta-dock';
 const DOCK_STYLE_ID = 'gta-dock-style';
 const DOCK_CSS = `
-#gta-dock{position:fixed;z-index:21;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;
+#gta-dock{position:fixed;z-index:${Z.prompts + 1};display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;
   right:calc(env(safe-area-inset-right) + 16px);bottom:calc(env(safe-area-inset-bottom) + 16px);}
 body[data-input="touch"] #gta-dock{right:calc(env(safe-area-inset-right) + max(24px,9vw));bottom:calc(env(safe-area-inset-bottom) + max(24px,7vh) + 184px);}
+/* Landscape phones: placeDockBesideCluster() sets the inline right/left/bottom from the cluster's real rect; these are fallbacks. */
 @media (max-height:500px){body[data-input="touch"] #gta-dock{flex-direction:row-reverse;align-items:flex-end;right:calc(env(safe-area-inset-right) + max(24px,9vw) + 400px);bottom:calc(env(safe-area-inset-bottom) + max(16px,4vh) + 12px);}}
 body[data-touch-layout="left-handed"][data-input="touch"] #gta-dock{right:auto;left:calc(env(safe-area-inset-left) + max(24px,9vw));align-items:flex-start;}
 body.gta-in-scene #gta-dock{display:none!important;}
@@ -46,6 +48,93 @@ function dockEl(): HTMLElement | null {
   return typeof document === 'undefined' || typeof document.getElementById !== 'function' ? null : document.getElementById(DOCK_ID);
 }
 
+const CLUSTER_SELECTOR = '#gta-touch .gta-cluster';
+let clusterWatched: Element | null = null;
+let clusterObserver: ResizeObserver | null = null;
+let dockObserver: MutationObserver | null = null;
+let placeFramePending = false;
+
+/** Sets an inline position only when it changed, so the dock's own style mutations do not re-trigger placement. */
+function setPos(el: HTMLElement, prop: 'left' | 'right' | 'bottom', value: string): void {
+  if (el.style[prop] !== value) el.style[prop] = value;
+}
+
+/** Runs placeDockBesideCluster once per frame, however many triggers fire in between. */
+function schedulePlacement(): void {
+  if (placeFramePending) return;
+  placeFramePending = true;
+  const run = (): void => {
+    placeFramePending = false;
+    placeDockBesideCluster();
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+  else run();
+}
+
+function watchCluster(cluster: Element): void {
+  if (clusterWatched === cluster || typeof ResizeObserver === 'undefined') return;
+  clusterObserver?.disconnect();
+  clusterObserver = new ResizeObserver(() => schedulePlacement());
+  clusterObserver.observe(cluster);
+  clusterWatched = cluster;
+}
+
+function watchDock(dock: HTMLElement): void {
+  if (dockObserver || typeof MutationObserver === 'undefined') return;
+  dockObserver = new MutationObserver(() => schedulePlacement());
+  dockObserver.observe(dock, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] });
+}
+
+/**
+ * Phone landscape with touch: puts the dock just left of the touch cluster (right-handed) or just right of it
+ * (left-handed), bottoms in line, so a context button that grows the cluster ("Drive", "Steal") never sits under it.
+ * If the dock would run off the screen edge it goes above the cluster's corner instead. Anywhere else it clears the
+ * inline position so the CSS rules apply.
+ */
+export function placeDockBesideCluster(): void {
+  const dock = dockEl();
+  if (!dock) return;
+  const cluster = typeof document.querySelector === 'function' ? document.querySelector<HTMLElement>(CLUSTER_SELECTOR) : null;
+  const touchShort = document.body.dataset.input === 'touch' && window.innerHeight <= 500;
+  if (!touchShort || !cluster) {
+    setPos(dock, 'left', '');
+    setPos(dock, 'right', '');
+    setPos(dock, 'bottom', '');
+    return;
+  }
+  const r = cluster.getBoundingClientRect();
+  if (r.width <= 0) {
+    setPos(dock, 'left', '');
+    setPos(dock, 'right', '');
+    setPos(dock, 'bottom', '');
+    return;
+  }
+  watchCluster(cluster);
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const leftHanded = document.body.dataset.touchLayout === 'left-handed';
+  const bottom = Math.round(vh - r.bottom);
+
+  if (leftHanded) {
+    setPos(dock, 'right', 'auto');
+    setPos(dock, 'left', `${Math.round(r.right + 10)}px`);
+    setPos(dock, 'bottom', `${bottom}px`);
+    if (Math.round(r.right + 10) + dock.offsetWidth > vw - 8) {
+      setPos(dock, 'left', `${Math.round(r.left)}px`);
+      setPos(dock, 'bottom', `${Math.round(vh - r.top + 10)}px`);
+    }
+    return;
+  }
+
+  setPos(dock, 'left', 'auto');
+  setPos(dock, 'right', `${Math.round(vw - r.left + 10)}px`);
+  setPos(dock, 'bottom', `${bottom}px`);
+  if (vw - (vw - r.left + 10) - dock.offsetWidth < 8) {
+    setPos(dock, 'right', `${Math.round(vw - r.right)}px`);
+    setPos(dock, 'bottom', `${Math.round(vh - r.top + 10)}px`);
+  }
+}
+
 /** Creates the dock container under `ui` once (idempotent) and returns it. */
 export function createDock(ui: HTMLElement): HTMLElement {
   const existing = dockEl();
@@ -62,12 +151,22 @@ export function createDock(ui: HTMLElement): HTMLElement {
   // A tap on a dock button must not also start the touch stick or a camera drag.
   dock.addEventListener('pointerdown', (e) => e.stopPropagation());
   ui.appendChild(dock);
+  watchDock(dock);
   if (!listening) {
     listening = true;
     window.addEventListener('gta:context', () => pressTopDock());
-    window.addEventListener('gta:mode', () => repaintAll());
-    onInputSourceChange(() => repaintAll());
+    window.addEventListener('gta:mode', () => {
+      repaintAll();
+      placeDockBesideCluster();
+    });
+    window.addEventListener('resize', () => placeDockBesideCluster());
+    window.addEventListener('gta:touch-layout', () => placeDockBesideCluster());
+    onInputSourceChange(() => {
+      repaintAll();
+      placeDockBesideCluster();
+    });
   }
+  placeDockBesideCluster();
   return dock;
 }
 
@@ -124,6 +223,7 @@ export function dockButton(button: HTMLElement, action: ActionId): void {
     entries.push(entry);
     paint(entry, currentGlyphSet(), currentMode());
   }
+  placeDockBesideCluster();
 }
 
 function isVisible(button: HTMLElement): boolean {

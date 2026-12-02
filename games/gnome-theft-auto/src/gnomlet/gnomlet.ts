@@ -5,7 +5,10 @@
 // in the tablet's dock and as one-tap buttons beside ☰ (not in the minimal touch layout). A "Here" row on the home
 // screen lists the contextual dock actions on screen when it opened.
 //
-// Apps with `open(root)` run inside the tablet screen (Options, Gnomey Bird); apps with `run()` close the tablet first.
+// Apps with `open(root)` run inside the tablet screen; menu-like panels add theirs with `mountGnomletApp` (D37), so only
+// actions (the map, the taxi, Sling-Lift) still `run()` and close the tablet first. In-tablet apps build with the kit
+// (kit.ts, .gnl-card / .gnl-btn / .gnl-stats / .gnl-empty). The clock shows game time (setGnomletClock); the tablet
+// ticks and toks through setGnomletSound (D40).
 // While open, body[data-more="open"] tells input.ts and the pad reader to leave the game alone.
 
 import { firstPad } from '@lawn/gamepad';
@@ -15,8 +18,10 @@ import { ensureGlyphStyle, glyphText } from '../ui/glyphs';
 import { currentGlyphSet, onInputSourceChange, type GlyphSet } from '../ui/inputSource';
 import { visibleDockActions } from '../ui/dock';
 import { ensureButtonStyle } from '../ui/style';
+import { Z } from '../ui/layers';
+import { KIT_CSS, kitEmpty, sentenceCase } from './kit';
 import {
-  GNOMLET_GROUPS, getGnomletApp, listGnomletApps, onGnomletAppsChange, registerGnomletApp,
+  GNOMLET_GROUPS, getGnomletApp, groupOf, listGnomletApps, onGnomletAppsChange, registerGnomletApp,
   type GnomletApp, type GnomletCtx, type GnomletGroup,
 } from './registry';
 
@@ -40,14 +45,14 @@ const STICK_DEAD = 0.6;
 /** Former More tiles that become apps, with their home-screen group. 'phone' and 'options' are not bridged: phone apps
  *  are on the home screen themselves, and Options is a real in-tablet app (options.ts). */
 export const BRIDGED: readonly { id: ActionId; group: GnomletGroup; order: number }[] = [
-  { id: 'taxi', group: 'phone', order: 10 },
+  { id: 'taxi', group: 'calls', order: 10 },
   { id: 'bag', group: 'money', order: 10 },
   { id: 'journal', group: 'journals', order: 10 },
   { id: 'birdJournal', group: 'journals', order: 20 },
   { id: 'huntJournal', group: 'journals', order: 30 },
   { id: 'fishJournal', group: 'journals', order: 40 },
-  { id: 'map', group: 'world', order: 10 },
-  { id: 'modKit', group: 'world', order: 20 },
+  { id: 'map', group: 'calls', order: 30 },
+  { id: 'modKit', group: 'money', order: 60 },
   { id: 'emote', group: 'fun', order: 10 },
   { id: 'party', group: 'fun', order: 20 },
   { id: 'mute', group: 'system', order: 30 },
@@ -57,14 +62,14 @@ export const BRIDGED: readonly { id: ActionId; group: GnomletGroup; order: numbe
 
 export const GNOMLET_CSS = `
 #gta-more-btn{position:fixed;right:calc(env(safe-area-inset-right) + 10px);
-top:calc(env(safe-area-inset-top) + max(18px,4vw) + var(--gta-map,128px) + 8px);z-index:30;width:44px;height:44px;}
+top:calc(env(safe-area-inset-top) + max(18px,4vw) + var(--gta-map,128px) + 8px);z-index:${Z.hudChrome};width:44px;height:44px;}
 #gta-more-pins{position:fixed;right:calc(env(safe-area-inset-right) + 158px);
-top:calc(env(safe-area-inset-top) + max(18px,4vw) + var(--gta-map,128px) + 8px);z-index:30;display:flex;
+top:calc(env(safe-area-inset-top) + max(18px,4vw) + var(--gta-map,128px) + 8px);z-index:${Z.hudChrome};display:flex;
 flex-direction:row-reverse;gap:8px;pointer-events:none;}
 #gta-more-pins .gta-btn{width:44px;height:44px;}
 body[data-touch-layout="minimal"] #gta-more-pins{display:none}
 body.gta-in-scene #gta-more-btn, body.gta-in-scene #gta-more-pins{display:none!important}
-#gta-gnomlet{position:fixed;inset:0;z-index:44;display:none;align-items:center;justify-content:center;pointer-events:auto;
+#gta-gnomlet{position:fixed;inset:0;z-index:${Z.panels};display:none;align-items:center;justify-content:center;pointer-events:auto;
 background:rgba(0,0,0,.5);box-sizing:border-box;
 padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);}
 #gta-gnomlet .gnl-tab{box-sizing:border-box;display:flex;flex-direction:column;width:min(100%,780px);height:min(100%,560px);
@@ -106,9 +111,27 @@ border-radius:9px;background:#e8453c;font:800 11px/18px system-ui,sans-serif;tex
 #gta-gnomlet .gnl-tip{font-size:11px;font-weight:400;opacity:.6;text-align:center;margin-top:14px;}
 @media (max-height:500px){#gta-gnomlet .gnl-tab{height:100%;width:min(100%,900px);border-width:6px;border-radius:20px;}
 #gta-gnomlet .gnl-bar{min-height:44px;}#gta-gnomlet .gnl-app{min-height:76px;}#gta-gnomlet .gnl-ic{width:44px;height:44px;font-size:24px;}}
-`;
+${KIT_CSS}`;
 
 let instance: Gnomlet | null = null;
+
+/** The world clock as a phase 0..1 (atmosphere.displayPhase: 0.25 noon), or null (the clock then shows "--:--"). */
+let clockSource: (() => number | null) | null = null;
+/** The tablet's UI sounds (D40): 'open' (the clay tok), 'close', 'tap' (a tile, Back, ⌂). */
+export type GnomletSound = 'open' | 'close' | 'tap';
+let soundSink: ((s: GnomletSound) => void) | null = null;
+
+/** Wire the tablet clock to game time (G9#27). Phase 0 is dawn (06:00), 0.25 noon, 0.5 golden (18:00), 0.75 midnight. */
+export function setGnomletClock(phase: () => number | null): void { clockSource = phase; }
+/** Wire the tablet's UI sounds (D40). */
+export function setGnomletSound(play: (s: GnomletSound) => void): void { soundSink = play; }
+function uiSound(s: GnomletSound): void { try { soundSink?.(s); } catch { /* sound is optional */ } }
+
+/** A world-clock phase as "HH:MM" (phase 0 = 06:00, 0.25 = 12:00). */
+export function clockText(phase: number): string {
+  const mins = Math.floor((((phase % 1) + 1) % 1) * 24 * 60 + 6 * 60) % (24 * 60);
+  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+}
 
 /** Opens the tablet (home, or straight into an app). No-op before createGnomlet. */
 export function openGnomlet(appId?: string): void { instance?.open(appId); }
@@ -248,8 +271,8 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
   };
 
   function paintClock(): void {
-    const d = new Date();
-    clock.textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const ph = clockSource?.() ?? null;
+    clock.textContent = ph === null ? '--:--' : clockText(ph);
   }
 
   function updateGlyph(): void {
@@ -269,6 +292,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
     const app = getGnomletApp(id);
     if (!app) return;
     if (app.available && !app.available()) return;
+    uiSound('tap');
     if (app.open) { open(id); return; }
     close();
     app.run?.();
@@ -303,7 +327,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
     el.setAttribute('aria-label', app.label);
     const ic = elm('span', 'gnl-ic', app.icon);
     el.append(ic, elm('span', 'gnl-lbl', app.label));
-    const detail = app.detail?.() ?? '';
+    const detail = sentenceCase(app.detail?.() ?? '');
     if (detail) el.append(elm('span', 'gnl-detail', detail));
     const hint = hintFor(app.id);
     if (hint) el.append(elm('span', 'gnl-hint', hint));
@@ -357,7 +381,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
       screen.append(g);
     }
     for (const grp of GNOMLET_GROUPS) {
-      const list = apps.filter((a) => (a.group ?? 'world') === grp.id);
+      const list = apps.filter((a) => groupOf(a) === grp.id);
       if (!list.length) continue;
       screen.append(elm('div', 'gnl-h', grp.title));
       const g = elm('div', 'gnl-grid');
@@ -385,13 +409,14 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
     return out;
   }
 
-  function setFocus(e: HTMLElement | null): void {
+  /** Moves the focus ring. `scroll` false keeps the screen where it is (opening an app starts at the top). */
+  function setFocus(e: HTMLElement | null, scroll = true): void {
     focusEl?.classList.remove('gnl-ring');
     focusEl = e;
     if (!e) return;
     if (set !== 'touch') e.classList.add('gnl-ring');
     e.focus({ preventScroll: true });
-    e.scrollIntoView?.({ block: 'nearest' });
+    if (scroll) e.scrollIntoView?.({ block: 'nearest' });
   }
 
   function move(dx: number, dy: number): void {
@@ -423,7 +448,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
   function goHome(): void {
     closeApp();
     renderHome();
-    setFocus(focusables()[0] ?? null);
+    setFocus(focusables()[0] ?? null, false);
   }
 
   function showApp(id: string): void {
@@ -440,9 +465,15 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
     root.dataset.app = id;
     screen.append(root);
     screen.scrollTop = 0;
-    const c = app.open(root, ctx);
-    cleanup = typeof c === 'function' ? c : null;
-    setFocus(focusables()[0] ?? null);
+    const why = app.blocked?.() ?? null;
+    if (why) {
+      root.append(kitEmpty({ icon: '⏳', text: why }));
+    } else {
+      const c = app.open(root, ctx);
+      cleanup = typeof c === 'function' ? c : null;
+    }
+    setFocus(focusables()[0] ?? null, false);
+    screen.scrollTop = 0;
   }
 
   function open(id?: string): void {
@@ -452,8 +483,9 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
       panel.style.display = 'flex';
       document.body.dataset.more = 'open';
       if (document.pointerLockElement) document.exitPointerLock();
+      uiSound('open');
       paintClock();
-      clockTimer = window.setInterval(paintClock, 15000);
+      clockTimer = window.setInterval(paintClock, 2000);
       // Buttons already held when it opened (the View or Start press itself) must not count as new presses.
       const p = firstPad();
       padPrev = p ? padEdge(p) : NO_EDGE;
@@ -467,6 +499,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
   function close(): void {
     if (!isOpen) return;
     closeApp();
+    uiSound('close');
     isOpen = false;
     panel.style.display = 'none';
     document.body.dataset.more = '';
@@ -476,6 +509,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
   }
 
   function back(): void {
+    uiSound('tap');
     if (appId) goHome();
     else close();
   }
@@ -554,7 +588,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
   btn.addEventListener('click', toggle);
   closeX.addEventListener('click', () => close());
   backBtn.addEventListener('click', () => back());
-  homeBtn.addEventListener('click', () => goHome());
+  homeBtn.addEventListener('click', () => { uiSound('tap'); goHome(); });
   panel.addEventListener('click', (e) => { if (e.target === panel) close(); });
 
   onInputSourceChange((s) => {

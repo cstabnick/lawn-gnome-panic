@@ -1,6 +1,7 @@
 // Winter sports (E12): the "Snowdrop" Gnomlet app (best times, runs, ice catches, "drop my sled here") and the Hot
 // Cocoa snack item.
 import { registerGnomletApp, type GnomletCtx } from '../gnomlet/registry';
+import { formatAcorns, kitBtn, kitCard, kitEl, kitMsg, kitSection, NONE, sentenceCase } from '../gnomlet/kit';
 import { itemDef, registerItem } from '../inventory';
 import type { WinterStore } from './save';
 import type { RunId } from './types';
@@ -40,18 +41,6 @@ export interface WinterAppCtx {
   toast(text: string): void;
 }
 
-const CARD_CSS = 'display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid currentColor;border-radius:8px;'
-  + 'box-sizing:border-box;width:100%;';
-const BUTTON_CSS = 'min-height:44px;padding:0 12px;font-size:15px;cursor:pointer;max-width:100%;';
-const LINE_CSS = 'margin:0;overflow-wrap:anywhere;';
-
-function el(tag: keyof HTMLElementTagNameMap, text?: string, css?: string): HTMLElement {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (css) e.style.cssText = css;
-  return e;
-}
-
 /** Register the Gnomlet app (id WINTER_APP_ID). */
 export function registerWinterApp(ctx: WinterAppCtx): void {
   registerGnomletApp({
@@ -62,70 +51,64 @@ export function registerWinterApp(ctx: WinterAppCtx): void {
     order: 30,
     detail: () => {
       const best = ctx.store().data().best[WOOL_RUN.id];
-      return best === undefined ? 'no runs yet' : formatTime(best);
+      return best === undefined ? 'No runs yet' : formatTime(best);
     },
     open: (root: HTMLElement, tablet: GnomletCtx) => {
       const store = ctx.store();
       const data = store.data();
 
-      const box = el('div', undefined, 'display:flex;flex-direction:column;gap:10px;padding:12px;font-size:15px;'
-        + 'color:inherit;width:100%;box-sizing:border-box;overflow-y:auto;');
-      root.appendChild(box);
-
-      const status = el('p', '', `${LINE_CSS}min-height:1.2em;`);
-      const line = (text: string, parent: HTMLElement = box): void => {
-        parent.appendChild(el('p', text, LINE_CSS));
-      };
-      const button = (label: string, parent: HTMLElement, onClick: () => void): void => {
-        const b = el('button', label, BUTTON_CSS) as HTMLButtonElement;
-        b.type = 'button';
-        b.addEventListener('click', onClick);
-        parent.appendChild(b);
-      };
+      const status = kitMsg();
       // Null from a ride action means it worked: close the tablet. A string is why it did not.
       const act = (result: string | null): void => {
         if (result === null) tablet.close();
         else status.textContent = result;
       };
 
-      box.appendChild(el('h3', 'Snowdrop Slope', 'margin:0;font-size:18px;overflow-wrap:anywhere;'));
+      root.append(kitSection('Snowdrop Slope'));
 
       for (const run of [WOOL_RUN, NURSERY_RUN, TEA_TRAY_RUN]) {
-        const card = el('div', undefined, CARD_CSS);
-        box.appendChild(card);
         const best = data.best[run.id];
-        card.appendChild(el('p', run.name, `${LINE_CSS}font-weight:bold;`));
-        line(`Best: ${best === undefined ? '—' : formatTime(best)}`, card);
-        line(`Runs finished: ${data.runs[run.id] ?? 0}`, card);
+        const stats: [string, string | number][] = [
+          ['Best', best === undefined ? NONE : formatTime(best)],
+          ['Runs finished', data.runs[run.id] ?? 0],
+        ];
         if (run.id === WOOL_RUN.id) {
           const tick = best !== undefined && best <= BLACK_DIAMOND_S && data.clean > 0 ? ' ✓' : '';
-          line(`Black Diamond: clean in ≤ ${BLACK_DIAMOND_S.toFixed(1)} s${tick}`, card);
+          stats.push(['Black Diamond', `Clean in ≤ ${BLACK_DIAMOND_S.toFixed(1)} s${tick}`]);
         }
-        button(run.ride === 'snow-skis' ? 'Ski it' : 'Sled it', card, () => act(ctx.startRun(run.id)));
+        root.append(kitCard({
+          title: sentenceCase(run.name),
+          icon: run.ride === 'snow-skis' ? '🎿' : '🛷',
+          meta: best === undefined ? ['Not tried yet'] : undefined,
+          stats,
+          actions: [kitBtn(run.ride === 'snow-skis' ? 'Ski it' : 'Sled it', () => act(ctx.startRun(run.id)))],
+        }));
       }
 
-      const pond = el('div', undefined, CARD_CSS);
-      box.appendChild(pond);
-      pond.appendChild(el('p', 'Pail Pond', `${LINE_CSS}font-weight:bold;`));
-      line(`Ice catches: ${data.iceCatches} / ${ICE_STATION_TARGET}`, pond);
-      line(`Holes drilled: ${data.holes}`, pond);
-
-      const bears = el('div', undefined, CARD_CSS);
-      box.appendChild(bears);
-      bears.appendChild(el('p', 'Bears', `${LINE_CSS}font-weight:bold;`));
-      line(`Bears hugged: ${data.hugged.length} / ${BEAR_HUG_TARGET}`, bears);
-      line('They will barely notice.', bears);
+      root.append(
+        kitCard({
+          title: 'Pail Pond',
+          icon: '🎣',
+          stats: [['Ice catches', `${data.iceCatches} / ${ICE_STATION_TARGET}`], ['Holes drilled', data.holes]],
+        }),
+        kitCard({
+          title: 'Bears',
+          icon: '🐻',
+          meta: ['They will barely notice.'],
+          stats: [['Bears hugged', `${data.hugged.length} / ${BEAR_HUG_TARGET}`]],
+        }),
+      );
 
       if (store.hasSled()) {
-        button('Drop my sled here', box, () => act(ctx.dropSled()));
+        root.append(kitBtn('Drop my sled here', () => act(ctx.dropSled())));
       } else {
-        line('Buy a tea tray to keep at the Woolly Sock Lodge (30 Acorns).');
+        root.append(kitEl('div', 'gnl-note', 'Buy a tea tray to keep at the Woolly Sock Lodge (' + formatAcorns(30) + ').'));
       }
 
-      box.appendChild(status);
+      root.append(status);
 
       return () => {
-        box.remove();
+        root.replaceChildren();
       };
     },
   });

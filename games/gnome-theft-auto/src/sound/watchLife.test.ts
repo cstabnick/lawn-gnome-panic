@@ -8,7 +8,7 @@ vi.hoisted(() => {
   if (g.window === undefined) g.window = { addEventListener() {}, removeEventListener() {} };
 });
 
-const { critterCall, stepId, strideSteps } = await import('./watchLife');
+const { critterCall, stepId, stepSurface, strideSteps } = await import('./watchLife');
 
 describe('critterCall', () => {
   it('maps every critter kind to its call', () => {
@@ -48,5 +48,22 @@ describe('strideSteps', () => {
     const r = strideSteps(0, 2, 0.85);
     expect(r.steps).toBe(2);
     expect(r.carry).toBeCloseTo(0.3, 9);
+  });
+});
+
+describe('stepSurface', () => {
+  it('is wood on the boardwalk and the pier deck', () => {
+    expect(stepSurface(0, -4, 1110, -4.24)).toBe('wood');
+    expect(stepSurface(300, -3, 1180, -9)).toBe('wood');
+  });
+  it('is wood in an interior pocket', () => {
+    expect(stepSurface(5100, 0, 20, 0)).toBe('wood');
+  });
+  it('is stone on a roof well above the ground', () => {
+    expect(stepSurface(100, 12, 100, 0)).toBe('stone');
+  });
+  it('falls back to the terrain surface on the ground', () => {
+    expect(stepSurface(100, 0.1, 100, 0)).toBeNull();
+    expect(stepSurface(100, 1.4, 100, 0)).toBeNull();
   });
 });

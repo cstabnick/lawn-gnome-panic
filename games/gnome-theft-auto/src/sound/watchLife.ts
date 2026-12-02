@@ -3,6 +3,9 @@
 import type { Critter, CritterKind, CritterMode } from '../critters';
 import { surfaceAt, type SurfaceKind } from '../surfaces';
 import { swimState, type SwimState } from '../swim';
+import { COAST, type Rect } from '../coast/config';
+import { INTERIOR_MIN_X } from '../interiors/space';
+import { heightAt } from '../terrain';
 import type { Npc, World } from '../types';
 import { play2d, playAt } from './bus';
 import type { CritterSoundId, StepSoundId } from './ids';
@@ -71,6 +74,24 @@ export function stepId(kind: SurfaceKind): StepSoundId {
   return `step-${kind}` as StepSoundId;
 }
 
+const BUILT_RECTS: readonly Rect[] = [COAST.boardwalk.rect, COAST.pier.handle, COAST.pier.bowl, COAST.pier.spur];
+const ROOF_RISE = 1.5;
+
+function inRect(x: number, z: number, r: Rect): boolean {
+  return x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
+}
+
+/**
+ * What the feet stand on when it is built rather than ground: 'wood' (boardwalk, pier, interiors), 'stone' (a roof or deck
+ * more than 1.5 m above the terrain), or null to fall back to the terrain surface. `terrainY` is the ground height at x, z.
+ */
+export function stepSurface(x: number, y: number, z: number, terrainY: number): 'wood' | 'stone' | null {
+  if (x >= INTERIOR_MIN_X) return 'wood';
+  for (const r of BUILT_RECTS) if (inRect(x, z, r)) return y > terrainY - 0.5 ? 'wood' : null;
+  if (y - terrainY > ROOF_RISE) return 'stone';
+  return null;
+}
+
 /** How many steps land when moving `moved` metres with `carry` metres left over from before, and what is left over. */
 export function strideSteps(carry: number, moved: number, stride: number): { steps: number; carry: number } {
   const total = carry + moved;
@@ -120,11 +141,12 @@ export function createLifeSounds(): LifeSounds {
     }
     const speed = moved / dt;
     const water = swimState(p.x, p.y, p.z) === 'wade';
-    const kind: SurfaceKind = water ? 'water' : surfaceAt(p.x, p.z, f.world).kind;
+    const built = water ? null : stepSurface(p.x, p.y, p.z, heightAt(p.x, p.z));
+    const id: StepSoundId = built ? `step-${built}` : stepId(water ? 'water' : surfaceAt(p.x, p.z, f.world).kind);
     const r = strideSteps(carry, moved, STRIDE);
     carry = r.carry;
     const param = speed > FAST ? 1 : 0.5;
-    for (let i = 0; i < Math.min(r.steps, 2); i++) playAt(stepId(kind), { x: p.x, z: p.z }, { param });
+    for (let i = 0; i < Math.min(r.steps, 2); i++) playAt(id, { x: p.x, z: p.z }, { param });
   }
 
   function playerSplashes(f: LifeSoundFrame, moved: number, dt: number): void {

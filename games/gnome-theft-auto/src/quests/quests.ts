@@ -82,7 +82,7 @@ export interface Quests {
    * pinGiver while it still has a quest waiting (its marker colour), else null.
    */
   waypoint(): Waypoint | null;
-  /** Pin a giver as the waypoint (the journal's Available tab), or null to clear. Not saved. */
+  /** Pin a giver as the waypoint (the journal's Open tab), or null to clear. Not saved. */
   pinGiver(id: string | null): void;
   /** Hide every giver marker (beam, star, ring, badge) while a cutscene plays. */
   setMarkersHidden?(hidden: boolean): void;

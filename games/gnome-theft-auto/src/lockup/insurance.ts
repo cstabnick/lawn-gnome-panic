@@ -1,9 +1,11 @@
-// Kiln-Shield vehicle cover at runtime (E08, L15): a phone app listing the player's vehicles with Insure buttons and
-// insured write-offs with Reclaim buttons. A reclaimed vehicle comes back to its garage at full health (call it in
-// with the Sling-Lift). Subscribes to the Lock-Up's write-offs to file them with ownership.ts.
+// Kiln-Shield vehicle cover at runtime (E08, L15): a tablet app (Gnomlet, D37) listing the player's vehicles with Insure
+// buttons and insured write-offs with Reclaim buttons. A reclaimed vehicle comes back to its garage at full health (call
+// it in with the Sling-Lift). Subscribes to the Lock-Up's write-offs to file them with ownership.ts.
 import { VEHICLES } from '../config';
 import { ECON_ACH } from '../econAchievements';
-import { KEYS } from '../keys';
+import { mountGnomletApp } from '../gnomlet/registry';
+import { closeGnomlet, isGnomletOpen, openGnomlet } from '../gnomlet/gnomlet';
+import { formatAcorns, kitBtn, kitCard, kitChip, kitEl, kitEmpty, kitMsg, kitSection } from '../gnomlet/kit';
 import type { Economy } from '../economy';
 import type { Ownership } from '../ownership';
 import type { Phone } from '../phone/phone';
@@ -12,7 +14,7 @@ import type { Lockup } from './runtime';
 import type { StorageKind, StoredVehicle } from './types';
 
 export interface InsuranceDeps {
-  /** The shared #ui element. */
+  /** The shared #ui element (kept for the wiring; the app lives in the Gnomlet). */
   ui: HTMLElement;
   hud: { toast(text: string, ms?: number): void };
   phone: Phone;
@@ -32,6 +34,10 @@ export interface Insurance {
   isOpen(): boolean;
   /** Reclaim the wreck uid into its garage. Error sentence, or null when it is back. */
   reclaim(uid: string): string | null;
+  /** Opens the app in the Gnomlet. */
+  open(): void;
+  /** Closes the Gnomlet if it shows this app. */
+  close(): void;
 }
 
 const PLACE: Record<StorageKind, string> = {
@@ -40,50 +46,7 @@ const PLACE: Record<StorageKind, string> = {
   water: 'the Mossbank Boathouse',
 };
 
-const ROOT_ID = 'gta-kiln-shield';
-const STYLE_ID = 'gta-ks-style';
-
-const CSS = `
-#gta-kiln-shield{position:fixed;inset:0;pointer-events:none;z-index:36;font-family:system-ui,-apple-system,sans-serif;color:#f4f6f8;}
-#gta-kiln-shield button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;}
-#gta-kiln-shield .gta-ks-backdrop{
-  position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;
-  background:rgba(0,0,0,0.68);pointer-events:auto;box-sizing:border-box;
-  padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 12px)
-          calc(env(safe-area-inset-bottom,0px) + 12px) calc(env(safe-area-inset-left,0px) + 12px);
-}
-#gta-kiln-shield .gta-ks-backdrop.open{display:flex;}
-#gta-kiln-shield .gta-ks-modal{
-  width:min(100%,560px);max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
-  touch-action:pan-y;background:#181c20;border:2px solid rgba(255,255,255,0.22);
-  border-radius:14px;padding:14px;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.65);
-  display:flex;flex-direction:column;gap:10px;
-}
-#gta-kiln-shield .gta-ks-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-#gta-kiln-shield .gta-ks-title{font-size:18px;font-weight:800;color:#ffd23f;margin:0;}
-#gta-kiln-shield .gta-ks-sub{font-size:12px;opacity:0.78;margin-top:2px;}
-#gta-kiln-shield .gta-ks-section{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;opacity:0.85;margin-top:6px;}
-#gta-kiln-shield .gta-ks-close{
-  min-width:44px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,0.25);
-  background:rgba(255,255,255,0.08);font-size:18px;font-weight:700;padding:0;flex:none;
-}
-#gta-kiln-shield .gta-ks-row{
-  display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;border-radius:10px;
-  background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.18);box-sizing:border-box;
-}
-#gta-kiln-shield .gta-ks-info{flex:1 1 160px;min-width:0;}
-#gta-kiln-shield .gta-ks-name{font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-#gta-kiln-shield .gta-ks-meta{font-size:12px;opacity:0.8;margin-top:2px;}
-#gta-kiln-shield .gta-ks-covered{font-size:13px;font-weight:800;color:#7bd67b;min-height:44px;display:flex;align-items:center;}
-#gta-kiln-shield .gta-ks-btn{
-  min-width:44px;min-height:44px;padding:0 14px;border-radius:10px;border:2px solid #ffd23f;
-  background:rgba(255,210,63,0.16);color:#ffd23f;font-size:14px;font-weight:800;
-}
-#gta-kiln-shield .gta-ks-btn:disabled{opacity:0.5;cursor:default;border-color:rgba(255,255,255,0.3);color:#f4f6f8;background:rgba(255,255,255,0.06);}
-#gta-kiln-shield .gta-ks-reason{font-size:12px;opacity:0.85;}
-#gta-kiln-shield .gta-ks-msg{font-size:13px;color:#ffb3a0;min-height:18px;}
-#gta-kiln-shield .gta-ks-empty{font-size:13px;opacity:0.7;}
-`;
+const APP_ID = 'kiln-shield';
 
 function storageKindOf(rec: StoredVehicle): StorageKind {
   const spec = VEHICLES[rec.kind];
@@ -93,54 +56,11 @@ function storageKindOf(rec: StoredVehicle): StorageKind {
 export function createInsurance(deps: InsuranceDeps): Insurance {
   const { ownership, lockup, hud, achievements, play } = deps;
 
-  if (!document.getElementById(STYLE_ID)) {
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = CSS;
-    document.head.appendChild(style);
-  }
-
-  const root = document.createElement('div');
-  root.id = ROOT_ID;
-
-  const backdrop = document.createElement('div');
-  backdrop.className = 'gta-ks-backdrop';
-
-  const modal = document.createElement('div');
-  modal.className = 'gta-ks-modal';
-  modal.setAttribute('role', 'dialog');
-  modal.setAttribute('aria-modal', 'true');
-  modal.setAttribute('aria-label', 'Kiln-Shield');
-
-  backdrop.appendChild(modal);
-  root.appendChild(backdrop);
-  deps.ui.appendChild(root);
-
-  // Touches on the sheet must not start the stick, camera drag or pointer lock underneath.
-  backdrop.addEventListener('pointerdown', (e) => e.stopPropagation());
-  modal.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
-
-  let isOpen = false;
+  let mounted = false;
+  let mountRoot: HTMLElement | null = null;
   let message = '';
   let renderTimer = 0;
   let pruneTimer = 0;
-
-  function button(label: string, cls: string, onClick: () => void, disabled = false): HTMLButtonElement {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = `gta-ks-btn ${cls}`.trim();
-    b.textContent = label;
-    b.disabled = disabled;
-    b.addEventListener('click', onClick);
-    return b;
-  }
-
-  function text(tag: string, cls: string, value: string): HTMLElement {
-    const el = document.createElement(tag);
-    el.className = cls;
-    el.textContent = value;
-    return el;
-  }
 
   function reclaimReason(wreck: StoredVehicle): { reason: string | null; deductible: number } {
     const v = ownership.policy(wreck.uid)?.value ?? deps.valueOf(wreck);
@@ -153,39 +73,27 @@ export function createInsurance(deps: InsuranceDeps): Insurance {
     return { reason: null, deductible: d };
   }
 
-  function claimRow(wreck: StoredVehicle): HTMLElement {
-    const row = document.createElement('div');
-    row.className = 'gta-ks-row';
-    const info = document.createElement('div');
-    info.className = 'gta-ks-info';
+  function claimCard(wreck: StoredVehicle): HTMLElement {
     const v = ownership.policy(wreck.uid)?.value ?? deps.valueOf(wreck);
     const { reason, deductible } = reclaimReason(wreck);
-    info.appendChild(text('div', 'gta-ks-name', wreck.name));
-    info.appendChild(text('div', 'gta-ks-meta', `value ${v} · deductible ${deductible} 🌰`));
-    if (reason) info.appendChild(text('div', 'gta-ks-reason', reason));
-    row.appendChild(info);
-    row.appendChild(button('Reclaim', '', () => {
+    const meta = [`Value ${formatAcorns(v)} · deductible ${formatAcorns(deductible)}`];
+    if (reason) meta.push(reason);
+    const reclaimBtn = kitBtn('Reclaim', () => {
       const err = reclaim(wreck.uid);
       if (err) message = err;
       render();
-    }, reason !== null));
-    return row;
+    });
+    reclaimBtn.disabled = reason !== null;
+    return kitCard({ title: wreck.name, meta, actions: [reclaimBtn] });
   }
 
-  function vehicleRow(rec: StoredVehicle): HTMLElement {
-    const row = document.createElement('div');
-    row.className = 'gta-ks-row';
-    const info = document.createElement('div');
-    info.className = 'gta-ks-info';
-    info.appendChild(text('div', 'gta-ks-name', rec.name));
-    info.appendChild(text('div', 'gta-ks-meta', PLACE[storageKindOf(rec)]));
-    row.appendChild(info);
+  function vehicleCard(rec: StoredVehicle): HTMLElement {
+    const meta = [PLACE[storageKindOf(rec)]];
     if (ownership.insured(rec.uid)) {
-      row.appendChild(text('div', 'gta-ks-covered', 'Covered'));
-      return row;
+      return kitCard({ title: rec.name, meta, chip: kitChip('Covered', 'yours') });
     }
     const fee = ownership.feeFor(deps.valueOf(rec));
-    row.appendChild(button(`Insure · ${fee} 🌰`, '', () => {
+    const insure = kitBtn(`Insure · ${formatAcorns(fee)}`, () => {
       const r = ownership.insure(rec.uid, deps.valueOf(rec));
       if (!r.ok) {
         message = r.error;
@@ -195,48 +103,42 @@ export function createInsurance(deps: InsuranceDeps): Insurance {
         hud.toast(`Kiln-Shield: your ${rec.name} is covered.`);
       }
       render();
-    }));
-    return row;
-  }
-
-  function section(title: string): HTMLElement {
-    return text('div', 'gta-ks-section', title);
+    });
+    return kitCard({ title: rec.name, meta, actions: [insure] });
   }
 
   function render(): void {
-    if (!isOpen) return;
-    modal.replaceChildren();
+    if (!mounted || !mountRoot) return;
+    const root = mountRoot;
+    root.replaceChildren();
 
-    const head = document.createElement('div');
-    head.className = 'gta-ks-head';
-    const titles = document.createElement('div');
-    titles.appendChild(text('h2', 'gta-ks-title', 'Kiln-Shield'));
-    titles.appendChild(text('div', 'gta-ks-sub', 'Vehicle cover. We pay out. Mostly.'));
-    head.appendChild(titles);
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'gta-ks-close';
-    closeBtn.setAttribute('aria-label', 'Close');
-    closeBtn.textContent = '✕';
-    closeBtn.addEventListener('click', () => close());
-    head.appendChild(closeBtn);
-    modal.appendChild(head);
+    root.append(kitEl('div', 'gnl-note', 'Vehicle cover. We pay out. Mostly.'));
 
     const wrecks = ownership.wrecks();
     if (wrecks.length > 0) {
-      modal.appendChild(section('Claims'));
-      for (const w of wrecks) modal.appendChild(claimRow(w));
+      root.append(kitSection('Claims'));
+      const list = kitEl('div', 'gnl-list');
+      for (const w of wrecks) list.append(claimCard(w));
+      root.append(list);
     }
 
-    modal.appendChild(section('Your vehicles'));
-    const list = lockup.list();
-    if (list.length === 0) {
-      modal.appendChild(text('div', 'gta-ks-empty', 'Nothing in your garages to cover yet.'));
-    } else {
-      for (const rec of list) modal.appendChild(vehicleRow(rec));
+    const vehicles = lockup.list();
+    if (vehicles.length === 0 && wrecks.length === 0) {
+      root.append(kitEmpty({
+        icon: '🛡',
+        text: 'Nothing in your garages to cover yet. Park a ride in a Lock-Up and Kiln-Shield will quote it.',
+        action: { label: 'Open Ledger', run: () => openGnomlet('ledger') },
+      }));
+      return;
     }
 
-    modal.appendChild(text('div', 'gta-ks-msg', message));
+    root.append(kitSection('Your Vehicles'));
+    const list = kitEl('div', 'gnl-list');
+    if (vehicles.length === 0) list.append(kitEl('div', 'gnl-note', 'No vehicles in your garages.'));
+    for (const rec of vehicles) list.append(vehicleCard(rec));
+    root.append(list);
+
+    root.append(kitMsg(message));
   }
 
   function reclaim(uid: string): string | null {
@@ -257,29 +159,25 @@ export function createInsurance(deps: InsuranceDeps): Insurance {
     return null;
   }
 
-  function onKey(e: KeyboardEvent): void {
-    if (!isOpen) return;
-    if (e.code !== KEYS.close) return;
-    e.stopImmediatePropagation();
-    close();
-  }
+  mountGnomletApp(APP_ID, (root) => {
+    mounted = true;
+    mountRoot = root;
+    message = '';
+    render();
+    return () => {
+      mounted = false;
+      mountRoot = null;
+      root.replaceChildren();
+    };
+  });
 
   function open(): void {
-    if (isOpen) return;
-    isOpen = true;
-    message = '';
-    backdrop.classList.add('open');
-    render();
+    openGnomlet(APP_ID);
   }
 
   function close(): void {
-    if (!isOpen) return;
-    isOpen = false;
-    backdrop.classList.remove('open');
-    modal.replaceChildren();
+    if (mounted && isGnomletOpen()) closeGnomlet();
   }
-
-  window.addEventListener('keydown', onKey);
 
   deps.lockup.onWrittenOff((rec) => {
     if (deps.ownership.fileWreck(rec)) {
@@ -292,7 +190,7 @@ export function createInsurance(deps: InsuranceDeps): Insurance {
   });
 
   deps.phone.addApp({
-    id: 'kiln-shield',
+    id: APP_ID,
     label: 'Kiln-Shield',
     icon: '🛡',
     detail: () => {
@@ -329,7 +227,9 @@ export function createInsurance(deps: InsuranceDeps): Insurance {
         }
       }
     },
-    isOpen: () => isOpen,
+    isOpen: () => mounted,
     reclaim,
+    open,
+    close,
   };
 }

@@ -36,14 +36,14 @@ export interface Phone {
 
 /** Where the phone apps that existed before the Gnomlet sit on its home screen. */
 export const PHONE_GROUPS: Readonly<Record<string, GnomletGroup>> = {
-  taxi: 'phone',
-  'sling-lift': 'phone',
-  jobs: 'world',
-  tubing: 'world',
+  taxi: 'calls',
+  'sling-lift': 'calls',
+  jobs: 'work',
+  tubing: 'sport',
   bag: 'money',
   ledger: 'money',
   'kiln-shield': 'money',
-  'kerbside-exchange': 'money',
+  'kerbside-exchange': 'work',
 };
 
 export function createPhone(_ui: HTMLElement, deps: PhoneDeps): Phone {
@@ -71,8 +71,10 @@ export function createPhone(_ui: HTMLElement, deps: PhoneDeps): Phone {
         id: app.id,
         label: app.label,
         icon: app.icon,
-        group: app.group ?? PHONE_GROUPS[app.id] ?? 'phone',
+        group: app.group ?? PHONE_GROUPS[app.id] ?? 'calls',
         detail: app.detail,
+        // An in-tablet body (mountGnomletApp) shows this reason instead of opening (D37).
+        blocked: () => deps.blocked(),
         run: () => {
           const why = deps.blocked();
           if (why) deps.toast(why);

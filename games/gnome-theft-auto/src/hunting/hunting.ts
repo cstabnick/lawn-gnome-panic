@@ -8,6 +8,8 @@ import type { Economy } from '../economy';
 import { playAt, play2d } from '../sound';
 import { heightAt } from '../terrain';
 import type { Blip, Box, Fx, Hud, Player, Sfx, World } from '../types';
+import { toggleGnomletApp } from '../gnomlet/gnomlet';
+import { mountGnomletApp } from '../gnomlet/registry';
 import { createHuntHud, type HuntHud } from './huntHud';
 import { createHuntStore, type HuntStore } from './huntSave';
 import { createLodge } from './lodge';
@@ -169,10 +171,8 @@ export function createHunting(deps: HuntDeps): Hunting {
     },
     play: deps.play,
   });
-  const huntHud: HuntHud = createHuntHud(deps.ui, () => {
-    if (lodgeUi.isOpen()) lodgeUi.close();
-    else lodgeUi.open('journal', false);
-  });
+  mountGnomletApp('huntJournal', (root) => lodgeUi.mountJournal(root));
+  const huntHud: HuntHud = createHuntHud(deps.ui, () => toggleGnomletApp('huntJournal'));
 
   function spawn(id: string, x: number, z: number, leash = 30): Quarry | null {
     const s = speciesById(id);

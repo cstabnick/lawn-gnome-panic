@@ -8,6 +8,7 @@ import { portraitElement } from './portrait';
 import { fillHint } from '../ui/glyphs';
 import { CHARS_PER_SECOND, getTextSpeed } from '../cutscene/textSpeed';
 import { Z } from '../ui/layers';
+import { playUiSound } from '../sound/ui';
 
 /** Who is talking: display name, look (for the portrait), voice, and a stable key (portrait cache). */
 export interface BriefingCaller {
@@ -164,7 +165,7 @@ function holdSeconds(text: string): number {
 }
 
 /** Builds the comms panel inside ui (hidden until show()). */
-export function createBriefing(ui: HTMLElement): Briefing {
+export function createBriefing(ui: HTMLElement, deps: { onActiveChange?(active: boolean): void } = {}): Briefing {
   ensureStyle();
   const el = document.createElement('div');
   el.id = 'gta-briefing';
@@ -255,6 +256,7 @@ export function createBriefing(ui: HTMLElement): Briefing {
   const finish = (): void => {
     if (!active) return;
     active = false;
+    deps.onActiveChange?.(false);
     el.style.display = 'none';
     speech().stop();
     const cb = onDone;
@@ -331,6 +333,7 @@ export function createBriefing(ui: HTMLElement): Briefing {
       // A phone call rings first: the incoming caller shows where the line will type.
       phase = 'ring';
       ringLeft = RING_SECONDS;
+      playUiSound('ring');
       nameEl.classList.add('gb-hidden');
       typedEl.textContent = `📞 Incoming: ${caller.name}`;
       restEl.textContent = '';
@@ -400,6 +403,7 @@ export function createBriefing(ui: HTMLElement): Briefing {
       lines = newLines;
       onDone = opts?.onDone;
       active = true;
+      deps.onActiveChange?.(true);
       el.style.display = 'block';
       paintChip();
       startLine(0);

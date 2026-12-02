@@ -23,6 +23,8 @@ export interface PropertyDef {
   blurb?: string;
   /** E10: when set, the Ledger shows this line instead of a Buy button (the property is bought somewhere else, e.g. a quest at the bank counter). */
   buyHint?: string;
+  /** Can be bought from the Ledger app. When absent and buyHint is set, the Ledger shows the hint instead of Buy. */
+  remoteBuy?: boolean;
 }
 
 /** Kiln-Shield vehicle cover (decisions in docs/roadmaps/gta-batch-3/E08-economy-ownership-inventory.md, not re-asked). */

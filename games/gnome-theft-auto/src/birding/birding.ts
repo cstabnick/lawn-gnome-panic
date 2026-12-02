@@ -15,6 +15,8 @@ import { createBirdStore, type BirdStore } from './birdSave';
 import { createBirdView, type BirdView } from './birdView';
 import { circleFlock, createFlock, flushFlock, sendFlock, stepFlock } from './flock';
 import { createHide, type HideWorld } from './hide';
+import { mountGnomletApp } from '../gnomlet/registry';
+import { toggleGnomletApp } from '../gnomlet/gnomlet';
 import { createJournalUi, type JournalUi } from './journalUi';
 import { createPerchIndex, type PerchIndex } from './perches';
 import { angleToView, bearingTo, createScope, type Scope } from './scope';
@@ -272,7 +274,7 @@ export function createBirding(deps: BirdingDeps): Birding {
     return `Try ${REGIONS[bestRegion].name} at ${bestLabel} for a ${best.name}.`;
   }
 
-  const journal: JournalUi = createJournalUi(deps.ui, {
+  const journal: JournalUi = createJournalUi({
     birds: BIRDS,
     store,
     acorns: () => deps.economy.state().acorns,
@@ -287,6 +289,7 @@ export function createBirding(deps: BirdingDeps): Birding {
       deps.hud.toast(`${o.name}: zoom to ${o.zooms[o.zooms.length - 1]}x.`, 4000);
     },
   });
+  mountGnomletApp('birdJournal', (root, ctx) => journal.mount(root, ctx));
 
   const scopeUi: ScopeUi = createScopeUi(deps.ui, {
     onScopeDown: () => scope.setHeld(true),
@@ -294,7 +297,7 @@ export function createBirding(deps: BirdingDeps): Birding {
     onZoom: () => scope.cycleZoom(),
     onSnap: () => scope.requestSnap(),
     onLower: () => scope.lower(),
-    onJournal: () => (journal.isOpen() ? journal.close() : journal.open('list', false)),
+    onJournal: () => toggleGnomletApp('birdJournal'),
   });
 
   const trySpawn = (f: BirdingFrame): void => {

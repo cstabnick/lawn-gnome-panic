@@ -13,6 +13,7 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
 export const MAX_VOICES = COARSE ? 8 : 14;
 const WORLD_KEY = 'gta.vol.world';
 const AMB_KEY = 'gta.vol.ambience';
+const MUSIC_KEY = 'gta.vol.music';
 
 /** Default audible range in metres per id (anything not listed: 60). */
 const MAX_DIST: Partial<Record<string, number>> = {
@@ -46,6 +47,8 @@ interface Voice { end: number; loud: number; gain: GainNode }
 let bus: Bus | null = null;
 let worldVol = loadVol(WORLD_KEY);
 let ambVol = loadVol(AMB_KEY);
+let musicVol = loadVol(MUSIC_KEY);
+const musicListeners = new Set<(v: number) => void>();
 const ducks = new Map<string, number>();
 const extra = new Map<string, Recipe>();
 const lastPlay = new Map<string, number>();
@@ -256,4 +259,20 @@ export function getAmbienceOverride(): BiomeId | 'silent' | null {
 export function soundStats(): { voices: number; max: number; played: number; dropped: number; culled: number; byId: Record<string, number> } {
   const now = bus?.ctx.currentTime ?? 0;
   return { voices: voices.filter((v) => v.end > now).length, max: MAX_VOICES, ...counts, byId: Object.fromEntries(byId) };
+}
+
+/** The Radio and music volume, 0..1 (default 1): the radio player and the scene music pads. */
+export function getMusicVolume(): number { return musicVol; }
+
+/** 0..1, saved in localStorage ('gta.vol.music'). Listeners (the radio, the cue audio) follow it live. */
+export function setMusicVolume(v: number): void {
+  musicVol = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1;
+  saveVol(MUSIC_KEY, musicVol);
+  for (const cb of [...musicListeners]) cb(musicVol);
+}
+
+/** Calls `cb` on every change of the Radio and music volume. Returns the unsubscribe. */
+export function onMusicVolume(cb: (v: number) => void): () => void {
+  musicListeners.add(cb);
+  return () => { musicListeners.delete(cb); };
 }

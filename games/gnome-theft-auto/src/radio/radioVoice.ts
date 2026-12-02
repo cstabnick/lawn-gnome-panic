@@ -62,13 +62,14 @@ export function stopRadio(): void {
 }
 
 registerOption({
-  section: 'audio',
+  // Next to Radio text (G9#21).
+  section: 'dialogue',
   id: 'radio-voice',
   label: 'Radio voice',
   kind: 'toggle',
   get: getRadioVoice,
   set: setRadioVoice,
   desc: 'Hosts read their lines aloud in their own voices.',
-  order: 70,
+  order: 15,
   watch: 'gta:radio-voice',
 });

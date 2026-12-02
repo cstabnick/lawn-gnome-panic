@@ -207,3 +207,62 @@ export function buildEstates(scene: THREE.Scene, boxes: Box[]): void {
     addSign(scene, s, gate);
   }
 }
+
+// ---- FX07 (D2): the sites change with the story ------------------------------------------------------------------------
+// survey     before #7 (W02): pegs and string, a Levelright survey tripod, a PLOT ACQUIRED board; no hoarding.
+// build      from #7 starting (m07-even-estates active) and with W02/W18: E16's build, as it always was.
+// cancelledA W17 ending A: hoardings down, the empty show-homes stay (W18), wildflowers through the cones,
+//            the gate board reads SAMENESS: CANCELLED.
+// beigeB     W17 ending B: everything painted beige, one lit window.
+// worldChanges/rows/estates.ts runs the controller (registerWorldState 'estates-stage') that calls setEstateStage.
+
+export type EstateStage = 'survey' | 'build' | 'cancelledA' | 'beigeB';
+
+/** The stage for the world now: W17 (by ending) > W02 or W18 on > #7 in progress > survey. Pure. */
+export function estateStageFor(isOn: (id: string) => boolean, m07Active: boolean, ending: 'A' | 'B'): EstateStage {
+  if (isOn('W17')) return ending === 'B' ? 'beigeB' : 'cancelledA';
+  if (isOn('W02') || isOn('W18') || m07Active) return 'build';
+  return 'survey';
+}
+
+let currentStage: EstateStage = 'survey';
+const stageListeners: ((s: EstateStage) => void)[] = [];
+
+/** The sites' stage now ('survey' until the controller first runs). */
+export function estateStage(): EstateStage {
+  return currentStage;
+}
+
+/** Switch every site to `s` (no-op when unchanged); listeners (estates.ts groups, estatesLife.ts) run at once. */
+export function setEstateStage(s: EstateStage): void {
+  if (s === currentStage) return;
+  currentStage = s;
+  for (const fn of stageListeners) fn(s);
+}
+
+/** Call `fn` now with the current stage, and again on every change. */
+export function onEstateStage(fn: (s: EstateStage) => void): void {
+  stageListeners.push(fn);
+  fn(currentStage);
+}
+
+/**
+ * Show `obj` and its colliders `mine` only while `when(stage)` holds: the boxes are pushed into / spliced out of `all`
+ * (world.boxes; collide.ts rebuilds its grid when the array's length changes, as stageSets.ts relies on).
+ */
+export function stageScoped(obj: THREE.Object3D, mine: readonly Box[], all: Box[], when: (s: EstateStage) => boolean): void {
+  let on: boolean | null = null;
+  onEstateStage((s) => {
+    const next = when(s);
+    if (next === on) return;
+    on = next;
+    obj.visible = next;
+    if (next) all.push(...mine);
+    else {
+      for (const b of mine) {
+        const i = all.indexOf(b);
+        if (i >= 0) all.splice(i, 1);
+      }
+    }
+  });
+}

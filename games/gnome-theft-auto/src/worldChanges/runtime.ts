@@ -3,7 +3,7 @@
 import type * as THREE from 'three';
 import type { QuestSave } from '../quests/types';
 import { activeWorldChanges, choiceOf, endingOf, worldBulletinKey, worldChangeDef } from './defs';
-import { worldChangeBuilder, type WorldChangeBuilt } from './registry';
+import { worldChangeBuilder, worldStates, type WorldChangeBuilt } from './registry';
 import './rows';
 
 export interface WorldChangesDeps {
@@ -39,19 +39,22 @@ function forcedIds(): Set<string> {
 
 export function installWorldChanges(deps: WorldChangesDeps): WorldChanges {
   const forced = forcedIds();
+  // Declared before ctx so ctx.isOn reads the set the last check computed.
+  let on = new Set<string>();
   const ctx = {
     scene: deps.scene,
     groundY: deps.groundY,
     night: deps.night,
     ending: () => endingOf(deps.saves()),
     choiceOf: (questId: string) => choiceOf(deps.saves(), questId),
+    isOn: (id: string) => on.has(id),
+    saves: () => deps.saves(),
   };
 
   const built = new Map<string, WorldChangeBuilt>();
   const broken = new Set<string>();
   const shown = new Map<string, number>(); // id -> seconds since shown
   const announced = new Set<string>();
-  let on = new Set<string>();
   let started = false;
   let acc = CHECK_EVERY; // so the first update checks at once
 
@@ -61,10 +64,15 @@ export function installWorldChanges(deps: WorldChangesDeps): WorldChanges {
     return ids;
   }
 
+  /** FX07 world states are kept in the same maps under 'state:<key>'. */
+  const STATE = 'state:';
+
   function buildOnce(id: string): WorldChangeBuilt | undefined {
     const existing = built.get(id);
     if (existing || broken.has(id)) return existing;
-    const build = worldChangeBuilder(id);
+    const build = id.startsWith(STATE)
+      ? worldStates().find((s) => STATE + s.key === id)?.build
+      : worldChangeBuilder(id);
     if (!build) return undefined;
     try {
       const b = build(ctx);
@@ -90,6 +98,9 @@ export function installWorldChanges(deps: WorldChangesDeps): WorldChanges {
     const nowOn = new Set(effectiveOn());
     const first = !started;
     started = true;
+    // FX07: world states shown now join the same show/hide pass (no news: they are never in WORLD_CHANGES).
+    const isOn = (id: string): boolean => nowOn.has(id);
+    const states = worldStates().filter((s) => s.show(isOn)).map((s) => STATE + s.key);
     for (const id of nowOn) {
       // Ids already on at the first check were earned before this session: no news for them.
       if (!first && !on.has(id) && !forced.has(id)) announce(id);
@@ -101,8 +112,18 @@ export function installWorldChanges(deps: WorldChangesDeps): WorldChanges {
         }
       }
     }
+    for (const id of states) {
+      if (!shown.has(id)) {
+        const b = buildOnce(id);
+        if (b) {
+          deps.scene.add(b.root);
+          shown.set(id, 0);
+        }
+      }
+    }
+    const keep = new Set([...nowOn, ...states]);
     for (const id of [...shown.keys()]) {
-      if (!nowOn.has(id)) {
+      if (!keep.has(id)) {
         const b = built.get(id);
         if (b) {
           deps.scene.remove(b.root);

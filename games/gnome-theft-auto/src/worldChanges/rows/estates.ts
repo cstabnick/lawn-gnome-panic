@@ -1,14 +1,16 @@
 // World changes W02, W18, W05 (E18): the Even-Estates hoardings, the show-homes, the Double Pot tops out.
-// E16 (src/country/estates.ts) already builds the hoardings, gates, crane and identical show-homes on every site and
-// they are always on, so W02 only adds signs and gate workers, W18 adds a neat lawn per show-home, and W05 dresses the
-// Double Pot and the Patio Gate. Rules: ../registry.ts. No crane is a separate named object on the Double Pot: skipped.
+// FX07 (D2): E16's sites (src/country/estates.ts) now change with the story. The 'estates-stage' world state below is an
+// always-on controller that picks the sites' stage (survey before #7, the build from #7 / W02 / W18, cancelled or beige
+// after W17) and country/estates.ts shows the matching groups. W02 adds signs and gate workers, W18 a neat lawn per
+// show-home, W05 dresses the Double Pot and the Patio Gate. Rules: ../registry.ts.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { createGnomeModel, type GnomeLook } from '@lawn/gnome';
 import { coastSign } from '../../coast/sign';
 import { EVEN_ESTATES, type EstateSite } from '../../country/types';
 import { MEGA_BLOCK } from '../../city/megaBlock';
-import { registerWorldChange, type WorldChangeCtx } from '../registry';
+import { estateStageFor, setEstateStage } from '../../country/estates';
+import { registerWorldChange, registerWorldState, type WorldChangeCtx } from '../registry';
 
 const BEIGE = 0xd9c8a5;
 const PALE_BLUE = 0x9cc3e0;
@@ -45,6 +47,30 @@ function gateFrame(s: EstateSite): { ox: number; oz: number; lx: number; lz: num
   const ox = alongX ? 0 : Math.sign(s.gate.x - s.x), oz = alongX ? Math.sign(s.gate.z - s.z) : 0;
   return { ox, oz, lx: alongX ? 1 : 0, lz: alongX ? 0 : 1 };
 }
+
+/** `?ending=B` forces W17's ending for screenshots (with `?worldchange=W17`). */
+function forcedEnding(): 'A' | 'B' | null {
+  try {
+    const e = new URLSearchParams(location.search).get('ending');
+    return e === 'A' || e === 'B' ? e : null;
+  } catch {
+    return null;
+  }
+}
+
+// FX07 (D2): the estates' stage controller. Always shown; picks the stage from the changes on and #7's progress.
+registerWorldState('estates-stage', () => true, (ctx) => {
+  const root = new THREE.Group();
+  root.name = 'world-state-estates-stage';
+  const forced = forcedEnding();
+  const sync = (): void => {
+    const isOn = ctx.isOn ?? (() => false);
+    const m07Active = ctx.saves?.()['m07-even-estates']?.state === 'active';
+    setEstateStage(estateStageFor(isOn, m07Active, forced ?? ctx.ending()));
+  };
+  sync();
+  return { root, update: sync };
+});
 
 // W02: the Levelright hoardings carry the Even-Estates slogan; a worker with a clipboard stands at each gate.
 registerWorldChange('W02', (ctx) => {

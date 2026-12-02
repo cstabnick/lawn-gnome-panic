@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  QUEUE_POINTS, QUEUE_STEP_S, ROUND_DROPS, ROUND_TIME_S, deliverAt, parseVisited, roundComplete, roundReward, startPortrait,
+  PLATZ_QUEUE, QUEUE_POINTS, QUEUE_STEP_S, queueSlots, ROUND_DROPS, ROUND_TIME_S, deliverAt, parseVisited, roundComplete, roundReward, startPortrait,
   startQueue, startRound, stepPortrait, stepQueue, tickRound, visitDistrict,
 } from './activityLogic';
 
@@ -41,6 +41,30 @@ describe('queue', () => {
     expect(front).toBe(true);
     expect(q.index).toBe(8);
     expect(q.active).toBe(false);
+  });
+});
+
+describe('queue slots', () => {
+  const { count, minGap, maxGap } = PLATZ_QUEUE;
+  const cases: (number | null)[] = [null, 0, 1, 2, 3, 4, 5, 6, 7, 8];
+  for (const idx of cases) {
+    it(`keeps order, spacing and count with the player at ${idx}`, () => {
+      const s = queueSlots(count, idx);
+      expect(s).toHaveLength(count);
+      for (let i = 1; i < s.length; i++) {
+        expect(s[i]).toBeGreaterThanOrEqual(s[i - 1] + minGap - 1e-6);
+      }
+      if (idx !== null) {
+        const pz = QUEUE_POINTS[idx][1];
+        for (const z of s) expect(Math.abs(z - pz)).toBeGreaterThanOrEqual(1.1);
+        for (let i = 1; i < s.length; i++) if (s[i] - s[i - 1] > maxGap + 1e-6) expect(s[i - 1] + 1e-6).toBeGreaterThan(pz);
+      }
+    });
+  }
+  it('spreads from the front to the tail when nobody has joined', () => {
+    const s = queueSlots(count, null);
+    expect(s[0]).toBeCloseTo(PLATZ_QUEUE.front, 6);
+    expect(s[count - 1]).toBeCloseTo(PLATZ_QUEUE.tail, 6);
   });
 });
 

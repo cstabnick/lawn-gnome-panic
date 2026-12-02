@@ -14,6 +14,7 @@ import { boundsOf, cornersOf, insideEuroYard } from './layout';
 import { buildingFootprint, propFootprint, type PlanSign } from './plan';
 import { pardonlinPlans } from './plans';
 import { buildPardonlinGround } from './ground';
+import { buildPardonlinNight } from './nightGlow';
 import { plateCanvasWidth } from '../homes/pieces';
 import { lazyCanvasTexture, TEXT_CANVAS_SCALE } from '../canvasMemory';
 
@@ -31,11 +32,16 @@ export function buildPardonlinTown(scene: THREE.Scene, boxes: Box[]): void {
   setEuroZone(insideEuroYard);
   const out: StaticPrefabPlacement[] = [];
   const signs: PlanSign[] = [];
+  const placed: StaticPrefabPlacement[] = [];
+  const lamps: { x: number; z: number }[] = [];
+  const tables: { x: number; z: number }[] = [];
   for (const plan of pardonlinPlans()) {
     for (const b of plan.buildings) {
       const f = buildingFootprint(b);
       if (!f) continue;
-      out.push({ id: b.id, x: b.x, y: groundUnder(cornersOf(f)), z: b.z, yaw: b.yaw, scale: b.scale, tint: b.tint, trim: b.trim });
+      const placement = { id: b.id, x: b.x, y: groundUnder(cornersOf(f)), z: b.z, yaw: b.yaw, scale: b.scale, tint: b.tint, trim: b.trim };
+      out.push(placement);
+      placed.push(placement);
       // The collider is the body only (the apron is walkable: awnings, steps, tables are props on the pavement).
       const body = bodyBox(b.x, b.z, b.yaw, b.id, b.scale ?? 1);
       if (body) boxes.push(body);
@@ -43,6 +49,8 @@ export function buildPardonlinTown(scene: THREE.Scene, boxes: Box[]): void {
     for (const p of plan.props) {
       const y = heightAt(p.x, p.z) + (p.y ?? 0);
       out.push({ id: p.id, x: p.x, y, z: p.z, yaw: p.yaw ?? 0, rot: p.rot, scale: p.scale, tint: p.tint, trim: p.trim });
+      if (p.id === 'euro-lamp-post') lamps.push({ x: p.x, z: p.z });
+      else if (p.id === 'euro-cafe-table' || p.id === 'euro-bistro-set') tables.push({ x: p.x, z: p.z });
       const f = propFootprint(p);
       if (f && p.solid) {
         const r = boundsOf(f);
@@ -59,8 +67,19 @@ export function buildPardonlinTown(scene: THREE.Scene, boxes: Box[]): void {
     }
   }
   scene.add(buildStaticCells(out, { lights: false, name: 'pardonlin-town' }));
+  scene.add(buildPardonlinNight(placed, lamps, terraceGlows(tables)));
   scene.add(buildPardonlinGround(pardonlinPlans().flatMap((p) => p.ground)));
   if (signs.length) scene.add(buildSignText(signs));
+}
+
+/** One warm glow per café terrace (tables within 7 m of each other share one), plus the bandstand. */
+function terraceGlows(tables: readonly { x: number; z: number }[]): { x: number; z: number; r: number }[] {
+  const groups: { x: number; z: number; n: number }[] = [];
+  for (const t of tables) {
+    const g = groups.find((q) => Math.hypot(q.x - t.x, q.z - t.z) < 7);
+    if (g) { g.x = (g.x * g.n + t.x) / (g.n + 1); g.z = (g.z * g.n + t.z) / (g.n + 1); g.n++; } else groups.push({ x: t.x, z: t.z, n: 1 });
+  }
+  return [...groups.map((g) => ({ x: g.x, z: g.z, r: 4 + Math.min(2, g.n * 0.5) })), { x: -1500, z: -235, r: 6 }];
 }
 
 /** A building's body collider (footprint without the apron), height from the catalog. */

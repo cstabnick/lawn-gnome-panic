@@ -4,10 +4,14 @@
 // the luggage vignette. Filled by issue 2E.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildPrefab, getPrefab } from '@lawn/prefabs';
+import { buildPrefab, buildStaticPrefabs, getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
 import type { Box } from '../types';
 import { heightAt } from '../terrain';
 import { addGroundToGeometry, placeOnGround } from '../terrainMesh';
+import { bakeGnomeCrowd } from './crowd';
+import type { PlanSign } from './plan';
+import { buildSignText } from './town';
+import { GRAND_HUT, WICKET_CARS, WICKET_QUEUE, WICKET_SUITCASES } from './wicketFolk';
 
 /** The fence line (x), the run's z extent, and the road gaps (z of each road centre line). */
 const FENCE_X = -1397;
@@ -130,5 +134,40 @@ export function buildWickets(scene: THREE.Scene, boxes: Box[]): void {
   place(scene, 'lost-suitcase', -1364, gz - 0.3, -0.2);
   place(scene, 'crate', -1358, gz + 0.2, 0.1);
   place(scene, 'traffic-cone', -1376, gz - 1.5, 0);
-  // The gnome's hat and the stamp on the counter: no prefab yet for a hat on a counter; left for a later pass.
+
+  // ---- The customs counter: a ledge under the hut's window, a hat and the stamp on it ----------------------------------
+  // The hut is yawed PI, so its window faces north (the road); the window's sill is 1.2 m up and the ledge top is at 0.155
+  // in its own frame. The kepi sits on the east end, the stamp, ink pad and a stamped paper on the west.
+  const hx = GRAND_HUT.x, hz = GRAND_HUT.z;
+  const ledgeZ = hz - 1.14;
+  const ledgeY = heightAt(hx, ledgeZ) + 1.2 - 0.155;
+  const still: StaticPrefabPlacement[] = [
+    { id: 'pl-customs-stamp', x: hx, y: ledgeY, z: ledgeZ, yaw: Math.PI },
+    { id: 'pl-warden-kepi', x: hx + 0.33, y: ledgeY + 0.16, z: ledgeZ, yaw: Math.PI - 0.5, scale: 0.8 },
+  ];
+
+  // ---- The welcome board on the town side: PARDONLIN. Pardon? Its face to the east, to a gnome driving in -------------
+  const bx = -1406, bz = -21.4, byaw = Math.PI / 2;
+  still.push({ id: 'pl-welcome-board', x: bx, y: heightAt(bx, bz), z: bz, yaw: byaw });
+  boxes.push({ minX: bx - 0.25, maxX: bx + 0.25, minZ: bz - 1.55, maxZ: bz + 1.55, h: heightAt(bx, bz) + 3.1 });
+
+  // ---- The queue at the boom, Trellisdown side: two small cars on the verge, suitcases, travellers ------------------------
+  for (const c of WICKET_CARS) {
+    still.push({ id: c.id, x: c.x, y: heightAt(c.x, c.z), z: c.z, yaw: c.yaw, scale: c.scale });
+    // Nose west, so the car is long in x; fully off the 7 m road (its far side is 2.6 m from the verge line).
+    boxes.push({ minX: c.x - 1.05, maxX: c.x + 1.05, minZ: c.z - 0.65, maxZ: c.z + 0.65, h: heightAt(c.x, c.z) + 1.3 });
+  }
+  for (const [x, z, yaw] of WICKET_SUITCASES) still.push({ id: 'lost-suitcase', x, y: heightAt(x, z), z, yaw });
+  scene.add(buildStaticPrefabs(still.filter((p) => getPrefab(p.id)), { lights: false, name: 'wicket-props' }));
+
+  const plates: PlanSign[] = [
+    { kind: 'banner', text: 'PARDONLIN.\nPardon?', x: bx, z: bz, yaw: byaw, y: 2.25, w: 2.5, h: 1.0 },
+    { kind: 'plaque', text: 'Please queue to enter. Please queue to leave.', x: bx, z: bz, yaw: byaw, y: 1.4, w: 2.2, h: 0.42 },
+    // The back, for a gnome leaving.
+    { kind: 'banner', text: 'Leaving already?\nPardon.', x: bx, z: bz, yaw: byaw + Math.PI, y: 2.25, w: 2.5, h: 1.0 },
+  ];
+  scene.add(buildSignText(plates));
+
+  const travellers = bakeGnomeCrowd(WICKET_QUEUE, 'wicket-travellers');
+  if (travellers) scene.add(travellers);
 }

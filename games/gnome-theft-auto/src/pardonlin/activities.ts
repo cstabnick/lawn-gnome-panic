@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { addInteractSpot } from '../interactables';
 import { heightAt } from '../terrain';
 import { districtAt, DISTRICTS } from './layout';
+import { createPlatzQueue } from './queueLine';
 import {
   QUEUE_POINTS, ROUND_DROPS, deliverAt, parseVisited, roundComplete, roundReward, startPortrait, startQueue, startRound,
   stepPortrait, stepQueue, tickRound, visitDistrict, type PortraitState, type QueueState, type RoundState,
@@ -60,6 +61,7 @@ export function createPardonlinActivities(deps: PardonlinActivityDeps): Pardonli
 
   // ---- Queued for Nothing ----
   let queue: QueueState | null = null;
+  const platzQueue = createPlatzQueue(scene);
   let queueRewarded = readStore(QUEUE_KEY) === '1';
   const queueMarker = new THREE.Mesh(
     new THREE.ConeGeometry(0.35, 0.8, 8),
@@ -189,6 +191,7 @@ export function createPardonlinActivities(deps: PardonlinActivityDeps): Pardonli
           queueMarker.position.set(qx, heightAt(qx, qz) + QUEUE_LOOK_BASE_Y + Math.sin(clock * 4) * 0.15, qz);
         }
       }
+      platzQueue.update(dt, p.x, p.z, queue?.active ? queue.index : null);
 
       // Baguette Round
       if (round && !round.over) {
@@ -209,7 +212,7 @@ export function createPardonlinActivities(deps: PardonlinActivityDeps): Pardonli
           const reward = roundReward(round);
           earn(reward, 'Baguette Round');
           unlock('gta-pl-baguette-round');
-          toast(`Brigitte: Five doors, five bakes. Here is your ${reward} acorns and a bad joke about rolls.`);
+          toast(`Brigitte: Five doors, five bakes. Here are your ${reward} acorns. Why did the roll stop? It was on a go-slow. ...It is a bread joke.`);
           endRound();
         }
       }

@@ -11,6 +11,9 @@ import { COLORS } from './config';
 import { ROUNDABOUTS, islandRadius, spokeMouths, type Roundabout, type SpokeMouth } from './roundabouts';
 import { heightAt } from './terrain';
 import { addGroundToGeometry, placeOnGround } from './terrainMesh';
+import { pavingTexture } from './pardonlin/ground';
+import { buildSignText } from './pardonlin/town';
+import type { PlanSign } from './pardonlin/plan';
 
 const GRASS = 0x4f8a3a;
 const KERB = 0xc9c6bd;
@@ -160,6 +163,70 @@ function dashGeometry(rb: Roundabout): THREE.BufferGeometry {
   return mergeGeometries(parts, false) ?? parts[0];
 }
 
+/** Pardonlin's two rings (FX10) carry a monument, a cobbled belt and a sign instead of the Turfton planter. */
+const HATWHEEL = 'roundabout/hatwheel';
+const PLACE_DU_POT = 'roundabout/place-du-pot';
+/** One cobble is about 0.2 m: the cobble texture holds 14 across. */
+const COBBLE_TILE_M = 2.8;
+
+/** The cobbled belt round a Pardonlin island: an annulus from R - 2.2 to R - 0.25, one draw layer above the grass. */
+function cobbleBelt(scene: THREE.Scene, rb: Roundabout, R: number): void {
+  const geo = new THREE.RingGeometry(R - 2.2, R - 0.25, 72, 2).rotateX(-Math.PI / 2);
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / COBBLE_TILE_M, pos.getZ(i) / COBBLE_TILE_M);
+  geo.translate(rb.x, 0.03, rb.z);
+  const mat = flatLayer(new THREE.MeshStandardMaterial({ map: pavingTexture('cobble'), roughness: 0.92 }), LAYER.decal);
+  const belt = new THREE.Mesh(addGroundToGeometry(geo), mat);
+  belt.name = `${rb.id}:cobbles`;
+  belt.receiveShadow = true;
+  scene.add(belt);
+}
+
+/** A monument prefab at the island's centre, turned to yaw and scaled. */
+function monument(scene: THREE.Scene, id: string, rb: Roundabout, yaw: number, scale: number): void {
+  if (!getPrefab(id)) return;
+  const obj = buildPrefab(id, { lights: false });
+  obj.rotation.y = yaw;
+  obj.scale.setScalar(scale);
+  placeOnGround(obj, rb.x, rb.z);
+  scene.add(shadowed(obj));
+}
+
+/** Where a point `d` metres in front of a thing at (x, z) facing yaw lands. */
+const ahead = (x: number, z: number, yaw: number, d: number): [number, number] => [x + Math.sin(yaw) * d, z + Math.cos(yaw) * d];
+
+/** The Hatwheel: the bronze hat on its plinth with a plate, "Allow Several Laps", and the lost tourist. */
+function hatwheelMonument(scene: THREE.Scene, rb: Roundabout, R: number): void {
+  const scale = 1.5;
+  const yaw = Math.PI / 2; // faces east, up Rue Haute: the main approach
+  monument(scene, 'pl-bronze-hat-monument', rb, yaw, scale);
+  const [px, pz] = ahead(rb.x, rb.z, yaw, (1.0 + 0.07) * scale - 0.04);
+  const signs: PlanSign[] = [
+    { kind: 'plaque', text: 'THE HATWHEEL\n(A hat for whoever is not here)', x: px, z: pz, yaw, y: 0.78 * scale, w: 1.62, h: 0.52 },
+  ];
+  // The street sign stands on the grass east of the plinth, facing the approach.
+  const a = (-12 * Math.PI) / 180;
+  const sx = rb.x + Math.cos(a) * R * 0.74, sz = rb.z + Math.sin(a) * R * 0.74;
+  place(scene, 'euro-street-sign', sx, sz, yaw);
+  signs.push({ kind: 'street', text: 'ALLOW SEVERAL LAPS', x: sx, z: sz, yaw });
+  scene.add(buildSignText(signs));
+  hatwheelVignette(scene, rb, R);
+}
+
+/** Place du Pot: the empty plinth, its plaque and four clipped box balls. */
+function potMonument(scene: THREE.Scene, rb: Roundabout, R: number): void {
+  const scale = 1.8;
+  const yaw = Math.PI; // faces north, toward the Teacup Row approach
+  monument(scene, 'pl-empty-plinth', rb, yaw, scale);
+  const [px, pz] = ahead(rb.x, rb.z, yaw, (0.85 + 0.07) * scale - 0.04);
+  scene.add(buildSignText([{ kind: 'plaque', text: 'PLACE DU POT\n(Pot Not Included)', x: px, z: pz, yaw, y: 0.78 * scale, w: 1.6, h: 0.62 }]));
+  for (const deg of [45, 135, 225, 315]) {
+    const r = (deg * Math.PI) / 180;
+    place(scene, 'boxwood-ball', rb.x + Math.cos(r) * R * 0.58, rb.z + Math.sin(r) * R * 0.58, 0);
+  }
+}
+
 /** Build every roundabout's island (and the Hatwheel's vignette); push a round collider per island into boxes. */
 export function buildRoundaboutIslands(scene: THREE.Scene, boxes: Box[]): void {
   const tarmacMat = flatLayer(new THREE.MeshStandardMaterial({ color: COLORS.road, side: THREE.DoubleSide }), LAYER.edge); // over the faceted ring ribbon (LAYER.road), so the round edge wins
@@ -200,8 +267,15 @@ export function buildRoundaboutIslands(scene: THREE.Scene, boxes: Box[]): void {
     kerb.receiveShadow = true;
     scene.add(kerb);
 
-    planter(scene, rb, R);
-    if (rb.id === 'roundabout/hatwheel') hatwheelVignette(scene, rb, R);
+    if (rb.id === HATWHEEL) {
+      cobbleBelt(scene, rb, R);
+      hatwheelMonument(scene, rb, R);
+    } else if (rb.id === PLACE_DU_POT) {
+      cobbleBelt(scene, rb, R);
+      potMonument(scene, rb, R);
+    } else {
+      planter(scene, rb, R);
+    }
 
     placeRoundBox(boxes, rb.x, rb.z, R, heightAt(rb.x, rb.z) + ISLAND_H);
   }

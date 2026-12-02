@@ -2,6 +2,7 @@
 // The arty, poorer, louder west bank. Layout, west to east: the backyards (rect B, far south), rue-ouest, the inner
 // blocks (the Beetle Market, pocket gardens), the Boulevard (7 m), the Radio Adagio block and the Thymes walk.
 import { euroBuilding } from '../../eurokit/catalog';
+import { nameDealer } from './teacupQuays.data';
 import { planStreetRow, type EuroPlacement } from '../../eurokit/street';
 import { districtById, footprintsOverlap, frontage, roadClearance, type Footprint, type RowStart } from '../layout';
 import type { GroundPatch } from '../groundPlan';
@@ -23,17 +24,44 @@ function bx(z: number): number {
 
 type PropOpts = Partial<Omit<PlanProp, 'id' | 'x' | 'z'>>;
 
-// Shopfront signs by building id, cycled in order of appearance.
-const PLAQUES: Record<string, readonly string[]> = {
-  'euro-shopfront-antiques': ['GALLERY\nToday\'s show: a chair', 'ANTIQUES\n(some of it is new)', 'OLD THINGS\nAsk before you sit', 'GALLERY No. 2\nToday\'s show: the other chair'],
-  'euro-shopfront-chemist': ['CHEMIST\nCures for lunch', 'APOTHECARY\nSecond opinions free', 'CHEMIST\nNow with fewer cures'],
-  'euro-shopfront-cheese': ['CHEESE\nSince before the cheese', 'CHEESE AGAIN\n(we were closed)', 'CHEESE & SON\n(the son is aged 9)'],
-  'euro-bakery': ['BAKERY\nOpinions on bread inside', 'BAKERY\nThe long one is back'],
-  'euro-bistro': ['BISTRO\nLunch (3 hours)', 'BISTRO\nLunch (until Thursday)'],
-  'euro-corner-cafe': ['CAFE\nQuiet please. We are brooding.'],
-  'euro-half-timbered': ['ATELIER No. 4\n(No. 3 is next door)', 'ATELIER\nBeing a genius. Back at 3', 'STUDIO\nPlease knock. Then queue'],
-  'euro-townhouse-tall': ['STUDIO\nNoisy genius, 3rd floor'],
+// Joke plaques by building id (FX10: dealt by nameDealer, never the same one twice within 150 m). Shops also get plain
+// lettering between the jokes; ateliers and studios (homes) get a plaque only now and then.
+export const PLAQUES: Record<string, readonly string[]> = {
+  'euro-shopfront-antiques': ['LA CHINE DE GAUCHE\nAll of it is from somewhere', 'THE LEFT BANK ATTIC\nBring your own ladder', 'MUSEUM OF THINGS\nYou may buy the exhibits', 'BRIC-À-BRAC AND BRAC\nNo, we do not know either', 'CURIOS & CURIOSITY\nPlease do not touch the curiosity'],
+  'euro-shopfront-chemist': ['PHARMACIE DE LA RIVE\nFor the river-damp',
+    'THE PALE REMEDY\nBeige, but works', 'DRUGS & DRAMA\nPrescriptions read aloud', 'ELIXIR ROW\nNo. 7 is the good one', 'SALVES & SALUTATIONS', 'PILL & PEN\nWe also write letters'],
+  'euro-shopfront-cheese': ['LE FROMAGE MODERNE\nWith a very old smell',
+    'THE LEFT-BANK BRIE\nAbstract, runny', 'CAMEMBERT, ET CETERA\nMostly et cetera', 'MOULD OF THE MONTH\nIt is always April', 'COW NOT INCLUDED', 'ARTISAN CURDS\nBy a very serious artisan'],
+  'euro-bakery': ['THE ARTIST\'S LOAF\nIt is not finished', 'PAIN DE LA RIVE GAUCHE\nSlightly existential',
+    'SOURDOUGH & SORROW\nBut mostly sourdough', 'THE LEFT CRUMB', 'BAGUETTE, SIGNED\n(by the baguette)', 'BREAD WITH A VIEW\nThe view is a queue', 'CROISSANT AND DESIST'],
+  'euro-bistro': ['LA PALETTE\nSoup in many colours', 'CHEZ LE CRITIQUE\nEvery dish reviewed twice',
+    'THE BERET & THE BEAN\nTwo for the price of a muse', 'BISTRO DU MODÈLE\nThe sitter is on a break', 'THE BRUSHED CHAIR\nWet paint. Wet soup.', 'LE DERNIER PINCEAU\nOpen until inspired', 'SOUPE ET SENS\nMostly soupe'],
+  'euro-corner-cafe': ['CAFÉ DU COIN GAUCHE\nThe corner is a statement', 'CAFÉ NOIR\nAs in mood', 'CAFÉ DES MUSES\nThe muses are late'],
+  'euro-half-timbered': ['ATELIER DU BRUIT\nSculpting a very quiet noise',
+    'THE UNFINISHED ROOM\nDo not finish it', 'ATELIER TOO\n(the first one left)', 'LIGHT STUDIO\nBring your own light', 'ATELIER DES AMIS\nAt least one of them is home'],
+  'euro-townhouse-tall': ['GARRET, 5TH FLOOR\nGenius lives upstairs', 'STUDIO B\nThe genius is on the stair', 'LA MANSARDE ROMANTIQUE\nRent: paid in sonnets',
+    'POET ABOVE\nPlease do not rhyme the door', 'THE MODEL\'S ENTRANCE\nHold the pose', 'ATTIC STUDIO\nThe skylight is the art', 'THIRD FLOOR, NO LIFT\nNo regrets, plenty of stairs'],
 };
+/** Plain lettering by shop id (plain words may repeat). */
+const PLAIN_PLAQUE: Record<string, string> = {
+  'euro-shopfront-antiques': 'ANTIQUITÉS', 'euro-shopfront-chemist': 'PHARMACIE', 'euro-shopfront-cheese': 'FROMAGERIE',
+  'euro-bakery': 'BOULANGERIE', 'euro-bistro': 'BISTRO', 'euro-corner-cafe': 'CAFÉ',
+};
+
+/** The home that stands in for a rationed shopfront (the same width class, so the row stays packed). */
+const SHOP_TO_HOME: Record<string, string> = {
+  'euro-shopfront-cheese': 'euro-townhouse-tall', 'euro-shopfront-chemist': 'euro-townhouse-tall', 'euro-shopfront-antiques': 'euro-townhouse-tall',
+  'euro-bakery': 'euro-townhouse-mansard', 'euro-bistro': 'euro-half-timbered',
+};
+
+/** Homes (FX10): the cross streets, bridgeheads, the riverside ateliers and the backyards carry no shopfronts. */
+export const HOME_MIX = ['euro-townhouse-mansard', 'euro-townhouse-tall', 'euro-half-timbered'];
+export const ATELIER_MIX = ['euro-half-timbered', 'euro-townhouse-tall', 'euro-townhouse-mansard'];
+export const YARD_MIX = ['euro-townhouse-mansard', 'euro-townhouse-tall', 'euro-half-timbered'];
+/** The high streets (the Boulevard, the Rue Ouest): four homes to four shop kinds, so antiques is 1 in 8 buildings. */
+export const BOULEVARD_MIX = ['euro-townhouse-mansard', 'euro-townhouse-tall', 'euro-half-timbered', 'euro-shopfront-antiques', 'euro-shopfront-chemist', 'euro-bakery', 'euro-shopfront-cheese'];
+export const RUE_OUEST_MIX = ['euro-half-timbered', 'euro-townhouse-tall', 'euro-townhouse-mansard', 'euro-bistro', 'euro-shopfront-antiques', 'euro-bakery', 'euro-shopfront-chemist'];
+
 
 export function planLeftBank(): DistrictPlan {
   const plan = emptyPlan('left-bank');
@@ -54,8 +82,27 @@ export function planLeftBank(): DistrictPlan {
     for (const b of list) { plan.buildings.push(b); bfps.push(buildingFootprint(b)!); }
     return list;
   };
-  const rows = (starts: RowStart[], seed: number, mix?: readonly string[], corner = false): void => {
-    starts.forEach((s, i) => { addBuildings(keepClear(planStreetRow({ ...s, seed: seed + i * 7, mix, corner }), taken, rects)); });
+  /**
+   * `corner`: a corner café ends every segment of the row; `cornerOnce`: only the last segment's. `shopEvery` rations the
+   * shopfronts of a high street: only every n-th shop the composer dealt stays a shop (the others become a home of the
+   * same width class), and of those only every fourth is antiques.
+   */
+  const rows = (starts: RowStart[], seed: number, mix?: readonly string[], corner = false, cornerOnce = false, shopEvery = 1): void => {
+    let shopN = 0, keptN = 0;
+    starts.forEach((s, i) => {
+      const c = corner || (cornerOnce && i === starts.length - 1);
+      let list = planStreetRow({ ...s, seed: seed + i * 7, mix, corner: c });
+      if (shopEvery > 1) {
+        list = list.map((b) => {
+          const home = SHOP_TO_HOME[b.id];
+          if (!home) return b;
+          if (shopN++ % shopEvery !== 0) return { ...b, id: home };
+          if (b.id === 'euro-shopfront-antiques' && keptN++ % 4 !== 0) return { ...b, id: 'euro-shopfront-cheese' };
+          return b;
+        });
+      }
+      addBuildings(keepClear(list, taken, rects));
+    });
   };
   /** Laid ground (FX09): a rectangle of paving. Plain patches never overlap each other; an accent sits on top of one. */
   const pave = (kind: GroundPatch['kind'], x0: number, x1: number, z0: number, z1: number, accent = false): void => {
@@ -79,29 +126,26 @@ export function planLeftBank(): DistrictPlan {
   reserve(-1690, -1640, 24, 70);
 
   // ---- Terraces ---------------------------------------------------------------------------------------------------
-  const mixStreet = ['euro-townhouse-mansard', 'euro-townhouse-tall', 'euro-half-timbered', 'euro-shopfront-antiques', 'euro-shopfront-chemist', 'euro-bakery', 'euro-townhouse-tall', 'euro-shopfront-cheese'];
-  const mixArt = ['euro-half-timbered', 'euro-townhouse-tall', 'euro-townhouse-mansard', 'euro-shopfront-antiques', 'euro-bistro', 'euro-half-timbered'];
   // The Boulevard: both sides (right = west, left = east, since it runs south).
-  rows(frontage('pl-boulevard', 'right', 8), 11, mixStreet, true);
-  rows(frontage('pl-boulevard', 'left', 8), 29, mixArt, true);
+  rows(frontage('pl-boulevard', 'right', 8), 11, BOULEVARD_MIX, true, false, 2);
+  rows(frontage('pl-boulevard', 'left', 8), 29, BOULEVARD_MIX, true, false, 2);
   // Rue-ouest: inner (left, east) and outer (right, west) side.
-  rows(frontage('pl-rue-ouest', 'left', 8), 41, mixStreet);
-  rows(frontage('pl-rue-ouest', 'right', 8), 53, mixArt);
-  // Cross streets and bridgeheads, both sides.
+  rows(frontage('pl-rue-ouest', 'left', 8), 41, RUE_OUEST_MIX, false, false, 2);
+  rows(frontage('pl-rue-ouest', 'right', 8), 53, RUE_OUEST_MIX, false, false, 2);
+  // Cross streets and bridgeheads, both sides: homes (FX10), a corner café at the end of one side of two of them.
   for (const [id, seed] of [['pl-rue-e', 61], ['pl-rue-f', 71], ['pl-pont-nord', 83], ['pl-pont-neuf', 97], ['pl-pont-sud', 109]] as const) {
-    rows(frontage(id, 'left', 8, 8), seed, mixArt);
-    if (id !== "pl-rue-e" && id !== "pl-rue-f") rows(frontage(id, "right", 8, 8), seed + 13, mixStreet);
+    rows(frontage(id, 'left', 8, 8), seed, HOME_MIX, false, id === 'pl-pont-nord' || id === 'pl-pont-sud');
+    if (id !== "pl-rue-e" && id !== "pl-rue-f") rows(frontage(id, "right", 8, 8), seed + 13, HOME_MIX);
   }
-  // The riverside atelier row, fronts toward the Thymes walk (right = west of the path).
-  rows(frontage('trail/rive-gauche', 'right', 5.5, 8), 127, mixArt);
+  // The riverside atelier row, fronts toward the Thymes walk (right = west of the path): ateliers are homes.
+  rows(frontage('trail/rive-gauche', 'right', 5.5, 8), 127, ATELIER_MIX);
 
   // ---- The backyards (rect B) -------------------------------------------------------------------------------------
-  const yardMix = ['euro-townhouse-mansard', 'euro-townhouse-tall', 'euro-half-timbered', 'euro-bakery', 'euro-townhouse-tall'];
   const terraces: { south: number; houses: EuroPlacement[] }[] = [];
   const TERRACE_SOUTH = [880, 818, 756, 694, 632, 570];
   TERRACE_SOUTH.forEach((south, t) => {
     const houses = addBuildings(keepClear(
-      planStreetRow({ x: -1703, z: south, yaw: PI / 2, length: 52, seed: 200 + t * 13, mix: yardMix }), taken, rects));
+      planStreetRow({ x: -1703, z: south, yaw: PI / 2, length: 52, seed: 200 + t * 13, mix: YARD_MIX }), taken, rects));
     houses.sort((a, b) => b.z - a.z);
     terraces.push({ south, houses });
   });
@@ -758,7 +802,10 @@ export function planLeftBank(): DistrictPlan {
     if (z % 76 === 0) prop('bird-pigeon', x + 0.3, z + 1.2, { yaw: PI / 2 });
   }
 
-  // ---- Shopfront plaques over doors (every kit building with an apron-bearing front) -------------------------------
+  // ---- Shopfront plaques over doors (FX10) ---------------------------------------------------------------------------
+  // Every shop gets lettering: plain (BOULANGERIE) with a joke on every third of its kind. Ateliers and studios (homes)
+  // get a joke plaque on about one in twelve. No joke twice within 150 m.
+  const dealer = nameDealer(150);
   const seen = new Map<string, number>();
   for (const b of plan.buildings) {
     const texts = PLAQUES[b.id];
@@ -766,9 +813,13 @@ export function planLeftBank(): DistrictPlan {
     const bd = euroBuilding(b.id)!;
     const n = seen.get(b.id) ?? 0;
     seen.set(b.id, n + 1);
-    if (n % 16 !== 4) continue; // one in sixteen, so the street is not all lettering
     const [x, z] = local(b.x, b.z, b.yaw, 0, bd.depth / 2 + 0.05);
-    sign('plaque', texts[Math.floor(n / 16) % texts.length], x, z, b.yaw, { y: 3.8, w: 2.6, h: 0.7 });
+    const plain = PLAIN_PLAQUE[b.id];
+    let text: string;
+    if (plain) text = dealer.deal(b.id, texts, plain, x, z, b.id === 'euro-corner-cafe' ? 2 : 3);
+    else if (n % 12 === 4) text = dealer.deal(b.id, texts, '', x, z, 1, 0);
+    else continue;
+    if (text) sign('plaque', text, x, z, b.yaw, { y: 3.8, w: 2.6, h: 0.7 });
   }
 
   return plan;

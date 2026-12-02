@@ -3,19 +3,58 @@
 import type { AmbientGnomeDef } from '../../ambientGnomes';
 import type { Vignette } from '../plan';
 
-/** Names over doors, by building id: dealt out in turn (more than the buildings need, so the street never repeats itself). */
-export const BUILDING_BANNERS: Record<string, readonly string[]> = {
-  'euro-bistro': ['THE LONG LUNCH', 'BISTRO PENDING', 'THE SECOND CROISSANT', 'ESPRESSO, ETC.', 'CAFÉ ADEQUATE', 'THE LAST ORDER\n(NOT YET)', 'THE TEAPOT AND THE TRUTH', 'BISTRO OF MIXED FEELINGS', 'NO COMMENT CAFÉ'],
-  'euro-corner-cafe': ['CAFÉ CORNER\n(THE OTHER ONE)', 'CAFÉ SECOND OPINION', 'THE CORNER CAFÉ\nAT THE CORNER'],
-  'euro-bakery': ['BAKERY (OPINIONS EXTRA)', 'THE OTHER BAKERY\n(NOT THE BAKERY)'],
-  'euro-shopfront-cheese': ['CHEESE\n(SEE ALSO: SMELL)', 'CHEESE, MOSTLY', 'THE CHEESE SHOP\nIS NOT THE CHEESE'],
-  'euro-shopfront-chemist': ['REMEDIES FOR LUNCH', 'CHEMIST: ASK ABOUT TUESDAY'],
-  'euro-shopfront-antiques': ['ANTIQUES\n(NEW STOCK: OLD)', 'ANTIQUES, ALSO A CHAIR'],
-  'euro-townhouse-mansard': ['PASTRY AND OTHER OPINIONS', 'SALON OF SIGHS', 'UMBRELLAS FOR THE UNDECIDED'],
-  'euro-half-timbered': ['THE ALMOST INN', 'HOUSE OF MANY HATS'],
-  'euro-townhouse-tall': ['No. 9: BACK SOON', 'No. 11: ALSO BACK SOON'],
-  'euro-apartment-block': ['BALCONY APARTMENTS\n(BALCONIES EXTRA)'],
+/** The plain Continental lettering over a shopfront. Plain words may repeat; the jokes may not. */
+export const PLAIN_NAMES: Record<string, string> = {
+  'euro-shopfront-cheese': 'FROMAGERIE',
+  'euro-bakery': 'BOULANGERIE',
+  'euro-bistro': 'BISTRO',
+  'euro-shopfront-chemist': 'PHARMACIE',
+  'euro-shopfront-antiques': 'ANTIQUITÉS',
+  'euro-corner-cafe': 'CAFÉ',
 };
+
+/**
+ * Deals shop names in order, for one district. Every shop gets plain lettering except every `every`-th of its kind, which
+ * gets the next joke from its pool that has not been used within `minDist` m (a joke is never dealt twice that close).
+ */
+export function nameDealer(minDist = 150): {
+  deal(kind: string, pool: readonly string[], plain: string, x: number, z: number, every?: number, phase?: number): string;
+} {
+  const used: { text: string; x: number; z: number }[] = [];
+  const cursor = new Map<string, number>();
+  const count = new Map<string, number>();
+  return {
+    deal(kind, pool, plain, x, z, every = 3, phase = 1) {
+      const n = count.get(kind) ?? 0;
+      count.set(kind, n + 1);
+      if (n % every !== phase % every || pool.length === 0) return plain;
+      const start = cursor.get(kind) ?? 0;
+      for (let k = 0; k < pool.length; k++) {
+        const text = pool[(start + k) % pool.length];
+        if (used.some((u) => u.text === text && Math.hypot(u.x - x, u.z - z) < minDist)) continue;
+        cursor.set(kind, (start + k + 1) % pool.length);
+        used.push({ text, x, z });
+        return text;
+      }
+      return plain;
+    },
+  };
+}
+
+/** Joke names over doors, by building id (dealt by nameDealer). Shops only; townhouses get none. */
+export const BUILDING_BANNERS: Record<string, readonly string[]> = {
+  'euro-bistro': ['THE LONG LUNCH', 'BISTRO PENDING', 'THE SECOND CROISSANT', 'ESPRESSO, ETC.', 'CAFÉ ADEQUATE', 'THE LAST ORDER\n(NOT YET)', 'THE TEAPOT AND THE TRUTH', 'BISTRO OF MIXED FEELINGS', 'NO COMMENT CAFÉ', 'LE MENU DU MALENTENDU', 'THE SPOON RESERVE\n(ONE PER TABLE)'],
+  'euro-corner-cafe': ['CAFÉ CORNER\n(THE OTHER ONE)', 'CAFÉ SECOND OPINION', 'THE CORNER CAFÉ\nAT THE CORNER', 'CAFÉ DES SAUCERS\nMANY, ALL EMPTY', 'LE COIN QUI ATTEND', 'THE SLOW SHOT\nESPRESSO, EVENTUALLY', 'CAFÉ RESERVÉ\n(FOR SOMEONE ELSE)', 'CAFÉ TOUT COURT\n(THE COURT IS OUT)'],
+  'euro-bakery': ['BAKERY (OPINIONS EXTRA)', 'THE OTHER BAKERY\n(NOT THE BAKERY)', 'LE PAIN QUI ATTEND', 'DEMAIN MATIN\nFRESH TOMORROW', 'THE SECOND LOAF', 'CRUMBS & COMMENTARY', 'BREAD OF THE QUAY\n(DAMP, BRAVE)', 'THE CRUST OF IT', 'FLOUR HOURS'],
+  'euro-shopfront-cheese': ['CHEESE\n(SEE ALSO: SMELL)', 'CHEESE, MOSTLY', 'THE CHEESE SHOP\nIS NOT THE CHEESE', 'FROMAGE AU PIED\nDE LA LETTRE', 'MATURE CHEESES\nFOR MATURE CUSTOMERS', 'WHEY OF LIFE', 'THE GREAT RIND\nNOBODY ASKED FOR', 'CHEDDAR LATER\n(CHEDDAR NEVER)', 'THE SMELL FIRST'],
+  'euro-shopfront-chemist': ['REMEDIES FOR LUNCH', 'CHEMIST: ASK ABOUT TUESDAY', 'PHARMACIE DE GARDE\n(GUARDING IT)', 'DOSES & DEBATES', 'THE GENTLE LAXATIVE\nOF PARDONLIN', 'CURES, MAINLY', 'TONICS FOR THE TIRED\nAND THE TIRING', 'SECOND OPINIONS\nFIRST SHELF', 'LOZENGES OF DOUBT'],
+  'euro-shopfront-antiques': ['ANTIQUES\n(NEW STOCK: OLD)', 'ANTIQUES, ALSO A CHAIR', 'DUST & DEALS', 'THE OLD ONE\n(THE OTHER OLD ONE)', 'BROCANTE DU QUAI\nDAMP BUT GENUINE', 'ONCE UPON A TABLE', 'JUNK OF DISTINCTION', 'LE VIEUX PORTE-MANTEAU', 'ALMOST ANTIQUES\n(GIVE IT A YEAR)'],
+};
+
+/** A rare house plaque (a few townhouses only): the lane keeps its lunch. */
+export const HOUSE_PLAQUES: readonly string[] = [
+  'No. 9: BACK SOON', 'No. 11: ALSO BACK SOON', 'No. 14: SHUT\n(we are in)', 'No. 6: THE CAT\nHAS THE KEY', 'No. 21: NOBODY HOME\nBUT THE HOUSE', 'No. 3: PLEASE KNOCK\nTHEN LEAVE',
+];
 
 export interface Placed { text: string; x: number; z: number; yaw: number }
 const PI = Math.PI;

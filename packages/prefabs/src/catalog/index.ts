@@ -125,6 +125,10 @@ import { GTA_PARDONLIN_RIVER } from './gta-pardonlin-river';
 import { GTA_PARDONLIN_MARKET } from './gta-pardonlin-market';
 import { GTA_PARDONLIN_GARDEN } from './gta-pardonlin-garden';
 import { GTA_PARDONLIN_PLATZ } from './gta-pardonlin-platz';
+import { GTA_PARDONLIN_LIFE } from './gta-pardonlin-life';
+import { GTA_PARDONLIN_MONUMENTS } from './gta-pardonlin-monuments';
+import { GTA_PARDONLIN_SHEDS } from './gta-pardonlin-sheds';
+import { GTA_PARDONLIN_UNIFORM } from './gta-pardonlin-uniform';
 import { GTA_JOBS_GEAR } from './gta-jobs-gear';
 import { GTA_PEBBLEWICK } from './gta-pebblewick';
 import { GTA_PEBBLEWICK_B } from './gta-pebblewick-b';
@@ -268,6 +272,7 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_EURO_FLEET, ...GTA_EURO_FLEET_B, ...GTA_EURO_GEAR, ...GTA_HOMES, ...GTA_PARDONLIN_PROPS, ...GTA_PARDONLIN_GEAR,
   ...GTA_COAST, ...GTA_COAST_KIT, ...GTA_COAST_GEAR, ...GTA_COAST_TOWN, ...GTA_COAST_BEACH, ...GTA_COAST_FAIR,
   ...GTA_PARDONLIN_RIVER, ...GTA_PARDONLIN_MARKET, ...GTA_PARDONLIN_GARDEN, ...GTA_PARDONLIN_PLATZ,
+  ...GTA_PARDONLIN_LIFE, ...GTA_PARDONLIN_MONUMENTS, ...GTA_PARDONLIN_SHEDS, ...GTA_PARDONLIN_UNIFORM,
 
   ...GTA_WINTER_RIDES, ...GTA_WINTER_LODGE, ...GTA_WINTER_GEAR, ...GTA_FISH_ICE,
   ...GTA_DIRT_RALLY, ...GTA_DIRT_RALLY_GEAR, ...GTA_STREET_RACE_GEAR,

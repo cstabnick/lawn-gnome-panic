@@ -496,8 +496,10 @@ const lapWatch = createLapWatch();
 const ambientGnomes = createAmbientGnomes(scene);
 // E30: Pardonlin's Continentals (pardonlin/plans.ts), its pigeons, swans and cyclists, its sounds and its side activities.
 const plResidents = createAmbientGnomes(scene, pardonlinResidents());
-const plLife = createPardonlinLife(scene);
-const plSound = createPardonlinSound();
+// FX10: the world clock (phase) drives the bakery's morning queue and the steeple bell's hours.
+const plPhase = (): number => atmosphere?.displayPhase() ?? 0.25;
+const plLife = createPardonlinLife(scene, { phase: plPhase });
+const plSound = createPardonlinSound({ phase: plPhase });
 let adagioHeard = 0;
 let adagioDone = false;
 const plActivities = createPardonlinActivities({

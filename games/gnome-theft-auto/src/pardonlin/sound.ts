@@ -59,7 +59,12 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-export function createPardonlinSound(): PardonlinSound {
+export interface PardonlinSoundOptions {
+  /** The world clock's phase (atmosphere.ts; clock.ts hourOfPhase turns it into hours). Default: always noon. */
+  phase?: () => number;
+}
+
+export function createPardonlinSound(_opts: PardonlinSoundOptions = {}): PardonlinSound {
   const rng = mulberry32(SEED);
   const next = SOUND_SPOTS.map((s) => rng() * s.every[1]);
   const murmurToggle = SOUND_SPOTS.map(() => false);

@@ -7,6 +7,8 @@ import { gnomeState, makeGnome } from '../gnomes';
 import { heightAt, waterAt } from '../terrain';
 import { animStride, newAnimClock, stepAnimClock, type AnimClock } from '../animStride';
 import { pathPoints } from './layout';
+import { createQueueCrowds } from './queues';
+import { stepPardonlinNight } from './nightGlow';
 
 export interface PardonlinLife {
   /** px, pz: the player (1e6 during a cutscene's hide). night: 0 day .. 1 night. */
@@ -325,7 +327,12 @@ interface Stroller {
   seat: number;
 }
 
-export function createPardonlinLife(scene: THREE.Scene): PardonlinLife {
+export interface PardonlinLifeOptions {
+  /** The world clock's phase (atmosphere.ts; clock.ts turns it into hours). Default: always noon. */
+  phase?: () => number;
+}
+
+export function createPardonlinLife(scene: THREE.Scene, opts: PardonlinLifeOptions = {}): PardonlinLife {
   const flocks = PIGEON_SPOTS.map((spot, i) => buildFlock(scene, spot, i));
 
   const swanPoly = makePoly(clipZ(pathPoints('thymes'), SWAN_Z.lo, SWAN_Z.hi));
@@ -359,6 +366,9 @@ export function createPardonlinLife(scene: THREE.Scene): PardonlinLife {
     });
   }
 
+  // FX10: the baked queues (queues.ts), and the night glow of windows and lamps (nightGlow.ts).
+  const queues = createQueueCrowds(scene, opts.phase ?? (() => 0.25));
+
   let farHidden = false;
   let elapsed = 0;
 
@@ -382,6 +392,8 @@ export function createPardonlinLife(scene: THREE.Scene): PardonlinLife {
       farHidden = false;
 
       elapsed += dt;
+      stepPardonlinNight(night, dt);
+      queues.update(dt, px, pz);
       const t = elapsed;
 
       // Pigeons: flush when the player comes close, roost at night once settled.

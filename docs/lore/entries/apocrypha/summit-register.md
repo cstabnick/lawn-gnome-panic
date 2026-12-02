@@ -22,7 +22,7 @@ A book in a tin box on the summit of the Bobble, kept since before the HOA. Sign
 
 ## The truth
 
-The register stands at the Bobble's top (105 m), on the path at the summit spot, beside the summit cairn. The entries the game reads back are short and hat-minded: "Reached the top. Hat blew off. Worth it. - B."; "Came for the view. Got the wind. Fair trade. - P.T."; "Wore two hats. Needed three. - M."; "You can see the Fence from here. Wish I could not. - anon"; "Restacked a cairn on the way up. Do not tell the others. - ?". The sixth begins with page one, and its second page repeats the first. Dunstan Cairn, a walker, sits reading it.
+The register stands at the Bobble's top (105 m), on the path at the summit spot, beside the summit cairn. The entries the game reads back are short and hat-minded: "Reached the top. Hat blew off. Worth it. - B."; "Came for the view. Got the wind. Fair trade. - P.T."; "Brought a spare hat. Lent it at the gap. - M."; "You can see the Fence from here. Wish I could not. - anon"; "Restacked a cairn on the way up. Do not tell the others. - ?". The sixth begins with page one, and its second page repeats the first. Dunstan Cairn, a walker, sits reading it.
 
 ## In the games
 

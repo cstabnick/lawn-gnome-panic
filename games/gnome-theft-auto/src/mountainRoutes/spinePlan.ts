@@ -20,11 +20,13 @@ export interface SpinePlan {
   arch: { x: number; z: number; yaw: number; scale: number };
 }
 
-/** The arch is scaled up a little so its pillars clear the road edge plus the verge with room to spare. */
-export const ARCH_SCALE = 1.1;
-const ARCH_PILLAR_X = 7.5;
+/** The arch is scaled up so its lintel top meets both rims of the gorge (rim about 25.7 m over the road bed at the keyhole). */
+export const ARCH_SCALE = 2.1;
+/** Prefab height (the arch's top, without the ribbon) and the pillar centres/radius in prefab units; the colliders sit in the wall faces. */
+export const ARCH_HEIGHT = 12.6;
+const ARCH_PILLAR_X = 4.0;
 const ARCH_PILLAR_R = 1.6;
-const ARCH_PILLAR_H = 12;
+const ARCH_PILLAR_H = 16;
 
 const PAD = Object.fromEntries(SPINE_PADS.map((p) => [p.id, p]));
 

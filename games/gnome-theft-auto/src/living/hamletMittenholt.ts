@@ -144,9 +144,12 @@ export function planMittenholt(): Piece[] {
     if (roadDist(x, z) < 12) continue;
     pieces.push({ id: 'snow-pine', x, z, scale: 0.9 + r() * 0.5 });
   }
+  // Snow lumps lie out on the snow, past the thawed green (r 16) and its frost ring (28 m more): never on the grass.
   for (let i = 0; i < 10; i++) {
-    const a = r() * Math.PI * 2, d = 6 + r() * 14;
-    pieces.push({ id: 'snowman', x: CX + Math.cos(a) * d, z: CZ + Math.sin(a) * d * 0.7, scale: 0.18, tint: 0xf4f8ff });
+    const a = r() * Math.PI * 2, d = 46 + r() * 16;
+    const x = CX + Math.cos(a) * d, z = CZ + Math.sin(a) * d * 0.85;
+    if (roadDist(x, z) < 8) continue;
+    pieces.push({ id: 'snowman', x, z, scale: 0.18, tint: 0xf4f8ff });
   }
   return pieces;
 }
@@ -184,7 +187,7 @@ export function buildMittenholt(scene: THREE.Scene, boxes: Box[]): void {
   // Notice board (face centre (0, 1.45, 0.05), 1.4 x 0.9).
   for (const b of on('rules-board')) {
     front(b, 1.45, 0.09,
-      'FOUND: 41 left mittens.\nRight mittens need not apply.\nHot cocoa on Thursdays.\nOn other days, cold cocoa.\nDo not lick the pump.',
+      'FOUND: 9 left mittens.\nRight mittens need not apply.\nHot cocoa on Thursdays.\nOn other days, cold cocoa.\nDo not lick the pump.',
       1.3, 0.8, 0xf7efd9, 0x3a2418);
   }
   // Bus shelter timetable on the post beside it.

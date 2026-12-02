@@ -5,6 +5,7 @@ import { flatLayer, LAYER } from '@lawn/depth';
 import type { Box } from '../types';
 import type { AmbientGnomeDef } from '../ambientGnomes';
 import { heightAt, waterAt } from '../terrain';
+import { BODIES, shorePoint } from '../water';
 import { textPlate } from '../homes/pieces';
 import { addRooftop, rooftopById } from '../interiors/rooftops';
 import { pieceBox, placePieces, prefabBounds, roadDist, seeded, type Piece } from './place';
@@ -65,6 +66,71 @@ function scatterPieces(fixed: readonly Piece[]): Piece[] {
   return out;
 }
 
+/** The tarn's still-water body (angle 0 is east, 90 degrees is south, +z). */
+function tarnBody() {
+  return BODIES.find((b) => b.id === 'water/high-tarn');
+}
+
+/**
+ * The near shore (west and south-west, by the road and the lay-by) is a shingle beach: a band 4-8 m wide of small pale
+ * stones that thins away from the water. The far shore (north, under the mountain) is a rock wall: bigger boulders and
+ * scree stacked up the slope behind the waterline. Both follow the real shore (`shorePoint`), so they stay round.
+ */
+function shorePieces(fixed: readonly Piece[]): Piece[] {
+  const w = tarnBody();
+  if (!w) return [];
+  const rnd = seeded(31077);
+  const out: Piece[] = [];
+  const keep = fixed.map((f) => ({ x: f.x, z: f.z }));
+  const ok = (x: number, z: number, gap: number): boolean => {
+    const wt = waterAt(x, z);
+    if (wt && wt.depth > 0.3) return false;
+    if (roadDist(x, z) < 3.5) return false;
+    return !keep.some((k) => Math.hypot(k.x - x, k.z - z) < gap);
+  };
+  const add = (p: Piece, gap: number): void => {
+    if (!ok(p.x, p.z, gap)) return;
+    out.push(p);
+    keep.push({ x: p.x, z: p.z });
+  };
+  // The point `off` metres outside the shore at angle `ang` (shore normal approximated by the radial from the centre).
+  const outside = (ang: number, off: number): { x: number; z: number } => {
+    const s = shorePoint(w, ang);
+    const dx = s.x - w.cx, dz = s.z - w.cz, d = Math.hypot(dx, dz) || 1;
+    return { x: s.x + (dx / d) * off, z: s.z + (dz / d) * off };
+  };
+  const deg = Math.PI / 180;
+  // Shingle: west round to south-west (angles 105..255 degrees), 4-8 m deep, denser at the water's edge.
+  for (let a = 105; a <= 255; a += 3) {
+    const width = 4 + 4 * (0.5 + 0.5 * Math.sin(a * 0.31));
+    for (let k = 0; k < 6; k++) {
+      const off = -0.8 + rnd() * (width + 0.6);
+      if (rnd() < off / (width + 2)) continue;
+      const q = outside((a + rnd() * 3) * deg, off);
+      const id = rnd() < 0.7 ? 'stone-chunk' : 'garden-rock';
+      add({ id, x: q.x, z: q.z, yaw: rnd() * Math.PI * 2, scale: 0.45 + rnd() * 0.55, tint: rnd() < 0.5 ? 0x8f9396 : 0xa9a79f }, 0.7);
+    }
+    if (a % 15 === 0) {
+      const q = outside(a * deg, 1 + rnd() * 3);
+      add({ id: 'scree-pile', x: q.x, z: q.z, yaw: rnd() * Math.PI * 2, scale: 0.8 + rnd() * 0.5, tint: 0xa3a39d }, 2.5);
+    }
+  }
+  // Rock wall: north shore (angles 205..335 degrees), boulders from the waterline up to 16 m back, bigger as they climb.
+  for (let a = 205; a <= 335; a += 4) {
+    for (let k = 0; k < 3; k++) {
+      const off = 0.5 + rnd() * 20;
+      const q = outside((a + rnd() * 4) * deg, off);
+      const big = 1.4 + off * 0.07 + rnd() * 0.9;
+      add({ id: rnd() < 0.55 ? 'garden-rock' : 'stone-chunk', x: q.x, z: q.z, yaw: rnd() * Math.PI * 2, scale: big, tint: 0x7e8184 }, 2.4);
+    }
+    if (a % 8 === 1) {
+      const q = outside(a * deg, 2 + rnd() * 12);
+      add({ id: 'scree-pile', x: q.x, z: q.z, yaw: rnd() * Math.PI * 2, scale: 1.6 + rnd() * 0.8, tint: 0x8a8c8e }, 4);
+    }
+  }
+  return out;
+}
+
 /** The whole plan as pieces (pure: no scene). */
 export function planHighTarn(): Piece[] {
   const surface = tarnSurface();
@@ -98,7 +164,8 @@ export function planHighTarn(): Piece[] {
     { id: 'honeydew-flask', x: BOTHY.x - 2.5, z: BOTHY.z + 3.1, yaw: 0.9 },
   ];
   void cairnY;
-  return [...set, ...scatterPieces(set)];
+  const scatter = scatterPieces(set);
+  return [...set, ...scatter, ...shorePieces([...set, ...scatter])];
 }
 
 /** Builds the High Tarn. Pushes its colliders into `boxes`. Runs once from living/build.ts during the world build (also in tests: no DOM). */

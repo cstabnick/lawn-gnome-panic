@@ -30,6 +30,8 @@ Follow-up to #372 (merged). Continues the batch-3 plan (`docs/roadmaps/gta-batch
 
 - **FX20 the Gnomlet:** every menu-like panel (Bag, Ledger, Kiln-Shield, Jobs, Kerbside Exchange, all journals) now opens inside the tablet with one look and Back/Home; regrouped tiles, game-time clock, a music volume slider, radio ducking under calls, wood and stone footsteps, tablet sounds; compact achievement toasts on phones.
 
+- **FX24 story act IV and the lore:** the finale plays as one run (each part starts where the last ended), the PA code from #62 used, four epilogue variants for both endings and Cam's choice, no spoken "Previously:" or needless fees in act IV, and the lore brought in line with the shipped finale (ruling R-273).
+
 ### In progress
 - **HB1 hotfixes (done, see above)** for reports after #372: crash on iPhone Safari, crash on the Spokewheel ferris wheel, can't leave a crashed plane ("too close to ground"), loading-screen postcards not clickable, distant camera shaking when walking down a slope.
 - **Editorial-review fix epics** still open: FX07, FX08, FX10, FX13–FX20, FX22–FX24 (`docs/roadmaps/gta-batch-3/review/fix-plan.md`), plus **HB2** golf play (fairway shapes, club clipping, swing animation, aim trail, ball visibility and finder, club shown, golf cart) and **HB3** NPC driving (turn overshoot, traffic collision gaps).

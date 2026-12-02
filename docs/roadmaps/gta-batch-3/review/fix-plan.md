@@ -493,3 +493,5 @@ Assigned by severity: 38 blockers, 238 polish, 98 nits. Spirit findings are all 
 - G6#26 (towers see-through from Windfall Croft): needs tower materials or `cull.ts`; give to FX19 or the round-2 fix.
 
 - From FX19: "Entering Mossy Wood" at the Bin Depot comes from region data (G8#25); the see-through towers from Windfall Croft are distance fog on the skyline (G6#26): fog or tower materials. Round 2.
+
+- From FX24: m58 barn cameras need restaging (FX05 moved the barn and hay yard); small ending framings (clover in ending A, the broom in "Cam left", Cam in "Cam freed"); a post over Pip on the #68 roof; touch check at the All Hats camp after a crate swap; review the 223 lore entries marked canon on a loose match (FX24/I4). Round 2.

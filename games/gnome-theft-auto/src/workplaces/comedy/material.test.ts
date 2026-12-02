@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BIT_IDS, DANCE_IDS, EMOTE_B_IDS, EMOTE_IDS, IDLE_IDS, REACT_IDS } from '../../anim/types';
-import { DOUBLE_DOWN_LINES, HECKLERS, HECKLES, SETS, VERDICTS, setFor } from './material';
+import { BOO_CROWD, DOUBLE_DOWN_LINES, HECKLERS, HECKLES, SETS, VERDICTS, posterFor, setFor } from './material';
 
 const ANIMS = new Set<string>([...EMOTE_IDS, ...EMOTE_B_IDS, ...IDLE_IDS, ...BIT_IDS, ...DANCE_IDS, ...REACT_IDS]);
 
@@ -33,5 +33,23 @@ describe('comedy material', () => {
 
   it('picks the level-1 set at level 1', () => {
     expect(setFor(1, 0)?.level).toBe(1);
+  });
+});
+
+describe('poster and boo crowd', () => {
+  it('grows the poster with the level', () => {
+    const a = posterFor(1, null, 'Open Mic');
+    const c = posterFor(3, 'Pip', 'Headliner');
+    const e = posterFor(5, null, 'Cult Disappointment');
+    expect(a.text).toBe('TONIGHT: YOU');
+    expect(c.text).toBe('TONIGHT: PIP (AGAIN)');
+    expect(e.text).toContain('CULT DISAPPOINTMENT');
+    expect(a.w).toBeLessThan(c.w);
+    expect(c.w).toBeLessThan(e.w);
+  });
+  it('has a small booing crowd with short bubbles', () => {
+    expect(BOO_CROWD.length).toBeGreaterThanOrEqual(3);
+    expect(BOO_CROWD.length).toBeLessThanOrEqual(4);
+    for (const g of BOO_CROWD) expect(g.bubble.length).toBeLessThanOrEqual(120);
   });
 });

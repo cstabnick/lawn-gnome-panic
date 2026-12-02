@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RoadGraph, RoadNode } from '../../types';
-import { makeRound } from './round';
+import { binOnArm, makeRound } from './round';
 import type { RoundOpts } from './round';
 import { GARBAGE } from './types';
 
@@ -110,5 +110,24 @@ describe('makeRound', () => {
   it('gives a title naming the streets', () => {
     const round = makeRound(roads, opts(3, 5));
     expect(round.title.startsWith('Bin round: ')).toBe(true);
+  });
+});
+
+describe('binOnArm', () => {
+  const lorry = { x: 10, z: 20, yaw: 0.7 };
+  /** A point in the lorry's local frame (x right, z forward), put into the world. */
+  const at = (lx: number, lz: number) => ({
+    x: lorry.x + lx * Math.cos(lorry.yaw) + lz * Math.sin(lorry.yaw),
+    z: lorry.z - lx * Math.sin(lorry.yaw) + lz * Math.cos(lorry.yaw),
+  });
+  it('accepts a bin beside the arm on its side', () => {
+    expect(binOnArm(lorry, at(-3.5, -0.8))).toBe(true);
+    expect(binOnArm(lorry, at(-2, 0.5))).toBe(true);
+  });
+  it('rejects the far side, too far out, and off along the lorry', () => {
+    expect(binOnArm(lorry, at(3.5, -0.8))).toBe(false);
+    expect(binOnArm(lorry, at(-5.5, -0.8))).toBe(false);
+    expect(binOnArm(lorry, at(-3, 3))).toBe(false);
+    expect(binOnArm(lorry, at(-3, -3))).toBe(false);
   });
 });

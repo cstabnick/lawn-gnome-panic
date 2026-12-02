@@ -92,8 +92,10 @@ export const DISHES: Record<DishId, Dish> = {
   },
 };
 
+export interface Reaction { who: string; line: string }
+
 /** Sage Ladle's lines (she says little). */
-export const SAGE_LINES: { start: string[]; good: string[]; walkout: string[]; rush: string[]; end: string[] } = {
+export const SAGE_LINES: { start: string[]; good: string[]; walkout: string[]; rush: string[]; end: string[]; quit: string[]; gentle: string[] } = {
   start: [
     'Tickets on the rail. Bell when it is up.',
     'Bell\'s there. Use it.',
@@ -114,7 +116,35 @@ export const SAGE_LINES: { start: string[]; good: string[]; walkout: string[]; r
     'Everybody wants it now. Everything takes as long as it takes.',
     'Frank wants it hot. Frank always wants it hot.',
   ],
+  quit: [
+    'Apron\'s on the hook. Come back when you mean it.',
+    'The door\'s that way. Soup will keep.',
+    'Nobody ate. Nobody minds. Mostly.',
+  ],
+  gentle: ['Quiet one. Learn the pass.'],
   end: ['Off you go.', 'Clean pass. Get some rest.', 'Your apron goes on the hook. Same time tomorrow.', 'Soup\'s on the house.'],
+};
+
+/** What the diner crowd says about a plated dish, by tier (good 4-5 stars, mid 3, bad 1-2): the Route South regulars. */
+export const REACTIONS: { good: Reaction[]; mid: Reaction[]; bad: Reaction[] } = {
+  good: [
+    { who: 'a trucker', line: 'That\'s clover alright.' },
+    { who: 'Fence-Post Frank', line: 'Hot. Good. Thanks.' },
+    { who: 'a Flock hiker', line: 'Is this acorn? Wonderful.' },
+    { who: 'an HOA inspector', line: 'Adequate. Another, please.' },
+  ],
+  mid: [
+    { who: 'a trucker', line: 'Fills the hole.' },
+    { who: 'Fence-Post Frank', line: 'Seen worse. Ate it.' },
+    { who: 'a Flock hiker', line: 'Tastes like the trail. Kindly.' },
+    { who: 'an HOA inspector', line: 'Acceptable. Do not tell anyone.' },
+  ],
+  bad: [
+    { who: 'a trucker', line: 'Cold. I drive on.' },
+    { who: 'Fence-Post Frank', line: 'Frank has opinions. Frank keeps them.' },
+    { who: 'a Flock hiker', line: 'Is it meant to be crunchy?' },
+    { who: 'an HOA inspector', line: 'I will be filing a form.' },
+  ],
 };
 
 /** Dishes unlocked at a chef level (dish.level <= level), in DISH_IDS order. */
@@ -136,8 +166,8 @@ function mulberry32(seed: number): () => number {
 
 const CUSTOMERS = ['Fence-Post Frank', 'Booth 1', 'Booth 2', 'Booth 3', 'the counter', 'a trucker', 'a gnome in a hurry', 'a regular'];
 
-/** A shift's tickets: 8 (12 when rush), seeded and deterministic. */
-export function makeTickets(level: number, rush: boolean, seed: number): Ticket[] {
+/** A shift's tickets: 8 (12 when rush), seeded and deterministic. `opts.gapS` fixes the gap between tickets (a gentle first shift). */
+export function makeTickets(level: number, rush: boolean, seed: number, opts?: { gapS?: number }): Ticket[] {
   const rand = mulberry32(seed);
   const pool = dishesForLevel(level);
   const count = rush ? 12 : 8;
@@ -147,7 +177,8 @@ export function makeTickets(level: number, rush: boolean, seed: number): Ticket[
   for (let i = 0; i < count; i++) {
     if (i > 0) {
       // Rush tickets come every 7 s, normal ones every 14 s, with +-2 s jitter; never earlier than the last one.
-      const gap = (rush ? 7 : 14) + (rand() * 4 - 2);
+      const jitter = rand() * 4 - 2;
+      const gap = opts?.gapS ?? (rush ? 7 : 14) + jitter;
       arrive = Math.max(arrive, arrive + gap);
     }
     const roll = rand();

@@ -68,7 +68,7 @@ describe('court view', () => {
     expect(view.apply(1, fakeView())).toBe(true);
     for (let i = 0; i < 60; i++) view.apply(0.05, fakeView());
     expect(camera.position.z).toBeGreaterThan(COURT.z);
-    expect(camera.position.z).toBeCloseTo(COURT.z + 13, 3);
+    expect(camera.position.z).toBeCloseTo(COURT.z + 10.5, 3);
     expect(view.apply(0.016, null)).toBe(false);
   });
 
@@ -76,6 +76,6 @@ describe('court view', () => {
     const camera = new THREE.PerspectiveCamera(60, 0.5, 0.1, 1000);
     const view = createCourtView(camera);
     for (let i = 0; i < 60; i++) view.apply(0.05, fakeView());
-    expect(camera.position.z).toBeCloseTo(COURT.z + 18, 3);
+    expect(camera.position.z).toBeCloseTo(COURT.z + 14.5, 3);
   });
 });

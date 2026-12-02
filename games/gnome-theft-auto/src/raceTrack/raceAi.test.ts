@@ -136,3 +136,33 @@ describe('race rival on the street routes', () => {
     removeRival(scene, vehicles, r);
   });
 });
+
+const { createNpcChassis, dropNpcChassis } = await import('../npcChassis');
+
+describe('race rival at a raised pace (street-race stake x1.06, grip x1.03)', () => {
+  for (const model of ['arcade', 'chassis'] as const) {
+    it(`finishes a Speedway lap on the ${model} model without leaving the track`, { timeout: 90_000 }, () => {
+      const scene = new THREE.Scene();
+      const vehicles: Vehicle[] = [];
+      const def = { name: 'Stake Rival', look: {}, pace: 0.95 * 1.06, grip: 1.03, line: 0, aggression: 0.3, taunts: [] };
+      const r = spawnRival(scene, vehicles, def, 'ride-on', 1);
+      if (model === 'chassis') createNpcChassis(r.v);
+      const L = trackLength();
+      const startDist = r.dist;
+      const dt = 1 / 60;
+      let time = 0;
+      let offRoadTime = 0;
+      for (let frame = 0; frame < 120 * 60; frame++) {
+        driveRival(r, dt, world, { hold: false, playerDist: r.dist, time });
+        time += dt;
+        const spot = locate(r.v.x, r.v.z, 60, r.hint);
+        if (!spot || Math.abs(spot.lat) > TRACK.barrierOffset) offRoadTime += dt;
+      }
+      console.log(`[raceAi] ${model} x1.06: ${(r.dist - startDist).toFixed(0)} m of ${L.toFixed(0)} m, ${offRoadTime.toFixed(2)} s off`);
+      expect(r.dist - startDist).toBeGreaterThanOrEqual(L);
+      expect(offRoadTime).toBeLessThanOrEqual(1);
+      dropNpcChassis(r.v);
+      removeRival(scene, vehicles, r);
+    });
+  }
+});

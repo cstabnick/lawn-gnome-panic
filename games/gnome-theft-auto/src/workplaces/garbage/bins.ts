@@ -47,6 +47,8 @@ const ARM_RETURN_S = 0.3;
 const LID_OPEN = 0.3;
 /** The bin origin sits this far below the claw, in the bin's own up. */
 const CLAW_TO_BIN = 0.45;
+/** Seconds for the grabbed bin to hop from the kerb onto the claw. */
+const GRAB_HOP_S = 0.3;
 
 /** Deterministic -1 or +1 from a stop id (so a set-down always looks the same). */
 function signFor(id: number): number {
@@ -182,14 +184,27 @@ export function createBinView(scene: THREE.Scene): BinView {
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(qWorld);
     const origin = claw.clone().addScaledVector(up, -CLAW_TO_BIN);
     const parent = bin.parent;
+    const pos = origin.clone();
+    const quat = qWorld.clone();
     if (parent) {
       const parentQ = parent.getWorldQuaternion(new THREE.Quaternion());
-      bin.position.copy(parent.worldToLocal(origin));
-      bin.quaternion.copy(parentQ.invert().multiply(qWorld));
-    } else {
-      bin.position.copy(origin);
-      bin.quaternion.copy(qWorld);
+      pos.copy(parent.worldToLocal(origin));
+      quat.copy(parentQ.invert().multiply(qWorld));
     }
+    // The claw hangs by the lorry's side, the bin stands on the kerb: the bin hops across to the claw when it is
+    // grabbed (lift phase start) and hops back as the arm lowers (lower phase end), riding the claw in between.
+    const k = s.phase === 'lift' ? Math.min(1, Math.max(s.phaseT / GRAB_HOP_S, s.tilt / 0.25))
+      : s.phase === 'lower' ? Math.min(1, s.tilt / 0.25) : 1;
+    if (k < 1) {
+      const e = k * k * (3 - 2 * k);
+      const restPos = new THREE.Vector3(r.x, r.y, r.z);
+      const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r.yaw, 0));
+      pos.lerpVectors(restPos, pos, e);
+      pos.y += Math.sin(Math.PI * e) * 0.5;
+      quat.copy(restQ).slerp(quat, e);
+    }
+    bin.position.copy(pos);
+    bin.quaternion.copy(quat);
     const lid = lidOf(bin);
     if (lid) lid.rotation.x = s.tilt > 0.6 ? LID_OPEN : 0;
   }

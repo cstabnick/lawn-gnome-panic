@@ -33,6 +33,10 @@ const ESCALATE: Partial<Record<CrowdReaction, CrowdReaction>> = {
   groan: 'boo', silence: 'groan', cricket: 'groan', sigh: 'groan', boo: 'tomato', heckle: 'heckle', walkout: 'walkout',
 };
 
+/** Reactions a booing crowd can add a tomato to, and how many extra tomatoes one set can draw. */
+const TOMATO_ON: ReadonlySet<CrowdReaction> = new Set<CrowdReaction>(['groan', 'boo', 'sigh', 'cough', 'cricket', 'heckle']);
+export const MAX_EXTRA_TOMATOES = 4;
+
 /** Seconds of holds on the timeline. */
 const HOLD_INTRO = 3.5;
 const HOLD_REACT = 2.2;
@@ -63,7 +67,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-export function createShow(set: ComedySet, opts: { heckles: readonly string[]; hecklers: readonly Heckler[]; doubleDownLines: readonly string[]; seed: number }): Show {
+export function createShow(set: ComedySet, opts: { heckles: readonly string[]; hecklers: readonly Heckler[]; doubleDownLines: readonly string[]; seed: number; tomatoChance?: number }): Show {
   const rng = mulberry32(opts.seed);
   const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)];
 
@@ -79,6 +83,7 @@ export function createShow(set: ComedySet, opts: { heckles: readonly string[]; h
   let curIndex = 0;
   let curKind: CrowdReaction = 'silence';
   let lastHeckle: string | null = null;
+  let extraTomatoes = 0;
 
   const clamp = (n: number) => Math.max(0, Math.min(100, n));
 
@@ -115,6 +120,13 @@ export function createShow(set: ComedySet, opts: { heckles: readonly string[]; h
     if (kind === 'tomato') {
       buf.push({ t: 'tomato', seat: pickSeat() });
       tomatoCount++;
+    }
+    // A crowd that came to boo (opts.tomatoChance, Cult Disappointment and up) adds a tomato to a bad reaction, a few per set.
+    const chance = opts.tomatoChance ?? 0;
+    if (chance > 0 && kind !== 'tomato' && TOMATO_ON.has(kind) && extraTomatoes < MAX_EXTRA_TOMATOES && rng() < chance) {
+      buf.push({ t: 'tomato', seat: pickSeat() });
+      tomatoCount++;
+      extraTomatoes++;
     }
     return hold;
   }

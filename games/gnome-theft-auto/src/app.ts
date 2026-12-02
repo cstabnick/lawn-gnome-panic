@@ -3005,8 +3005,16 @@ if (winterParam === 'wool-run' || winterParam === 'tea-tray-run' || winterParam 
     if (why) hud.toast(why, 3000);
   }, 1500);
 }
+// R1 FX18 (G8#21): the golf, court, skate and comedy hooks below first put the player at their place (unless ?at= or
+// ?interior= already does), so each works on its own: Hedgeworth's yard, Drainpipe Court, the Gutter Bowls, Le Petit Groan.
+const devPlace = (x: number, z: number, yaw: number): void => {
+  if (startParams.has('at')) return;
+  player.respawn(x, z, yaw);
+  chase.yaw = yaw;
+};
 // Dev / demos (E15, E32): ?golf=1..9 starts a round of Hedgeworth Links on that card hole number (?golf alone: hole 1).
 if (startParams.has('golf')) {
+  devPlace(-1180, 620, 0);
   setTimeout(() => {
     const i = holeIndexOfNumber(Number(startParams.get('golf')));
     const why = golf.api.startRound(i >= 0 ? i : 0);
@@ -3016,6 +3024,7 @@ if (startParams.has('golf')) {
 // Dev / demos (E19): ?court=game|swish|shoot starts a pickup game (or against Swish, or a shootaround) at Drainpipe Court;
 // ?skate=board|<line id> puts the player on a board at the Gutter Bowls (at that line's start).
 if (startParams.has('court')) {
+  devPlace(-90, 40, Math.PI);
   setTimeout(() => {
     const c = startParams.get('court');
     const why = c === 'shoot' ? court.api.startShootaround() : court.api.startGame({ opponents: c === 'swish' ? 'swish' : 'regulars' });
@@ -3023,6 +3032,7 @@ if (startParams.has('court')) {
   }, 1500);
 }
 if (startParams.has('skate')) {
+  devPlace(-30, 90, 0);
   setTimeout(() => {
     const k = startParams.get('skate') ?? '';
     const line = k === 'first-push' || k === 'bowl-line' || k === 'long-gutter-line' || k === 'asphalt-line' ? k : null;
@@ -3030,6 +3040,9 @@ if (startParams.has('skate')) {
     else { player.respawn(-22, 72, 0); skate.api.giveBoard(); const why = skate.api.dropBoard(); if (why) hud.toast(why, 3000); }
   }, 1500);
 }
+// Dev (E24): ?comedyset plays a set once the player has been in Le Petit Groan for 3 s (comedy/runtime.ts); without
+// ?interior= this walks the player in first.
+if (startParams.has('comedyset') && !startParams.get('interior')) setTimeout(() => interiors.enter('le-petit-groan'), 800);
 // Dev (E10): ?decor=room|shop|colours opens the flat's Decorate panel (with ?interior=flat-3b to see the room move).
 const decorParam = startParams.get('decor');
 if (decorParam) setTimeout(() => decor.open(decorParam === 'shop' || decorParam === 'colours' ? decorParam : 'room'), 2500);

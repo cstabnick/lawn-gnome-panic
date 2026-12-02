@@ -12,6 +12,8 @@ import { CRAFT_STATS } from './craft/tuning';
 import { GUN_MODS } from './gunMods';
 import { JOB_TUNING, perksFor } from './jobs/defs';
 import { ESTATES } from './lockup/config';
+import { SPILL_FINE, QUOTA_BONUS, RESCUE_PAY, TOMATO_HAZARD_PAY, WORK_PAY, workPay } from './jobs/workDefs';
+import type { WorkJobId } from './jobs/types';
 
 /** Typical straight-line distance of a fare or water-taxi trip (m), and of a pilot charter. */
 const FARE_DIST = 300;
@@ -104,5 +106,63 @@ describe('economy curve', () => {
     expect(median(CRAFT_STATS.flatMap((s) => [...s.prices]))).toBeGreaterThanOrEqual(OLD_TUNE_MEDIAN * 1.4);
     expect(ESTATES.hangar.price).toBeGreaterThanOrEqual(OLD_HANGAR * 1.4);
     expect(ESTATES.boathouse.price).toBeGreaterThanOrEqual(OLD_BOATHOUSE * 1.4);
+  });
+});
+
+/** A typical level-1 cycle of each workplace job: units done (each at 3 stars), extra bonus, and minutes from clock-in to the next clock-in. */
+const WORK_CYCLE = {
+  chef: { units: 8, bonus: 0, min: 3 },             // a normal (non-rush) shift of 8 tickets
+  mechanic: { units: 1, bonus: 0, min: 2.3 },       // one client car: take the order, glaze, hand back
+  comedy: { units: 1, bonus: 2 * TOMATO_HAZARD_PAY, min: 0.85 }, // one set of 40-60 s, two tomatoes
+  garbage: { units: 7, bonus: 0, min: 2.5 },        // a round of 6-8 bins, drive out and back
+  firefighter: { units: 1, bonus: RESCUE_PAY / 2, min: 1.5 }, // one call, a rescue every other call
+  gnomazon: { units: 8, bonus: QUOTA_BONUS, min: 2.75 }, // a 150 s shift with the walk, quota met
+} as const;
+
+const WORK_JOB_KEYS = Object.keys(WORK_CYCLE) as WorkJobId[];
+
+function workPayAtLevel1(job: WorkJobId) {
+  const c = WORK_CYCLE[job];
+  return workPay(job, 1, Array.from({ length: c.units }, () => ({ stars: 3 })), c.bonus);
+}
+
+/** Acorns per minute of a level-1 cycle of `job`. */
+function workAcornsPerMinute(job: WorkJobId): number {
+  return workPayAtLevel1(job).total / WORK_CYCLE[job].min;
+}
+
+/** XP per minute of a level-1 cycle of `job`. */
+function workXpPerMinute(job: WorkJobId): number {
+  return workPayAtLevel1(job).xp / WORK_CYCLE[job].min;
+}
+
+describe('workplace jobs on the curve', () => {
+  it('every job except comedy pays 18 to 40 Acorns a minute at level 1', () => {
+    // Comedy is exempt: "It pays (barely)" by design (D29), so it is checked against the others below.
+    for (const job of WORK_JOB_KEYS.filter((j) => j !== 'comedy')) {
+      const rate = workAcornsPerMinute(job);
+      expect(rate, job).toBeGreaterThanOrEqual(18);
+      expect(rate, job).toBeLessThanOrEqual(40);
+    }
+  });
+
+  it('comedy pays less per minute at level 1 than any other job (it pays barely)', () => {
+    const comedy = workAcornsPerMinute('comedy');
+    for (const job of WORK_JOB_KEYS.filter((j) => j !== 'comedy')) {
+      expect(comedy, job).toBeLessThan(workAcornsPerMinute(job));
+    }
+  });
+
+  it('XP a minute at level 1 is 25 to 80 for every job and no job levels more than twice as fast as another', () => {
+    const xp = WORK_JOB_KEYS.map((job) => workXpPerMinute(job));
+    for (const [i, rate] of xp.entries()) {
+      expect(rate, WORK_JOB_KEYS[i]).toBeGreaterThanOrEqual(25);
+      expect(rate, WORK_JOB_KEYS[i]).toBeLessThanOrEqual(80);
+    }
+    expect(Math.max(...xp) / Math.min(...xp)).toBeLessThanOrEqual(2);
+  });
+
+  it('a level-1 bin pays more than its spill fine', () => {
+    expect(WORK_PAY.garbage.perUnit[0]).toBeGreaterThan(SPILL_FINE);
   });
 });

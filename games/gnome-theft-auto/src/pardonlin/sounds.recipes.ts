@@ -12,6 +12,16 @@ export const PL_SOUND_IDS = [
   'pl-boules-clack',
   'pl-shop-bell',
   'pl-murmur',
+  'pl-haggle',
+  'pl-stall-bell',
+  'pl-cello',
+  'pl-shears',
+  'pl-fountain',
+  'pl-watering',
+  'pl-radio',
+  'pl-rigging',
+  'pl-gull',
+  'pl-bike-bell',
 ] as const;
 
 export type PlSoundId = (typeof PL_SOUND_IDS)[number];
@@ -108,6 +118,109 @@ const RECIPES: Record<PlSoundId, Recipe> = {
       burst(c, out, t + k * 0.2, 0.16, 'bandpass', 500 * p, 1200 * p, lvl(info, 0.06), 2, 0.03);
     }
     return (syllables - 1) * 0.2 + 0.16;
+  },
+
+  'pl-haggle': (c, out, t, info) => {
+    // Two voices bargaining: lower and higher syllable bursts that answer each other, getting quicker.
+    const p = pitch(info);
+    const n = 7;
+    for (let k = 0; k < n; k++) {
+      const hi = k % 2 === 1;
+      burst(c, out, t + k * 0.17, 0.12, 'bandpass', (hi ? 1100 : 600) * p, (hi ? 1500 : 800) * p, lvl(info, 0.06), 2.5, 0.02);
+    }
+    return n * 0.17;
+  },
+
+  'pl-stall-bell': (c, out, t, info) => {
+    // A stallholder's hand bell: a handful of bright rapid dings.
+    const p = pitch(info);
+    for (let k = 0; k < 4; k++) {
+      tone(c, out, 'sine', t + k * 0.11, 0.35, 2400 * p, 2380 * p, lvl(info, 0.1));
+      tone(c, out, 'sine', t + k * 0.11, 0.25, 3600 * p, 3560 * p, lvl(info, 0.05));
+    }
+    return 0.8;
+  },
+
+  'pl-cello': (c, out, t, info) => {
+    // A cello practised badly: the same four notes, one of them sliding wrong somewhere new each time.
+    const p = pitch(info);
+    const notes = [130.8, 164.8, 196, 164.8];
+    const wrong = Math.min(3, Math.floor(info.rand * 4));
+    notes.forEach((f, k) => {
+      const off = k === wrong ? (info.rand < 0.5 ? 0.9 : 1.1) : 1;
+      const f0 = f * p * off;
+      voiced(c, out, 'sawtooth', t + k * 0.6, 0.7, f0, k === wrong ? f * p : f0, lvl(info, 0.07), 5, 0.012, 900, 0.08);
+    });
+    burst(c, out, t, 2.4, 'bandpass', 900 * p, 900 * p, lvl(info, 0.01), 0.8, 0.5);
+    return 2.4;
+  },
+
+  'pl-shears': (c, out, t, info) => {
+    // Snip-snip: two short noise clicks with a tiny metal ring.
+    const p = pitch(info);
+    for (let k = 0; k < 2; k++) {
+      burst(c, out, t + k * 0.16, 0.03, 'highpass', 4500 * p, 4500 * p, lvl(info, 0.14), 1, 0.001);
+      tone(c, out, 'triangle', t + k * 0.16, 0.05, 2600 * p, 2200 * p, lvl(info, 0.05));
+    }
+    return 0.25;
+  },
+
+  'pl-fountain': (c, out, t, info) => {
+    // A trickle: a soft wash of high noise with a few water drops.
+    const p = pitch(info);
+    burst(c, out, t, 1.6, 'bandpass', 3200 * p, 2600 * p, lvl(info, 0.035), 0.6, 0.3);
+    for (let k = 0; k < 5; k++) {
+      const at = k * 0.3 + info.rand * 0.1;
+      tone(c, out, 'sine', t + at, 0.07, (1500 + k * 170) * p, (2300 + k * 120) * p, lvl(info, 0.03));
+    }
+    return 1.6;
+  },
+
+  'pl-watering': (c, out, t, info) => {
+    // A watering can pour: a longer soft hiss with a gurgle on top.
+    const p = pitch(info);
+    burst(c, out, t, 2.0, 'bandpass', 2400 * p, 1800 * p, lvl(info, 0.05), 0.7, 0.4);
+    voiced(c, out, 'sine', t + 0.2, 1.6, 420 * p, 520 * p, lvl(info, 0.012), 9, 0.3, 800, 0.2);
+    return 2.0;
+  },
+
+  'pl-radio': (c, out, t, info) => {
+    // A tinny allotment radio: four thin square notes through a narrow band, with static.
+    const p = pitch(info);
+    const notes = [392, 440, 349.2, 392];
+    notes.forEach((f, k) => voiced(c, out, 'square', t + k * 0.3, 0.28, f * p, f * p, lvl(info, 0.04), 0, 0, 2200, 0.02));
+    burst(c, out, t, 1.2, 'bandpass', 2500 * p, 2500 * p, lvl(info, 0.012), 1.5, 0.1);
+    return 1.2;
+  },
+
+  'pl-rigging': (c, out, t, info) => {
+    // Rigging against a mast: a few hollow metallic clinks at uneven gaps.
+    const p = pitch(info);
+    const at = [0, 0.33, 0.52, 1.1];
+    at.forEach((a, k) => {
+      const f = (1500 + (k % 2) * 450) * p;
+      tone(c, out, 'sine', t + a, 0.16, f, f * 0.97, lvl(info, 0.07));
+      burst(c, out, t + a, 0.015, 'highpass', 4000, 4000, lvl(info, 0.03), 1, 0.001);
+    });
+    return 1.3;
+  },
+
+  'pl-gull': (c, out, t, info) => {
+    // A gull: a falling squawk, twice, the second shorter.
+    const p = pitch(info);
+    voiced(c, out, 'sawtooth', t, 0.4, 1900 * p, 900 * p, lvl(info, 0.05), 25, 0.2, 3000, 0.03);
+    voiced(c, out, 'sawtooth', t + 0.5, 0.3, 1700 * p, 800 * p, lvl(info, 0.04), 25, 0.2, 3000, 0.03);
+    return 0.8;
+  },
+
+  'pl-bike-bell': (c, out, t, info) => {
+    // A bicycle bell: ring-ring, two bright metallic pings.
+    const p = pitch(info);
+    for (let k = 0; k < 2; k++) {
+      tone(c, out, 'sine', t + k * 0.17, 0.5, 3000 * p, 2980 * p, lvl(info, 0.1));
+      tone(c, out, 'sine', t + k * 0.17, 0.35, 4650 * p, 4620 * p, lvl(info, 0.05));
+    }
+    return 0.7;
   },
 };
 

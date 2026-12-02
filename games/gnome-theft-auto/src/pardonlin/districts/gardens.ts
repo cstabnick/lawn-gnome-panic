@@ -415,10 +415,12 @@ export function planGardens(): DistrictPlan {
     // A wandering hedgerow, so you cannot see the whole corner at once.
     [[-1745, -760, 0.4], [-1730, -770, 0.1], [-1713, -772, -0.15], [-1696, -768, -0.4], [-1680, -740, 1.2], [-1678, -720, 1.5], [-1690, -625, 0.3], [-1706, -622, 0.1], [-1722, -628, -0.3]]
       .forEach(([x, z, yaw]) => put({ id: 'hedgerow', x, z, yaw, solid: { w: 4, d: 1.2, h: 1.3 } }));
-    // The folly: a post-booth, two stretches of ivy wall, a statue with no head.
-    put({ id: 'euro-post-booth', x: -1722, z: -700, yaw: 0.4, solid: { r: 0.7, h: 2.8 } });
-    put({ id: 'euro-ivy-wall', x: -1724.5, z: -697.5, yaw: PI / 2 + 0.4, solid: { w: 3, d: 0.5, h: 1.6 } });
-    put({ id: 'euro-ivy-wall', x: -1719, z: -702.5, yaw: 0.4 + 0.9, solid: { w: 3, d: 0.5, h: 1.6 } });
+    // The folly: an arch with a stone missing, three broken columns and a lot of ivy; a statue with no head.
+    put({ id: 'pl-folly', x: -1722, z: -700, yaw: 0.4, solid: { w: 4.4, d: 1.3, h: 2.9 } });
+    // A bench to admire it from, and the pots somebody left to make it look lived-in.
+    put({ id: 'bench', x: -1719.5, z: -694.5, yaw: 0.4 + PI, solid: { w: 1.6, d: 0.6, h: 0.9 } });
+    put({ id: 'flower-pot', x: -1725.5, z: -696.8 });
+    put({ id: 'flower-pot', x: -1716.8, z: -698.4 });
     put({ id: 'gnome-statue', x: -1713.5, z: -692, yaw: yawTo(-1713.5, -692, -1722, -700), solid: { r: 0.5, h: 1.8 } });
     sign({ kind: 'poster', text: 'FOLLY (Romantic Ruin).\nBuilt last Tuesday. Ruined Wednesday.', x: -1715, z: -705.5, yaw: -0.8 });
     // The duck house on the bank, the bench that looks at it.
@@ -468,6 +470,8 @@ export function planGardens(): DistrictPlan {
   // ======================================================================================================================
   const PX = -1451;                                 // the central path
   const Z_TOP = 526, ROW = 24, ROWS = 14;
+  const SHED_TINTS = [0x7d9a76, 0x6f8fa6, 0xa65f50, 0x8a9a6a, 0x5f7f8a, 0xb08a58] as const;
+  const SHED_FELTS = [0x34383c, 0x4a3a30, 0x2f3d34] as const;
   walk('gravel', [PX, 523], [PX, 879], 3.2);                     // the central path, gravel between the lamps
   // Entrance arch, lamps down the path, the committee's noticeboards (facing south so the shot reads them).
   put({ id: 'euro-rose-arch', x: PX, z: 523, yaw: 0 });
@@ -514,7 +518,11 @@ export function planGardens(): DistrictPlan {
         // The shed strip on the outer side: a shed (or crates), a water butt, a barrow, a bean frame.
         const kind = Math.floor(hash(n * 5) * 3);
         if (kind === 0) put({ id: 'garden-shed', x: wx(12.8), z: z0 + 3, yaw: side > 0 ? -PI / 2 : PI / 2, solid: { w: 2.2, d: 2.2, h: 2 } });
-        else if (kind === 1) put({ id: 'euro-post-booth', x: wx(12.8), z: z0 + 3, yaw: side > 0 ? -PI / 2 : PI / 2, solid: { w: 1.4, d: 1.4, h: 2.8 } });
+        else if (kind === 1) {
+          // A lean-to of painted boards, each plot its own faded green, blue or red, with its own shade of felt.
+          const sh = Math.floor(hash(n * 31) * SHED_TINTS.length);
+          put({ id: 'pl-allotment-shed', x: wx(12.8), z: z0 + 3, yaw: side > 0 ? -PI / 2 : PI / 2, tint: SHED_TINTS[sh], trim: SHED_FELTS[Math.floor(hash(n * 37) * SHED_FELTS.length)], solid: { w: 2.3, d: 1.7, h: 2.3 } });
+        }
         else {
           put({ id: 'crate', x: wx(12.4), z: z0 + 3, yaw: hash(n) * 3, solid: { r: 0.4, h: 0.8 } });
           put({ id: 'crate', x: wx(13.5), z: z0 + 3.4, yaw: hash(n + 1) * 3, solid: { r: 0.4, h: 0.8 } });
@@ -560,7 +568,7 @@ export function planGardens(): DistrictPlan {
       story: 'Two plots side by side, a monstrous marrow in each, a measuring post on the boundary and rope tapes strewn about, a night lantern at the rival\'s end and an anonymous note at the other.',
     });
     residents.push({
-      id: 'pl-marrow', name: 'Wilhelmina Marrow', x: aX + 1.5, z: z0 + 12.2, yaw: yawTo(aX + 1.5, z0 + 12.2, PX - 19, z0 + 9.5), idle: 'measure',
+      id: 'pl-marrow', name: 'Wilhelmina Marrow', x: PX - 1.1, z: z0 + 9.5, yaw: yawTo(PX - 1.1, z0 + 9.5, aX - 1, z0 + 9.5), idle: 'measure',
       look: { hat: 0x7a3b8e, shirt: 0xa8c070, pants: 0x4a4a3a, dress: true, glasses: true, beard: null },
       bubble: 'Forty-one centimetres to the post. Forty-one. Someone has been at it with a ruler. I always know.',
     });

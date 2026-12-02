@@ -31,7 +31,7 @@ Four named wardens, each on a podium at a busy crossing:
 - **Sedge Pennyroyal**, Turfton, the hospital crossing.
 - **Burnet Gatepost**, by the Mulch Club.
 - **Agrimony Kerb**, the south crossing.
-- **Lupin Pardoux**, Pardonlin High Street, on loan from the Continentals, who think the HOA's hats are too short.
+- **Lupin Pardoux**, at the Rue Haute crossing in Pardonlin (-1462, -30), on loan from the Continentals, who think the HOA's hats are too short: he wears Continental navy, white gloves and a kepi half as tall again as an HOA hat (R-255).
 
 Hat Watch is a different HOA thing (see the Hat Watch entry): the wardens direct traffic, and the Hat Watch chases gnomes who have built up heat.
 

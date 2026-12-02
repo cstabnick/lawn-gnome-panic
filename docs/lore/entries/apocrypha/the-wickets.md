@@ -8,7 +8,7 @@ era: now
 status: draft
 games: [gnome-theft-auto]
 aliases: [Wickets, Grand Wicket, North Wicket, Harbour Wicket]
-sources: [docs/lore/rulings.md#r-170, games/gnome-theft-auto/src/data/levels/pardonlin.level.json]
+sources: [docs/lore/rulings.md#r-170, docs/lore/rulings.md#r-255, games/gnome-theft-auto/src/data/levels/pardonlin.level.json]
 related: [pardonlin, trellisdown, the-thymes, fence-line-overlook]
 ---
 
@@ -31,6 +31,8 @@ The perimeter fence line x = -1397 separates Trellisdown from Pardonlin. Three r
 - **The Grand Wicket** on Vineyard Lane, at z -30.
 - **The North Wicket** at z -500.
 - **The Harbour Wicket** at z 1000, to the harbour gate.
+
+At the Grand Wicket the customs officer Ferdinand Cachet stands at the hut, asks the purpose of your visit ("Lunch?") and stamps your hat; his spare hat and his stamp sit on the counter. A board on the town side says "PARDONLIN. Pardon?", and a short queue of cars and travellers with suitcases waits at the boom (R-255).
 
 ## Look and motifs
 

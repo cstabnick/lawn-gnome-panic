@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { mulberry32 } from '@lawn/level';
 import { buildPrefab, getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
-import { buildStaticCells } from '../cull';
+import { buildStaticCells, registerCull } from '../cull';
 import { addMowablePlants } from '../flora/harvest';
 import { prefabBox, textPlate } from '../homes/pieces';
 import { heightAt } from '../terrain';
@@ -228,9 +228,9 @@ export function planYard(has: Has): YardPlan {
   // A lower hedge band 2 m inside the fence on the north, west and south sides, broken where a cart path comes close.
   const bx0 = fx0 + 2, bx1 = fx1 - 2, bz0 = fz0 + 2, bz1 = fz1 - 2;
   const offPlay = (x: number, z: number): boolean => !inPlay(x, z, 2) && !nearBuilding(x, z, 3);
-  hedgeLine([bx0, bz0], [bx1, bz0], [], 2.4, offPlay);   // lower band: the same wall at height 2.4 (0.9 m deep)
-  hedgeLine([bx0, bz1], [bx1, bz1], [], 2.4, offPlay);
-  hedgeLine([bx0, bz0 + 4], [bx0, bz1 - 4], [], 2.4, offPlay);
+  hedgeLine([bx0, bz0], [bx1, bz0], [], 3.4, offPlay);   // lower band: the same wall, 3.4 m on the north and west sides
+  hedgeLine([bx0, bz1], [bx1, bz1], [], 2.4, offPlay);   // and 2.4 m on the south one
+  hedgeLine([bx0, bz0 + 4], [bx0, bz1 - 4], [], 3.4, offPlay);
 
   // ---- Tall grass (mowable: handed to flora, no collider) -------------------------------------------------------------
   const clear = (x: number, z: number, m: number): boolean => {
@@ -239,72 +239,135 @@ export function planYard(has: Has): YardPlan {
     for (const h of HOLES) if (Math.max(Math.abs(x - h.tee.x), Math.abs(z - h.tee.z)) < 2.5 + m + 3) return false;
     return true;
   };
-  const nearHedge = (x: number, z: number, m: number): boolean => {
-    for (const h of [...HEDGES, ...MAZE_HEDGES]) if (distToLine([{ x: h.a[0], z: h.a[1] }, { x: h.b[0], z: h.b[1] }], x, z).dist < m) return true;
-    return false;
+  const nearHedge = nearHedgeLine;
+  const mounds = planMounds();
+  /** Where a plant stands: the ground, and a mound's dome if it sits on one. */
+  const gy = (x: number, z: number): number => {
+    let m = 0;
+    for (const o of mounds) m = Math.max(m, moundLift(o, x, z));
+    return g(x, z) + m;
+  };
+  /** Distance from the nearest fairway edge. */
+  const fairEdge = (x: number, z: number): number => {
+    let d = Infinity;
+    for (const h of HOLES) d = Math.min(d, distToLine(h.path, x, z).dist - h.fairwayWidth / 2);
+    return d;
   };
   const bandOk = (x: number, z: number): boolean => {
-    if (!inYard(x, z, 5) || inPlay(x, z, 1) || !clear(x, z, 0) || nearHedge(x, z, 3.5)) return false;
-    for (const h of HOLES) {
-      const d = distToLine(h.path, x, z).dist - h.fairwayWidth / 2;
-      if (d >= 4 && d <= 10) return true;
-    }
-    return false;
+    if (!inYard(x, z, 5) || inPlay(x, z, 1) || inTeeLine(x, z, 1) || !clear(x, z, 0) || nearHedge(x, z, 3.5)) return false;
+    const d = fairEdge(x, z);
+    return d >= 4 && d <= 14;
   };
-  const grassKinds: [string, number, number][] = [['ornamental-grass', 0.9, 1.5], ['reed-bed', 0.8, 1.2]];
-  const addGrass = (x: number, z: number): void => {
-    const [id, lo, hi] = grassKinds[rnd() < 0.62 ? 0 : 1];
-    if (!has(id)) return;
-    plan.grass.push({ id, x, y: g(x, z), z, yaw: rnd() * Math.PI * 2, scale: lo + rnd() * (hi - lo) });
+  // Base-less grasses only (the reed-bed's soil base made brown ovals): small near the fairway, taller out in the rough.
+  /** f: 0 at the fairway side of the band, 1 far out. */
+  const addGrass = (x: number, z: number, f: number): void => {
+    if (!has('ornamental-grass')) return;
+    const r = rnd();
+    let id = 'ornamental-grass', lo = 0.9, span = 0.6;
+    if (f >= 0.3 && r > 0.45) {
+      if (r < 0.78 && has('seed-head-grass')) { id = 'seed-head-grass'; lo = 0.9; span = 0.7; }
+      else if (r >= 0.78 && has('giant-grass-blade')) { id = 'giant-grass-blade'; lo = 0.7; span = 0.4; }
+    } else if (f < 0.3 && r > 0.85 && has('seed-head-grass')) { id = 'seed-head-grass'; lo = 0.9; span = 0.3; }
+    const sc = lo + span * Math.min(1, f + (rnd() - 0.5) * 0.4) * (0.6 + rnd() * 0.4);
+    plan.grass.push({ id, x, y: gy(x, z), z, yaw: rnd() * Math.PI * 2, scale: sc });
   };
   for (let x = YARD.minX + 6; x < YARD.maxX - 6; x += 2.5) {
     for (let z = YARD.minZ + 6; z < YARD.maxZ - 6; z += 2.5) {
       const jx = x + (rnd() - 0.5) * 1.8, jz = z + (rnd() - 0.5) * 1.8;
-      if (rnd() < 0.72 && bandOk(jx, jz)) addGrass(jx, jz);
+      if (!bandOk(jx, jz)) continue;
+      const f = Math.min(1, Math.max(0, (fairEdge(jx, jz) - 4) / 8));
+      if (rnd() < 0.1 + 0.5 * f) addGrass(jx, jz, f);
     }
   }
+  // Round the far side of each green only: the side facing the tee stays open.
   for (const h of HOLES) {
     const gr = h.green;
+    const back = Math.atan2(h.tee.z - gr.z, h.tee.x - gr.x);
     const n = Math.round((Math.PI * 2 * (gr.r + 8)) / 2.5);
     for (let i = 0; i < n; i++) {
       const ang = (i / n) * Math.PI * 2 + rnd() * 0.1, rr = gr.r + 6 + rnd() * 4;
+      let da = Math.abs(ang - back) % (Math.PI * 2);
+      if (da > Math.PI) da = Math.PI * 2 - da;
+      if (da < Math.PI / 3) continue;
       const x = gr.x + Math.cos(ang) * rr, z = gr.z + Math.sin(ang) * rr;
-      if (inYard(x, z, 5) && !inPlay(x, z, 1) && clear(x, z, 0) && !nearHedge(x, z, 3.5) && rnd() < 0.8) addGrass(x, z);
+      if (inYard(x, z, 5) && !inPlay(x, z, 1) && !inTeeLine(x, z, 1) && clear(x, z, 0) && !nearHedge(x, z, 3.5) && rnd() < 0.6) addGrass(x, z, 0.5);
+    }
+  }
+  // A few tufts on each mound's crown so it blends into the rough.
+  for (const m of mounds) {
+    const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
+    for (let i = 0; i < 3; i++) {
+      const a = rnd() * Math.PI * 2, q = 0.15 + rnd() * 0.45;
+      const lx = Math.cos(a) * q * m.r * m.sx, lz = Math.sin(a) * q * m.r;
+      const x = m.x + lx * c - lz * s, z = m.z + lx * s + lz * c;
+      const id = has('seed-head-grass') && rnd() < 0.4 ? 'seed-head-grass' : 'ornamental-grass';
+      if (has(id)) plan.grass.push({ id, x, y: gy(x, z), z, yaw: rnd() * Math.PI * 2, scale: 0.9 + rnd() * 0.5 });
     }
   }
 
-  // ---- Giant plants (soft) -------------------------------------------------------------------------------------------
-  const kinds = [
-    { id: 'giant-hosta', fb: { w: 3.2, h: 2.4, d: 3.2 } }, { id: 'giant-fern', fb: { w: 3, h: 2.8, d: 3 } },
-    { id: 'giant-foxglove', fb: { w: 1.2, h: 4, d: 1.2 } }, { id: 'giant-grass-blade', fb: { w: 1.2, h: 2, d: 1.2 } },
-    { id: 'giant-flower', fb: { w: 1.2, h: 2.5, d: 1.2 } },
-  ].filter((k) => has(k.id));
-  const giantOk = (x: number, z: number): boolean => inYard(x, z, 5) && !inPlay(x, z, 3) && !nearHedge(x, z, 4) && !nearBuilding(x, z, 4)
-    && !nearTerrace(x, z, 4) && !(x > YARD.maxX - 14 && Math.abs(z - MEMBERS_GATE.z) < 8)
+  // ---- Giant plants (soft): planned stands, a few per hole -----------------------------------------------------------
+  const fb: Record<string, { w: number; h: number; d: number }> = {
+    'giant-hosta': { w: 3.2, h: 2.4, d: 3.2 }, 'giant-fern': { w: 3, h: 2.8, d: 3 }, 'giant-foxglove': { w: 1.2, h: 4, d: 1.2 },
+    'giant-grass-blade': { w: 1.2, h: 2, d: 1.2 }, 'giant-flower': { w: 1.2, h: 2.5, d: 1.2 },
+  };
+  const giantOk = (x: number, z: number): boolean => inYard(x, z, 5) && !inPlay(x, z, 3) && !inTeeLine(x, z) && !nearHedge(x, z, 4)
+    && !nearBuilding(x, z, 4) && !nearTerrace(x, z, 4) && !(x > YARD.maxX - 14 && Math.abs(z - MEMBERS_GATE.z) < 8)
     && !(x < -1290 && z > 836);   // the maze block is clipped hedge, not jungle
-  const roughOk = (x: number, z: number): boolean => HOLES.every((h) => distToLine(h.path, x, z).dist - h.fairwayWidth / 2 > 10);
-  const wanted = 110;
-  let tries = 0;
+  const MAX_GIANTS = 140;
   const giantsAt: { x: number; z: number }[] = [];
-  while (kinds.length && giantsAt.length < wanted && tries++ < 4000) {
-    const middle = rnd() < 0.5;
-    const cx = middle ? -1240 + rnd() * 130 : YARD.minX + 6 + rnd() * (YARD.maxX - YARD.minX - 12);
-    const cz = middle ? 520 + rnd() * 220 : YARD.minZ + 6 + rnd() * (YARD.maxZ - YARD.minZ - 12);
-    if (!middle && !roughOk(cx, cz)) continue;
-    if (!giantOk(cx, cz)) continue;
-    const members = 3 + Math.floor(rnd() * 4);
-    for (let i = 0; i < members && giantsAt.length < wanted; i++) {
-      const ang = rnd() * Math.PI * 2, rr = 1 + rnd() * 3.5;
+  /** One stand of `count` plants round (cx, cz), one theme, bigger in the middle. False when its centre is no good. */
+  const stand = (cx: number, cz: number, count: number, theme: [string, number][]): boolean => {
+    const kinds = theme.filter(([id]) => has(id));
+    if (!kinds.length || !giantOk(cx, cz)) return false;
+    const total = kinds.reduce((a, [, w]) => a + w, 0);
+    const R = 1.2 + 0.45 * count;
+    let placed = 0;
+    for (let tries = 0; tries < count * 8 && placed < count && giantsAt.length < MAX_GIANTS; tries++) {
+      const ang = rnd() * Math.PI * 2, rr = R * Math.sqrt(rnd());
       const x = cx + Math.cos(ang) * rr, z = cz + Math.sin(ang) * rr;
       if (!giantOk(x, z) || giantsAt.some((o) => Math.hypot(o.x - x, o.z - z) < 1.8)) continue;
-      const k = kinds[Math.floor(rnd() * kinds.length)];
-      const d = dims(k.id, has, k.fb);
-      const sc = 1.2 + rnd() * 1.0;
-      plan.giants.push({ id: k.id, x, y: g(x, z), z, yaw: rnd() * Math.PI * 2, scale: sc });
+      let pick = rnd() * total;
+      let id = kinds[0][0];
+      for (const [kid, w] of kinds) { if (pick < w) { id = kid; break; } pick -= w; }
+      const d = dims(id, has, fb[id]);
+      const sc = Math.min(2.4, Math.max(1.2, 1.2 + 1.2 * (1 - rr / R) + (rnd() - 0.5) * 0.2));
+      plan.giants.push({ id, x, y: gy(x, z), z, yaw: rnd() * Math.PI * 2, scale: sc });
       plan.soft.push({ x, z, r: 0.4 * Math.max(d.w, d.d) * sc });
       giantsAt.push({ x, z });
+      placed++;
     }
-  }
+    return placed > 0;
+  };
+  HOLES.forEach((h, hi) => {
+    const p = h.path, gr = h.green;
+    // Hostas round the back of the green.
+    const last = p[p.length - 1], prev = p[p.length - 2];
+    const away = Math.atan2(last.z - prev.z, last.x - prev.x);
+    for (let k = 0; k < 14; k++) {
+      const a = away + (k % 2 ? 1 : -1) * Math.floor(k / 2) * 0.35, dist = gr.r + 9 + rnd() * 5;
+      if (stand(gr.x + Math.cos(a) * dist, gr.z + Math.sin(a) * dist, 5 + Math.floor(rnd() * 4), [['giant-hosta', 0.8], ['giant-fern', 0.2]])) break;
+    }
+    // A foxglove spinney off the fairway, at the dogleg when there is one.
+    const spot = pathAt(h, p.length > 2 ? 0.5 : 0.45 + rnd() * 0.1);
+    const side0 = rnd() < 0.5 ? 1 : -1;
+    for (let k = 0; k < 10; k++) {
+      const side = k % 2 ? -side0 : side0;
+      const off = h.fairwayWidth / 2 + 14 + rnd() * 11, along = (rnd() - 0.5) * 20;
+      const cx = spot.x - spot.tz * side * off + spot.tx * along, cz = spot.z + spot.tx * side * off + spot.tz * along;
+      if (stand(cx, cz, 5 + Math.floor(rnd() * 5), [['giant-foxglove', 0.7], ['giant-fern', 0.2], ['giant-flower', 0.1]])) break;
+    }
+    // Ferns and flowers by a hedge.
+    if (rnd() < 0.7) {
+      for (let k = 0; k < 20; k++) {
+        const hg = HEDGES[(hi + k) % HEDGES.length];
+        const t = rnd(), side = rnd() < 0.5 ? 1 : -1;
+        const dx = hg.b[0] - hg.a[0], dz = hg.b[1] - hg.a[1], L = Math.hypot(dx, dz);
+        const off = 7 + rnd() * 2;
+        const cx = hg.a[0] + dx * t - (dz / L) * side * off, cz = hg.a[1] + dz * t + (dx / L) * side * off;
+        if (stand(cx, cz, 4 + Math.floor(rnd() * 4), [['giant-fern', 0.5], ['giant-flower', 0.35], ['giant-grass-blade', 0.15]])) break;
+      }
+    }
+  });
 
   // ---- Sprinkler heads: green edges and fairway sides --------------------------------------------------------------
   if (has('sprinkler-head')) {
@@ -322,6 +385,142 @@ export function planYard(has: Has): YardPlan {
   }
 
   return plan;
+}
+
+function nearHedgeLine(x: number, z: number, m: number): boolean {
+  for (const h of [...HEDGES, ...MAZE_HEDGES]) if (distToLine([{ x: h.a[0], z: h.a[1] }, { x: h.b[0], z: h.b[1] }], x, z).dist < m) return true;
+  return false;
+}
+
+/** True when (x, z) is within 8 + margin m of the straight line from some hole's tee to its green: keep it clear of tall things. */
+export function inTeeLine(x: number, z: number, margin = 0): boolean {
+  for (const h of HOLES) {
+    if (distToLine([{ x: h.tee.x, z: h.tee.z }, { x: h.green.x, z: h.green.z }], x, z).dist < 8 + margin) return true;
+  }
+  return false;
+}
+
+/** A point t (0..1) of the way along a hole's path, with the unit direction of travel there. */
+function pathAt(h: { path: readonly { x: number; z: number }[] }, t: number): { x: number; z: number; tx: number; tz: number } {
+  const p = h.path;
+  const lens: number[] = [];
+  let total = 0;
+  for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z); lens.push(l); total += l; }
+  let at = Math.min(1, Math.max(0, t)) * total;
+  for (let i = 0; i < lens.length; i++) {
+    if (at <= lens[i] || i === lens.length - 1) {
+      const f = Math.min(1, at / lens[i]);
+      const tx = (p[i + 1].x - p[i].x) / lens[i], tz = (p[i + 1].z - p[i].z) / lens[i];
+      return { x: p[i].x + (p[i + 1].x - p[i].x) * f, z: p[i].z + (p[i + 1].z - p[i].z) * f, tx, tz };
+    }
+    at -= lens[i];
+  }
+  return { x: p[0].x, z: p[0].z, tx: 1, tz: 0 };
+}
+
+export interface Mound { x: number; z: number; r: number; h: number; yaw: number; sx: number }
+
+/** Dome height of a mound over the ground at (x, z): 0 outside. The long axis runs along (cos yaw, sin yaw). */
+function moundLift(m: Mound, x: number, z: number): number {
+  const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
+  const dx = x - m.x, dz = z - m.z;
+  const rf = Math.hypot((dx * c + dz * s) / (m.r * m.sx), (-dx * s + dz * c) / m.r);
+  if (rf >= 1) return 0;
+  return Math.max(0, m.h * (0.5 + 0.5 * Math.cos(Math.PI * rf)) - MOUND_SINK);
+}
+const MOUND_SINK = 0.05;
+
+let moundCache: Mound[] | null = null;
+
+/** Low grassy mounds along the fairway edges and behind the greens: visual only, off every line of play. Deterministic. */
+export function planMounds(): Mound[] {
+  if (moundCache) return moundCache;
+  const rnd = mulberry32(0x6d0d5);
+  const out: Mound[] = [];
+  const fits = (m: Mound): boolean => {
+    const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
+    const pts: [number, number][] = [[0, 0]];
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      for (const q of [1, 1.12]) pts.push([Math.cos(a) * m.r * m.sx * q, Math.sin(a) * m.r * q]);
+    }
+    for (const [lx, lz] of pts) {
+      const x = m.x + lx * c - lz * s, z = m.z + lx * s + lz * c;
+      if (!inYard(x, z, 8) || inPlay(x, z, 1.5) || inTeeLine(x, z, 1) || nearBuilding(x, z, 4) || nearTerrace(x, z, 4)
+        || nearHedgeLine(x, z, 3) || (x < -1290 && z > 836) || (x > YARD.maxX - 14 && Math.abs(z - MEMBERS_GATE.z) < 8)) return false;
+    }
+    for (const l of [...LOST_BALLS, ...MOLEHILLS]) if (Math.hypot(m.x - l.x, m.z - l.z) < m.r * m.sx + 3) return false;
+    return out.every((o) => Math.hypot(o.x - m.x, o.z - m.z) > (o.r + m.r) * 0.9);
+  };
+  const tryAdd = (make: () => Mound): void => {
+    for (let k = 0; k < 40; k++) { const m = make(); if (fits(m)) { out.push(m); return; } }
+  };
+  for (const h of HOLES) {
+    const p = h.path;
+    for (const side of [1, -1]) {
+      tryAdd(() => {
+        const r = 5 + rnd() * 5, sp = pathAt(h, 0.25 + rnd() * 0.55);
+        const off = h.fairwayWidth / 2 + Math.max(6, r + 2) + rnd() * 4;
+        return { x: sp.x - sp.tz * side * off, z: sp.z + sp.tx * side * off, r, h: 0.35 + rnd() * 0.45,
+          yaw: Math.atan2(sp.tz, sp.tx), sx: 1.3 + rnd() * 0.7 };
+      });
+    }
+    const last = p[p.length - 1], prev = p[p.length - 2];
+    const away = Math.atan2(last.z - prev.z, last.x - prev.x);
+    for (let n = 0; n < 1 + (h.index % 2); n++) {
+      tryAdd(() => {
+        const a = away + (rnd() - 0.5) * 1.6, r = 4.5 + rnd() * 3.5;
+        const d = h.green.r + 7 + rnd() * 5 + (r > 6 ? 2 : 0);
+        return { x: h.green.x + Math.cos(a) * d, z: h.green.z + Math.sin(a) * d, r, h: 0.35 + rnd() * 0.45,
+          yaw: a + Math.PI / 2 + (rnd() - 0.5) * 0.4, sx: 1.3 + rnd() * 0.7 };
+      });
+    }
+  }
+  moundCache = out;
+  return out;
+}
+
+const MOUND_GREEN = 0x4f8f34;
+
+/** All the mounds as one merged mesh: smooth flattened domes that follow the terrain at their feet. */
+function buildMounds(mounds: readonly Mound[]): THREE.Mesh {
+  const RINGS = 5, SEGS = 20;
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  const base = new THREE.Color(MOUND_GREEN);
+  const tint = new THREE.Color();
+  for (const m of mounds) {
+    const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
+    const v0 = pos.length / 3;
+    for (let k = 0; k <= RINGS; k++) {
+      const rf = k / RINGS;
+      const prof = 0.5 + 0.5 * Math.cos(Math.PI * rf);
+      for (let j = 0; j < SEGS; j++) {
+        const a = (j / SEGS) * Math.PI * 2;
+        const lx = Math.cos(a) * rf * m.r * m.sx, lz = Math.sin(a) * rf * m.r;
+        const x = m.x + lx * c - lz * s, z = m.z + lx * s + lz * c;
+        pos.push(x, heightAt(x, z) - MOUND_SINK + m.h * prof, z);
+        tint.copy(base).multiplyScalar(0.92 + 0.2 * prof);
+        col.push(tint.r, tint.g, tint.b);
+      }
+    }
+    for (let k = 0; k < RINGS; k++) {
+      for (let j = 0; j < SEGS; j++) {
+        const a = v0 + k * SEGS + j, b = v0 + k * SEGS + ((j + 1) % SEGS), d = v0 + (k + 1) * SEGS + j, e = v0 + (k + 1) * SEGS + ((j + 1) % SEGS);
+        idx.push(a, d, b, b, d, e);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  mesh.name = 'hedgeworth-mounds';
+  mesh.receiveShadow = true;
+  return mesh;
 }
 
 function nearBuilding(x: number, z: number, m: number): boolean {
@@ -380,6 +579,9 @@ export function buildYard(scene: THREE.Scene, opts: { boardBroken: boolean }): Y
   const batch = (places: Place[], name: string, cls: 'prop' | 'tree' | 'detail'): void => {
     if (places.length) root.add(buildStaticCells(places, { lights: false, name, cls }));
   };
+  const moundMesh = buildMounds(planMounds());
+  root.add(moundMesh);
+  registerCull(moundMesh, 'cell');
   batch(plan.fence, 'hedgeworth-fence', 'prop');
   batch([...plan.hedges, ...plan.arches], 'hedgeworth-hedges', 'tree');
   batch(plan.gates, 'hedgeworth-gates', 'prop');

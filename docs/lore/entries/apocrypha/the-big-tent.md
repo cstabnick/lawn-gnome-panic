@@ -8,7 +8,7 @@ era: now
 status: draft
 games: [gnome-theft-auto]
 aliases: [Saxifrage's tent, the Flock's tent]
-sources: [games/gnome-theft-auto/src/societies/config.ts, games/gnome-theft-auto/src/societies/flock/tent.ts, docs/lore/rulings.md#r-163, docs/lore/rulings.md#r-221]
+sources: [games/gnome-theft-auto/src/societies/config.ts, games/gnome-theft-auto/src/societies/flock/tent.ts, docs/lore/rulings.md#r-163, docs/lore/rulings.md#r-221, docs/lore/rulings.md#r-256]
 related: [waders-rest, flock-of-the-one-leg, saxifrage-wader, the-standing-lady, sister-plover, novice-pipit, reed-tea]
 ---
 
@@ -26,7 +26,7 @@ The tent stands at (-1130, -608), radius 9, with its door on the north face look
 
 ## In the games
 
-Gnome Theft Auto: a walk-in interior (`flock-tent`, `SOCIETY_INTERIORS.tent`) entered from Wader's Rest. Sister Plover stands by the rules board ("Rule six is under discussion. It has been under discussion since the spring.") and Novice Pipit on a mat ("Which leg is it? Mother says either. I keep picking the wrong either.").
+Gnome Theft Auto: a walk-in interior (`flock-tent`, `SOCIETY_INTERIORS.tent`) entered from Wader's Rest. Sister Plover stands by the rules board ("Rule six is under discussion. It has been under discussion since the spring.") and Novice Pipit on a mat ("Which leg is it? Mother says either. I keep picking the wrong either."). R1 review (FX16, R-256): a centre pole and a sloping canvas cone, reed mats, the Lady's pink ribbon on the west side (hers: the one pink thing), stacked cups by the urn and the CUPS OWED board for Brother Crake.
 
 ## Loose threads
 

@@ -154,9 +154,13 @@ export function createGolfView(scene: THREE.Scene, camera: THREE.PerspectiveCame
         const putt = CLUBS[s.club].launch <= 0;
         const fx = Math.sin(s.aimYaw);
         const fz = Math.cos(s.aimYaw);
-        const back = putt ? 3 : 4.5;
-        const up = putt ? 1.6 : 2.2;
-        const ahead = putt ? 8 : 25;
+        // On the tee the camera stands higher and further back (G6#25), so the hole shows over the tee and the HUD,
+        // more so on a portrait phone, where the top of the frame is under the HUD rows.
+        const onTee = s.lie === 'tee';
+        const portrait = camera.aspect < 1;
+        const back = putt ? 3 : onTee ? (portrait ? 6.5 : 5.5) : 4.5;
+        const up = putt ? 1.6 : onTee ? (portrait ? 4.2 : 3.4) : 2.2;
+        const ahead = putt ? 8 : onTee ? 40 : 25;
         const gy = courseGroundY(b.x, b.z);
         goalPos.set(b.x - fx * back, gy + up, b.z - fz * back);
         const lx = b.x + fx * ahead;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LOAMDEEP, type Rect } from '../config';
-import { carveEarth } from './earth';
+import { carveEarth, buildEarth } from './earth';
+import { createKit } from '../../interiors/kit';
+import { INTERIOR_THEMES, type PlacedInterior } from '../../interiors/registry';
 
 const area = (r: Rect): number => (r.maxX - r.minX) * (r.maxZ - r.minZ);
 
@@ -94,5 +96,26 @@ describe('carveEarth on the Loamdeep layout', () => {
 
   it('uses fewer than 120 rectangles', () => {
     expect(solid.length).toBeLessThan(120);
+  });
+});
+
+describe('the entry tunnel dressing', () => {
+  it('has at least 5 timber props and 4 lit lamps inside the tunnel', () => {
+    const placed = {
+      def: { id: 'loamdeep', name: 'Loamdeep', door: { x: 0, z: 0, yaw: 0 }, exit: { x: 0, z: 0, yaw: 0 }, size: LOAMDEEP.size, theme: 'burrow', build() {} },
+      origin: { x: 0, y: 0, z: 0 },
+      large: true,
+      theme: INTERIOR_THEMES.burrow,
+    } as unknown as PlacedInterior;
+    const { kit } = createKit(placed);
+    kit.room();
+    buildEarth(kit);
+    const e = LOAMDEEP.tunnels.entry;
+    const count = (id: string): number =>
+      kit.group.children.filter(
+        (o) => o.userData.prefab === id && o.position.x >= e.minX && o.position.x <= e.maxX && o.position.z >= e.minZ && o.position.z <= e.maxZ + 0.5,
+      ).length;
+    expect(count('timber-prop-arch')).toBeGreaterThanOrEqual(5);
+    expect(count('mole-lamp-lit')).toBeGreaterThanOrEqual(4);
   });
 });

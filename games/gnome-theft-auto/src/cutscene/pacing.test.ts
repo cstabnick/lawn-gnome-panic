@@ -44,6 +44,13 @@ const KEY_FRAME_STRICT = new Set([
   'm50-trellisdown-tasting-intro', 'm50-trellisdown-tasting-mid', 'm50-trellisdown-tasting-outro',
   'm52-the-test-cut-p1-intro', 'm52-the-test-cut-p1-mid', 'm52-the-test-cut-p2-intro', 'm52-the-test-cut-p2-outro',
   'm52-the-test-cut-p3-intro', 'm52-the-test-cut-p3-outro', 'm52-the-test-cut-intro', 'm52-the-test-cut-outro',
+  // FX23 (act III): the scenes it re-blocked for close shots.
+  'kiln-resin-intro', 'kiln-resin-outro', 'tundra-intro', 'tundra-outro', 'm46-starfall-at-the-anthill-field',
+  'm37-snowdrop-slope-intro', 'm37-snowdrop-slope-mid', 'm37-snowdrop-slope-outro', 'm38-pail-pond-intro', 'm38-pail-pond-outro',
+  'm40-the-capwood-run-intro', 'm40-the-capwood-run-outro', 'm42-rutbottom-impound-intro', 'm42-rutbottom-impound-outro',
+  'm45-rootwell-admissions-intro', 'm45-rootwell-admissions-mid', 'm47-hedgeworth-links-intro', 'm47-hedgeworth-links-outro',
+  'm48-the-groundskeepers-secret-intro', 'm48-the-groundskeepers-secret-mid', 'm48-the-groundskeepers-secret-outro',
+  'm49-loamdeep-intro', 'm49-loamdeep-outro', 'm51-the-flock-stands-intro', 'm51-the-flock-stands-outro',
   'all-hats-p1-intro', 'all-hats-p1-toll', 'all-hats-p1-cut', 'all-hats-p1-outro', 'all-hats-p2-intro', 'all-hats-p2-gap', 'all-hats-p2-outro',
   'all-hats-p3-intro', 'all-hats-p3-outro', 'all-hats-p4-intro', 'all-hats-p4-roots', 'all-hats-p4-guard', 'all-hats-outro',
 ]);

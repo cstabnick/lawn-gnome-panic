@@ -176,6 +176,8 @@ export const M37_OUTRO: SceneScript = {
   sky: 'night',
   music: 'warm',
   ambience: 'snow',
+  // A clear, still night: falling snow at night washed the frame to white fog (FX23 re-shoot).
+  weather: 'clear',
   // GR6: the pot-belly stove on the porch is the key light; the faces get the warm fill besides.
   keyLights: [{ at: 'stove', lift: 0.7, color: 0xff8a3a, intensity: 9, range: 10, flicker: true }],
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/m37-snowdrop-slope-outro.md', kind: 'outro' },

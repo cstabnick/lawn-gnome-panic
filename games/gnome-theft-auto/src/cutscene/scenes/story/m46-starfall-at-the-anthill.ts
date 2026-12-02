@@ -672,7 +672,7 @@ const FINAL_OUTRO: SceneScript = {
     cut(shot('betony', 'mcu', { side: -20, height: 'low' })),
     { do: 'say', who: 'betony', text: "Perfectly level. I'll forgive it, just this once." },
     // 3. The field: Wally gets up out of his chair. Something is in the air.
-    cut(shot('wally', 'ms', { side: 20 })),
+    cut(shot('wally', 'ms', { side: -25 })),
     { do: 'gesture', who: 'wally', name: 'stand', s: 0.8 },
     { do: 'sfx', id: 'static', gain: 0.4, async: true },
     { do: 'say', who: 'wally', text: 'Dome looks empty from here, kid. Ants have it back.' },

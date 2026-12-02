@@ -3,7 +3,7 @@
 You are the **workstream lead for fix epic {ID} ({NAME})** in the editorial review fix round (R1) of Gnome Theft Auto batch 3, in the lawn-gnome-panic repo. You run in your own git worktree. Other fix leads work in parallel on other branches (they own other files; see the plan's wave table); stay inside your brief's file ownership.
 
 ## Setup
-1. In your worktree: `git config core.autocrlf false; git fetch upstream gta-batch-3 && git checkout -B fix/{ID} upstream/gta-batch-3` (or `origin`). **Keep LF line endings** (files already stored CRLF stay CRLF); check `git diff --stat` has no whole-file rewrites before committing.
+1. In your worktree: `git config core.autocrlf false; git fetch upstream gta-batch-3b && git checkout -B fix/{ID} upstream/gta-batch-3b` (or `origin`). **Keep LF line endings** (files already stored CRLF stay CRLF); check `git diff --stat` has no whole-file rewrites before committing.
 2. Toolchain: Git Bash; if node is missing `export PATH="/c/Program Files/nodejs:$PATH"`. Run `npm install` at the root.
 3. Read: `AGENTS.md`, `SOUL.md`, `docs/process/big-batch-orchestration.md` ("Editorial review"), `docs/roadmaps/gta-batch-3/review/decisions.md` (global rules GR1–GR10 — especially GR9's scope guard and GR10's keep-list), `docs/roadmaps/gta-batch-3/review/fix-plan.md`, **your brief `docs/roadmaps/gta-batch-3/review/fix/{FILE}`**, and the findings files it cites (`review/G*.md`) and their screenshots (`review/shots/...`, view with the Read tool).
 

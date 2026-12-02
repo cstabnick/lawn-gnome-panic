@@ -14,7 +14,7 @@ Epic briefs: [gta-batch-3/](gta-batch-3/). Each workstream lead adds its own dec
 ## Next session starts here
 
 **PR #372 merged into main** (merge 6191d058) with FX01–FX06, FX09, FX11, FX12, FX21 in it. Follow-up work continues on
-branch **`gta-batch-3b`** (from main) and a new PR. Order: **HB1 hotfixes** first (L120 iPhone Safari crash, L121
+branch **`gta-batch-3b`** (from main), **PR #404** (description in `gta-batch-3/pr-description-3b.md`). Order: **HB1 hotfixes** first (L120 iPhone Safari crash, L121
 ferris-wheel crash, L125 plane exit, L122 loading postcards, L123 camera shake), then **HB2 golf play** (L124) after
 FX16, **HB3 driving** (L119) with FX17; the remaining fix epics FX07, FX08, FX10 (was running), FX13, FX14 (was
 running), FX15, FX16 (was running), FX17–FX20, FX22–FX24; then R1 round 2, R2 audit, demos. Fix leads in old

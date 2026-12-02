@@ -20,6 +20,8 @@ The Petit Pois turns up in the traffic of the European yard, usually in a gap th
 
 Burl's Forecourt keeps a row of them out front, each one parked in a space that is technically a space. Burl says they are the easiest cars to sell and the hardest to get out of the lot. The doors open on the second attempt.
 
+The roof is too low for a gnome in a hat, so the Petit Pois has a sunroof the exact size of a hat, cut over the driver's seat. The driver's hat rides out through it, which is not a coincidence. The pea pod sits on the passenger side of the roof, out of the hat's way (R-259).
+
 ## What gnomes say
 
 "I have parked it in the gap. The gap has parked me back. We are both content."

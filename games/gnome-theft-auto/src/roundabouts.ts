@@ -71,6 +71,29 @@ export function onRing(rb: Roundabout, x: number, z: number, margin = 0): boolea
   return Math.abs(Math.hypot(x - rb.x, z - rb.z) - rb.r) <= rb.width / 2 + margin;
 }
 
+/** A road that joins a ring: its angle round the ring centre (atan2(z, x), radians) and its paved width. */
+export interface SpokeMouth { angle: number; width: number }
+
+/**
+ * Where the roads that join `rb` meet it: every non-ring highway with a point within 1 m of one of the ring's vertices
+ * gives one mouth at that vertex (two paths at the same vertex count once, the wider one's width). Sorted by angle.
+ */
+export function spokeMouths(rb: Roundabout): SpokeMouth[] {
+  const ring = HIGHWAYS.find((h) => h.id === rb.id);
+  if (!ring) return [];
+  const verts = ring.points.slice(0, -1);
+  const out: SpokeMouth[] = [];
+  for (const v of verts) {
+    let width = 0;
+    for (const h of HIGHWAYS) {
+      if (h.id.startsWith(ROUNDABOUT_PREFIX)) continue;
+      if (h.points.some((p) => Math.hypot(p[0] - v[0], p[1] - v[1]) <= 1)) width = Math.max(width, h.width);
+    }
+    if (width > 0) out.push({ angle: Math.atan2(v[1] - rb.z, v[0] - rb.x), width });
+  }
+  return out.sort((a, b) => a.angle - b.angle);
+}
+
 /** Radius of the island (kerb to kerb inside the ring road). */
 export function islandRadius(rb: Roundabout): number {
   return Math.max(2, rb.r - rb.width / 2 - 0.5);

@@ -90,6 +90,10 @@ export const GNOME_THEFT_AUTO: readonly PrefabDef[] = [
       { s: 'cyl', d: [0.32, 0.32, 0.2], rot: [0, 0, 90], at: [0.55, 0.32, -0.6], c: TYRE, seg: 14, group: 'wheel-1' },
       { s: 'cyl', d: [0.14, 0.14, 0.12], rot: [0, 0, 90], at: [-0.5, 0.14, 0.8], c: TYRE, seg: 10, group: 'wheel-2' },
       { s: 'cyl', d: [0.14, 0.14, 0.12], rot: [0, 0, 90], at: [0.5, 0.14, 0.8], c: TYRE, seg: 10, group: 'wheel-3' },
+      { s: 'cyl', d: [0.03, 0.03, 0.26], at: [0.15, 0.82, -0.98], c: 'iron', seg: 6, name: 'exhaust' },      // exhaust stack (appended)
+      { s: 'cyl', d: [0.01, 0.01, 0.45], at: [0, 1.3, -0.62], c: 'iron', seg: 6 },                       // flag pole (appended)
+      { s: 'box', d: [0.16, 0.1, 0.01], at: [0.09, 1.45, -0.62], c: 'tint', name: 'flag' },              // pennant (appended)
+      { s: 'ball', d: [0.05], at: [0.3, 0.5, 0.97], c: 'spark', seg: 6, glow: true, mirror: true, name: 'lamp' }, // lamps (appended)
     ],
   },
   {

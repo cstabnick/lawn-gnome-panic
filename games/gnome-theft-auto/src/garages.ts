@@ -5,6 +5,7 @@ import { MOWER_TINTS, PAY_N_GLAZE, SIDE_VALVE, VEHICLES } from './config';
 import type { Economy } from './economy';
 import { rangeFor } from './handling';
 import { createGlazeShop, type GlazeShop } from './glazeShop';
+import { resprayQuote } from './glazePanelRepair';
 import { type GlazeBay, glazeBayNear } from './glazeBay';
 import { GLAZE_KINDS } from './glazeStore';
 import { getSetup, resetSetup, setSetup } from './simdrive';
@@ -45,7 +46,6 @@ const SIDE_VALVE_RADIUS = 10;
 const PAY_N_GLAZE_PROMPT_RADIUS = 10;
 const GLAZE_PROMPT_EXTRA = PAY_N_GLAZE_PROMPT_RADIUS - PAY_N_GLAZE.bay.radius;
 const GLAZE_FAB_EXTRA_RADIUS = 4;
-const RESPRAY_COST = 90;
 /** The handling modal's knobs: every tuning knob except ride height (ride height lives in the shop). */
 const HANDLING_PARAMS = TUNING_PARAMS.filter((p) => p.id !== 'comHeight');
 
@@ -196,14 +196,15 @@ export function createGarages(
     return isGroundVehicle(v) ? v : null;
   }
 
-  /** The Pay 'n' Glaze shop: the Quick Respray button (repair, clear heat, a fresh coat for 90 Acorns). */
+  /** The Pay 'n' Glaze shop: the Quick Respray button (repair, clear heat, a fresh coat; never cheaper than a repair). */
   function quickRespray(v: Vehicle): void {
-    if (economy.state().acorns < RESPRAY_COST) {
-      hud.toast("Pay 'n' Glaze: not enough Acorns for a Quick Respray.");
+    const cost = resprayQuote(v.hp, v.damage, v.kind);
+    if (economy.state().acorns < cost) {
+      hud.toast(`Pay 'n' Glaze: a Quick Respray is ${cost} Acorns.`);
       deps.play('alarm');
       return;
     }
-    economy.spend(RESPRAY_COST, "Pay 'n' Glaze");
+    economy.spend(cost, "Pay 'n' Glaze");
     deps.repairVehicle(v);
     deps.repaintVehicle(v, pickNextTint(v.tint));
     lastWatch?.clear();

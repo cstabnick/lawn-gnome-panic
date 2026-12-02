@@ -31,6 +31,7 @@ const bunting = (): Part[] =>
   [0, 1, 2, 3, 4].map((i): Part => ({
     s: 'box', d: [0.02, 0.06, 0.05], at: [-0.63, 0.75, -0.21 + i * 0.07],
     c: i % 2 === 0 ? BUNTING_RED : BUNTING_WHITE,
+    ...(i === 2 ? { name: 'flag' } : {}),
   }));
 
 export const GTA_EURO_FLEET: readonly PrefabDef[] = [
@@ -46,9 +47,9 @@ export const GTA_EURO_FLEET: readonly PrefabDef[] = [
       'wheel-2': [-0.33, 0.1, 0.36], 'wheel-3': [0.33, 0.1, 0.36],
       'door-left': [0.355, 0.32, 0.17], 'door-right': [-0.355, 0.32, 0.17],
     },
-    about: 'Gnome Theft Auto: the Petit Pois, a tiny city hatchback. Pea-green body (tint), white roof and stripe (trim), glass cabin, a pea-pod roof box with three peas, wheel-0..3 pivots and door-left / door-right pivots. Nose +z.',
+    about: 'Gnome Theft Auto: the Petit Pois, a tiny city hatchback. Pea-green body (tint), white roof and stripe (trim), glass cabin, a sunroof over the driver (the exact size of a hat), a pea-pod roof box with three peas on the passenger side, wheel-0..3 pivots and door-left / door-right pivots. Nose +z.',
     examine: [
-      'A tiny pea-green hatchback with a white roof, round lamps, a spare wheel on the tailgate and a pea pod on top.',
+      'A tiny pea-green hatchback with a sunroof the exact size of a hat, which is not a coincidence, and a pea pod on top.',
       'Saying: a small car fits every gap, and every gap has a small car in it already.',
       'Tip: it turns in its own length, so take the corners as if the road were a very polite queue.',
       'Joke: the pod on the roof is not a luggage box. The three peas inside are the previous owners.',
@@ -57,19 +58,29 @@ export const GTA_EURO_FLEET: readonly PrefabDef[] = [
     parts: [
       { s: 'box', d: [0.7, 0.2, 1.1], at: [0, 0.22, 0], c: 'tint', name: 'body' },
       { s: 'box', d: [0.6, 0.26, 0.6], at: [0, 0.45, -0.12], c: 'glass', name: 'cabin' },
-      { s: 'box', d: [0.66, 0.04, 0.66], at: [0, 0.6, -0.12], c: 'trim', name: 'roof' },
+      // The roof has a sunroof (x 0..0.30, z -0.23..0.07, over the driver) the exact size of a hat: this is the left-over roof
+      // (everything x < 0). The strips round the opening and the dark rim are appended at the end of `parts`.
+      { s: 'box', d: [0.33, 0.04, 0.66], at: [-0.165, 0.6, -0.12], c: 'trim', name: 'roof' },
       { s: 'wedge', d: [0.66, 0.12, 0.35], rot: [0, 180, 0], at: [0, 0.375, 0.375], c: 'tint', name: 'bonnet' },
       { s: 'ball', d: [0.055], at: [-0.2, 0.26, 0.57], c: 'spark', glow: true, seg: 8, mirror: true },
       { s: 'box', d: [0.5, 0.04, 0.08], at: [0, 0.33, -0.57], c: 'trim', name: 'stripe' },
       { s: 'cyl', d: [0.07, 0.07, 0.08], rot: [90, 0, 0], at: [0, 0.2, -0.57], c: TYRE, seg: 10, name: 'spare' },
-      { s: 'box', d: [0.14, 0.04, 0.46], at: [0, 0.65, -0.12], c: 0x5fa83a, name: 'pod' },
-      { s: 'ball', d: [0.05], at: [0, 0.7, -0.28], c: 0x7fd04a, seg: 6, name: 'pea-a' },
-      { s: 'ball', d: [0.05], at: [0, 0.7, -0.12], c: 0x7fd04a, seg: 6, name: 'pea-b' },
-      { s: 'ball', d: [0.05], at: [0, 0.7, 0.04], c: 0x7fd04a, seg: 6, name: 'pea-c' },
+      { s: 'box', d: [0.14, 0.04, 0.46], at: [-0.17, 0.65, -0.12], c: 0x5fa83a, name: 'pod' },
+      { s: 'ball', d: [0.05], at: [-0.17, 0.7, -0.28], c: 0x7fd04a, seg: 6, name: 'pea-a' },
+      { s: 'ball', d: [0.05], at: [-0.17, 0.7, -0.12], c: 0x7fd04a, seg: 6, name: 'pea-b' },
+      { s: 'ball', d: [0.05], at: [-0.17, 0.7, 0.04], c: 0x7fd04a, seg: 6, name: 'pea-c' },
       { s: 'ring', d: [0.07, 0.015], rot: [-60, 0, 0], at: [0.15, 0.42, 0.1], c: 'black', seg: 10, name: 'wheel-ring' },
       { s: 'box', d: [0.2, 0.06, 0.2], at: [0.15, 0.34, -0.08], c: 'black' },
       { s: 'box', d: [0.2, 0.06, 0.2], at: [-0.15, 0.34, -0.08], c: 'black' },
       // Doors (hinged at the front edge, z 0.17): outer faces at x +-0.375, 0.025 proud of the body sides.
+      // Sunroof frame: three trim strips round the opening, then a slim dark rim just inside it (flush with the roof, no taller).
+      { s: 'box', d: [0.03, 0.04, 0.66], at: [0.315, 0.6, -0.12], c: 'trim', name: 'roof-side' },
+      { s: 'box', d: [0.3, 0.04, 0.14], at: [0.15, 0.6, 0.14], c: 'trim', name: 'roof-front' },
+      { s: 'box', d: [0.3, 0.04, 0.22], at: [0.15, 0.6, -0.34], c: 'trim', name: 'roof-rear' },
+      { s: 'box', d: [0.012, 0.04, 0.3], at: [0.006, 0.6, -0.08], c: 'black' },
+      { s: 'box', d: [0.012, 0.04, 0.3], at: [0.294, 0.6, -0.08], c: 'black' },
+      { s: 'box', d: [0.276, 0.04, 0.012], at: [0.15, 0.6, 0.064], c: 'black' },
+      { s: 'box', d: [0.276, 0.04, 0.012], at: [0.15, 0.6, -0.224], c: 'black' },
       { s: 'box', d: [0.03, 0.3, 0.34], at: [0.36, 0.32, 0], c: 'tint', group: 'door-left' },
       { s: 'box', d: [0.06, 0.12, 0.22], at: [0.395, 0.38, 0], c: 'glass', group: 'door-left' },
       { s: 'box', d: [0.03, 0.3, 0.34], at: [-0.36, 0.32, 0], c: 'tint', group: 'door-right' },
@@ -189,7 +200,7 @@ export const GTA_EURO_FLEET: readonly PrefabDef[] = [
       { s: 'box', d: [0.84, 0.05, 0.44], at: [0, 0.745, 0.54], c: 'tint', name: 'cab-roof' },
       ...ribs(1, () => false),
       ...ribs(-1, (z) => z >= -0.25 && z <= 0.11),
-      { s: 'ball', d: [0.05], scale: [1, 1, 0.5], at: [-0.28, 0.32, 0.725], c: 'spark', glow: true, seg: 8, mirror: true },
+      { s: 'ball', d: [0.05], scale: [1, 1, 0.5], at: [-0.28, 0.32, 0.725], c: 'spark', glow: true, seg: 8, mirror: true, name: 'headlight' },
       { s: 'box', d: [0.05, 0.26, 0.3], at: [-0.445, 0.5, -0.07], c: 'black', name: 'hatch' },
       { s: 'box', d: [0.1, 0.03, 0.34], at: [-0.52, 0.38, -0.07], c: 'trim', name: 'counter' },
       { s: 'cyl', d: [0.09, 0.09, 0.02], at: [-0.52, 0.405, -0.07], c: 'black', seg: 10, name: 'griddle' },

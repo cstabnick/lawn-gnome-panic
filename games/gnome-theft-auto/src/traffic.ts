@@ -38,6 +38,7 @@ import type { RoadNode, Traffic, TrafficView, Vehicle, VehicleKind, World } from
 import { inKeepOut, type KeepOutZone } from './cutscene/liveArea';
 import { createRideAnimator, type RideAnimator } from './anim/rideAuto';
 import { isClosed } from './seats';
+import { playConeChimeAt } from './audio';
 
 /** Where a driver is on the road graph and what it is up to. */
 interface Driver {
@@ -550,11 +551,36 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
     return null;
   }
 
+  /** A visiting Cone Van opens its serving hatch and plays its chime every few seconds, then closes up and drives on. */
+  const coneState = new WeakMap<Driver, { open: number; chimeT: number }>();
+  function coneErrand(v: Vehicle, d: Driver, dt: number, listenerX: number, listenerZ: number): void {
+    let st = coneState.get(d);
+    if (!st) {
+      st = { open: 0, chimeT: 0 };
+      coneState.set(d, st);
+    }
+    if (d.visiting) {
+      st.chimeT -= dt;
+      if (st.chimeT <= 0) {
+        st.chimeT = 4;
+        playConeChimeAt(v.x, v.z, listenerX, listenerZ);
+      }
+    } else {
+      st.chimeT = 0;
+    }
+    const target = d.visiting ? 1 : 0;
+    if (st.open === target) return;
+    st.open += Math.max(-dt / 0.4, Math.min(dt / 0.4, target - st.open));
+    const flap = v.object.getObjectByName('hatch-flap');
+    if (flap) flap.rotation.z = -st.open * (70 * Math.PI / 180);
+  }
+
   /** Drive one NPC vehicle one frame. */
   function drive(v: Vehicle, d: Driver, dt: number, vehicles: Vehicle[], onFoot: boolean, playerX: number, playerZ: number, playerY: number): { recycle: boolean } {
     const fromNode = nodeOf(d.from);
     const toNode = nodeOf(d.to);
     if (!fromNode || !toNode) return { recycle: true };
+    if (v.kind === 'cone-van') coneErrand(v, d, dt, playerX, playerZ);
 
     const dir = segmentDir(fromNode, toNode);
     const right = { x: -dir.z, z: dir.x };
@@ -583,7 +609,7 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
     if (lastLeg && remaining <= PARK_DISTANCE) {
       if (Math.abs(v.speed) < 0.4) {
         d.visiting = true;
-        d.dwellT = between(TRAFFIC.dwell);
+        d.dwellT = between(TRAFFIC.dwell) * (v.kind === 'cone-van' ? 2 : 1);
         d.passT = 0;
         d.blockedT = 0;
       }

@@ -15,6 +15,7 @@ import { clearHandsUp, gnomeState, makeGnome, poseHandsUp, randomGnomeName, rand
 import { createRagdoll, impulse, poseRagdoll, ragdollCentre, resetPose, stepRagdoll, type Ragdoll } from './ragdoll';
 import { createVehicle, exitPoint, removeVehicle, syncVehicleMesh } from './vehicles';
 import { driveToward } from './npcChassis';
+import { pursuitAim, type PursuitPlan } from './pursuitRoute';
 import type { Box, Fx, Npc, RoadNode, Vehicle, VehicleKind, Watch, WatchContext, WatchSearch, World } from './types';
 
 /** Body radius for collisions with boxes and the world edge. */
@@ -99,6 +100,8 @@ interface Pursuit {
   dismounted: boolean;
   crew: Unit[];
   stuckT: number;
+  /** Cached road route toward the player (pursuitRoute.ts); null when going straight. */
+  route: PursuitPlan | null;
 }
 
 interface Roadblock {
@@ -473,7 +476,7 @@ export function createWatch(
     v.object.add(barGroup);
     pursuits.push({
       vehicle: v, kind, ring, lightbar: { red: redMat, blue: blueMat, group: barGroup },
-      citationT: 1.5, dismounted: false, crew: [], stuckT: 0,
+      citationT: 1.5, dismounted: false, crew: [], stuckT: 0, route: null,
     });
   }
 
@@ -530,6 +533,7 @@ export function createWatch(
     v.riderLook = look;
     p.dismounted = false;
     p.stuckT = 0;
+    p.route = null;
   }
 
   function stepPursuits(dt: number, ctx: WatchContext, world: World, level: number): void {
@@ -652,7 +656,14 @@ export function createWatch(
       // Same driving model as traffic (npcChassis.ts, G7#5): the Casual chassis near the player, steering by curvature and
       // slowing for the turn it needs; the hat van still tops out at 21 m/s (a speed target now, not a clamp on the body).
       const chase = p.kind === 'hoa-van' ? v.spec.maxSpeed : Math.min(21, v.spec.maxSpeed);
-      driveToward(v, tx, tz, dist > 7 ? chase : dist > 4 ? 0.35 * chase : 0, dt, world);
+      // Far from the player and near a road: drive the road route; close, or off the roads: straight, led a little.
+      const pv = ctx.playerVehicle;
+      const pty = pv ? pv.y : ctx.playerY;
+      const tvx = pv ? Math.sin(pv.yaw) * pv.speed : 0;
+      const tvz = pv ? Math.cos(pv.yaw) * pv.speed : 0;
+      const aim = pursuitAim(world.roads.nodes, p.route, dt, v.x, v.z, v.y, tx, tz, pty, tvx, tvz);
+      p.route = aim.plan;
+      driveToward(v, aim.ax, aim.az, dist > 7 ? chase : dist > 4 ? 0.35 * chase : 0, dt, world);
       syncVehicleMesh(v, dt);
       if (v.rider) {
         const s = v.spec.seat;

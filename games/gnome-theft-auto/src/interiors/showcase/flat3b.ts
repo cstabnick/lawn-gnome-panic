@@ -9,6 +9,8 @@ import { FLAT_ID, FLOOR_COLOURS, WALL_COLOURS } from '../../home/types';
 import { clearPieceObjects, homeHooks, loadLayout, placedCount, registerPieceObject, stockOf } from '../../home/layout';
 import { SAUCER_COURT } from '../../homes/types';
 import { ownsProperty } from '../../ownership';
+import { isChanged, choiceOf } from '../../worldChanges/defs';
+import type { QuestSave } from '../../quests/types';
 
 export const FLAT_3B_INTERIOR = FLAT_ID;
 
@@ -40,6 +42,27 @@ function topOf(obj: THREE.Object3D, fallback: number): number {
 /** The colour of a wall or floor finish by id, or the flat's default when the id is unknown. */
 function finishColour(list: readonly { id: string; color: number }[], id: string, fallback: number): number {
   return list.find((c) => c.id === id)?.color ?? fallback;
+}
+
+/** W09 is on (earned, or forced with `?worldchange=W09`): Pip lodges here. No later story row moves him out (he cooks dinner in 3B in #68), so his corner stays once it is on. */
+function pipLivesHere(): boolean {
+  try {
+    if (isChanged('W09')) return true;
+    return (new URLSearchParams(location.search).get('worldchange') ?? '').split(',').includes('W09');
+  } catch {
+    return false;
+  }
+}
+
+/** D5: the Penthouse key hangs by the door once #21 is done and the player pocketed it (option A). `?key=1` forces it for shots. */
+function keyHangs(): boolean {
+  try {
+    if (new URLSearchParams(location.search).get('key') === '1') return true;
+    const saves = JSON.parse(localStorage.getItem('gta-quests-v1') ?? '{}') as Record<string, QuestSave>;
+    return saves['m21-penthouse-viewing']?.state === 'done' && choiceOf(saves, 'm21-penthouse-viewing') === 'A';
+  } catch {
+    return false;
+  }
 }
 
 defineInterior({
@@ -92,9 +115,15 @@ defineInterior({
     kit.sign('LOAN REPAYMENT DUE:\nEVERY DAY', 5.95, 1.9, 2.5, -Math.PI / 2, {
       w: 0.7, h: 0.5, bg: 0xffee58, fg: 0x263238,
     });
-    kit.put('sealed-letter', -0.6, 3.9, 0.5, { solid: false });
-    kit.put('sealed-letter', 0.4, 4.1, 0.5, { solid: false });
-    kit.put('sealed-letter', -1.3, 4.3, 0.5, { solid: false });
+    // Post piling up by the door: seven letters at half size, fanned, one of them opened.
+    const fan: Array<[number, number, number]> = [
+      [-0.55, 3.95, 0.5], [-0.8, 4.05, 0.05], [-0.35, 4.15, 1.0], [-1.05, 3.9, -0.4],
+      [-0.7, 4.3, 0.8], [-1.25, 4.2, 0.3], [-0.45, 3.75, -0.2],
+    ];
+    fan.forEach(([x, z, yaw], i) => {
+      kit.put('sealed-letter', x, z, yaw, { solid: false, size: 0.2, y: 0.004 * i });
+    });
+    kit.put('scribbled-note', -0.9, 4.45, -0.6, { solid: false, size: 0.18, y: 0.03 });
 
     // A vignette without text: Hyssop's welcome plant, left on a parcel by the window and never watered.
     const parcel = kit.put('parcel-box', 4.9, -4.2, 0, { solid: false });
@@ -102,10 +131,28 @@ defineInterior({
 
     // Moving day: boxes by the east wall, until the player has placed six pieces ("not unpacked yet").
     if (placedCount(l) < 6) {
-      const boxLow = kit.put('crate', 4.6, 2.8, 0);
-      kit.put('crate', 4.6, 1.6, 0);
-      kit.put('crate', 4.6, 2.8, 0, { y: topOf(boxLow, 0.6), solid: false });
-      kit.put('parcel-box', 3.6, 3.4, 0.4, { solid: false });
+      const boxLow = kit.put('crate', 4.6, 2.8, 0, { size: 0.6, by: 'h' });
+      kit.put('crate', 4.6, 1.6, 0, { size: 0.6, by: 'h' });
+      kit.put('crate', 4.6, 2.8, 0, { size: 0.6, by: 'h', y: topOf(boxLow, 0.45), solid: false });
+      kit.put('parcel-box', 3.6, 3.4, 0.4, { solid: false, size: 0.4 });
+    }
+
+    // The key from #21 ("Pocket the key"): on a hook by the door, with a plate.
+    if (keyHangs()) {
+      kit.put('glaze-key-hook-board', 1.3, 4.95, Math.PI, { y: 1.2, solid: false });
+      kit.put('penthouse-key', 1.3, 4.86, Math.PI, { y: 1.26, solid: false, size: 0.3, by: 'h' });
+      kit.sign('PENTHOUSE KEY (BEIGE).\nDO NOT USE.', 1.3, 1.0, 4.97, Math.PI, { w: 0.55, h: 0.2, bg: 0xf5f0e1, fg: 0x263238 });
+    }
+
+    // Pip's corner (W09): a bedroll by the door, his toolbox, two mugs, and his note. Fixed dressing, never in the layout.
+    if (pipLivesHere()) {
+      kit.put('camp-bedroll', -4.4, 3.8, 0, { solid: false, size: 1.4, y: 0.02 });
+      const tools = kit.put('glaze-extra-toolbox', -3.4, 4.4, 0.4, { solid: false });
+      const top = topOf(tools, 0.2);
+      kit.put('cocoa-mug', -3.45, 4.4, 0, { solid: false, size: 0.1, by: 'h', y: top });
+      kit.put('cocoa-mug', -3.3, 4.45, 2, { solid: false, size: 0.1, by: 'h', y: top });
+      kit.put('glaze-extra-bell', -3.9, 3.2, 0.3, { solid: false, y: 0.02 });
+      kit.sign('I PAY IN FIXING\nTHINGS \u2014 P.', -5.95, 1.2, 3.8, Math.PI / 2, { w: 0.6, h: 0.3, bg: 0xfff176, fg: 0x263238 });
     }
 
     // The neighbour through the wall (flat 3A, Hyssop Doormat): each knock gets the next line, in turn.

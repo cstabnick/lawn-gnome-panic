@@ -26,6 +26,8 @@ Long ago, Patio Heights was a Tall-One sun terrace where dropped sunglasses were
 
 Vesper's Patio Heights gallery is the open-air row of plinths along the compound's north wall (stage `patio-gallery`, see `patio-gallery`). Mayor Mulch's kickback handover happens on the green there.
 
+Opposite the Mayor's red villa a press photographer has camped on the far pavement ("PRESS / DAY 41 OF THE RIBBON"), and an HOA inspector in beige measures Reginald's lawn with calipers: "LAWN: 0.25 IN. OVER (MEASURED TWICE)" (R-263).
+
 ## Landmarks
 
 - The compound's north wall: the row of gallery plinths (see `patio-gallery`).

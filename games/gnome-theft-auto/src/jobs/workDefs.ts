@@ -54,7 +54,7 @@ export const WORK_JOBS: Record<WorkJobId, WorkJobDef> = {
   garbage: {
     id: 'garbage', title: 'Bin Crew', icon: '🗑️', employer: 'Turfton Bin Depot', giver: 'Mags Wheelie',
     blurb: 'Drive the Bin Lorry down the kerbs, lift every bin, empty it, set it down neat. Spill nothing. The HOA is watching.',
-    color: '#5bbf4a', place: { name: 'Turfton Bin Depot (by the Compost Heap)', x: -218, z: -89 },
+    color: '#5bbf4a', place: { name: 'Turfton Bin Depot (Mossy Wood edge, by the Compost Heap)', x: -218, z: -89 },
     levelTitles: ['Bin Hopper', 'Kerb Runner', 'Lift-Arm Hand', 'Round Leader', 'Depot Chief', 'Lord of the Lids'],
     uniform: { achievement: 'gta-job-bin-day', prefab: 'bin-crew-cap' },
     unit: 'bin',

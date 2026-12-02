@@ -1,4 +1,5 @@
-// World changes W01, W09 (E18): Saucer Court: flat 3B is home (lit window, buzzer plate); Pip moves in.
+// World changes W01, W09 (E18): Saucer Court: flat 3B is home (lit window, buzzer plate); Pip moves in (his corner inside is
+// interiors/showcase/flat3b.ts; his hammock hangs on the west washing line in the courtyard).
 // The flat doors are inside (E10), so everything stands on the north wing's courtyard face (stair door x 30, faces z 78.6/78.8).
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
@@ -51,8 +52,12 @@ registerWorldChange('W09', (ctx) => {
   root.name = 'wc-W09';
   // Pip's red toolbox by the stair door (3 m clear of the door and the exit mark).
   root.add(put(ctx, buildPrefab('glaze-extra-toolbox'), 33.2, 79.4, 0, 0.2));
-  // Hammock slung across flat 3B's window, seen from the courtyard.
-  root.add(put(ctx, buildPrefab('fennel-hammock'), 32.2, 79.5, 4.6, Math.PI / 2));
+  // Hammock slung between the two posts of the west washing line (homes/saucerCourt.ts: posts 3 m apart at z 86.5 and 89.5,
+  // T-bars 1.8 m up). The hammock's ropes tie at +-0.95, so it is stretched 1.55x along its length and lifted 0.7 m. Set
+  // 0.3 m east of the line so the laundry hangs clear of it.
+  const hammock = buildPrefab('fennel-hammock');
+  hammock.scale.x = 1.55;
+  root.add(put(ctx, hammock, 21.3, 88, 0.7, Math.PI / 2));
   // Hyssop's note on the wall by flat 3A's stair door (the flat doors themselves are inside).
   root.add(put(ctx, coastSign('NO LODGERS', { w: 0.5, h: 0.22, bg: 0xffffff, fg: 0x111111 }), 28.4, FACE_B + 0.06, 1.5));
   return { root };

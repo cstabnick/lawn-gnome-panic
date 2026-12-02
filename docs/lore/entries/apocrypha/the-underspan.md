@@ -27,6 +27,8 @@ The Underspan is the plot at x 560 to 600, z -51 to -1, flat ground under the we
 
 Planned (batch 3). Region tag `underspan`. #5 `m05-sweepers-wages` (the night meet on the Skyway above), #10 `m10-under-the-span`, #33 `m33-the-bench-lock`, #56 `m56-mortar-for-a-mower`. Home of Hogweed Sprocket and the Dewdrop's workshop. Epic E01 builds it as the skyway-society site. E17 builds it: Hogweed's workshop, the Updraft and the Roost (`sq-underspan-verticality`), the scrap heap (`sq-underspan-scrap-run`) and the manifesto wall. Achievement: "Unauthorised Verticality" (`gta-unauthorised-verticality`).
 
+The yard is packed earth with oil stains and sawdust. Festoon bulbs are strung from the Roost to the scaffold towers, pulley lines drop buckets to the tables, two umbrella gliders hang on ropes, a hand-cranked dumbwaiter serves the Roost, and a chalk board keeps the ALTITUDE RECORD (Hogweed 6.0 m, Nettle 6.1 m on a stool, the Dewdrop pending) (R-263).
+
 ## Everyday
 
 - **Shops and stalls:** Hogweed's price list is chalked inside the shed door: "Fix a bell: 2 Acorns. Fix a bell that was never broken: 4. Opinion: free, but you will be asked to test something. Invention: price on delivery (delivery not guaranteed)." The kettle on the Roost is "at the discretion of the kettle".

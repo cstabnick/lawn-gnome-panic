@@ -93,8 +93,8 @@ export const GTA_CAMPUS_GEAR: readonly PrefabDef[] = [
       'A silver hard hat with a tiny red, yellow and blue garden pinwheel on a stalk on top, its four vanes turning in no wind at all.',
       'Ridge saying: a pinwheel turns for the wind, and the wind turns for nobody, so keep your hat on while it works.',
       'Tip: wear it at dusk. The pinwheel is for lighting lamps, and at noon it is only a small coloured toy.',
-      'Joke: Ragwort Coilspring says the hat is for safety. He also says naturally, which is how you know he is not sure.',
-      'Ragwort wears one just like it and says the pinwheel is only for the lamps. He has never once explained the lamps.',
+      'Joke: Ragwort Coilspring says the hat is for safety. She also says naturally, which is how you know she is not sure.',
+      'Ragwort wears one just like it and says the pinwheel is only for the lamps. She has never once explained the lamps.',
     ],
     parts: [
       { s: 'cyl', d: [0.22, 0.22, 0.02], at: [0, 0.01, 0], c: 'silver', seg: 12 },                // brim (min.y = 0)

@@ -31,11 +31,8 @@ const FAR = 3;
 const HALF_W = 0.6;
 /**
  * Known exceptions, each with its reason. Rooms here belong to other fix epics' files; the entry stays a finding there.
- * uni-lecture: the tiered `lecture-bench-row` prefab is scaled to 18 m wide and so stands ~4 m tall (campus/interiors.ts).
  */
-const EXEMPT: Record<string, string> = {
-  'uni-lecture': 'tiered bench rows scaled by width (campus/interiors.ts, not FX02)',
-};
+const EXEMPT: Record<string, string> = {};
 
 /** The foot camera behind an arrival: distance and over-the-shoulder offset (camera.ts VIEW.foot, SHOULDER). */
 const CAM_DIST = 4.6;

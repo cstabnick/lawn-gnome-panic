@@ -23,8 +23,8 @@ export const GTA_CAMPUS_PROPS: readonly PrefabDef[] = [
       { s: 'box', d: [0.5, 0.45, 0.32], at: [0, 2.42, 0], c: 'tint' },                                    // shoulders
       { s: 'box', d: [0.1, 0.1, 0.55], at: [0.2, 2.42, 0.4], c: 'tint' },                                 // arm, held out
       { s: 'ball', d: [0.06], at: [0.2, 2.42, 0.7], c: 'tint', seg: 6 },                                  // hand
-      { s: 'box', d: [0.01, 0.44, 0.01], at: [0.2, 2.14, 0.7], c: 'iron' },                               // plumb string
-      { s: 'cone', d: [0.04, 0.08], at: [0.2, 1.88, 0.7], rot: [180, 0, 0], c: 'tint', seg: 6 },          // plumb bob
+      { s: 'box', d: [0.02, 0.44, 0.02], at: [0.2, 2.14, 0.7], c: 'iron-dark' },                          // plumb string
+      { s: 'cone', d: [0.17, 0.36], at: [0.2, 1.74, 0.7], rot: [180, 0, 0], c: 'gold', seg: 8 },          // plumb bob, big and gold
       { s: 'ball', d: [0.19], at: [0, 2.9, 0], c: 'tint', seg: 8 },                                       // head
       { s: 'box', d: [0.6, 0.04, 0.6], at: [0, 3.11, 0], c: 'tint' },                                     // mortarboard
     ],
@@ -32,23 +32,58 @@ export const GTA_CAMPUS_PROPS: readonly PrefabDef[] = [
   {
     id: 'quad-sundial', name: 'Quad Sundial', category: 'prop', uses: ['place'],
     tags: ['sundial', 'dial', 'gnomon', 'stone', 'bronze', 'time', 'shadow', 'column', 'rootwell', 'campus'], emoji: [],
-    footprint: { r: 0.4, h: 1.1 },
-    about: 'Gnome Theft Auto: the Quad Sundial. A stone baluster column about 1.1 m tall, a round bronze dial plate with tick marks and a triangular gnomon (a wedge) standing up from it. Life-size metres.',
+    footprint: { r: 0.8, h: 1.1 },
+    about: 'Gnome Theft Auto: the Quad Sundial. A low garden sundial about 1.05 m tall: a stout stone pedestal on a wide base, carrying a flat round brass dial 1.6 m across with twelve hour marks and a triangular gnomon (a wedge) standing up from it. Life-size metres.',
     examine: [
-      'A stone column with a round bronze dial on top, and a triangular blade standing up from the middle to throw a shadow across the numbers.',
+      'A stout stone pedestal with a wide flat brass dial on top, and a triangular blade standing up from the middle to throw a shadow across the hour marks.',
       'Saying: the shadow tells the time, but only in the sunshine, which is why the Rootwell clock is kept in the sun.',
       'Tip: the blade is called the gnomon. Stand in the shadow it throws and you will know the hour, and very little else.',
       'Joke: the gnomon is the only part of the sundial that does any work. The dial is for looking pleased about it.',
       'The numbers are carved in the wrong order on purpose. Professor Sextant says the shadow goes that way, and nobody has checked.',
     ],
     parts: [
-      { s: 'cyl', d: [0.25, 0.25, 0.1], at: [0, 0.05, 0], c: 'stone-dark', seg: 8 },                        // plinth
-      { s: 'cyl', d: [0.1, 0.14, 0.8], at: [0, 0.5, 0], c: 'stone', seg: 8 },                              // baluster column
-      { s: 'cyl', d: [0.35, 0.35, 0.04], at: [0, 0.82, 0], c: 'brass', seg: 12 },                         // dial plate
-      { s: 'box', d: [0.02, 0.02, 0.06], at: [0.28, 0.845, 0], c: 'iron-dark' },                          // tick mark, east
-      { s: 'box', d: [0.02, 0.02, 0.06], at: [-0.28, 0.845, 0], c: 'iron-dark' },                         // tick mark, west
-      { s: 'box', d: [0.02, 0.02, 0.06], at: [0, 0.845, 0.28], c: 'iron-dark' },                          // tick mark, south
-      { s: 'wedge', d: [0.04, 0.3, 0.3], at: [0, 0.99, 0], c: 'brass' },                                  // gnomon
+      { s: 'cyl', d: [0.55, 0.6, 0.14], at: [0, 0.07, 0], c: 'stone-dark', seg: 12 },                    // base
+      { s: 'cyl', d: [0.3, 0.38, 0.58], at: [0, 0.43, 0], c: 'stone', seg: 12 },                         // stout pedestal
+      { s: 'cyl', d: [0.5, 0.44, 0.1], at: [0, 0.77, 0], c: 'stone-dark', seg: 12 },                     // cap
+      { s: 'cyl', d: [0.8, 0.8, 0.06], at: [0, 0.85, 0], c: 'brass', seg: 16 },                          // flat dial, 1.6 m across
+      { s: 'cyl', d: [0.12, 0.12, 0.03], at: [0, 0.885, 0], c: 'iron-dark', seg: 8 },                    // gnomon boss
+      { s: 'box', d: [0.05, 0.03, 0.14], at: [0, 0.875, -0.65], c: 'iron-dark' },                        // hour mark 12
+      { s: 'box', d: [0.05, 0.03, 0.14], at: [0.325, 0.875, -0.563], rot: [0, -30, 0], c: 'iron-dark' },  // hour mark 1
+      { s: 'box', d: [0.05, 0.03, 0.14], at: [0.563, 0.875, -0.325], rot: [0, -60, 0], c: 'iron-dark' },  // hour mark 2
+      { s: 'box', d: [0.14, 0.03, 0.05], at: [0.65, 0.875, 0], c: 'iron-dark' },                         // hour mark 3
+      { s: 'box', d: [0.05, 0.03, 0.14], at: [0.563, 0.875, 0.325], rot: [0, 60, 0], c: 'iron-dark' },   // hour mark 4
+      { s: 'box', d: [0.05, 0.03, 0.14], at: [0.325, 0.875, 0.563], rot: [0, 30, 0], c: 'iron-dark' },   // hour mark 5
+      { s: 'box', d: [0.05, 0.03, 0.14], at: [0, 0.875, 0.65], c: 'iron-dark' },                         // hour mark 6
+      { s: 'box', d: [0.05, 0.03, 0.14], at: [-0.325, 0.875, 0.563], rot: [0, -30, 0], c: 'iron-dark' }, // hour mark 7
+      { s: 'box', d: [0.05, 0.03, 0.14], at: [-0.563, 0.875, 0.325], rot: [0, -60, 0], c: 'iron-dark' }, // hour mark 8
+      { s: 'box', d: [0.14, 0.03, 0.05], at: [-0.65, 0.875, 0], c: 'iron-dark' },                        // hour mark 9
+      { s: 'box', d: [0.05, 0.03, 0.14], at: [-0.563, 0.875, -0.325], rot: [0, 60, 0], c: 'iron-dark' }, // hour mark 10
+      { s: 'box', d: [0.05, 0.03, 0.14], at: [-0.325, 0.875, -0.563], rot: [0, 30, 0], c: 'iron-dark' }, // hour mark 11
+      { s: 'wedge', d: [0.05, 0.2, 0.4], at: [0, 0.955, 0], c: 'brass' },                                // gnomon
+    ],
+  },
+  {
+    id: 'presentation-cheque', name: 'Presentation Cheque', category: 'prop', uses: ['place'],
+    tags: ['cheque', 'check', 'presentation', 'giant', 'cardboard', 'grant', 'hoa', 'money', 'rootwell', 'campus', 'gta'], emoji: [],
+    footprint: { r: 1.3, h: 1.2 },
+    about: 'Gnome Theft Auto: a giant cardboard presentation cheque, 2.4 m wide and 1.1 m tall, leaning back about 15 degrees on two foot blocks. The pale paper face (part "cheque-face") looks +z, ready for the game to print on. Life-size metres.',
+    examine: [
+      'A cheque the size of a door, in cardboard, leaning on two little blocks so it will not fall over and embarrass anyone.',
+      'Saying: a grant is only real once someone has held it up for a photograph.',
+      'Tip: the border is printed to look like a banknote. It is the most official part, and nobody has ever read it.',
+      'Joke: the HOA sized it so it would not fit through the university gate. That way, it cannot be cashed.',
+      'Joke: it is a grant to the university, and the HOA would like it noted that it has been held up very generously.',
+      'The cardboard is already creased where the HOA photographer made everyone hold it again.',
+    ],
+    parts: [
+      { s: 'box', d: [0.3, 0.08, 0.16], at: [-0.8, 0.04, -0.01], c: 'wood-dark' },                         // foot block, left
+      { s: 'box', d: [0.3, 0.08, 0.16], at: [0.8, 0.04, -0.01], c: 'wood-dark' },                          // foot block, right
+      { s: 'box', d: [2.4, 1.1, 0.04], at: [0, 0.612, -0.14], rot: [-15, 0, 0], c: 'burlap' },             // cardboard
+      { s: 'box', d: [2.4, 1.1, 0.01], at: [0, 0.618, -0.116], rot: [-15, 0, 0], c: 'paper', name: 'cheque-face' }, // paper face, +z
+      { s: 'box', d: [2.3, 0.05, 0.01], at: [0, 1.075, -0.228], rot: [-15, 0, 0], c: 'sapphire' },         // border, top
+      { s: 'box', d: [2.3, 0.05, 0.01], at: [0, 0.167, 0.015], rot: [-15, 0, 0], c: 'sapphire' },          // border, bottom
+      { s: 'box', d: [0.05, 0.99, 0.01], at: [-1.12, 0.621, -0.106], rot: [-15, 0, 0], c: 'sapphire' },    // border, left
+      { s: 'box', d: [0.05, 0.99, 0.01], at: [1.12, 0.621, -0.106], rot: [-15, 0, 0], c: 'sapphire' },     // border, right
     ],
   },
   {

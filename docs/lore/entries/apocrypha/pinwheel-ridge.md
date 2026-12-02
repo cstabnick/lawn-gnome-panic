@@ -38,7 +38,7 @@ Site wind-farm (R-202): ten giant pinwheels (`pinwheel-1` to `pinwheel-10`, red,
 
 **Sayings and habits.**
 - "Count the colours." Red, yellow, blue: Ragwort greets the dawn by naming the three in turn, and the pinwheels answer by starting.
-- Every pinwheel has a name known only to her. She says a stuck one is "thinking".
+- She paints a name on every pinwheel's plinth, and only she knows what the names mean (R-255). She says a stuck one is "thinking".
 - Turfton's neon blinks when the wind drops. Turfton calls it atmosphere. The Ridge calls it a Tuesday.
 
 **Small history.** The Ridge began as one pinwheel left in the ground by a Tall One. It turned all summer and did not stop in autumn. More were added.

@@ -6,13 +6,15 @@ import * as THREE from 'three';
 export type GroundKind =
   | 'grass' | 'asphalt' | 'pavement' | 'sand' | 'forest' | 'snow' | 'farm' | 'moss' | 'meadow'
   // Epic 5 terrain paint (src/terrainPaint.ts): steep rock, packed trail dirt, shingle, river mud, pond ice.
-  | 'rock' | 'dirt' | 'gravel' | 'mud' | 'ice';
+  | 'rock' | 'dirt' | 'gravel' | 'mud' | 'ice'
+  // FX15: the Unmown's long grass seen from above (straw with olive patches).
+  | 'straw';
 
 const SIZE = 256;
 /** World units one tile covers. */
 export const TILE: Record<GroundKind, number> = {
   grass: 9, asphalt: 7, pavement: 5, sand: 12, forest: 9, snow: 10, farm: 14, moss: 10, meadow: 9,
-  rock: 11, dirt: 8, gravel: 6, mud: 9, ice: 12,
+  rock: 11, dirt: 8, gravel: 6, mud: 9, ice: 12, straw: 10,
 };
 
 /** A small deterministic random so every load looks the same. */
@@ -191,6 +193,18 @@ function make(kind: GroundKind): THREE.CanvasTexture {
         lines(1300, 7, 1.4, () => shade(c, (r() - 0.5) * 0.6), 0.55, true);
         dots(120, 1.2, 2.2, () => '#ffffff', 0.85);
         dots(120, 1.2, 2.2, () => '#ffe04a', 0.85);
+        break;
+      }
+      case 'straw': {
+        // Long grass nobody has cut: dry straw with olive patches and darker green at the roots.
+        const c = hex(0xb3a454);
+        base(c);
+        patches('#7f8a3c', 26, 0.32, 38);
+        patches('#5f6e2e', 14, 0.22, 26);
+        patches('#d2bd6c', 18, 0.25, 30);
+        lines(1600, 9, 1.4, () => shade(c, (r() - 0.5) * 0.7), 0.6, true);
+        lines(260, 10, 1.2, () => (r() < 0.5 ? '#6d7a34' : '#e3d08a'), 0.55, true);
+        dots(90, 1.1, 2, () => (r() < 0.6 ? '#f1e6b0' : '#c98f3a'), 0.75);
         break;
       }
       case 'rock': {

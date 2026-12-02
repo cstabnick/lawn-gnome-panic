@@ -4,12 +4,12 @@ import type { Box } from '../types';
 import { buildStaticCells } from '../cull';
 import { heightAt, waterAt } from '../terrain';
 import { addRooftop, rooftopById } from '../interiors/rooftops';
-import { BOARDWALK, BOARDWALK_WIDTH, DECK_Y, PLATFORM } from '../living/config';
+import { BOARDWALK, BOARDWALK_WIDTH, DECK_Y, PLATFORM, UNMOWN_HIDES } from '../living/config';
 
 /** The marsh water rectangle (water/reedmere). */
 const WATER = { minX: -1260, maxX: -1040, minZ: -1705, maxZ: -1605 } as const;
 /** The Reedmere Hide: reeds keep 6 m clear of it. */
-const HIDE = { x: -1050, z: -1550 } as const;
+const HIDE = UNMOWN_HIDES[0];
 const SECTION = 2.96;
 
 type Pt = readonly [number, number];
@@ -45,22 +45,183 @@ function rng(seed: number): () => number {
   };
 }
 
-/** The reed placements (deterministic): a ring 8 m inside to 6 m outside the water edge, clear of the boardwalk and the hide. */
+/** Where the Reedmere Hide's slot looks (hides.ts aims it here): open water, north-west of the hide. */
+const HIDE_LOOK: Pt = [-1160, -1665];
+/** The marsh trail (trails.ts REEDMERE_BOARDWALK, a mown path on the ground): the hide's spur joins it. */
+const MARSH_TRAIL: readonly Pt[] = [[-1300, -1460], [-1200, -1520], [-1100, -1560], [-1000, -1520], [-900, -1560]];
+/** The birdwatchers' clearing (clearings.ts), kept free of reeds. */
+const BIRDWATCHERS = { x: -1180, z: -1590, r: 4.5 } as const;
+/** No reed over 0.8 m in this corridor from the hide toward the water: 10 m wide, 25 m long. */
+const VIEW_LEN = 25;
+const VIEW_HALF = 5;
+
+const HIDE_DIR: Pt = (() => {
+  const dx = HIDE_LOOK[0] - HIDE.x, dz = HIDE_LOOK[1] - HIDE.z, l = Math.hypot(dx, dz);
+  return [dx / l, dz / l];
+})();
+/** The hide's back (the side away from the water, its door side). */
+const HIDE_BACK: Pt = [-HIDE_DIR[0], -HIDE_DIR[1]];
+
+/** (x, z) in the hide's view frame: along = metres toward the water, across = metres to the right of that line. */
+function viewFrame(x: number, z: number): { along: number; across: number } {
+  const px = x - HIDE.x, pz = z - HIDE.z;
+  return { along: px * HIDE_DIR[0] + pz * HIDE_DIR[1], across: px * HIDE_DIR[1] - pz * HIDE_DIR[0] };
+}
+
+/** In the hide's open-water corridor (reeds are kept out of it). */
+function inViewCorridor(x: number, z: number): boolean {
+  const f = viewFrame(x, z);
+  return f.along > -2 && f.along < VIEW_LEN && Math.abs(f.across) < VIEW_HALF;
+}
+
+/** Signed distance to the water rectangle's edge: negative inside, positive outside. */
+function edgeDist(x: number, z: number): number {
+  const W = WATER;
+  const dx = Math.max(W.minX - x, 0, x - W.maxX), dz = Math.max(W.minZ - z, 0, z - W.maxZ);
+  if (dx > 0 || dz > 0) return Math.hypot(dx, dz);
+  return -Math.min(x - W.minX, W.maxX - x, z - W.minZ, W.maxZ - z);
+}
+
+/** The duckboard spur from the hide's back door to the marsh trail (a polyline of points on the ground). */
+export function hideSpur(): Pt[] {
+  const at = (m: number): Pt => [HIDE.x + HIDE_BACK[0] * m, HIDE.z + HIDE_BACK[1] * m];
+  const p1 = at(5);
+  let best: Pt = MARSH_TRAIL[0], bd = Infinity;
+  for (let i = 0; i + 1 < MARSH_TRAIL.length; i++) {
+    const a = MARSH_TRAIL[i], b = MARSH_TRAIL[i + 1];
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((p1[0] - a[0]) * dx + (p1[1] - a[1]) * dz) / (dx * dx + dz * dz)));
+    const q: Pt = [a[0] + t * dx, a[1] + t * dz];
+    const d = Math.hypot(q[0] - p1[0], q[1] - p1[1]);
+    if (d < bd) { bd = d; best = q; }
+  }
+  return [at(2.5), p1, best];
+}
+
+function distToPolyline(x: number, z: number, line: readonly Pt[]): number {
+  let best = Infinity;
+  for (let i = 0; i + 1 < line.length; i++) best = Math.min(best, distToSegment(x, z, line[i], line[i + 1]));
+  return best;
+}
+
+/** Reeds may stand here: clear of the boardwalk, the hide, its view corridor, the spur and the birdwatchers. */
+function reedAllowed(x: number, z: number, spur: readonly Pt[]): boolean {
+  if (distToBoardwalk(x, z) < 3) return false;
+  if (Math.hypot(x - HIDE.x, z - HIDE.z) < 6) return false;
+  if (inViewCorridor(x, z)) return false;
+  if (distToPolyline(x, z, spur) < 2.6) return false;
+  if (Math.hypot(x - BIRDWATCHERS.x, z - BIRDWATCHERS.z) < BIRDWATCHERS.r + 1) return false;
+  return true;
+}
+
+/** Reed islands in the open water: centre and radius (m). Shallow enough for reeds (checked in planReeds). */
+const ISLANDS: readonly { x: number; z: number; r: number }[] = [
+  { x: -1195, z: -1650, r: 4.5 }, { x: -1225, z: -1675, r: 5 }, { x: -1125, z: -1668, r: 4 },
+  { x: -1180, z: -1625, r: 3 }, { x: -1070, z: -1690, r: 4 }, { x: -1240, z: -1630, r: 3.5 },
+];
+
+/**
+ * The reed placements (deterministic): a dense band 3.5 m inside to 3 m outside the water edge (about three times the
+ * old density), thinner out to 9 m inside and 7 m outside, reeds framing the hide's view corridor, and islands in the
+ * open water. Clear of the boardwalk, the hide, the corridor (kept open to the water), the spur and the birdwatchers.
+ */
 export function planReeds(): { x: number; z: number; id: string }[] {
   const rand = rng(31031);
   const out: { x: number; z: number; id: string }[] = [];
+  const spur = hideSpur();
   const W = WATER;
-  for (let tries = 0; tries < 4000 && out.length < 170; tries++) {
-    const x = W.minX - 6 + rand() * (W.maxX - W.minX + 12);
-    const z = W.minZ - 6 + rand() * (W.maxZ - W.minZ + 12);
-    const inner = x > W.minX + 8 && x < W.maxX - 8 && z > W.minZ + 8 && z < W.maxZ - 8;
-    const id = rand() < 0.65 ? 'reed-clump' : 'bulrush-clump';
-    if (inner) continue;
-    if (distToBoardwalk(x, z) < 4) continue;
-    if (Math.hypot(x - HIDE.x, z - HIDE.z) < 6) continue;
-    out.push({ x, z, id });
+  const MIN_GAP = 0.8;
+  const free = (x: number, z: number): boolean => {
+    for (const o of out) if (Math.hypot(o.x - x, o.z - z) < MIN_GAP) return false;
+    return true;
+  };
+  const add = (x: number, z: number): boolean => {
+    if (!reedAllowed(x, z, spur) || !free(x, z)) return false;
+    out.push({ x, z, id: rand() < 0.65 ? 'reed-clump' : 'bulrush-clump' });
+    return true;
+  };
+  const sample = (margin: number): [number, number] =>
+    [W.minX - margin + rand() * (W.maxX - W.minX + 2 * margin), W.minZ - margin + rand() * (W.maxZ - W.minZ + 2 * margin)];
+
+  // The dense edge band.
+  for (let tries = 0, n = 0; tries < 30000 && n < 360; tries++) {
+    const [x, z] = sample(3);
+    const d = edgeDist(x, z);
+    if (d < -3.5 || d > 3) continue;
+    if (add(x, z)) n++;
+  }
+  // Thinner further out (inside the water and on the shore).
+  for (let tries = 0, n = 0; tries < 12000 && n < 90; tries++) {
+    const [x, z] = sample(7);
+    const d = edgeDist(x, z);
+    if (!((d >= -9 && d < -3.5) || (d > 3 && d <= 7))) continue;
+    if (add(x, z)) n++;
+  }
+  // Reeds framing the hide's view on both sides of the corridor.
+  for (let tries = 0, n = 0; tries < 8000 && n < 70; tries++) {
+    const along = 4 + rand() * 40, across = (rand() < 0.5 ? -1 : 1) * (VIEW_HALF + 0.3 + rand() * 3.5);
+    const x = HIDE.x + HIDE_DIR[0] * along + HIDE_DIR[1] * across, z = HIDE.z + HIDE_DIR[1] * along - HIDE_DIR[0] * across;
+    if (edgeDist(x, z) > 3) continue;
+    if (add(x, z)) n++;
+  }
+  // Islands in the open water (only where it is shallow enough for a reed to stand).
+  for (const isl of ISLANDS) {
+    for (let tries = 0, n = 0; tries < 400 && n < 11; tries++) {
+      const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * isl.r;
+      const x = isl.x + Math.cos(a) * r, z = isl.z + Math.sin(a) * r;
+      if ((waterAt(x, z)?.depth ?? 0) > 1.4) continue;
+      if (add(x, z)) n++;
+    }
   }
   return out;
+}
+
+/** Lily pad clusters on the water: several in view of the hide, the rest near the reeds. Deterministic. */
+export function planLilyPads(): { x: number; z: number; scale: number; yaw: number }[] {
+  const rand = rng(4421);
+  const out: { x: number; z: number; scale: number; yaw: number }[] = [];
+  const spur = hideSpur();
+  const W = WATER;
+  const centres: [number, number][] = [];
+  const tryCentre = (x: number, z: number): boolean => {
+    if (!waterAt(x, z)) return false;
+    if (distToBoardwalk(x, z) < 5) return false;
+    if (edgeDist(x, z) > -3) return false;
+    for (const c of centres) if (Math.hypot(c[0] - x, c[1] - z) < 6) return false;
+    centres.push([x, z]);
+    return true;
+  };
+  // In view of the hide: along 10-50 m, across within +-18 m (inside the water).
+  for (let tries = 0; tries < 3000 && centres.length < 9; tries++) {
+    const along = 10 + rand() * 40, across = (rand() * 2 - 1) * 18;
+    tryCentre(HIDE.x + HIDE_DIR[0] * along + HIDE_DIR[1] * across, HIDE.z + HIDE_DIR[1] * along - HIDE_DIR[0] * across);
+  }
+  // Elsewhere, near the reed edge.
+  for (let tries = 0; tries < 3000 && centres.length < 17; tries++) {
+    const x = W.minX + rand() * (W.maxX - W.minX), z = W.minZ + rand() * (W.maxZ - W.minZ);
+    const d = edgeDist(x, z);
+    if (d > -4 || d < -14) continue;
+    tryCentre(x, z);
+  }
+  for (const [cx, cz] of centres) {
+    const n = 5 + Math.floor(rand() * 5);
+    for (let i = 0; i < n; i++) {
+      const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 2.4;
+      const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      if (!waterAt(x, z) || distToBoardwalk(x, z) < 2 || distToPolyline(x, z, spur) < 1) continue;
+      out.push({ x, z, scale: 1.3 + rand() * 1.1, yaw: rand() * Math.PI * 2 });
+    }
+  }
+  return out;
+}
+
+/** The herons: one in the shallows in view of the hide, one beside the boardwalk. */
+export function planHerons(): { x: number; z: number; yaw: number }[] {
+  const f = (along: number, across: number): { x: number; z: number } => ({
+    x: HIDE.x + HIDE_DIR[0] * along + HIDE_DIR[1] * across, z: HIDE.z + HIDE_DIR[1] * along - HIDE_DIR[0] * across,
+  });
+  const h1 = f(24, -5);
+  return [{ ...h1, yaw: 2.2 }, { x: -1128, z: -1632, yaw: -0.8 }];
 }
 
 /** The single deck level: highest water surface or ground along every leg, plus DECK_Y. */
@@ -145,6 +306,33 @@ export function buildReedmere(scene: THREE.Scene, boxes: Box[]): void {
   }
   scene.add(buildStaticCells(deck, { name: 'reedmere-boardwalk' }));
 
+  // The hide's duckboard spur: decks laid flat on the ground (top within 0.15 m of it, so no rooftop), following heightAt.
+  const spur = hideSpur();
+  const spurDeck: { id: string; x: number; y: number; z: number; yaw: number }[] = [];
+  let sec = 0;
+  for (let i = 0; i + 1 < spur.length; i++) {
+    const [ax, az] = spur[i], [bx, bz] = spur[i + 1];
+    const len = Math.hypot(bx - ax, bz - az), n = Math.ceil(len / SECTION);
+    const ux = (bx - ax) / len, uz = (bz - az) / len, step = len / n;
+    for (let k = 0; k < n; k++) {
+      const cx = ax + ux * step * (k + 0.5), cz = az + uz * step * (k + 0.5);
+      let g = -Infinity;
+      for (const t of [-1.2, 0, 1.2]) g = Math.max(g, heightAt(cx + ux * t, cz + uz * t), heightAt(cx + uz * t * 0.8, cz - ux * t * 0.8));
+      spurDeck.push({ id: 'marsh-boardwalk-deck', x: cx, y: g + 0.05 - 0.94 + sec * 0.003, z: cz, yaw: Math.atan2(ux, uz) });
+      sec++;
+    }
+  }
+  scene.add(buildStaticCells(spurDeck, { name: 'reedmere-spur' }));
+
   const reeds = planReeds().map((p) => ({ id: p.id, x: p.x, y: heightAt(p.x, p.z), z: p.z, yaw: ((p.x * 7 + p.z * 13) % 6.28) }));
   scene.add(buildStaticCells(reeds, { name: 'reedmere-reeds' }));
+
+  // Lily pads on the water, and the herons in the shallows.
+  const pads = planLilyPads().map((p) => ({ id: 'lily-pad', x: p.x, y: (waterAt(p.x, p.z)?.surface ?? heightAt(p.x, p.z)) + 0.05, z: p.z, yaw: p.yaw, scale: p.scale }));
+  scene.add(buildStaticCells(pads, { name: 'reedmere-lilies' }));
+  const herons = planHerons().map((p) => {
+    const w = waterAt(p.x, p.z);
+    return { id: 'grey-heron', x: p.x, y: Math.max(heightAt(p.x, p.z), (w?.surface ?? -Infinity) - 0.3), z: p.z, yaw: p.yaw };
+  });
+  scene.add(buildStaticCells(herons, { name: 'reedmere-herons' }));
 }

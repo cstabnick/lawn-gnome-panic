@@ -22,7 +22,7 @@ A reedy camp in Trellisdown, about 400 m west of Loch Moss (not on its shore), a
 
 ## The truth
 
-The camp sits on a firm gravel spit, which is why the reeds there are tall and the ground is the only dry patch for a mile. The Flock think this is an omen. It is gravel.
+The camp sits on a firm gravel spit, which is why the reeds there are tall and the ground is the only dry patch for a mile. The Flock think this is an omen. It is gravel. A reed wall several clumps deep rings the camp, broken only at the east gate, where a low reed fence, a bell on a post ("PLEASE STAND ON ONE LEG") and a pale gravel path lead in to the circle; shallow lily pools lie in the reed margin (R-272).
 
 ## In the games
 

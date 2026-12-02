@@ -109,10 +109,12 @@ export const VINEYARD = {
   /** The oldest vine, never harvested: by the press-house's west wall. */
   firstVine: { x: -1113, z: -95, yaw: 0 } as Spot,
   /** Vine rows run east-west inside this rectangle, one every `rowStep` m from minZ, split by the north-south path. */
-  rows: { minX: -1280, maxX: -1000, minZ: -265, maxZ: -112 } as Rect,
+  rows: { minX: -1280, maxX: -1000, minZ: -265, maxZ: -70 } as Rect,
   rowStep: 5,
-  /** The central path up the hill (no vines): x -1146..-1134. */
-  path: { minX: -1146, maxX: -1134, minZ: -270, maxZ: -62 } as Rect,
+  /** The central path up the hill (no vines): a 4 m gravel track, x -1142..-1138. */
+  path: { minX: -1142, maxX: -1138, minZ: -270, maxZ: -62 } as Rect,
+  /** Dry-stone terrace walls across the hill at these z (between two rows), with a gap at the path. */
+  terraceZ: [-127.5, -182.5, -232.5] as readonly number[],
   /** The row Chicory keeps crooked on purpose (lore): the row at this z, east of the path. */
   crookedRowZ: -205,
   /** Three spots for vineyard vignettes (4 m free; between row ends and the path, or by the lodge). */

@@ -20,9 +20,9 @@ interface HideSpec {
 // config hint says; the Long Meadow (z -1760..-1520) is north of Meadow Hide (z -1490); Oldroot Wood is north-north-west
 // of Wood Hide. Every yaw is computed with atan2 toward the habitat.
 const SPECS: readonly HideSpec[] = [
-  { id: 'unmown-hide-1', look: [-1150, -1655], sign: 'REEDMERE HIDE\nWhisper. The bittern is listening.\nIt is always listening.', vignette: 'reedmere' },
+  { id: 'unmown-hide-1', look: [-1160, -1665], sign: 'REEDMERE HIDE\nWhisper. The bittern is listening.\nIt is always listening.', vignette: 'reedmere' },
   { id: 'unmown-hide-2', look: [-560, -1640], sign: 'MEADOW HIDE\nPlease do not count the grass.\nWe tried. We ran out of numbers.', vignette: 'meadow' },
-  { id: 'unmown-hide-3', look: [-1690, -1500], sign: 'WOOD HIDE\nThe fox was here first.\nKnock before entering.', vignette: 'wood' },
+  { id: 'unmown-hide-3', look: [-1695, -1400], sign: 'WOOD HIDE\nThe fox was here first.\nKnock before entering.', vignette: 'wood' },
 ];
 
 const HALF_X = 2.55;

@@ -13,6 +13,7 @@ import { registerCountryHomes } from './manorInterior';
 import { buildTrellisStory, installTrellisLife } from './trellisLife';
 import { buildCroft } from './croft';
 import { buildCamps, installCamps } from './campsBuild';
+import { buildWestCountry } from './westCountry';
 import { registerCountrySounds } from './sounds';
 import { installCountryAchievements } from './achievements';
 import { installFarm } from '../farm/runtime';
@@ -31,6 +32,7 @@ export function buildCountryside(scene: THREE.Scene, boxes: Box[]): void {
   buildTrellisStory(scene, boxes);
   buildCroft(scene, boxes);
   buildCamps(scene, boxes);
+  buildWestCountry(scene, boxes);
 }
 
 /** The living parts. Install once, after the jobs runtime (needs its deps). */

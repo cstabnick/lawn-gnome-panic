@@ -220,6 +220,11 @@ import { GTA_LOAMDEEP } from './gta-loamdeep';
 import { GTA_LOAMDEEP_HOME } from './gta-loamdeep-home';
 import { GTA_GOLF_DRESSING } from './gta-golf-dressing';
 import { GTA_WEST_ROOMS } from './gta-west-rooms';
+import { GTA_WILD_REEDMERE } from './gta-wild-reedmere';
+import { GTA_WILD_FLOCK } from './gta-wild-flock';
+import { GTA_WILD_ESPALIER } from './gta-wild-espalier';
+import { GTA_WILD_COUNTRY } from './gta-wild-country';
+import { GTA_WILD_CROFT } from './gta-wild-croft';
 import { GTA_UNDERSPAN } from './gta-underspan';
 import { GTA_FLOCK } from './gta-flock';
 import { GTA_SOCIETIES_GEAR } from './gta-societies-gear';
@@ -290,6 +295,7 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_MOLES, ...GTA_LOAMDEEP, ...GTA_LOAMDEEP_HOME, ...GTA_UNDERSPAN, ...GTA_FLOCK, ...GTA_SOCIETIES_GEAR,
   ...GTA_DEWDROP,
   ...GTA_GOLF_DRESSING, ...GTA_WEST_ROOMS,
+  ...GTA_WILD_REEDMERE, ...GTA_WILD_FLOCK, ...GTA_WILD_ESPALIER, ...GTA_WILD_COUNTRY, ...GTA_WILD_CROFT,
   ...GTA_STORY_ACT12, ...GTA_STORY_GEAR, ...GTA_STORY_ACT3, ...GTA_STORY_GEAR3, ...GTA_STORY_ACT4, ...GTA_STORY_GEAR4,
   ...HEDGE_PROTOCOL,
   ...GTA_CITY_HALL, ...GTA_DOUBLE_POT, ...GTA_CONDEMNED, ...GTA_SURVEY_KIT,

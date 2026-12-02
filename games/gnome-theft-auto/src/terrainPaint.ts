@@ -27,13 +27,13 @@ import { wasmBuildPaintGrid } from './wasm/gtaWasm';
 /** How each paint kind drives. */
 export const PAINT_SURFACE: Record<PaintKind, SurfaceKind> = {
   rock: 'rock', dirt: 'dirt', gravel: 'gravel', mud: 'mud', ice: 'ice', snow: 'snow', sand: 'sand', grass: 'grass',
-  farm: 'farm', forest: 'grass', moss: 'grass', meadow: 'grass',
+  farm: 'farm', forest: 'grass', moss: 'grass', meadow: 'grass', straw: 'grass',
 };
 
 /** How each paint kind looks (ground texture). */
 export const PAINT_GROUND: Record<PaintKind, GroundKind> = {
   rock: 'rock', dirt: 'dirt', gravel: 'gravel', mud: 'mud', ice: 'ice', snow: 'snow', sand: 'sand', grass: 'grass',
-  farm: 'farm', forest: 'forest', moss: 'moss', meadow: 'meadow',
+  farm: 'farm', forest: 'forest', moss: 'moss', meadow: 'meadow', straw: 'straw',
 };
 
 let paint: Uint8Array | null = null;

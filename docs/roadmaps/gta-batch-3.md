@@ -63,7 +63,7 @@ with deferred items listed).
 | R1 | Editorial review and polish (editors by content group, decider for disputes, iterate) | Review | 10 | everything | running | review/ |  |  |
 | HB1 | Hotfixes: iPhone Safari crash, ferris wheel crash, plane exit, loading postcards, slope camera shake | Fix | 12 | — | review | fix/HB1 | | gondola NaN froze the frame loop; static batches indexed + compact (heap 1.8 GB to 0.93 GB); Wasm SIMD fallback; crash panel; plane exit by floor height; stepped world build; eased camera height; no real iPhone (result: review/fix/HB1/result.md) |
 | HB2 | Golf play: fairway shapes, club clipping, swing animation, aim trail, ball visibility and finder, club shown, golf cart | Fix | 12 | FX16 | merged | fix/HB2 | 3568ed0e | all 8 items; invisible ball = culler treated the golf view as one far prop. **Check the court, skate and winter views for the same culling bug (HB3 or FX18)** |
-| HB3 | NPC driving: turn overshoot, traffic collision gaps | Fix | 12 | FX17 | planned | | | |
+| HB3 | NPC driving: turn overshoot, traffic collision gaps | Fix | 12 | FX17 | merged | fix/HB3 | 593b281b | overshoot 23.7–35.9 m → 1.5–1.8 m, identical on every preset; one shared NPC model incl. police and event/quest drivers; 4 collision pairs fixed; left for FX17/FX18: race rivals still on old steering (tuned to sim budgets), police aim straight at the player instead of along roads |
 | R2 | Requirements audit: every source item L01–L118 checked against what shipped | Review | 11 | R1 | planned | | | |
 
 ## Cross-cutting cleanup

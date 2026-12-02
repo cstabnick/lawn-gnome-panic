@@ -278,3 +278,7 @@ The editors' pointers are in each finding's "Where" line above (file, function, 
 ## Added after HB2 (orchestrator)
 
 - HB2 found the golf view invisible because `src/cull.ts` treated the whole view as one far prop. Check the court, skate and winter views (and other activity views) for the same culling bug.
+
+## Added after HB3 (orchestrator)
+
+- HB3 moved all NPC drivers onto one model in `npcChassis.ts`. Still open: race rivals use the old steering (tuned to quest-sim race budgets: switch them together with rival pace, FX18), and police aim straight at the player instead of following roads (G7#5 second half, FX17).

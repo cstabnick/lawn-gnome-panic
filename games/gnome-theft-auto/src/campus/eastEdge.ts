@@ -185,7 +185,7 @@ function edgePieces(): HomePiece[] {
   // Barrel cacti on the sand side, thinning toward the grass; tufts of bleached grass right through the band.
   for (let cx = B.minX; cx < B.maxX; cx += 7) {
     for (let cz = B.minZ; cz < B.maxZ; cz += 7) {
-      const x = cx + rnd(cx, cz, 21) * 7, z = cz + rnd(cx, cz, 22) * 7;
+      const x = Math.min(B.maxX, cx + rnd(cx, cz, 21) * 7), z = Math.min(B.maxZ, cz + rnd(cx, cz, 22) * 7);
       const t = (x - B.minX) / (B.maxX - B.minX);                    // 0 at the Flats, 1 at the road
       const green = greenAt(x, z);
       if (!green && rnd(cx, cz, 23) < 0.2 * (1 - t) ** 1.5 + 0.02) {

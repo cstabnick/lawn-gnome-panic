@@ -7,6 +7,7 @@ import { getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
 import { TRACKS } from '../raceTrack/tracks';
 import { drapedRibbon } from '../terrainMesh';
 import { heightAt } from '../terrain';
+import { jumpLips } from './plan';
 import { PIT_GAP } from './spots';
 
 const T = TRACKS.rutbottom;
@@ -87,7 +88,7 @@ export function buildBowlSurface(scene: THREE.Scene): StaticPrefabPlacement[] {
   const L = T.length();
   const R = rng(0xd1273b);
   const half = T.def.width / 2;
-  const jumpS = T.def.jumps.map((j) => j.s);
+  const jumpS = jumpLips().map((j) => j.s);
   const nearJump = (s: number, pad: number): boolean => jumpS.some((j) => Math.abs(s - j) < pad);
   const lows = lowPoints();
 
@@ -124,7 +125,7 @@ export function buildBowlSurface(scene: THREE.Scene): StaticPrefabPlacement[] {
 
   // Lip lines: a painted white line across the road at each jump's lip, read at run time from the track's def.
   const lips: THREE.BufferGeometry[] = [];
-  for (const j of T.def.jumps) {
+  for (const j of jumpLips()) {
     const a = T.frame(j.s, -half), b = T.frame(j.s, half);
     lips.push(drapedRibbon([[a.x, a.z], [(a.x + b.x) / 2, (a.z + b.z) / 2], [b.x, b.z]], 0.4, 0.16));
   }

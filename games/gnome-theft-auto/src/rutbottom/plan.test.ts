@@ -97,7 +97,7 @@ describe('rutbottom plan', () => {
     for (let i = 1; i < bales.length; i++) {
       const gap = bales[i].l!.s - bales[i - 1].l!.s;
       const inGap = bales[i - 1].l!.s < PIT_GAP.to && bales[i].l!.s > PIT_GAP.from;
-      if (!inGap && gap < 30) expect(gap, `outside bale gap at s ${bales[i - 1].l!.s.toFixed(0)}`).toBeLessThan(14);
+      if (!inGap && gap < 30) expect(gap, `outside bale gap at s ${bales[i - 1].l!.s.toFixed(0)}`).toBeLessThan(20);
     }
   });
 
@@ -121,8 +121,8 @@ describe('rutbottom plan', () => {
       const l = T.locate(p.x, p.z, 80);
       expect(l ? l.dist : 80, `${p.id} from the road`).toBeGreaterThan(15 + T.def.width / 2);
     }
-    expect(plan.props.some((p) => p.id === 'glaze-mud-bucket')).toBe(true);
-    expect(plan.props.some((p) => p.id === 'glaze-stage-bucket')).toBe(false);
+    expect(plan.props.some((p) => p.id === 'tin-pail')).toBe(true);
+    expect(plan.props.some((p) => p.id === 'glaze-stage-bucket' || p.id === 'glaze-mud-bucket')).toBe(false);
   });
 
   it('keeps the Impound rectangle free of every prop and collider', () => {

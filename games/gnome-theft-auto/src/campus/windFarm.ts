@@ -248,6 +248,13 @@ export function buildWindFarm(scene: THREE.Scene, boxes: Box[]): void {
   life.add(cableTrench(trenchPts));
   const near = WIND_FARM.pinwheels.reduce((a, b) => (Math.abs(b.x - sub.x) < Math.abs(a.x - sub.x) ? b : a));
   life.add(cableTrench([[near.x, near.z + TRENCH_Z], [sub.x - 4, sub.z + 1.5]]));
+  // A marker stake halfway between each pair of masts, beside the trench (FX14 lead).
+  if (getPrefab('plot-stake')) {
+    for (let i = 0; i + 1 < WIND_FARM.pinwheels.length; i++) {
+      const a = WIND_FARM.pinwheels[i], b = WIND_FARM.pinwheels[i + 1];
+      add({ prefab: 'plot-stake', x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 + TRENCH_Z - 0.6, yaw: Math.PI, scale: 1.4, tint: 0xd8342c, solid: false });
+    }
+  }
 
   // Vignette 3: a picnic of one beside the hut: bench, thermos (a mug), earmuffs, a spare pinwheel in a flowerpot.
   const px = hut.x + 10, pz = hut.z + 1.5;

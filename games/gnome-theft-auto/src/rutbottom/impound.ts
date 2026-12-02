@@ -70,8 +70,8 @@ function scarf(): THREE.Group {
   g.position.set(STARTER_TOWER.x, heightAt(STARTER_TOWER.x, STARTER_TOWER.z), STARTER_TOWER.z);
   g.rotation.y = STARTER_TOWER.yaw;
   const links = 7, seg = 0.42;
-  let y = 7.2, x = 0.7;
-  const z = 1.58;
+  let y = 7.36, x = 0.7;
+  const z = 1.72;
   for (let i = 0; i < links; i++) {
     const sway = Math.sin(i * 0.9) * 0.12;
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.34, seg, 0.03), tapeMat);
@@ -82,9 +82,10 @@ function scarf(): THREE.Group {
     y -= seg * 0.96;
     x += Math.sin(sway) * -seg * 0.9;
   }
-  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.1, 0.1), tapeMat);
-  knot.position.set(0.7, 7.3, z);
-  g.add(knot);
+  // Over the rail (its top at y 7.35, z 1.45) and down the outside, clear of the deck's front edge at z 1.6.
+  const over = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.4), tapeMat);
+  over.position.set(0.7, 7.39, 1.55);
+  g.add(over);
   return g;
 }
 

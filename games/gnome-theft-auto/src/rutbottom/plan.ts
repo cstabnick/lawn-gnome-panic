@@ -457,8 +457,8 @@ export function buildBowlPlan(): BowlPlan {
   props.push({ id: 'dirt-mower-bike', x: 1023, z: -697, yaw: 2.4, scale: 1.6, tint: 0xff7a00 });
   props.push({ id: 'tyre-pile', x: 1008, z: -680, yaw: 0.3, scale: 1.2, solid: { r: 0.95, h: 1.2 } });
   props.push({ id: 'tyre-pile', x: 1008.5, z: -677, yaw: 0.9, scale: 1.2, y: 1.15 });
-  // The bike wash: a muddy bucket with its mop, a rain barrel with a hose reel, and the boots.
-  props.push({ id: 'glaze-mud-bucket', x: 1031, z: -688, yaw: 0, scale: 1.7, solid: { r: 0.6, h: 0.7 } });
+  // The bike wash: a plain tin bucket (not Pay 'n' Glaze's pink one), a rain barrel with a hose reel, and the boots.
+  props.push({ id: 'tin-pail', x: 1031, z: -688, yaw: 0, scale: 4.5, solid: { r: 0.6, h: 1.0 } });
   props.push({ id: 'barrel', x: 1034, z: -686, yaw: 0, scale: 1.6, solid: { r: 0.5, h: 1.3 } });
   props.push({ id: 'hose-reel', x: 1034.2, z: -683.6, yaw: Math.PI, scale: 0.8, y: -0.5 });
   chalk('BIKE WASH\nthe bucket is the wash', 1031.5, -684.2, 0);

@@ -120,7 +120,7 @@ export const STAGES: readonly Stage[] = [
       mark('player', [1238, 166], [1238, 120], 'drive', "in the Dean's valet cart at the top of the run-up"),
     ],
     cameras: [
-      cam('lip', [1238, 2.2, 118], [1238, 0, 40], 'over the lip: the ramp ends, the north slope falls away, the campus far below', 52),
+      cam('lip', [1238, 5.5, 118], [1238, 24, 40], 'over the lip: the ramp ends, the north slope falls away, the campus far below', 52),
       cam('lip-back', [1238, 1.5, 121], [1238, 1, 166], 'from the lip back up the run-up at the cart', 40),
     ],
     walks: [],

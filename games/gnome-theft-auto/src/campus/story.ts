@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
-import { buildPieces, prefabBox, textPlate, type HomePiece } from '../homes/pieces';
+import { buildPieces, prefabBox, signBoard, textPlate, type HomePiece } from '../homes/pieces';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
+import { SIDE_GATES } from './grounds';
 
 const E = Math.PI / 2, W = -Math.PI / 2, N = Math.PI;
 const WOOD = 0x8a6a42;
@@ -23,6 +24,24 @@ function topOf(id: string, size: number): number {
   const b = prefabBox(id);
   const longest = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z);
   return longest > 0 ? (b.max.y * size) / longest : size;
+}
+
+/** Points every `step` metres along the polyline `pts`, the first `start` metres in: [x, z, yaw] (yaw = the way the walk goes). */
+function walk(pts: readonly [number, number][], step: number, start: number): { x: number; z: number; yaw: number }[] {
+  const out: { x: number; z: number; yaw: number }[] = [];
+  let carry = start;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    const yaw = Math.atan2(bx - ax, bz - az);
+    let d = carry;
+    while (d <= len) {
+      out.push({ x: ax + ((bx - ax) * d) / len, z: az + ((bz - az) * d) / len, yaw });
+      d += step;
+    }
+    carry = d - len;
+  }
+  return out;
 }
 
 interface Loose { y?: number; size?: number; tiltX?: number; tiltZ?: number }
@@ -136,6 +155,45 @@ export function buildCampusStory(scene: THREE.Scene, boxes: Box[]): void {
   for (let i = 0; i < 12; i++) {
     loose('rootwell-ant', sx - 2.5 + Math.sin(i * 0.8) * 0.4, sz + 1.8 + i * 0.65, Math.cos(i * 0.8) * 0.4, { size: 0.35 });
   }
+  // A finger sign at the Trencher's south-east corner: the front (seen from the south-west, on the way round) points into the gap.
+  const finger = signBoard({
+    front: 'SUGAR STORE\n(ANTS ONLY) ←', back: 'THIS WAY TO\nTHE QUAD →',
+    x: 1259, z: -197, yaw: Math.atan2(-19, 12), scale: 0.7, tint: 0x8a6a45,
+  });
+  finger.plates.name = 'sugar-finger-sign';
+  pieces.push(finger.piece);
+  group.add(finger.plates);
+  // The ant trail: from the gap's south end, round the Cold Frame Club's east side and the Heap Barn, out through the south gate.
+  const trail: [number, number][] = [[1268.5, -212], [1268.5, -199], [1264, -190], [1263, -150], [1258, -120], [1242, -106], [1240, -98], [1240, SIDE_GATES[1].z + 1]];
+  const strip = new THREE.BufferGeometry();
+  const tp: number[] = [], ti: number[] = [];
+  trail.forEach(([x, z], i) => {
+    const a = trail[Math.max(0, i - 1)], b = trail[Math.min(trail.length - 1, i + 1)];
+    const dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const nx = (-(b[1] - a[1]) / dl) * 0.15, nz = ((b[0] - a[0]) / dl) * 0.15;
+    tp.push(x + nx, heightAt(x + nx, z + nz) + 0.03, z + nz, x - nx, heightAt(x - nx, z - nz) + 0.03, z - nz);
+    if (i > 0) { const k = (i - 1) * 2; ti.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  });
+  strip.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3));
+  strip.setIndex(ti);
+  const trailMat = flatLayer(new THREE.MeshBasicMaterial({ color: 0x5b4632, side: THREE.DoubleSide }), LAYER.decal);
+  const trailMesh = new THREE.Mesh(strip, trailMat);
+  trailMesh.name = 'sugar-ant-trail';
+  group.add(trailMesh);
+  // Groups of 3-4 ants every 8 m along the trail; every third group has one ant carrying a sugar cube.
+  const hasCube = getPrefab('sugar-cube') !== undefined;
+  const legs = walk(trail, 8, 4);
+  legs.forEach((p, g) => {
+    const n = 3 + (g % 2);
+    for (let k = 0; k < n; k++) {
+      const lat = (k - (n - 1) / 2) * 0.45 + wob(g * 4 + k, 23) * 0.15;
+      const ax = p.x - Math.cos(p.yaw) * lat, az = p.z + Math.sin(p.yaw) * lat;
+      piece('rootwell-ant', ax, az, p.yaw + wob(g * 4 + k, 24) * 0.5, { size: 0.35, solid: false });
+      if (hasCube && g % 3 === 0 && k === 0) {
+        piece('sugar-cube', ax, az, 0, { size: 0.12, y: topOf('rootwell-ant', 0.35), solid: false });
+      }
+    }
+  });
   wallSign('SUGAR STORE\nRENT (OVERDUE)', 1257, -219, E, 1.6, 0.9, 0.5, 0xe8d9a8);
   sign('NOT TERMITES', 1262.4, -209, W, 0.9, 0.3, 0xf4efe0, 0.6);
 
@@ -177,8 +235,23 @@ export function buildCampusStory(scene: THREE.Scene, boxes: Box[]): void {
 
   // ---- 6. The Dean's grant (Dean's lodge door path, east of the lodge) ------------------------------------------
   piece('table', 1068.5, -255, E, { size: 1.6 });
-  plate('PAY ROOTWELL UNIVERSITY\nONE GRANT\n— V. THORNE, HOA', 1068.1, heightAt(1068.5, -255) + topOf('table', 1.6) + 0.32, -255, W, 0.9, 0.5, 0xf6f1e0)
-    .rotation.x = -0.15;
+  const CHEQUE_TEXT = 'PAY ROOTWELL UNIVERSITY\nONE GRANT\n— V. THORNE, HOA';
+  if (getPrefab('presentation-cheque')) {
+    // The giant cheque leans on the table's west side, its face to the path (west). The face part sits at (0, 0.618, -0.116)
+    // tilted back 15 degrees about x; the plate follows that tilt 0.012 m out along the face normal.
+    const bx = 1067, bz = -255;
+    piece('presentation-cheque', bx, bz, W);
+    const lean = new THREE.Group();
+    lean.position.set(bx, heightAt(bx, bz), bz);
+    lean.rotation.y = W;
+    const face = textPlate(CHEQUE_TEXT, 0, 0.621, -0.104, 0, { w: 2.2, h: 0.9, bg: 0xf6f1e0 });
+    face.rotation.x = -Math.PI / 12;
+    lean.add(face);
+    group.add(lean);
+  } else {
+    plate(CHEQUE_TEXT, 1068.1, heightAt(1068.5, -255) + topOf('table', 1.6) + 0.32, -255, W, 0.9, 0.5, 0xf6f1e0)
+      .rotation.x = -0.15;
+  }
   flat(new THREE.PlaneGeometry(2.4, 0.18), 0xc0392b, LAYER.decal, 1071.5, -257.5, 0.5);
   // The banner across the path: two posts outside it and a long plate between (high enough to walk under).
   arch(0.2, 4.2, 0.2, 1073, 2.1, -250.5, WOOD);

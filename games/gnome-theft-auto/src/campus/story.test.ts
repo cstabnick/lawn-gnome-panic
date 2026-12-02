@@ -49,6 +49,13 @@ describe('Rootwell story', () => {
     }
   });
 
+  it('has a finger sign pointing the way to the sugar store', () => {
+    const group = scene.getObjectByName('rootwell-story');
+    const finger = group!.getObjectByName('sugar-finger-sign');
+    expect(finger, 'finger sign').toBeDefined();
+    expect(finger!.children.length, 'front and back plates').toBe(2);
+  });
+
   it('has a dozen signs and posters', () => {
     const group = scene.getObjectByName('rootwell-story');
     expect(group).toBeDefined();

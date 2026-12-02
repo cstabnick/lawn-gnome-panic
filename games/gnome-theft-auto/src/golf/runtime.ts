@@ -441,6 +441,7 @@ export function installGolf(deps: GolfDeps, opts?: GolfOpts): Golf {
     update(dt: number, inp: InputState) {
       t += dt;
       yard.update(dt, t);
+      ground.update(dt, t);
       bottom.update(dt, t);
       life.update(dt, t, deps.player.x, deps.player.z);
       syncT += dt;

@@ -1468,3 +1468,27 @@ Mabel sends newcomers to them.
 **Ruling:** Street talk in Turfton is cheeky, quick and never cruel. The player's compliments praise hats, beards, glaze, paint and lawns; taunts mock the same things (clearance-bin hats, moss, chipped paint, being plastic, garden-centre price tags). Townsgnomes answer by temper: sweet ones blush, normal ones thank or trade insults, grumpy ones shrug or fire back, timid ones run, and hotheads put up their fists and swing. A punch only "soaks" the player like the Hat Watch's water does; nobody is hurt worse than a dent. A compliment from a gnome with a water gun out is suspicious. No swearing, no slurs, no real-world insults about bodies or families beyond garden ornaments.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-01.
 **Why:** The social lock-on feature (docs/roadmaps/gta-social.md) needs a voice for hundreds of lines; this keeps them in the setting's parody tone.
+
+## R-255
+**Question:** What is DJ Moleman's burrow like inside (G6#14, D19)?
+**Ruling:** A snug round room about 8 m across, its earth wall a ring with root posts, open at the south where the Long Tunnel comes in. His decks stand at the middle of the north wall on a low plinth, with him behind them under a warm lamp; cables run up the wall and across the ceiling. Round the ring: stacked records (some on crates), a kettle on a tripod by a stool, the supper his family keeps sending down under a glass cloche ("SUPPER (FROM MUM). STILL WARM. IT IS ALWAYS STILL WARM."), his one very good chair (worn red, mole-sized), and a hat stand with no hats on it: his one hat is on the aerial, which is elsewhere ("HATS (ONE. SEE THE AERIAL.)"). The pole that is not the transmitter is a thin pale root with a big sign, NOT THE TRANSMITTER.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-11-28.
+**Why:** R1 editorial review FX16 (D19): the room was an empty square; the lore's "snug round room" and "one very good chair" now show (GR1: small facts the lore follows).
+
+## R-256
+**Question:** What makes the Big Tent a tent inside, and is anything pink in it (G6#16)?
+**Ruling:** A timber centre pole holds a grey canvas cone that slopes down to the walls; guy-ropes show as shadows through the canvas. Eight round woven reed mats lie in the ring. The one pink thing in the tent is the Lady's own ribbon, tied in a bow on a reed pole on the west side (the way she faces), with the sign "THE LADY'S RIBBON. (IT IS HERS. WE ONLY KEEP IT DRY.)"; it is hers, so rule 3 holds, and the shrine's model stays white. Tea cups stand stacked by the reed tea urn, and a board on the east wall keeps the count: "CUPS OWED / BROTHER CRAKE: |||| |||| / (no hurry)".
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-11-28.
+**Why:** R1 editorial review FX16 (G6#16): the tent read as a plain room with no pink; GR10 keeps the gentle Flock.
+
+## R-257
+**Question:** What do Loamdeep's tunnels and the Burrow Door look like up close (G6#15, G6#21)?
+**Ruling:** Loamdeep's ceiling is warm packed earth with pale roots hanging from it, 4 m up everywhere. Its tunnels are propped with timber arches (every 3 m in the entry tunnel, every 4 to 6 m elsewhere), and the entry tunnel has a russet woven runner down its middle and mole lamps along both walls. On the surface the Burrow Door's porch is dug into the mound between two earth cheeks under a sod brow, with stones at its foot and roots curling out of the hill, tufts and wildflowers on the dome, a mole-height letterbox ("LETTERS (SMALL)"), a boot scraper ("SCRAPE BOOTS. MOLES: SCRAPE PAWS. GNOMES: SCRAPE BOTH, TO BE SAFE.") and a trail of molehills running north from the mound toward Hedgeworth Links' east fence: the way to the mole by the ninth green.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-11-28.
+**Why:** R1 editorial review FX16 (G6#15, D58; G6#21).
+
+## R-258
+**Question:** What marks Hedgeworth's tees, and what grows in its rough (G6#5, G6#6, G6#7, G6#19, G6#24)?
+**Ruling:** Each tee is a mown, striped mat with a darker fringe (hole 7's mat on the shed roof has a coir border). Each hole has its own pair of tee markers: small blue balls on holes 1, 5 and 9, acorns on 2, 4 and 8, a pair of silver helms (thimbles) on 3 and 7, and a pair of snail shells on the Drip (6). Ball washers stand by the tees of holes 1, 4 and 8, benches behind 2, 5 and 9. The rough is tall wild grass, oat-headed seed grass and giant blades, thicker away from the fairways, with low grassy mounds along the fairways and behind the greens and the giant plants in stands (hostas behind the greens, foxglove spinneys); the north and west hedges are taller than the south. Reeds grow only on the water's side and far banks, never between a tee and its green, so the Drip's water shows from its tee, with the leaking hosepipe's ripples. The umbrella drying by the clubhouse door is a club-blue golf umbrella, half open on its side.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-11-28.
+**Why:** R1 editorial review FX16 (G6#5, G6#6, G6#7, G6#19, G6#24): small facts the lore follows (GR1).

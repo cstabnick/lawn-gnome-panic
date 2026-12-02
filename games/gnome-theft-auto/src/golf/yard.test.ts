@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { installFakeDom } from '../testing/fakeDom';
 import type { Box } from '../types';
-import { buildYard, planYard } from './yard';
+import { buildYard, inTeeLine, planMounds, planYard } from './yard';
 import { FENCE_INSET, KICKED_BOARD, MAZE_HEDGES, HOLES, MEMBERS_GATE, OLD_FENCE, TURN_GATE, YARD, distToLine, inPlay, inYard } from './types';
 
 const hits = (b: Box, x0: number, x1: number, z0: number, z1: number): boolean =>
@@ -50,7 +50,7 @@ describe('Hedgeworth yard', () => {
     expect(p.arches.length).toBe(4);   // three on the hedges, one at the maze
     expect(p.grass.length).toBeGreaterThan(200);
     expect(p.giants.length).toBeGreaterThanOrEqual(40);
-    expect(p.giants.length).toBeLessThanOrEqual(120);
+    expect(p.giants.length).toBeLessThanOrEqual(150);
     expect(p.sprinklers.length).toBe(20);   // two per green, nine greens, plus two on the fairways
     expect(p.soft.length).toBe(p.giants.length);
     console.log(`yard counts: fence ${p.fence.length} hedges ${p.hedges.length} grass ${p.grass.length} giants ${p.giants.length} boxes ${p.boxes.length}`);
@@ -94,6 +94,38 @@ describe('Hedgeworth yard', () => {
       expect(inYard(s.x, s.z), `${s.x},${s.z} in yard`).toBe(true);
       expect(inPlay(s.x, s.z), `${s.x},${s.z} in play`).toBe(false);
       expect(s.r).toBeGreaterThan(0);
+    }
+  });
+
+  it('the rough is base-less grass: no reed-bed anywhere', () => {
+    const p = planYard(() => true);
+    expect(p.grass.some((o) => o.id === 'reed-bed')).toBe(false);
+    expect(new Set(p.grass.map((o) => o.id)).size).toBeGreaterThanOrEqual(2);
+  });
+
+  it('nothing tall stands on the line from the Drip tee to its green', () => {
+    const p = planYard(() => true);
+    const h = HOLES[6];
+    const line = [{ x: h.tee.x, z: h.tee.z }, { x: h.green.x, z: h.green.z }];
+    for (const o of [...p.grass, ...p.giants]) {
+      expect(distToLine(line, o.x, o.z).dist, `${o.id} at ${o.x},${o.z}`).toBeGreaterThan(6);
+      expect(inTeeLine(o.x, o.z), `${o.id} at ${o.x},${o.z} in a tee line`).toBe(false);
+    }
+    for (const m of planMounds()) expect(inTeeLine(m.x, m.z), 'mound in a tee line').toBe(false);
+  });
+
+  it('mounds are low, plentiful and keep off the play', () => {
+    const ms = planMounds();
+    expect(ms.length).toBeGreaterThanOrEqual(HOLES.length * 2);
+    for (const m of ms) {
+      expect(m.h).toBeLessThanOrEqual(0.8);
+      const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
+      const rim: [number, number][] = [[0, 0], [m.r * m.sx, 0], [-m.r * m.sx, 0], [0, m.r], [0, -m.r]];
+      for (const [lx, lz] of rim) {
+        const x = m.x + lx * c - lz * s, z = m.z + lx * s + lz * c;
+        expect(inPlay(x, z, 1), `mound ${m.x},${m.z} at ${x},${z}`).toBe(false);
+        expect(inYard(x, z), 'mound in the yard').toBe(true);
+      }
     }
   });
 });

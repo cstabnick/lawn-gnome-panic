@@ -3,9 +3,11 @@
 // face OUT of the solid into the open floor, so the dollhouse camera standing inside the earth sees through them.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { getPrefab } from '@lawn/prefabs';
 import { flatLayer, LAYER } from '@lawn/depth';
 import type { InteriorKit } from '../../interiors/types';
-import { LOAMDEEP, type Rect } from '../config';
+import { undersideMat } from '../../undersides';
+import { LAMP_TUNNELS, LOAMDEEP, type Rect, type TunnelId } from '../config';
 
 const EARTH_H_COLLIDER = 2;
 const TOP_Y = 0.03;
@@ -16,6 +18,9 @@ const ROOT_PROUD = 0.05;
 const ROOT_RADIUS = 0.04;
 const ROOT_CHANCE = 0.25;
 const SEGMENT = 1;
+const CEILING_COLOR = 0x6a4a32;
+const CAP_COLOR = 0x4a3426;
+const LAMP_GLOW = 0xffb858;
 
 /** Deterministic pseudo-random number in [0, 1) from an integer seed. */
 function rnd(seed: number): number {
@@ -204,6 +209,113 @@ export function buildEarth(kit: InteriorKit): void {
   addMerged(tops, topMat);
   addMerged(faces, faceMat);
   addMerged(roots, rootMat);
+
+  // A warm earth ceiling over the whole room, just under the room's own (near-black) one, facing down: from inside the
+  // earth or a tunnel the camera always sees warm earth overhead, and from above it is see-through like the room's.
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), undersideMat(CEILING_COLOR));
+  ceil.rotation.x = Math.PI / 2;
+  ceil.position.set(0, h - 0.01, 0);
+  kit.group.add(ceil);
+
+  // A south cap on the earth at the room's south edge, facing out: the follow camera stands outside the room behind
+  // the player and would otherwise look over the low earth tops into the next hall.
+  const caps: THREE.BufferGeometry[] = [];
+  for (const rect of solid) {
+    if (rect.maxZ < bounds.maxZ - 1e-6) continue;
+    const cap = new THREE.PlaneGeometry(rect.maxX - rect.minX, h);
+    cap.applyMatrix4(new THREE.Matrix4().makeTranslation((rect.minX + rect.maxX) / 2, h / 2, bounds.maxZ + 0.02));
+    paint(cap, new THREE.Color(CAP_COLOR), 1);
+    caps.push(cap);
+  }
+  addMerged(caps, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.FrontSide }));
+
+  buildTunnelDressing(kit);
+}
+
+const N = Math.PI;
+const E = Math.PI / 2;
+const W = -Math.PI / 2;
+
+/**
+ * Timber props, lamps and hanging roots for every tunnel, the woven runner down the entry tunnel, and hanging roots
+ * scattered through the halls. Every prefab id is guarded with getPrefab; nothing here is solid.
+ */
+export function buildTunnelDressing(kit: InteriorKit): void {
+  const { h } = kit.size;
+  const place = (id: string, x: number, z: number, yaw: number, opts: { size?: number; y?: number } = {}): THREE.Object3D | null =>
+    getPrefab(id) ? kit.put(id, x, z, yaw, { solid: false, ...opts }) : null;
+  const hang = (x: number, z: number, yaw: number): void => {
+    const o = place('hanging-roots', x, z, yaw);
+    if (!o) return;
+    o.updateMatrixWorld(true);
+    o.position.y += h - new THREE.Box3().setFromObject(o).max.y; // the clod touches the ceiling
+  };
+  const lampPoints = LAMP_TUNNELS.flatMap((t) => [...LOAMDEEP.lamps[t]]);
+  const clearOfJob = (x: number, z: number): boolean => lampPoints.every(([lx, lz]) => Math.hypot(lx - x, lz - z) > 1.2);
+  const pool = (x: number, z: number): void => {
+    const m = flatLayer(new THREE.MeshBasicMaterial({ color: LAMP_GLOW, transparent: true, opacity: 0.2, depthWrite: false }), LAYER.area);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20), m);
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.set(x, 0.02, z);
+    kit.group.add(disc);
+  };
+
+  (Object.keys(LOAMDEEP.tunnels) as TunnelId[]).forEach((id, ti) => {
+    const r = LOAMDEEP.tunnels[id];
+    const alongZ = r.maxZ - r.minZ >= r.maxX - r.minX;
+    const len = alongZ ? r.maxZ - r.minZ : r.maxX - r.minX;
+    const width = alongZ ? r.maxX - r.minX : r.maxZ - r.minZ;
+    const start = alongZ ? r.minZ : r.minX;
+    const cross = alongZ ? (r.minX + r.maxX) / 2 : (r.minZ + r.maxZ) / 2;
+    const at = (u: number, v: number): [number, number] => (alongZ ? [cross + v, u] : [u, cross + v]);
+    const archYaw = alongZ ? 0 : E;
+    const isEntry = id === 'entry';
+    const step = isEntry ? 3 : len > 10 ? 5.5 : 4;
+
+    // Timber props: the entry's run z 43..28; the others start a step in from the first mouth.
+    const props: number[] = [];
+    // The entry's run z 39.5..27.5: the first 3 m in front of the arrival (z 40..43) stay clear overhead too (entryView).
+    if (isEntry) for (let u = 39.5; u >= 27.5 - 1e-6; u -= step) props.push(u);
+    else for (let u = start + step; u <= start + len - step + 1e-6; u += step) props.push(u);
+    for (const u of props) {
+      const [x, z] = at(u, 0);
+      place('timber-prop-arch', x, z, archYaw, { size: Math.min(3.9, width - 0.1) });
+    }
+
+    // Hanging roots between the props, a little off the middle.
+    for (let u = start + step / 2, i = 0; u < start + len; u += step, i++) {
+      if (isEntry && u > 39.8) continue; // clear in front of the arrival
+      const [x, z] = at(u, (rnd(ti * 977 + i * 13 + 5) - 0.5) * (width - 1.6));
+      hang(x, z, rnd(ti * 977 + i * 13 + 6) * Math.PI * 2);
+    }
+
+    // Lamps: the lamp tunnels have the Lamplighter job's own, the east galleries get theirs from hallsEast.
+    if (id === 'westRise' || id === 'eastRise' || id === 'mothersNorth' || id === 'eastGallery' || id === 'northEast') return;
+    const lamp = (u: number, side: number): void => {
+      const [x, z] = at(u, side * (width / 2 - 0.3));
+      if (!clearOfJob(x, z)) return;
+      const yaw = alongZ ? (side < 0 ? E : W) : side < 0 ? 0 : N; // faces into the tunnel from the wall
+      place('mole-lamp-lit', x, z, yaw, { y: 1.6 });
+      const [px, pz] = at(u, side * (width / 2 - 1));
+      pool(px, pz);
+    };
+    if (isEntry) for (const u of [41.5, 35.5, 29.5]) { lamp(u, -1); lamp(u, 1); }
+    else for (let u = start + 2.75, i = 0; u < start + len - 1; u += 5.5, i++) lamp(u, i % 2 === 0 ? -1 : 1);
+  });
+
+  // The woven runner down the middle of the entry tunnel, end to end (z 27..45).
+  const e = LOAMDEEP.tunnels.entry;
+  for (let i = 0; i < 7; i++) place('woven-runner', (e.minX + e.maxX) / 2, 28.3 + 2.6 * i, 0);
+
+  // Hanging roots scattered through the halls.
+  Object.values(LOAMDEEP.halls).forEach((r, hi) => {
+    const n = Math.round(((r.maxX - r.minX) * (r.maxZ - r.minZ)) / 45);
+    for (let i = 0; i < n; i++) {
+      const x = r.minX + 1 + rnd(hi * 131 + i * 7 + 1) * (r.maxX - r.minX - 2);
+      const z = r.minZ + 1 + rnd(hi * 131 + i * 7 + 2) * (r.maxZ - r.minZ - 2);
+      hang(x, z, rnd(hi * 131 + i * 7 + 3) * Math.PI * 2);
+    }
+  });
 }
 
 /** Gives every vertex of `geo` the face colour times `s` (a per-face shade variation). */

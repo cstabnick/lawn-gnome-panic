@@ -7,6 +7,7 @@ import { flatLayer, LAYER } from '@lawn/depth';
 import { gnomeState, makeGnome } from '../gnomes';
 import { DEFAULT_LOOK } from '../config';
 import { enterInterior, leaveInterior } from './runtime';
+import { layoutPlate } from '../homes/pieces';
 import { themeOf } from './registry';
 import type { PlacedInterior } from './registry';
 import type { InteriorBuild, InteriorKit, InteriorNpc, InteriorSpot, InteriorThemeId, InteriorTheme, PutOpts } from './types';
@@ -277,27 +278,21 @@ export function createKit(placed: PlacedInterior): { kit: InteriorKit; build: In
     let map: THREE.CanvasTexture | null = null;
     if (typeof document !== 'undefined') {
       const canvas = document.createElement('canvas');
-      const cw = 512;
-      const ch = Math.max(1, Math.round((cw * h) / w));
-      canvas.width = cw;
-      canvas.height = ch;
       const ctx = canvas.getContext('2d');
       if (ctx) {
+        // The shared plate layout (homes/pieces layoutPlate): words wrap to the plate's aspect, minimum glyph size.
+        const font = (px: number): string => `bold ${px}px sans-serif`;
+        const lay = layoutPlate(text, w, h, (s, px) => { ctx.font = font(px); return ctx.measureText(s).width; });
+        const { cw, ch, px, lines } = lay;
+        canvas.width = cw;
+        canvas.height = ch;
         ctx.fillStyle = hex(bg);
         ctx.fillRect(0, 0, cw, ch);
         ctx.fillStyle = hex(fg);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const lines = text.split('\n');
-        let size = Math.floor((ch * 0.8) / lines.length);
-        while (size > 8) {
-          ctx.font = `bold ${size}px sans-serif`;
-          const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
-          if (widest <= cw * 0.9) break;
-          size -= 2;
-        }
-        ctx.font = `bold ${Math.max(8, size)}px sans-serif`;
-        const lineH = Math.max(8, size) * 1.15;
+        ctx.font = font(px);
+        const lineH = px * 1.1;
         const startY = ch / 2 - ((lines.length - 1) * lineH) / 2;
         lines.forEach((l, i) => ctx.fillText(l, cw / 2, startY + i * lineH));
         map = new THREE.CanvasTexture(canvas);

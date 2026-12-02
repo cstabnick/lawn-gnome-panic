@@ -201,13 +201,14 @@ export const LOAMDEEP = {
 
 /** DJ Moleman's own burrow (SOCIETY_INTERIORS.moleman): hidden (no world door), reached only by the Long Tunnel. */
 export const MOLEMAN_BURROW = {
-  size: { w: 18, d: 14, h: 3.6 },
+  /** A snug round room about 8 m across (D19): the square cell is 9 x 9, the round wall stands inside it. */
+  size: { w: 9, d: 9, h: 3.4 },
   /** The way back up (kit.stairsTo to 'loamdeep'), on the south wall. */
-  stairsBack: [0, 6] as XZ,
-  arrive: [0, 4] as XZ,
-  /** His decks against the north wall, him behind them facing south. */
-  decks: [0, -4.5] as XZ,
-  moleman: [0, -5.6] as XZ,
+  stairsBack: [0, 3.3] as XZ,
+  arrive: [0, 2.2] as XZ,
+  /** His decks at the middle of the north wall, him behind them facing south. */
+  decks: [0, -2.4] as XZ,
+  moleman: [0, -3.2] as XZ,
 } as const;
 
 // ---- Mole jobs ------------------------------------------------------------------------------------------------------

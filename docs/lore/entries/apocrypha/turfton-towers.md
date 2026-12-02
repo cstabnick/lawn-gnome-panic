@@ -5,7 +5,7 @@ kind: concept
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Pot Towers, Stacked Pots]
 sources: [docs/lore/rulings.md, docs/design/gnome-theft-auto/world-lore.md, docs/lore/entries/apocrypha/thorne-tower.md]

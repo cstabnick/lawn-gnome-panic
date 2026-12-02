@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Patio Heights HOA]
 sources: [docs/lore/rulings.md, docs/design/gnome-theft-auto/society.md, docs/design/gnome-theft-auto/world-lore.md]

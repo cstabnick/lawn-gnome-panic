@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Hazel, Mattock]
 sources: [docs/roadmaps/gta-hunting.md, docs/lore/rulings.md#r-141, games/gnome-theft-auto/src/hunting/species.ts]

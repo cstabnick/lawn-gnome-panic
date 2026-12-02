@@ -19,7 +19,7 @@ The brigade's red fire engine, built round a giant watering can. The rose is the
 
 ## In the games
 
-Planned (E25). The firefighter job vehicle.
+The firefighter job vehicle.
 
 ## Loose threads
 

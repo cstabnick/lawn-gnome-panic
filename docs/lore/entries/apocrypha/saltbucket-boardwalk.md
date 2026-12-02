@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-158]
 related: [winkle-and-agatha-dunmore, hob-pennywhistle, little-pip, old-fenn, mabel-crumb, tuppence-of-the-queue, saltbucket-shore, long-spoon-pier, the-spokewheel, marram-teaspoon, driftwood-castaway, the-saltwater, the-boardwalk-stalls]

@@ -5,7 +5,7 @@ kind: concept
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/lore/entries/apocrypha/yarrow-potsherd.md, games/gnome-theft-auto/src/outskirts/sights.ts]
 related: [yarrow-potsherd, pebblewick, pebblewick-square, pebblewick-town-bell]

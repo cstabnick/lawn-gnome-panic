@@ -45,7 +45,20 @@ const KEY_FRAME_STRICT = new Set([
   'm52-the-test-cut-p1-intro', 'm52-the-test-cut-p1-mid', 'm52-the-test-cut-p2-intro', 'm52-the-test-cut-p2-outro',
   'm52-the-test-cut-p3-intro', 'm52-the-test-cut-p3-outro', 'm52-the-test-cut-intro', 'm52-the-test-cut-outro',
   'all-hats-p1-intro', 'all-hats-p1-toll', 'all-hats-p1-cut', 'all-hats-p1-outro', 'all-hats-p2-intro', 'all-hats-p2-gap', 'all-hats-p2-outro',
-  'all-hats-p3-intro', 'all-hats-p3-outro', 'all-hats-p4-intro', 'all-hats-p4-roots', 'all-hats-p4-guard', 'all-hats-outro',
+  'all-hats-p3-intro', 'all-hats-p3-outro', 'all-hats-p4-intro', 'all-hats-p4-roots', 'all-hats-p4-guard', 'all-hats-outro',  // FX24: the rest of act IV and the finale.
+  'cams-cell-intro', 'cams-cell-mid', 'cams-cell-outro', 'cams-cell-outro-left', 'countess-relents-intro',
+  'countess-relents-mid', 'countess-relents-outro', 'diggs-medal-intro', 'diggs-medal-outro', 'diggs-medal-shed',
+  'even-cut-hat', 'even-cut-intro', 'even-cut-jam', 'even-cut-p1-intro', 'even-cut-p1-outro', 'even-cut-p2-intro',
+  'even-cut-p2-outro', 'even-cut-p3-intro', 'even-cut-p3-outro', 'even-cut-outro', 'even-cut-outro-a',
+  'even-cut-outro-a-left', 'even-cut-outro-b', 'even-cut-outro-b-left', 'four-taps-intro', 'four-taps-mid',
+  'four-taps-outro', 'heist-board-caravan', 'heist-board-intro', 'heist-board-outro', 'm58-the-reeves-barn-intro',
+  'm58-the-reeves-barn-outro', 'm60-the-moles-dig-intro', 'm60-the-moles-dig-mid', 'm60-the-moles-dig-outro',
+  'm66-porcelain-hearts-intro', 'm66-porcelain-hearts-mid', 'm66-porcelain-hearts-outro',
+  'm67-emergency-assessment-intro', 'm67-emergency-assessment-mid', 'm67-emergency-assessment-outro',
+  'm68-lights-out-intro', 'm68-lights-out-mid', 'm68-lights-out-outro', 'm69-the-combine-wakes-intro',
+  'm69-the-combine-wakes-mid', 'm69-the-combine-wakes-outro', 'mortar-for-a-mower-fit', 'mortar-for-a-mower-intro',
+  'mortar-for-a-mower-outro', 'runway-intro', 'sandpit-drop-intro', 'sandpit-drop-outro', 'spade-truce-intro',
+  'spade-truce-outro',
 ]);
 
 // npm sets npm_lifecycle_event to the script's name: the report prints for `npm run cutscene-report` (or CUTSCENE_REPORT=1).

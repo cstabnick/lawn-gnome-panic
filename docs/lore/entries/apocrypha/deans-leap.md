@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/lore/rulings.md#r-190, docs/lore/rulings.md#r-237, games/gnome-theft-auto/src/stunts.ts]
 related: [the-anthill, anthill-observatory, lovage-inkwell]

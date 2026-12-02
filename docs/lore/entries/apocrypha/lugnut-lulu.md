@@ -25,7 +25,7 @@ In the Fizz Cup's Low & Loud Derby she is the rival the player beats. In the sto
 
 ## In the games
 
-Planned (batch 3). Home: a converted car-wash bay at the Lost & Found Speedway (acknowledged). Work: the Carburettors; Rutbottom in summer. Wins a race before Cam in #5 `m05-sweepers-wages`; laughs at him in #30 `m30-cams-big-night`; gives #40 `m40-the-capwood-run` and #42 `m42-rutbottom-impound`; joins #64 `m64-all-hats` p3 "By Road"; the Carburettors ride with her in #41 `m41-pinwheel-ridge` and she drives support in the finale #70 (`ch5-even-cut`).
+Home: a converted car-wash bay at the Lost & Found Speedway (acknowledged). Work: the Carburettors; Rutbottom in summer. Wins a race before Cam in #5 `m05-sweepers-wages`; laughs at him in #30 `m30-cams-big-night`; gives #40 `m40-the-capwood-run` and #42 `m42-rutbottom-impound`; joins #64 `m64-all-hats` p3 "By Road"; the Carburettors ride with her in #41 `m41-pinwheel-ridge` and she drives support in the finale #70 (`ch5-even-cut`).
 
 ## Loose threads
 

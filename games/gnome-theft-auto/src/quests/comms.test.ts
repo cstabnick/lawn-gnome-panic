@@ -61,9 +61,7 @@ describe('mission comms', () => {
       'm39-couch-surfing', 'm40-the-capwood-run', 'm43-saltbucket-boardwalk', 'm44-the-bathtub-queen',
       'm45-rootwell-admissions', 'm46-starfall-at-the-anthill', 'm46-starfall-at-the-anthill-p1',
       'm48-the-groundskeepers-secret', 'm49-loamdeep', 'm50-trellisdown-tasting', 'm51-the-flock-stands',
-      'm54-the-heist-board', 'm58-the-reeves-barn', 'm60-the-moles-dig', 'm61-diggs-medal', 'm62-cams-cell',
-      'm63-four-taps', 'm64-all-hats-p1', 'm64-all-hats-p2', 'm65-the-countess-relents', 'm66-porcelain-hearts',
-      'm67-emergency-assessment', 'm68-lights-out', 'm69-the-combine-wakes',
+      // FX24: act IV (m54-m69) is clean.
     ]);
     expect(
       sorted(offenders),
@@ -82,7 +80,8 @@ describe('mission comms', () => {
     }
     // Today's offenders (FX21). FX22-FX24 remove these.
     const FEE_ALLOW = new Set<string>([
-      'ch3-salvage-raid-p1#0', 'ch3-salvage-raid-p2#0', 'ch5-even-cut-p1#0', 'ch5-even-cut-p2#0', 'ch5-even-cut-p3#0',
+      // FX24: the finale (ch5-even-cut-*) is clean.
+      'ch3-salvage-raid-p1#0', 'ch3-salvage-raid-p2#0',
       'm26-the-knot-hole#0', 'm31-granny-cracks#0', 'm34-forty-seven-wrenches#0', 'm52-the-test-cut-p1#0',
       'm52-the-test-cut-p2#0', 'm52-the-test-cut-p3#0',
     ]);

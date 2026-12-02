@@ -19,7 +19,7 @@ Chief of the Turfton Volunteer Fire Brigade. She wears a brass helmet and believ
 
 ## In the games
 
-Planned (E25). Dispatches the player on fire calls from Fire Station No. 1.
+Dispatches the player on fire calls from Fire Station No. 1.
 
 ## Loose threads
 

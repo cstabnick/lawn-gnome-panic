@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the old wood, the Unmown wood]
 sources: [games/gnome-theft-auto/src/unmown/vignettes.ts, games/gnome-theft-auto/src/unmown/hides.ts, games/gnome-theft-auto/src/living/config.ts, docs/lore/rulings.md#r-172]

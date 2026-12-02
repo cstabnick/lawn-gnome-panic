@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Downtown, The Core]
 sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/districts.ts, games/gnome-theft-auto/src/quests/cityQuests.ts]

@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Reginald Vance, Quarter-Inch, Reginald, HOA audit officer]
 sources: [docs/design/gnome-theft-auto/story.md, docs/design/gnome-theft-auto/society.md, docs/lore/entries/apocrypha/cress-caliper.md, docs/design/gnome-theft-auto/characters.md, docs/design/gnome-theft-auto/story-outline.md, games/gnome-theft-auto/src/cutscene/cast.ts, games/gnome-theft-auto/src/cutscene/castIntros.ts]

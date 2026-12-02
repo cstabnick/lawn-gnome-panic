@@ -152,6 +152,7 @@ const MID: SceneScript = {
     { do: 'face', who: 'mayor', at: 'player', s: 0.4 },
     cut(MAY_P.single('mayor', 'mcu')),
     { do: 'say', who: 'mayor', text: 'Ding, ding! A visitor! Do not touch the coat. It is drying.' },
+    { do: 'face', who: 'player', at: 'mayor', s: 0.3, async: true },
     cut(MAY_P.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'The Don sent me. He tapped four times.' },
     // The turn: he knows what four is.

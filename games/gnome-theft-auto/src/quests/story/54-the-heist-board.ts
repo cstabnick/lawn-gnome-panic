@@ -28,14 +28,14 @@ export const STORY: StoryFile = {
       objectives: [
         {
           kind: 'inspect',
-          text: "Photograph Fort Sandpit's north wall, main gate and Whirligig pad from the overlook rail",
+          text: "Photograph Fort Sandpit's west wall, main gate and Whirligig pad from the overlook rail",
           verb: 'Photograph',
           hint: "The guard rail on the east rim of the camp, past the map table",
           points: [
             {
               at: [280.7, 40.6],
-              label: 'The north wall, from the rail (1 of 3)',
-              note: 'Five snipers along the north wall, every one of them watching the road. Not one looks up.',
+              label: 'The west wall, from the rail (1 of 3)',
+              note: 'Five snipers along the west wall, every one of them facing the road. Not one looks up.',
               prop: 'camera-tripod',
               radius: 1.8,
             },
@@ -90,9 +90,8 @@ export const STORY: StoryFile = {
   comms: {
     'm54-the-heist-board': {
       0: brief(
-        ['tansy', 'Previously: the Stone got here in one piece, and Vesper named his day.'],
         ['tansy', 'Air superiority means the Whirligig. It is in Fort Sandpit. Photograph three sides of it.'],
-        ['tansy', 'Use the rail on the rim, east of the map table. Three hundred acorns.'],
+        ['tansy', 'Use the rail on the rim, east of the map table. Three sides, three shots.'],
       ),
       1: call(
         ['tansy', 'Good photographs. Now Wally. East along the highway, then the airfield spur, and the caravan.'],

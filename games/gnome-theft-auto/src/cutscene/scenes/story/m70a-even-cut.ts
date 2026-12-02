@@ -3,20 +3,24 @@
 // - even-cut-p1-intro (dawn): the first scene of the finale. Tansy's radio says where the story is (the Combine turned
 //   onto the meridian at dawn); Hogweed lights the beacon on the Bobble; every faction sees it, one shot each (the camp,
 //   the canal, the Dirt Bowl, the Burrow Door, Café Pardon, where Hector finally takes an order: the gag); Diggs and Wally
-//   in formation down the meridian over the Combine and its Vanguard; Tansy at the map table gives the job. Title.
+//   in formation down the meridian over the Combine and its Vanguard; Tansy by the Zero-Turn at the downtown crossing,
+//   where row 69 left the player, gives the job (it went to the top; now it cuts down). Title over the closed meridian.
 // - even-cut-p1-outro (day): an HOA clipboard face down on the road; the copter sets down; Diggs counts four for four;
-//   Pip arrives with the chute, and the player hands him the Countess's key ("Both hands, Pip."); the Combine comes on.
+//   Pip arrives with the chute and Cam's route, and the player hands him the Countess's key ("Both hands, Pip."); the
+//   Combine comes on.
 // - even-cut-p2-intro (day): Pip at the Combine's tail with the key in the lock, and it will not turn; the Countess calls
 //   (left, dear: the gag); the shield grates fold open on a beige deck; she confirms it, and what it cost; Betony calls
-//   with the Even Line's last mark; at the overlook the plane is warm.
+//   with the Even Line's last mark; Diggs's copter lifts the player off the meridian and sets them down at the overlook
+//   beside the warm plane (G12#1: the scene carries the player to the air-drop's plane).
 // - even-cut-p2-outro (day): a canopy against the sky over the moving machine; the player lands on the beige deck; Pip on
-//   the verge; along the deck, the bridge; the roof horns: a visitor on deck, the Porcelain Guard to the rear.
+//   the verge; along the deck, the bridge; the roof horns: "Visitor on de-" cut off by static (Cam's code: Juniper has the
+//   horns in part 3); the machine lurches and the player slides off its tail to the road under the silk (G12#7).
 // The Grand Combine is a cutscene set piece (prefab grand-combine-boss fitted to the boss runner's scale 5, nose +z),
 // moved down the meridian between cuts, never inside a shot: it is closer every time anyone looks.
 // Stages: quests/stages/story/s70a-even-cut.ts. Notes: docs/design/gnome-theft-auto/direction/scenes/<id>.md.
-import type { ScriptProp, SceneScript, Step, Vec2, Vec3 } from '../../script';
+import type { ScriptActor, ScriptProp, SceneScript, Step, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, reaction, shot } from '../../direct';
-import { carMark, markOf, pathOf, spot, up } from './kit';
+import { carMark, markOf, pathOf, rideOf, spot, up } from './kit';
 
 const NOTES = 'docs/design/gnome-theft-auto/direction/scenes/';
 const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
@@ -45,7 +49,7 @@ const BOB = 'e70a-bobble-dawn';
 const CAMP = 'e70a-camp-dawn';
 const MER = 'e70a-meridian';
 const PLANE = 'e70a-overlook-plane';
-const SAFE = 'dust-safehouse';
+const CROSS = 'e70a-crossing-dawn';
 /** The beacon basket on the Bobble (row 64 p2's spot) and the fire that goes up in it. */
 const BEACON: Vec2 = [697.4, -1688.4];
 /** Due north-north-east from anywhere in the yard: where every face turns. */
@@ -60,8 +64,27 @@ const CANAL_BRENDA: Vec2 = [-42, 214];
 const BOWL_CLARY = markOf('rutbottom-tower', 'clary');
 const DOOR_NUBBIN = markOf('burrow-door', 'nubbin');
 const CAFE_HECTOR = markOf('cafe-pardon-terrace', 'hector');
-const S_TANSY = markOf(SAFE, 'tansy');
-const S_PLAYER = markOf(SAFE, 'player');
+const X_TANSY = markOf(CROSS, 'tansy');
+const X_PLAYER = markOf(CROSS, 'player');
+const X_MOWER = carMark(CROSS, 'e70a-zero-turn');
+const X_WIDE = spot(CROSS, 'crossing-north');
+
+/** G12#11: the meridian is closed. Striped barriers and cones across the road at z, a gap in the middle (x 0). */
+function roadClosed(id: string, z: number, gap = 2.6): ScriptProp[] {
+  return [
+    { id: `${id}-bar-w`, prefab: 'site-barrier', at: [-gap - 1.2, z], yaw: 0, size: 1.8 },
+    { id: `${id}-bar-e`, prefab: 'site-barrier', at: [gap + 1.2, z], yaw: 0, size: 1.8 },
+    { id: `${id}-cone-w`, prefab: 'site-cone', at: [-gap - 3.6, z + 0.4], yaw: 0, size: 0.7, by: 'h' },
+    { id: `${id}-cone-e`, prefab: 'site-cone', at: [gap + 3.6, z + 0.4], yaw: 0, size: 0.7, by: 'h' },
+  ];
+}
+/** G12#11: two townsgnomes evacuated to the kerb, watching. */
+function evacuees(at: Vec2, face: Vec2): ScriptActor[] {
+  return [
+    { id: 'evac-a', name: 'Townsgnome', look: { hat: 0x3a6ea5, shirt: 0xd9c27a }, at, yaw: towards(at, face), held: null },
+    { id: 'evac-b', name: 'Townsgnome', look: { hat: 0xb0413e, shirt: 0x6f8f5a }, at: [at[0] - 0.9, at[1] + 1.1], yaw: towards(at, face), held: null },
+  ];
+}
 
 /** Diggs's copter and Wally's Crop Duster in formation, north up the meridian at ~26 m, the plane on the right. */
 const DUSTER_AIR: Vec3[] = [up(3, -96, 26), up(3, -200, 27), up(4, -330, 29), up(8, -470, 32)];
@@ -70,13 +93,13 @@ const COPTER_AIR: Vec3[] = [up(-7, -100, 24), up(-7, -204, 25), up(-6, -334, 27)
 const VAN_A: Vec2 = [-2.5, -226];
 const VAN_B: Vec2 = [2.5, -214];
 
-const TABLE = coverage('tansy', 'player', 1);
+const TALK = coverage('tansy', 'player', 1);
 
 /**
  * The finale opens. Picture first: the Bobble at first light, and Tansy's voice on Hogweed's radio saying where the story
  * is. He lights the beacon. Every faction sees it, one shot each, nobody speaks except a waiter who has never taken an
  * order and takes one now. Diggs and Wally come down the meridian in formation over the machine and its Vanguard. At the
- * map table Tansy gives the job in two lines. Chapter title.
+ * crossing, where the player already stands, Tansy gives the job in two lines. Chapter title over the closed meridian.
  */
 export const P1_INTRO: SceneScript = {
   id: 'even-cut-p1-intro',
@@ -98,21 +121,22 @@ export const P1_INTRO: SceneScript = {
     { id: 'wally', preset: 'wally', held: null, at: [0, 0], seatedIn: 'duster' },
     { id: 'marshal-a', name: 'HOA Vanguard', look: HOA_LOOK, at: [-6, -205], yaw: 0, held: 'hoa-clipboard' },
     { id: 'marshal-b', name: 'HOA Vanguard', look: HOA_LOOK, at: [6, -201], yaw: 0 },
-    { id: 'tansy', preset: 'tansy', at: S_TANSY.at, yaw: towards(S_TANSY.at, S_PLAYER.at), held: null },
-    { id: 'player', player: true, held: null, at: S_PLAYER.at, yaw: towards(S_PLAYER.at, S_TANSY.at) },
+    { id: 'tansy', preset: 'tansy', at: X_TANSY.at, yaw: X_TANSY.yaw },
+    { id: 'player', player: true, held: null, at: X_PLAYER.at, yaw: X_PLAYER.yaw },
   ],
   vehicles: [
     { id: 'duster', kind: 'plane', at: DUSTER_AIR[0], yaw: Math.PI },
     { id: 'copter', kind: 'sycamore-copter', at: COPTER_AIR[0], yaw: Math.PI },
     { id: 'van-a', kind: 'hoa-van', at: VAN_A, yaw: 0, headlights: true },
     { id: 'van-b', kind: 'hoa-van', at: VAN_B, yaw: 0, headlights: true },
+    { id: 'zero-turn', ...rideOf('tansy'), at: X_MOWER.at, yaw: X_MOWER.yaw },
   ],
   props: [
     { id: 'tripod', prefab: 'hatbrim-beacon', at: up(BEACON[0], BEACON[1], 0), yaw: 0, size: 2.4, by: 'h' },
     { id: 'fire', prefab: 'campfire', at: up(BEACON[0], BEACON[1], 2.0), yaw: 0, size: 0.9, hidden: true },
     combineProp(-262),
-    // The Stopping Stone on the map table, under Tansy's hand: what all of this is for.
-    { id: 'stone', prefab: 'stopping-stone', at: up(270, 40.4, 0.92), yaw: 0.4, size: 0.4 },
+    // The mouth of the meridian, closed behind the machine.
+    ...roadClosed('mouth', -11),
   ],
   steps: [
     // 1. Hook: the top of the yard at first light, a cold basket on a tripod, and a radio in a pocket saying where we are.
@@ -184,18 +208,19 @@ export const P1_INTRO: SceneScript = {
     { do: 'sfx', id: 'engine-rev', at: 'combine', gain: 0.9, async: true },
     { do: 'shake', amp: 0.03, s: 2.6 },
     { do: 'wait', s: 2.6 },
-    // 5. The map table: the job, in two lines.
+    // 5. The crossing, where the player already stands: Tansy by her Zero-Turn, the job in two lines.
     { do: 'music', track: null, fade: 0.5 },
-    cut(TABLE.single('tansy', 'mcu')),
-    { do: 'sfx', id: 'tap', at: 'stone', gain: 0.4, async: true },
-    { do: 'say', who: 'tansy', text: 'Four of his Vanguard walk out in front of it.' },
+    cut(TALK.single('tansy', 'mcu')),
+    { do: 'sfx', id: 'tap', at: 'zero-turn', gain: 0.4, async: true },
+    { do: 'say', who: 'tansy', text: 'It went to the top. Now it cuts down. Four Vanguard walk in front.' },
     ...reaction('player', { toward: 'tansy', size: 'mcu', hold: 'pause' }),
     cut(pushIn('tansy', 'mcu', 4.0, { toward: 'player', side: 25, height: 'low' })),
     { do: 'say', who: 'tansy', text: 'Take them off the road. Then the deck.' },
-    // Button: the title over the table, the fort and the beacon's morning behind them.
+    // Button: the two of them turn to the closed meridian, and the title goes up over the road north.
     { do: 'music', track: 'sandpit', fade: 0.8 },
-    { do: 'cam', shot: { kind: 'dolly', from: up(281.5, 56, 1.4), to: up(279.5, 54, 2.2), look: up(268, 42, 1.3), s: 4.2, fov: 50 } },
-    { do: 'walk', who: 'player', path: [[273.2, 47.2]], speed: 1.2, async: true },
+    { do: 'face', who: 'tansy', yaw: Math.PI, s: 0.6, async: true },
+    { do: 'face', who: 'player', yaw: Math.PI, s: 0.6, async: true },
+    { do: 'cam', shot: { kind: 'dolly', from: up(X_WIDE.pos[0] + 0.6, X_WIDE.pos[2] + 1.6, 1.0), to: X_WIDE.pos, look: X_WIDE.look, s: 4.2, fov: X_WIDE.fov } },
     { do: 'stinger', id: 'chapter' },
     { do: 'title', text: 'CHAPTER 5 — THE EVEN CUT' },
     { do: 'wait', s: 2.8 },
@@ -211,10 +236,14 @@ const COPTER_DOWN = carMark(MER, 'e70a-copter-down');
 const PIP_IN = pathOf(MER, 'pip-in');
 const ROAD = coverage('diggs', 'player', 1);
 const KEY = coverage('player', 'pip', -1);
+/** G12#11: where the evacuees stand on the west kerb, and the barriers closing the meridian south of the fight. */
+const EVAC_P1: Vec2 = [-8.6, -178];
+const CLOSED_Z = -166;
 
 /**
- * Day on the meridian. An HOA clipboard face down on the asphalt, trembling. The copter sets down; Diggs counts the
- * Vanguard off. Pip pedals up with the chute on his back, and the player hands him the Countess's key: "Both hands, Pip."
+ * Day on the meridian, closed at the south end with barriers, two townsgnomes watching from the kerb. An HOA clipboard
+ * face down on the asphalt, trembling. The copter sets down; Diggs counts the Vanguard off. Pip pedals up with the chute
+ * on his back and Cam's route in his head (G12#2), and the player hands him the Countess's key: "Both hands, Pip."
  * The machine is closer every time anyone looks. Button: Diggs, looking up at it. No gag.
  */
 export const P1_OUTRO: SceneScript = {
@@ -225,10 +254,13 @@ export const P1_OUTRO: SceneScript = {
   music: 'sandpit',
   radio: 0,
   direction: { notes: `${NOTES}even-cut-p1-outro.md`, kind: 'outro' },
+  // G12#11: no ambient traffic or pedestrians on the closed meridian.
+  clearArea: { at: [0, -205], r: 45 },
   actors: [
     { id: 'player', player: true, held: 'shield-grate-key', at: M_PLAYER.at, yaw: M_PLAYER.yaw },
     { id: 'diggs', preset: 'diggs', at: [0, 0], seatedIn: 'copter' },
     { id: 'pip', preset: 'pip', held: null, at: [0, 0], seatedIn: 'bike' },
+    ...evacuees(EVAC_P1, [0, -230]),
   ],
   vehicles: [
     { id: 'copter', kind: 'sycamore-copter', at: up(COPTER_DOWN.at[0] + 4, COPTER_DOWN.at[1] + 10, 14), yaw: COPTER_DOWN.yaw },
@@ -239,6 +271,7 @@ export const P1_OUTRO: SceneScript = {
     combineProp(-276),
     { id: 'clipboard', prefab: 'hoa-clipboard', at: up(1.5, -198, 0.02), yaw: 0.7, size: 0.45 },
     { id: 'chute', prefab: 'parachute-rig', at: up(1.9, -187.9, 0.02), yaw: 0.3, size: 0.6, by: 'h', hidden: true },
+    ...roadClosed('south', CLOSED_Z),
   ],
   steps: [
     // Hook: a clipboard face down on the road, trembling with something very big a long way off.
@@ -281,6 +314,10 @@ export const P1_OUTRO: SceneScript = {
     cut(KEY.single('pip', 'mcu')),
     { do: 'gesture', who: 'pip', name: 'point', s: 0.9, async: true },
     { do: 'say', who: 'pip', text: "Hogweed packed the chute! He says it's almost certainly a chute!" },
+    // G12#2: Cam's route pays off. Pip knows where it goes, and where the tail will be.
+    cut(shot('pip', 'ms', { toward: 'player', side: 40 })),
+    { do: 'gesture', who: 'pip', name: 'point', s: 1.0, async: true },
+    { do: 'say', who: 'pip', text: "Cam's map says it turns at the top and cuts straight down. Right through here!" },
     // The key goes over, the way it came to the player: both hands.
     cut(KEY.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Tail lock. Both hands, Pip.' },
@@ -310,14 +347,19 @@ const MANOR = markOf('manor-terrace-day', 'player');
 const ANTHILL_BETONY = markOf('anthill-forecourt', 'betony');
 const PL_PLAYER = markOf(PLANE, 'player');
 const PL_PLANE = carMark(PLANE, 'e70a-plane');
+const PL_LAND = carMark(PLANE, 'e70a-copter-land');
+/** G12#11: the evacuees on the west kerb, between the copter and the machine. */
+const EVAC_P2: Vec2 = [-9.4, -224];
 /** The Combine for p2: its tail lock plate is at the back of the hull, Pip a pace behind it. */
 const P2_Z = -246;
 
 /**
  * Day. Pip at the tail of the machine with the Countess's key in its lock plate, and it will not turn. A phone: the
  * Countess, who can hear a key not turning from Trellisdown. Left, dear. The grates fold open on a beige deck; she
- * confirms it, and what it cost. Betony calls with the Even Line's last mark: jump where the line says it will be. At the
- * overlook, the plane is warm and the player straps in. Button: a look north.
+ * confirms it, and what it cost. Betony calls with the Even Line's last mark: jump where the line says it will be. The
+ * part starts where p1 ended, on the meridian (G12#1), so the scene carries the player: Diggs's copter lifts off the
+ * verge with them aboard and sets down at the overlook beside the warm plane (the air-drop's planeAt), and the player
+ * walks to the wing and straps in. Button: a look north.
  */
 export const P2_INTRO: SceneScript = {
   id: 'even-cut-p2-intro',
@@ -331,14 +373,20 @@ export const P2_INTRO: SceneScript = {
     { id: 'pip', preset: 'pip', held: 'shield-grate-key', at: TAIL_PIP.at, yaw: TAIL_PIP.yaw },
     { id: 'wisteria', preset: 'wisteria', held: null, at: MANOR.at, yaw: Math.PI / 2 },
     { id: 'betony', preset: 'betony', at: ANTHILL_BETONY.at, yaw: ANTHILL_BETONY.yaw },
-    { id: 'player', player: true, held: 'parachute-rig', at: PL_PLAYER.at, yaw: PL_PLAYER.yaw },
+    // Where p1 left them: aboard Diggs's copter on the meridian verge (the intro ends with them at the plane).
+    { id: 'diggs', preset: 'diggs', held: null, at: [0, 0], seatedIn: 'copter' },
+    { id: 'player', player: true, held: 'parachute-rig', at: [0, 0], seatedIn: 'copter', seat: 1 },
+    // G12#11: the townsgnomes on the kerb (they also keep the meridian clear of traffic round the machine and the copter).
+    ...evacuees(EVAC_P2, [0, -246]),
   ],
   vehicles: [
     { id: 'plane', kind: 'plane', at: PL_PLANE.at, yaw: PL_PLANE.yaw },
+    { id: 'copter', kind: 'sycamore-copter', at: COPTER_DOWN.at, yaw: COPTER_DOWN.yaw },
   ],
   props: [
     combineProp(P2_Z),
     ...deckProps(P2_Z, true),
+    ...roadClosed('south', CLOSED_Z),
   ],
   steps: [
     // Hook: a small gnome at the tail of a street-long machine, a brass key in a lock plate, and both arms on it.
@@ -390,8 +438,20 @@ export const P2_INTRO: SceneScript = {
     cut(shot('betony', 'cu', { side: 40 })),
     { do: 'say', who: 'betony', text: 'So do not jump where it is. Jump where the line says it will be.' },
     cut(shot('betony', 'ms', { side: 20, height: 'low' })),
-    { do: 'say', who: 'betony', text: 'The north end of the meridian. Ten past. Not eleven.' },
-    // The overlook: the plane ticking over, the player at the wing with a pack on.
+    { do: 'say', who: 'betony', text: 'It cuts the meridian from the top down. Ten past. Not eleven.' },
+    // The lift: Diggs's copter off the meridian verge, the player aboard, the machine behind them.
+    cut({ kind: 'track', pos: spot(MER, 'lift').pos, who: 'copter', fov: 50 }),
+    { do: 'sfx', id: 'whoosh', at: 'copter', gain: 0.6, async: true },
+    { do: 'drive', vehicle: 'copter', path: [up(COPTER_DOWN.at[0], COPTER_DOWN.at[1], 2.5), up(14.5, -197, 8), up(24, -186, 16)], speed: 6, arrive: false },
+    // The overlook: down on the dust beside the warm plane. The player climbs out and goes to the wing.
+    { do: 'spawn', id: 'copter', at: up(PL_LAND.at[0] - 8, PL_LAND.at[1] + 6, 12), yaw: PL_LAND.yaw },
+    cut(spot(PLANE, 'copter-land')),
+    { do: 'sfx', id: 'engine-rev', at: 'plane', gain: 0.4, async: true },
+    { do: 'drive', vehicle: 'copter', path: [up(PL_LAND.at[0] - 3, PL_LAND.at[1] + 2, 4), PL_LAND.at], speed: 5, depart: false },
+    { do: 'exit', who: 'player', s: 1.4 },
+    { do: 'walk', who: 'player', path: [PL_PLAYER.at], speed: 2.2 },
+    { do: 'face', who: 'player', yaw: PL_PLAYER.yaw, s: 0.3 },
+    // The plane ticking over, the player at the wing with a pack on.
     cut(spot(PLANE, 'plane')),
     { do: 'sfx', id: 'engine-rev', at: 'plane', gain: 0.5, async: true },
     { do: 'sfx', id: 'zip', at: 'player', gain: 0.5 },
@@ -412,13 +472,19 @@ export const P2_INTRO: SceneScript = {
 const P2O_Z = -240;
 const DECK_SPOT: Vec2 = [-0.6, P2O_Z - 4.2];
 const VERGE_PIP = markOf(MER, 'pip', 2);
+/** Where the slide ends: on the road a pace behind the tail, where part 3 begins (the boss runner's startZ -240). */
+const ROAD_END = markOf(MER, 'player', 1);
+/** The Combine for the slide shot, rolled on a few metres: its tail edge (z - 6.3) just north of the player. */
+const SLIDE_Z = -237;
 
 /**
  * Day. Straight up from the road: a striped canopy against the sky over a moving machine. Closer. Then the player's own
  * eyes: the beige deck coming up, the thud, the silk settling. Pip on the verge (the line he has waited all part to say).
- * Along the deck to the back of the bridge. Button: the roof horns crackle and a voice that is not Vesper's sends the
- * Porcelain Guard to the rear. The landing is a point of view on purpose: the deck is a cutscene prop (an actor cannot
- * stand on it), and this is the player's landing, nobody else's. No gag after Pip's.
+ * Along the deck to the back of the bridge. The roof horns crackle and a voice that is not Vesper's starts to say
+ * "Visitor on deck" and is cut off mid-word by static (G12#2: Cam's code; Juniper has the horns in part 3). The machine
+ * lurches, and the button is the player sliding off its tail to the road with the silk (G12#7): the fight in part 3 is
+ * on the road alongside it. The landing is a point of view on purpose: this is the player's landing, nobody else's.
+ * No gag after Pip's.
  */
 export const P2_OUTRO: SceneScript = {
   id: 'even-cut-p2-outro',
@@ -428,8 +494,12 @@ export const P2_OUTRO: SceneScript = {
   music: 'chase',
   radio: 0,
   direction: { notes: `${NOTES}even-cut-p2-outro.md`, kind: 'outro' },
+  // G12#11: no ambient traffic or pedestrians round the machine.
+  clearArea: { at: [0, -238], r: 34 },
   actors: [
     { id: 'pip', preset: 'pip', held: null, at: VERGE_PIP.at, yaw: VERGE_PIP.yaw },
+    // On the deck the shots are the player's own eyes; the player is seen once, sliding off the tail.
+    { id: 'player', player: true, held: null, at: ROAD_END.at, yaw: ROAD_END.yaw, hidden: true },
   ],
   props: [
     combineProp(P2O_Z),
@@ -473,11 +543,35 @@ export const P2_OUTRO: SceneScript = {
     { do: 'shake', amp: 0.015, s: 3.4, async: true },
     { do: 'wait', s: 3.4 },
     // Button: up to the roof horns. They crackle. Not Vesper: his staff, sending his Guard.
-    cut({ kind: 'cut', pos: up(DECK_SPOT[0] + 0.2, DECK_SPOT[1] + 1.6, HULL_TOP + 1.4), look: up(-1.5, P2O_Z + 2.6, 9.2), fov: 40 }),
+    cut({ kind: 'cut', pos: up(DECK_SPOT[0] + 0.2, DECK_SPOT[1] + 1.6, HULL_TOP + 1.4), look: up(-1.5, P2O_Z + 2.6, 7.8), fov: 40 }),
     { do: 'sfx', id: 'static', at: 'combine', gain: 0.8 },
-    { do: 'say', who: 'HOA Address System', hz: 90, text: 'Visitor on deck. Porcelain Guard to the rear, please.' },
+    // Cut off mid-word: somebody else has the horns now.
+    { do: 'say', who: 'HOA Address System', hz: 90, text: 'Visitor on de—' },
+    { do: 'sfx', id: 'static', at: 'combine', gain: 1.0 },
+    { do: 'shake', amp: 0.07, s: 0.9, async: true },
     { do: 'stinger', id: 'danger' },
-    beat('pause'),
+    { do: 'wait', s: 0.9 },
+    // Button: the machine lurches on and the player goes off its tail with the silk, onto the road behind it.
+    combineAt(SLIDE_Z),
+    { do: 'despawn', id: 'canopy' },
+    // The fall itself is off the cut (actors cannot stand on the prop deck): whoosh over the tail, then the road.
+    { do: 'sfx', id: 'whoosh', at: 'combine', gain: 0.7 },
+    { do: 'spawn', id: 'player', at: up(ROAD_END.at[0], SLIDE_Z - 8.4, 0), yaw: Math.PI },
+    cut({ kind: 'track', pos: spot(MER, 'tail-slide').pos, who: 'player', fov: 48 }),
+    { do: 'sfx', id: 'thud', at: 'player', gain: 0.8 },
+    { do: 'gesture', who: 'player', name: 'flinch', s: 0.8 },
+    { do: 'sfx', id: 'engine-rev', at: 'combine', gain: 0.7, async: true },
+    { do: 'walk', who: 'player', path: [up(ROAD_END.at[0], ROAD_END.at[1], 0)], speed: 1.4 },
+    { do: 'spawn', id: 'canopy', at: up(ROAD_END.at[0] - 1.2, ROAD_END.at[1] - 1.4, 0.3), yaw: 1.4 },
+    { do: 'sfx', id: 'flutter', at: 'canopy', gain: 0.5 },
+    { do: 'face', who: 'player', yaw: ROAD_END.yaw, s: 0.5 },
+    { do: 'shake', amp: 0.02, s: 1.6, async: true },
+    beat('beat'),
+    // Pull back and up behind them: a small gnome on the road in a heap of silk, and the machine rolling on ahead.
+    { do: 'cam', shot: { kind: 'dolly', from: up(-2.5, ROAD_END.at[1] - 6, 2.2), to: up(-4, ROAD_END.at[1] - 13, 6.5), look: up(0, SLIDE_Z + 2, 3), s: 4.4, fov: 50 } },
+    { do: 'sfx', id: 'engine-rev', at: 'combine', gain: 0.6, async: true },
+    { do: 'music', track: 'chase', fade: 1.2 },
+    { do: 'wait', s: 4.4 },
   ],
 };
 

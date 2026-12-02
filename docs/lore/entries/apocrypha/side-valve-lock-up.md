@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Lock-Up, Sling-Lift, Tansy's Sling-Lift]
 sources: [games/gnome-theft-auto/src/lockup/runtime.ts, games/gnome-theft-auto/src/lockup/config.ts]

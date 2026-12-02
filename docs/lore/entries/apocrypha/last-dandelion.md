@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the dandelion]
 sources: [games/gnome-theft-auto/src/living/config.ts, games/gnome-theft-auto/src/unmown/vignettes.ts, games/gnome-theft-auto/src/unmown/checklist.ts]

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the north edge, the Frost Side]
 sources: [docs/roadmaps/gta-parks-and-fringe.md, games/gnome-theft-auto/src/fringe/belt.ts]

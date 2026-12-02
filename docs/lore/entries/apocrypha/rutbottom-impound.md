@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Rutbottom pits, the taped pens]
 sources: [games/gnome-theft-auto/src/quests/story/42-rutbottom-impound.ts, games/gnome-theft-auto/src/rutbottom/plan.ts, docs/lore/rulings.md#r-186]

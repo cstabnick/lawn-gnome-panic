@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the lockup, the Double Pot lockup, the beige cells]
 sources: [docs/design/gnome-theft-auto/story-outline.md, docs/lore/rulings.md#r-166, docs/lore/rulings.md#r-170, docs/lore/rulings.md#r-233, docs/lore/rulings.md#r-238]

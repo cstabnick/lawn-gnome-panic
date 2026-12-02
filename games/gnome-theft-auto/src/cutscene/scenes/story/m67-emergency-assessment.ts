@@ -7,7 +7,7 @@
 // Notes: docs/design/gnome-theft-auto/direction/scenes/m67-emergency-assessment-{intro,mid,outro}.md
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, shot } from '../../direct';
-import { markOf, spot } from './kit';
+import { markOf, spot, up } from './kit';
 
 const DESK = 'm67-tattler-desk';
 const YARD = 'm67-side-door-yard';
@@ -22,6 +22,8 @@ const FILING = coverage('hedda', 'player', 1);
 const VAN_FROM: Vec2 = [-136, 2.5];
 const VAN_STOP: Vec2 = [-100, 2.5];
 const VAN_AWAY: Vec2 = [-72, 2.5];
+/** The foot of City Hall's steps (stage city-hall-steps): three notices over the doors and the porthole windows, one by one. */
+const HALL_NOTICES: Vec2[] = [[10.6, -70.2], [14, -70.6], [17.4, -70.2]];
 
 /**
  * Midday at the Tattler's pavement desk. Hedda types the story as it happens and says the headline before anyone has told her. An
@@ -43,6 +45,8 @@ export const M67_INTRO: SceneScript = {
     { id: 'hedda', preset: 'hedda', held: null, at: D_HEDDA.at, yaw: D_HEDDA.yaw },
     { id: 'crier', name: 'HOA Crier', look: { hat: 0x18181e, shirt: 0xc9b99b, beard: 0x6b6b6b }, at: [0, 0], seatedIn: 'van' },
   ],
+  // City Hall's front, a long way up the town: the Association's notices going up over its doors (cutscene-only).
+  props: HALL_NOTICES.map((at, i) => ({ id: `notice-${i}`, prefab: 'condemned-notice', at, yaw: 0, size: 1.5, by: 'h' as const, hidden: true })),
   vehicles: [{ id: 'van', kind: 'hoa-van', at: VAN_FROM, yaw: Math.PI / 2 }],
   steps: [
     // 1. Hook: the printer chattering and a woman talking over it to nobody.
@@ -57,6 +61,17 @@ export const M67_INTRO: SceneScript = {
     { do: 'horn', vehicle: 'van' },
     cut(shot('crier', 'mcu', { toward: 'hedda', side: 40 })),
     { do: 'say', who: 'crier', text: 'Residents, remain even. City Hall is under emergency assessment. A small fee applies.' },
+    // 2b. City Hall, up the road: the Association's notices go up over its doors and windows, and the front goes beige, one pane at a time.
+    cut({ kind: 'cut', pos: up(3, -61, 1.5), look: up(14, -73, 4.0), fov: 54 }),
+    { do: 'sfx', id: 'tap', at: up(10.6, -70.2, 1.5), gain: 0.4, async: true },
+    { do: 'spawn', id: 'notice-0' },
+    { do: 'wait', s: 1.1 },
+    { do: 'sfx', id: 'tap', at: up(14, -70.6, 1.5), gain: 0.4, async: true },
+    { do: 'spawn', id: 'notice-1' },
+    { do: 'wait', s: 1.1 },
+    { do: 'sfx', id: 'tap', at: up(17.4, -70.2, 1.5), gain: 0.4, async: true },
+    { do: 'spawn', id: 'notice-2' },
+    { do: 'wait', s: 1.4 },
     // 3. The gag: she typed it before he said it.
     cut(FILING.single('hedda', 'mcu')),
     { do: 'gesture', who: 'hedda', name: 'think', s: 0.8, async: true },
@@ -182,6 +197,7 @@ export const M67_OUTRO: SceneScript = {
     { do: 'walk', who: 'juniper', path: [O_JUNIPER.at], speed: 1.6, async: true },
     { do: 'sfx', id: 'footsteps', at: 'juniper', gain: 0.3, async: true },
     { do: 'wait', s: 2.2 },
+    { do: 'face', who: 'juniper', at: 'player', s: 0.3, async: true },
     cut(shot('juniper', 'mcu', { toward: 'player', side: 30, height: 'low' })),
     { do: 'say', who: 'juniper', text: 'Thank you. I have a signature to deliver.' },
     // 2. He does not come out.
@@ -199,7 +215,7 @@ export const M67_OUTRO: SceneScript = {
     { do: 'say', who: 'juniper', text: 'Measure it twice.' },
     cut(SIBLINGS.single('reginald', 'cu')),
     { do: 'say', who: 'reginald', text: 'Twice.' },
-    // 5. Button: the door closes; she walks to the car without looking back, and the player follows.
+    // 5. Button: the door closes; she sets off on foot without looking back, and the player walks with her.
     { do: 'sfx', id: 'door-creak', at: [DOOR_X, 1.0, DOOR_Z], gain: 0.4, async: true },
     { do: 'despawn', id: 'door-open' },
     { do: 'walk', who: 'juniper', path: [[O_PLAYER.at[0] + 2, O_PLAYER.at[1] - 1]], speed: 1.5, async: true },

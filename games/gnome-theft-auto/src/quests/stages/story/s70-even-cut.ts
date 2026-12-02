@@ -2,8 +2,8 @@
 // s70a-even-cut.ts. Nothing here builds set dressing in the world: the scenes carry their own props (the cutscene-only
 // Grand Combine, prefab grand-combine-boss at the boss runner's scale 5, nose +z, rolling south; the Gilded Lawn-Throne,
 // its lamp, Vesper's top hat).
-// - e70-deck-road: the meridian where p3 begins (the boss runner's startZ -240): the deck seen from the player's eyes, the
-//   Guard on the west verge, Pip on the east one. p3 intro.
+// - e70-deck-road: the meridian where p3 begins (the boss runner's startZ -240): the player on the road behind the
+//   machine (where p2 slid them off its tail), the Guard on the west verge, Pip on the east one. p3 intro.
 // - e70-guard-kerb: the meridian at the z = -120 crossing, where p3 ends (endZ -120): the Guard sitting on the west kerb.
 //   p3 outro.
 // - e70-jam-street: the x = 0 road between the two blocks south of the crossing (z -104 .. -94), where the crew waits in
@@ -36,6 +36,7 @@ export const STAGES: readonly Stage[] = [
       mark('porcelain-guard', [-8.4, -249], 0, 'stand', 'the second, a step behind'),
       mark('porcelain-guard', [-8.4, -251], 0, 'stand', 'the third'),
       mark('pip', [10.6, -222], [0, -240], 'stand', 'p3 intro: on the east verge, jogging to keep up, looking up at the deck'),
+      mark('player', [-2.0, -251.5], Math.PI, 'stand', 'p3 intro (G12#1): on the road behind the machine, where p2\'s outro slid them off the deck\'s tail; the fight starts here'),
     ],
     cameras: [
       cam('boots', [-6.2, 0.45, -232], [-8.4, 0.6, -246], 'low on the road ahead of them: porcelain boots coming on in step, the wheels behind', 44),
@@ -135,11 +136,10 @@ export const STAGES: readonly Stage[] = [
 
 /** Existing stage id -> this row's quest ids to add to its usedBy. */
 export const USES: Record<string, string[]> = {
-  // p3 outro: Tansy on the phone at the map table.
-  'dust-safehouse': [P3],
-  // p3 intro: Juniper on the City Hall steps with the counter-order.
-  'city-hall-steps': [P3],
-  // The epilogue.
+  // The epilogue (FX24: p3's Tansy and Juniper are voices now, on the radio and on the Combine's horns). The bus stop
+  // also holds Cam's beat: W19's bench is on its west side (worldChanges/rows/epilogue.ts).
+  'dust-safehouse': [FINAL],
+  'city-hall-steps': [FINAL],
   'side-valve-bay': [FINAL],
   'gnomecino-door': [FINAL],
   'bus-stop': [FINAL],

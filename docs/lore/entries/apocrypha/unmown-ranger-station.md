@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Ranger Station, the Unmown hut]
 sources: [games/gnome-theft-auto/src/unmown/station.ts, games/gnome-theft-auto/src/living/config.ts]

@@ -21,7 +21,7 @@ The depot beside the Turfton Compost Heap on the Mossy Wood edge, where the bin 
 
 ## In the games
 
-Planned (E25). The garbage job: take a round from the whiteboard, collect bins with the Bin Lorry, tip at the depot. See R-207.
+The garbage job: take a round from the whiteboard, collect bins with the Bin Lorry, tip at the depot. See R-207.
 
 ## Loose threads
 

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Tarn]
 sources: [games/gnome-theft-auto/src/living/config.ts, games/gnome-theft-auto/src/living/highTarn.ts, games/gnome-theft-auto/src/birding/species.ts]

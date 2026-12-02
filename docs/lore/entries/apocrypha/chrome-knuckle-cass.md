@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E24-jobs-2.md]
 related: [pay-n-glaze, pay-n-glaze-work-orders, turfton]
@@ -21,7 +21,7 @@ Foreman of the Pay 'n' Glaze custom shop in Turfton. Her knuckles are chrome-pla
 
 ## In the games
 
-Planned (E24). Cass runs the work-order pegboard at the Turfton Pay 'n' Glaze lot, where the mechanic job starts.
+Cass runs the work-order pegboard at the Turfton Pay 'n' Glaze lot, where the mechanic job starts.
 
 ## Loose threads
 

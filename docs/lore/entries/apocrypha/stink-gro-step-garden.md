@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Step Garden, Stink-Gro Step Garden]
 sources: [games/gnome-theft-auto/src/towers/landmarks.ts]

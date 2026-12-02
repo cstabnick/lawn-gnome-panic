@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Boucle, Pardonlin Grand Prix]
 sources: [docs/roadmaps/gta-batch-3/E26-street-racing.md, docs/lore/rulings.md#r-215, docs/lore/rulings.md#r-216]

@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Swish Trowelly]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-166, docs/roadmaps/gta-batch-3/E19-courts-and-skate-park.md, games/gnome-theft-auto/src/court/types.ts]

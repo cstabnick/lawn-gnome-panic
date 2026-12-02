@@ -26,7 +26,7 @@ The Lawn-Throne is hydraulic, set at the deck's far end, where the Golden Acorn'
 
 ## In the games
 
-Planned: the deck's end in `ch5-even-cut-p3` ("The Gilded Lawn-Throne") and `ch5-even-cut`. A prop of the deck dressing (the deck itself is E-finale work).
+Gnome Theft Auto: the deck's end in `ch5-even-cut-p3` ("The Gilded Lawn-Throne") and `ch5-even-cut`. The throne is brought down to the road at the downtown crossing when the Combine is stopped; Clara holds the porch photograph on its step.
 
 ## Loose threads
 

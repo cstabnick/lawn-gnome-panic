@@ -26,11 +26,11 @@ The shed stands at x 586 to 598, z -22 to -6 (5 m high), with its only door on t
 
 ## In the games
 
-Gnome Theft Auto: a walk-in interior (`underspan-workshop`) entered from the Underspan; Hogweed's bench takes the parts for `sq-underspan-scrap-run`; the Updraft starts `sq-underspan-verticality`. The Dewdrop cradle is empty until E18 puts it there.
+Gnome Theft Auto: a walk-in interior (`underspan-workshop`) entered from the Underspan; Hogweed's bench takes the parts for `sq-underspan-scrap-run`; the Updraft starts `sq-underspan-verticality`. The Dewdrop cradle is empty until E18 puts it there. Hogweed claims to sell spare canopy and cord, but the game has no shop for it.
 
 ## Everyday
 
-- **Shops and stalls:** The price list by the door: "Fix a bell 2. Fix a hinge 3. Test something 0 (you pay in bruises)." A bell on the bench rings when the Updraft is honest.
+- **Shops and stalls:** The price list by the door: "Fix a bell 2. Fix a hinge 3. Test something 0 (you pay in bruises). Spare canopy 5. Spare almost 0." A bell on the bench rings when the Updraft is honest.
 - **Notices:** "Knock before you go in." "DEWDROP: PENDING (do not ask)." "Citations: please take one." A tally on the wall: "Days since the last test: a few."
 - **Sayings and habits:** "Nothing stays up, but things stay up longer if you believe." Visitors are handed an umbrella before they are asked what they want. "Keep arms in umbrella" is the shop's only safety rule.
 

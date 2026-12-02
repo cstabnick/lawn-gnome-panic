@@ -32,7 +32,7 @@ The Golden Acorn is still the ignition core. The existing `the-grand-combine` en
 
 ## In the games
 
-Planned (batch 3). #27 `m27-heap-of-trouble` (plates leave in four directions), #38 `m38-pail-pond` (the radio names all four), #41 `m41-pinwheel-ridge`, #46 `m46-starfall-at-the-anthill`, #50 `m50-trellisdown-tasting`, #52 `m52-the-test-cut`, #65 `m65-the-countess-relents`, #70 `ch5-even-cut`.
+#27 `m27-heap-of-trouble` (plates leave in four directions), #38 `m38-pail-pond` (the radio names all four), #41 `m41-pinwheel-ridge`, #46 `m46-starfall-at-the-anthill`, #50 `m50-trellisdown-tasting`, #52 `m52-the-test-cut`, #65 `m65-the-countess-relents`, #70 `ch5-even-cut`.
 
 ## Loose threads
 

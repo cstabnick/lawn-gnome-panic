@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Clog]
 sources: [games/gnome-theft-auto/src/boats.ts, docs/lore/rulings.md, games/gnome-theft-auto/src/wildAchievements.ts]

@@ -2,7 +2,7 @@
 // sends its Turfton FM bulletin when it turns on during play. STUB: E18 issue W0 writes the body.
 import type * as THREE from 'three';
 import type { QuestSave } from '../quests/types';
-import { activeWorldChanges, choiceOf, endingOf, worldBulletinKey, worldChangeDef } from './defs';
+import { activeWorldChanges, bulletinChoiceOf, choiceOf, endingOf, worldBulletinKey, worldChangeDef } from './defs';
 import { worldChangeBuilder, worldStates, type WorldChangeBuilt } from './registry';
 import './rows';
 
@@ -86,7 +86,7 @@ export function installWorldChanges(deps: WorldChangesDeps): WorldChanges {
   }
 
   function announce(id: string): void {
-    const ending = endingOf(deps.saves());
+    const ending = bulletinChoiceOf(id, deps.saves());
     const def = worldChangeDef(id);
     const text = ending === 'B' && def?.bulletinB ? def.bulletinB : def?.bulletin;
     if (!text || announced.has(id)) return;

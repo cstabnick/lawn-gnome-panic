@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Bodega and Sons, John Bodegas Shop]
 sources: [docs/design/gnome-theft-auto/world-lore.md, docs/design/gnome-theft-auto/brands.md, docs/lore/rulings.md#r-170]

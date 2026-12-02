@@ -63,6 +63,7 @@ export const RUNWAY_INTRO: SceneScript = {
     { do: 'sfx', id: 'paper', at: 'tansy', gain: 0.5, async: true },
     { do: 'gesture', who: 'tansy', name: 'lean', s: 1.5, async: true },
     { do: 'wait', s: 2 },
+    { do: 'face', who: 'tansy', at: 'pip', s: 0.3 },
     cut(TABLE.single('tansy', 'mcu')),
     { do: 'say', who: 'tansy', text: 'Three sides scouted, Wally fetched. Five snipers, one gate. We\'re not driving in.' },
     // Pip runs in from his mark to the table: a moving MS, then the line.
@@ -145,6 +146,10 @@ export const SANDPIT_DROP_INTRO: SceneScript = {
     // Tansy, one word, the old reflex; then she lets him say it anyway (her change this act).
     cut(TABLE.single('tansy', 'mcu')),
     { do: 'say', who: 'tansy', text: 'Don\'t.' },
+    cut(TABLE.single('pip', 'mcu')),
+    { do: 'say', who: 'pip', text: 'You said go last time.' },
+    cut(TABLE.single('tansy', 'mcu')),
+    { do: 'say', who: 'tansy', text: 'That was a board. This is a parachute.' },
     cut(TABLE.single('pip', 'mcu')),
     beat('tiny'),
     { do: 'say', who: 'pip', text: 'Five snipers watch the gate. So we don\'t use the gate.' },

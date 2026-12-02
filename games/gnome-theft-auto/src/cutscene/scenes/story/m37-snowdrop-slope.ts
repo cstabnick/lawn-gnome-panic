@@ -2,10 +2,11 @@
 // barrel and offers tea before anything, tells the crew the plows now know the bend and names Gentian Bootlace, the only
 // one who owes him,. Mid (the foot of the Bootlace Tow): two HOA salt-plows crest the
 // rise behind the crew, cutscene only; the driver holds up the slope's missing salt permit. Outro (the lodge door, snow
-// glare): Gentian Bootlace's first scene, the bunks, and a woolly sock on every peg; one quiet beat for Pip.
+// Outro (the lodge door at night, the porch stove lit): Gentian Bootlace's first scene, the bunks, and a woolly sock on
+// every peg; one quiet beat for Pip.
 // Notes: docs/design/gnome-theft-auto/direction/scenes/m37-snowdrop-slope-{intro,mid,outro}.md
 import type { SceneScript, Vec2 } from '../../script';
-import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
+import { beat, coverage, cut, exchangeLooks, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, spot, up } from './kit';
 
 const BEND = 'theo-bend-dawn';
@@ -41,6 +42,8 @@ export const M37_INTRO: SceneScript = {
     { id: 'mug2', prefab: 'cocoa-mug', at: [47.9, -344.4], yaw: 1.2, size: 0.22, by: 'h' },
   ],
   steps: [
+    // Theo talks to Pip all through the first half: his front is to the boy, not to the fire.
+    { do: 'face', who: 'theo', at: 'pip', s: 0.2, async: true },
     // Hook: steam off the pot, the ladle going round, and a tin mug set down hard enough to ring.
     cut(spot(BEND, 'barrel')),
     { do: 'sfx', id: 'pour', at: 'theo', gain: 0.6, async: true },
@@ -49,12 +52,12 @@ export const M37_INTRO: SceneScript = {
     { do: 'sfx', id: 'clink', at: 'theo', gain: 0.5, async: true },
     // Setup: the rule of the bend, then who he is.
     cut(PIPTALK.single('theo', 'ms')),
-    { do: 'say', who: 'theo', text: "Tea first, trouble after. That is the bend's only rule." },
+    { do: 'say', who: 'theo', text: 'One rule at my bend, friend. Tea, then trouble.' },
     // Pip, bouncing, with the question nobody asked.
     cut(PIPTALK.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'The plows know this bend now! Can we hide in the barrel?' },
+    { do: 'say', who: 'pip', text: 'The plows know this bend now! Can we hide in the barrel? It\'s big!' },
     cut(PIPTALK.single('theo', 'mcu', { height: 'low' })),
-    { do: 'say', who: 'theo', text: 'A barrel keeps tea warm, Pip. It does not keep plows out.' },
+    { do: 'say', who: 'theo', text: "A barrel keeps tea warm, Pip. It doesn't keep plows out." },
     // The turn: the bend is for resting, not hiding.
     cut(pushIn('theo', 'mcu', 3.2, { toward: 'pip', side: -25 })),
     { do: 'say', who: 'theo', text: 'A bend is for resting, friend. Not for hiding.' },
@@ -68,17 +71,18 @@ export const M37_INTRO: SceneScript = {
     cut(PIPTALK.single('theo', 'mcu')),
     { do: 'say', who: 'theo', text: 'Up the rope-tow road. Gentian Bootlace keeps the Woolly Sock Lodge.' },
     cut(PIPTALK.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'Why would she help us?' },
+    { do: 'say', who: 'pip', text: 'Why would she help us? Nobody helps us. ...Apart from Theo. Hi, Theo.' },
     cut(PIPTALK.single('theo', 'mcu')),
-    { do: 'say', who: 'theo', text: 'She owes me. She is the only one. Kindness pays slow.' },
+    { do: 'say', who: 'theo', text: "She owes me. She's the only one who does. Kindness pays slow." },
     cut(PIPTALK.single('pip', 'mcu')),
     { do: 'say', who: 'pip', text: 'What does she owe you?' },
     cut(PIPTALK.single('theo', 'mcu', { height: 'low' })),
     { do: 'say', who: 'theo', text: 'A thermos. A favour. Forty socks.' },
     // Button: the mug goes round, and somewhere down the highway a diesel that is not a friend.
+    { do: 'face', who: 'theo', at: 'player', s: 0.3, async: true },
     cut(shot('theo', 'ms', { toward: 'player', side: 40 })),
     { do: 'give', from: 'theo', to: 'player', prop: 'cocoa-mug', s: 1.1 },
-    { do: 'say', who: 'theo', text: 'Drink. Then drive. Roads are slick, friend. Clay is brittle.' },
+    { do: 'say', who: 'theo', text: 'Drink, then drive. Slick road, brittle clay.' },
     { do: 'sfx', id: 'engine-rev', at: up(10, -310, 1), gain: 0.4, async: true },
     cut(shot('pip', 'mcu', { toward: 'theo', side: 25 })),
     { do: 'gesture', who: 'pip', name: 'flinch', s: 0.9, async: true },
@@ -125,7 +129,7 @@ export const M37_MID: SceneScript = {
     { do: 'sfx', id: 'engine-rev', at: 'plow-1', gain: 0.35, async: true },
     cut(TOWTALK.single('pip', 'mcu')),
     { do: 'gesture', who: 'pip', name: 'flinch', s: 0.8, async: true },
-    { do: 'say', who: 'pip', text: 'Do you hear that? That is a plow sound.' },
+    { do: 'say', who: 'pip', text: "Do you hear that? That's a plow sound! ...Or a very big bee." },
     // The reveal: the rise, then two plows over it.
     { do: 'stinger', id: 'danger' },
     cut(spot(FOOT, 'ridge')),
@@ -139,12 +143,13 @@ export const M37_MID: SceneScript = {
     { do: 'say', who: 'grit', text: 'This slope has no salt permit. Please hold still.', hz: 96 },
     ...reaction('pip', { toward: 'player', gesture: 'flinch', size: 'mcu', hold: 'pause' }),
     // The plan, said fast, and the one thing Pip is right about.
+    ...exchangeLooks('pip', 'player'),
     cut(TOWTALK.single('pip', 'mcu')),
     { do: 'say', who: 'pip', text: 'Skis from the lodge rack! Up the tow, down through the gates!' },
     cut(TOWTALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Why gates?' },
     cut(TOWTALK.single('pip', 'mcu', { height: 'low' })),
-    { do: 'say', who: 'pip', text: 'Plows are wide. Gates are narrow. That is all of science.' },
+    { do: 'say', who: 'pip', text: "Plows are wide! Gates are narrow! That's all of science. ...Probably." },
     // Button: the plows idle, blades down, and the tow keeps clacking as if nothing has happened.
     cut(spot(FOOT, 'wide')),
     { do: 'horn', vehicle: 'plow-2' },
@@ -161,15 +166,18 @@ const GEN = coverage('gentian', 'player', 1);
 const GENPIP = coverage('gentian', 'pip', 1);
 
 /**
- * Snow glare at the lodge door. Gentian counts boots in threes, says the plows turned at her gate, and shows them the
- * pegs: a woolly sock on every one, one of them Pip's. One quiet beat, no gag on top; then the lodge is theirs.
+ * Night at the lodge door, the porch stove glowing. Gentian counts boots in threes, says the plows turned at her gate, and
+ * shows them the pegs: a woolly sock on every one, one of them Pip's. One quiet beat, no gag on top; then the lodge is
+ * theirs, a bunk whenever they pass.
  */
 export const M37_OUTRO: SceneScript = {
   id: 'm37-snowdrop-slope-outro',
   stage: { kind: 'world' },
-  sky: 'noon',
+  sky: 'night',
   music: 'warm',
   ambience: 'snow',
+  // GR6: the pot-belly stove on the porch is the key light; the faces get the warm fill besides.
+  keyLights: [{ at: 'stove', lift: 0.7, color: 0xff8a3a, intensity: 9, range: 10, flicker: true }],
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/m37-snowdrop-slope-outro.md', kind: 'outro' },
   actors: [
     { id: 'player', player: true, held: null, at: D_YOU.at, yaw: D_YOU.yaw },
@@ -177,6 +185,7 @@ export const M37_OUTRO: SceneScript = {
     { id: 'pip', preset: 'pip', held: null, at: D_PIP.at, yaw: D_PIP.yaw },
   ],
   props: [
+    { id: 'stove', prefab: 'stove', at: [-437.6, -1016.8], yaw: Math.PI / 2, size: 1.1, by: 'h' },
     // L95: socks drying on the pegs, seen only here. The crew's own socks are the last three on the near rack.
     { id: 'rack-a', prefab: 'sock-rack', at: [-441.4, -1024.2], yaw: Math.PI / 2, size: 1.5, by: 'w' },
     { id: 'rack-b', prefab: 'sock-rack', at: [-441.4, -1016.4], yaw: Math.PI / 2, size: 1.5, by: 'w' },
@@ -193,7 +202,7 @@ export const M37_OUTRO: SceneScript = {
     { do: 'sfx', id: 'crunch', at: 'player', gain: 0.5, async: true },
     // Pip, arriving at speed, and the gate that held.
     cut(GENPIP.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'The plows! We lost them! Mostly! One is stuck in the tow!' },
+    { do: 'say', who: 'pip', text: "We lost the plows! Mostly! One's stuck in the tow! I didn't do that. Probably." },
     cut(GENPIP.single('gentian', 'mcu')),
     { do: 'say', who: 'gentian', text: 'They turned at my gate. I pointed at one. Firmly.' },
     // The pegs, along the wall: the picture says the rest.
@@ -202,11 +211,11 @@ export const M37_OUTRO: SceneScript = {
     { do: 'sfx', id: 'cloth', at: up(-441, -1024, 1.5), gain: 0.5, async: true },
     { do: 'wait', s: 1.6 },
     cut(GENPIP.single('gentian', 'mcu')),
-    { do: 'say', who: 'gentian', text: 'Bunks are made. A woolly sock on every peg. Nobody sleeps cold here.' },
+    { do: 'say', who: 'gentian', text: "Bunks are made, a woolly sock on every peg. Nobody sleeps cold here." },
     // The quiet beat: Pip finds his name on a sock. Music out, one held silence, no gag on top.
     { do: 'music', track: null, fade: 0.6 },
     cut(GENPIP.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'There is one with my name on it.' },
+    { do: 'say', who: 'pip', text: "There's one with my name on it." },
     beat('beat'),
     cut(GENPIP.single('gentian', 'mcu')),
     { do: 'say', who: 'gentian', text: 'Of course there is. Put your foot in it.' },
@@ -215,7 +224,7 @@ export const M37_OUTRO: SceneScript = {
     // Button: the lodge is theirs, and she is still counting.
     cut(shot('gentian', 'ms', { toward: 'player', side: 40 })),
     { do: 'gesture', who: 'gentian', name: 'point', s: 1.2, async: true },
-    { do: 'say', who: 'gentian', text: 'Bunk, wardrobe, a hook for every hat. This lodge is yours. Three layers!' },
+    { do: 'say', who: 'gentian', text: 'A bunk whenever you pass, and a hook for every hat. Now, soup! Pip, sit.' },
     { do: 'wait', s: 1.0 },
   ],
 };

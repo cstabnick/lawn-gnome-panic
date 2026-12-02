@@ -52,12 +52,12 @@ and the invitation, with a `pushIn` on the last line; `putter-high` and `lawn-wi
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Basil | A mole did that. A mole did that, I tell you. | his catchphrase |
+| Basil | A mole did that. A mole did that, I'm telling you. | his catchphrase |
 | Peony | No mulligans, Basil. | pays off the intro |
 | Basil | Practice, Dame Peony. This is practice. | |
 | Peony | The course is yours for a week. | after a nod and the one held silence |
 | Player | About Vesper... | |
-| Peony | I have not heard a word about Vesper. Say it again, quieter. | the turn in her arc |
+| Peony | I haven't heard a word about Vesper. Say it again, quieter. | the turn in her arc |
 
 ## 8. Music and sound
 

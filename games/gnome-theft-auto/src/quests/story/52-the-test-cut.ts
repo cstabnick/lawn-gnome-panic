@@ -1,12 +1,13 @@
 // Story row 52 (docs/design/gnome-theft-auto/story-outline.md): The Test Cut, the extended quest that turns act III into
-// act IV. Previously: the Flock, the moles and Dame Peony are all at Hedgeworth for the test, and the crew holds the
+// act IV. Coming in: the Flock, the moles and Dame Peony are all at Hedgeworth for the test, and the crew holds the
 // other three parts (power, guidance, money). Tonight the fourth part, the Grand Combine's cutting deck, is tested on
 // Peony's course, and nothing the crew has can stop it.
-// - p1 Tee Time (day, then dusk): Peony puts the player in a caddy bib for Vesper's backers' gala; caddy the
+// - p1 Tee Time (day, then dusk): Peony hands the player a caddy bib in the scene (worn there only, G11#6: the
+//   objectives promise no disguise) for Vesper's backers' gala; caddy the
 //   Countess's bag down to the first tee, then overhear Vesper and the Countess at the terrace rail ("a straight line
 //   through the ninth"; the Countess flinches at "vines").
 // - p2 Mow Line (dusk): the deck wakes behind the hedge in the middle of the course; moles first (Tumblesoil's family
-//   off the ninth green to the Burrow Door, L58), then crack the HOA marshals roping the Clubhouse path, then Peony (with
+//   off the ninth green to the Burrow Door, L58: they went home from Thrift's shed when Basil made his peace, G11#4), then crack the HOA marshals roping the Clubhouse path, then Peony (with
 //   Basil and Thrift) to the Clubhouse door. The Flock stand in the line and hop clear on one leg.
 // - p3 Against the Deck (dusk): 60 s on the ninth against the deck's escort (the deck itself is a cutscene set piece
 //   and cannot be damaged: the outline's fallback); Pip and Tansy come in on the radio. The player's best shot, off
@@ -108,7 +109,7 @@ const QUESTS: readonly QuestDef[] = [
         onBoard: 'Tumblesoil climbs in. Five small moles climb in after her, oldest first.',
         onDrop: 'The family goes down through the Burrow Door. Tumblesoil waits at the top, looking west.',
         banter: [
-          'Tumblesoil: "Gently over the bumps, dear one. The little ones are counting."',
+          'Tumblesoil: "Gently over the bumps. The young ones are counting them."',
           'Tumblesoil: "Five. Yes. That is all of them. Most kind."',
           'Tumblesoil: "We dig under every garden in Turfton. Never once under a machine like that."',
         ],
@@ -222,34 +223,34 @@ export const STORY: StoryFile = {
       0: brief(
         ['peony', 'The Flock is here, the moles are under my ninth. Tonight they test the deck.'],
         ["peony", "Mr Thorne's backers dine on my terrace first. Caddy for them. I will say nothing."],
-        ['peony', 'Hedgeworth, my dear: in through the Kicked Board. Two hundred and fifty acorns.'],
+        ['peony', 'In through the Kicked Board, my dear, and up to the terrace. Quietly.'],
       ),
-      1: call(['peony', 'Bag down, my dear. Now drift back to the rail. Caddies drift.']),
+      1: call(['peony', 'Bag down. Now drift back to the rail. Caddies drift.']),
     },
     [P2]: {
       0: brief(
-        ['pip', 'The HOA radio just said "deck awake". That is a very big blade!'],
-        ['tumblesoil', 'Moles first, dear one, if it pleases the Hall. Then the rest.'],
-        ['peony', 'The Burrow Door, then back for us. Four hundred acorns. Mind the marshals.'],
+        ['pip', "HOA radio just said 'deck awake'! That's fine. That's not fine at all!"],
+        ['tumblesoil', 'The young ones first, dear one. I will count them down the Door myself.'],
+        ['peony', 'The Burrow Door, then back for us. There are marshals on the cart path.'],
       ),
-      1: call(['thrift', 'Marshals on my cart path, roping it off. Rope. On my path.']),
-      2: call(['peony', 'Path is clear. We are at the shed, my dear. Basil has the flag.']),
+      1: call(['thrift', "Marshals on my cart path, roping it off. Rope. On my path."]),
+      2: call(['peony', 'Path is clear. We are at the shed. Basil has the flag.']),
     },
     [P3]: {
       0: brief(
-        ['tansy', 'Pip and I are on the radio. Coming in by the board. Hit it.'],
-        ['pip', 'Everything we have! Carts, balls, my toolbox. Everything!'],
-        ['peony', 'Sixty seconds on my ninth, my dear. Four hundred acorns. Make it count.'],
+        ['tansy', "Hit the escort. Then the deck. Don't stop till the minute's up."],
+        ['pip', "Everything we've got! Not my toolbox. ...Fine, my toolbox!"],
+        ['peony', 'Sixty seconds on my ninth, my dear. Make them count.'],
       ),
     },
     [FINAL]: {
       0: brief(
-        ['tansy', 'Nothing works on it. Go. Everyone in the cart, out by the arches.'],
-        ['peony', 'Through the hedge, my dear, and out by the Kicked Board. Seven hundred and fifty.'],
+        ['tansy', "Cart's at the steps. Everyone in. Out by the arches."],
+        ['peony', 'Through the hedge, then the Kicked Board. Play it as a dogleg, my dear.'],
       ),
       1: call(
-        ['vesper', 'Friends of Turfton. The test is concluded. The deck performs to specification.'],
-        ['vesper', 'The Even Cut will take place on the longest day. Thank you.'],
+        ['vesper', 'To the cart crossing the ninth. You drive very well, friend.'],
+        ['vesper', 'The deck so admires a good line. It is coming to see yours.'],
       ),
     },
   },

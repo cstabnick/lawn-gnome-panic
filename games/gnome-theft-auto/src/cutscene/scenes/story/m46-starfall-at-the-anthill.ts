@@ -1,21 +1,24 @@
-// Story row 46 (m46-starfall-at-the-anthill): Starfall at the Anthill, act III's one long adventure. Eight scenes:
+// Story row 46 (m46-starfall-at-the-anthill): Starfall at the Anthill, act III's one long adventure. Nine scenes:
 // - p1-intro (night): the Long Shelf's steps. Betony explains the Even Line in two stars and a ruler, lends the player a
 //   faculty gown (it hides the hat), and Dean Inkwell's lantern comes up the quad to the gate and goes away satisfied.
-// - p2-intro (night): the ants' north door. One ant on the step, a bowl, a tapping; Pip does not like ants; the ant turns
-//   and points at the Trencher.
+// - p2-intro (night): the ants' north door. One ant on the step, a bowl, a tapping; Pip does not like ants, and says why
+//   he is here at all (Tansy sent him on the Snail-Coach with the sugar he forgot); the ant turns and points at the Trencher.
 // - p2-outro (dawn): the rent is counted, twice; a line of ants parts up the mound; Pip thanks a landlord.
 // - p3-intro (dawn): the summit. The dome groans open, a technician lifts the lens to the last star, six white coats on
 //   the rim, and one of them looks up from the road.
 // - p3-outro (dawn): the lens in the player's hands, the work order with the Dean's name under it, an HOA radio ringing,
 //   and headlights starting up the Anthill road.
 // - intro (dawn, the final): Betony's farewell on the observatory step. She signs the lens; she stays with the sky; Pip
-//   stays with the ants. The vans below, and the quick way down.
+//   stays with the ants. The vans below, and Pip's one act III "Okay, hear me out": the Dean's cart, the Dean's ramp.
 // - mid (dawn): the top of the run-up. The ramp ends in air. Wally on the radio.
-// - outro (dawn): Rootwell Field. Wind-Sock Wally in his deck chair (his intro card), the plane lifting, Rootwell
-//   dropping away and the Anthill's dome open and empty behind (W12).
+// - field (dawn, the flight step's beat): Rootwell Field. Wind-Sock Wally in his deck chair (his intro card) hands the
+//   player his Crop Duster and stays put (his knees).
+// - outro (dawn, in the air): the player's plane over the Anthill's open dome; Betony and Pip on the summit; Wally
+//   stands up in his chair; "Where to, kid?" / "The lodge."; the dome open and empty (W12). The player keeps flying.
 // Stages: quests/stages/story/s46-starfall-at-the-anthill.ts. Notes: direction/scenes/<scene id>.md.
-import type { ScriptActor, SceneScript, Step, Vec2 } from '../../script';
-import { beat, coverage, cut, insert, pushIn, reaction, shot } from '../../direct';
+import type { ScriptActor, SceneScript, Step, Vec2, Vec3 } from '../../script';
+import { beat, coverage, cut, exchangeLooks, insert, pushIn, reaction, shot } from '../../direct';
+import { heightAt } from '../../../terrain';
 import { markOf, spot, up } from './kit';
 
 type Look = NonNullable<ScriptActor['look']>;
@@ -77,7 +80,7 @@ const P1_INTRO: SceneScript = {
     { do: 'say', who: 'player', text: 'And the Combine?' },
     { do: 'face', who: 'betony', at: 'player', s: 0.4 },
     cut(pushIn('betony', 'mcu', 2.8, { toward: 'player', side: 25 })),
-    { do: 'say', who: 'betony', text: 'Cuts along it. The line is level. That is the whole problem.' },
+    { do: 'say', who: 'betony', text: 'Cuts along it. A level line, through everything. I drew it too well.' },
     ...reaction('player', { toward: 'betony', size: 'mcu', side: -25, hold: 'pause' }),
     // 4. The gown: held out, handed over. The hat goes under it; that is the plan.
     { do: 'give', from: 'betony', to: 'player', s: 1.0, async: true },
@@ -89,7 +92,7 @@ const P1_INTRO: SceneScript = {
     cut(STEP.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Over the hat?' },
     cut(STEP.single('betony', 'mcu')),
-    { do: 'say', who: 'betony', text: 'It is cut for it. Professors have hats too. Some of us have two.' },
+    { do: 'say', who: 'betony', text: "It's cut for it. Professors have hats too. Some of us have two." },
     // 5. The turn: gravel at the gate, and the lantern held up. The Dean, on his rounds.
     { do: 'sfx', id: 'crunch', at: 'lovage', gain: 0.6, async: true },
     { do: 'face', who: 'betony', at: 'lovage', s: 0.5, async: true },
@@ -106,7 +109,7 @@ const P1_INTRO: SceneScript = {
     cut(shot('player', 'mcu', { toward: 'lovage', side: -20 })),
     { do: 'wait', s: 1.3 },
     cut(GATE.single('lovage', 'mcu')),
-    { do: 'say', who: 'lovage', text: 'Splendid. We must be mindful of the optics. Goodnight.' },
+    { do: 'say', who: 'lovage', text: "Splendid. I shan't ask. Questions get minuted. Goodnight." },
     // He glides back to his round; the lantern shrinks down the path.
     { do: 'walk', who: 'lovage', path: [[1110.5, -256]], speed: 1.3, async: true },
     { do: 'music', track: 'mystery', fade: 1.0, async: true },
@@ -115,7 +118,7 @@ const P1_INTRO: SceneScript = {
     // 6. Button: the gown worked, and Betony's verdict on the Dean.
     { do: 'face', who: 'betony', at: 'player', s: 0.4 },
     cut(STEP.single('betony', 'mcu')),
-    { do: 'say', who: 'betony', text: 'He never looks at anything he has signed.' },
+    { do: 'say', who: 'betony', text: "He never looks at anything he's signed." },
     ...reaction('player', { toward: 'betony', gesture: 'nod', size: 'mcu', side: -25, hold: 'pause' }),
   ],
 };
@@ -135,6 +138,8 @@ const BOWL_AT = up(1170.4, 80.1, 0.02);
 
 /** The three below the step: Betony and Pip, one side of their line. */
 const LAWN = coverage('betony', 'pip', -1);
+/** Pip and the player on the lawn, for the Snail-Coach beat. */
+const PIP_DOOR = coverage('pip', 'player', 1);
 
 const P2_INTRO: SceneScript = {
   id: 'm46-starfall-at-the-anthill-p2-intro',
@@ -163,16 +168,27 @@ const P2_INTRO: SceneScript = {
     { do: 'wait', s: 1.0 },
     // 2. Setup: Pip, as far from the door as he can stand and still be at it.
     cut(shot('pip', 'ms', { toward: 'betony', side: 10, handheld: 0.015 })),
-    { do: 'say', who: 'pip', text: 'Ants. I do not like ants.' },
+    { do: 'say', who: 'pip', text: "Ants. Lots of ants. I don't like ants." },
     { do: 'face', who: 'pip', at: 'betony', s: 0.3 },
-    { do: 'say', who: 'pip', text: 'That one is holding a bowl at me. Why a bowl?' },
+    { do: 'say', who: 'pip', text: "That one's holding a bowl at me! Why a bowl?" },
     { do: 'face', who: 'betony', at: 'pip', s: 0.4 },
     cut(LAWN.single('betony', 'mcu')),
-    { do: 'say', who: 'betony', text: 'It is the landlord. The university is late again.' },
+    { do: 'say', who: 'betony', text: "It's the landlord. The university's late again." },
     cut(shot('player', 'mcu', { toward: 'betony', side: -25, height: 'high' })),
     { do: 'say', who: 'player', text: 'Late with what?' },
     cut(LAWN.single('betony', 'mcu')),
     { do: 'say', who: 'betony', text: 'Sugar. A bowl a night. Nobody goes up the mound unpaid.' },
+    // G11#31 / D47: why Pip is at Rootwell at all. One look between him and the player, and the sugar he was sent with.
+    ...exchangeLooks('pip', 'player'),
+    cut(PIP_DOOR.single('player', 'mcu')),
+    { do: 'say', who: 'player', text: 'Pip. Why are you here?' },
+    cut(PIP_DOOR.single('pip', 'mcu')),
+    { do: 'say', who: 'pip', text: "Tansy sent me on the Snail-Coach. She said you'd forget the sugar." },
+    cut(PIP_DOOR.single('player', 'mcu')),
+    beat('pause'),
+    cut(PIP_DOOR.single('pip', 'mcu', { height: 'low' })),
+    { do: 'gesture', who: 'pip', name: 'facepalm', s: 1.0, async: true },
+    { do: 'say', who: 'pip', text: 'I forgot the sugar.' },
     // 3. The turn: the ant does not speak. It turns, and points.
     { do: 'music', track: 'heist', fade: 0.4, async: true },
     cut(spot(DOOR, 'ant-eye')),
@@ -186,13 +202,13 @@ const P2_INTRO: SceneScript = {
     { do: 'face', who: 'betony', at: [1180, 40], s: 0.5 },
     { do: 'wait', s: 0.9 },
     cut(LAWN.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'It is pointing. Why is it pointing?' },
+    { do: 'say', who: 'pip', text: "It's pointing! Why's it pointing?" },
     cut(shot('betony', 'mcu', { side: -25 })),
-    { do: 'say', who: 'betony', text: 'At the Trencher. That is where the sugar is kept.' },
+    { do: 'say', who: 'betony', text: "At the Trencher. That's where the sugar's kept." },
     // 4. The job, to the player, three clauses.
     { do: 'face', who: 'betony', at: 'player', s: 0.4 },
     cut(pushIn('betony', 'mcu', 2.6, { toward: 'player', side: -25 })),
-    { do: 'say', who: 'betony', text: 'Take a barrow from behind it. Fill it. Do not spill.' },
+    { do: 'say', who: 'betony', text: "Take a barrow from behind it. Fill it. Don't spill." },
     ...reaction('player', { toward: 'betony', gesture: 'nod', size: 'mcu', side: 25, hold: 'pause' }),
     // 5. Button: Pip tries a shortcut. He raises a fist to knock; the landlord turns back, and taps once.
     { do: 'face', who: 'pip', at: ANT, s: 0.4 },
@@ -240,13 +256,13 @@ const P2_OUTRO: SceneScript = {
     // 2. Pip, whispering, and Betony on the custom.
     { do: 'face', who: 'betony', at: 'pip', s: 0.4, async: true },
     cut(shot('pip', 'mcu', { toward: 'betony', side: 10 })),
-    { do: 'say', who: 'pip', text: 'It is counting.' },
+    { do: 'say', who: 'pip', text: "It's counting. I lost count at four." },
     cut(LAWN.single('betony', 'mcu')),
     { do: 'say', who: 'betony', text: 'Twice. They always count twice.' },
     cut(shot('player', 'mcu', { toward: 'betony', side: -25, height: 'high' })),
-    { do: 'say', who: 'player', text: 'And if it is short?' },
+    { do: 'say', who: 'player', text: "And if it's short?" },
     cut(LAWN.single('betony', 'mcu')),
-    { do: 'say', who: 'betony', text: 'Then it is short twice.' },
+    { do: 'say', who: 'betony', text: "Then it's short twice." },
     // 3. The turn: the tapping stops. The line of ants across the way up parts, cleanly, down the middle.
     { do: 'wait', s: 0.8 },
     cut(spot(DOOR, 'door-wide')),
@@ -258,11 +274,11 @@ const P2_OUTRO: SceneScript = {
     { do: 'wait', s: 2.0 },
     // 4. Pip, who does not like ants, takes his hat off to one.
     cut(shot('pip', 'mcu', { toward: 'betony', side: 10 })),
-    { do: 'say', who: 'pip', text: 'They are letting us up.' },
+    { do: 'say', who: 'pip', text: "They're letting us up!" },
     { do: 'face', who: 'pip', at: ANT, s: 0.4 },
     { do: 'gesture', who: 'pip', name: 'tipHat', s: 1.2, async: true },
     cut(shot('pip', 'ms', { toward: 'betony', side: 15 })),
-    { do: 'say', who: 'pip', text: 'Thank you, sir. Or madam. Thank you.' },
+    { do: 'say', who: 'pip', text: 'Thank you, sir! Or madam! Thank you!' },
     // Button: the landlord taps once. Pip, beaming.
     cut(spot(DOOR, 'ant-eye')),
     { do: 'sfx', id: 'tap', at: 'ant', gain: 0.7 },
@@ -333,16 +349,16 @@ const P3_INTRO: SceneScript = {
     { do: 'face', who: 'pip', at: 'player', s: 0.4, async: true },
     { do: 'face', who: 'player', at: 'pip', s: 0.4 },
     cut(PIP_YOU.single('pip', 'mcu', { handheld: 0.015 })),
-    { do: 'say', who: 'pip', text: 'Six of them. In little white coats.' },
+    { do: 'say', who: 'pip', text: 'Six of them! In little white coats! Like dentists!' },
     cut(PIP_YOU.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Will they fight?' },
     cut(PIP_YOU.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'I will take the three on the left. Or one. I will take one.' },
+    { do: 'say', who: 'pip', text: "I'll take the three on the left! Or one. I'll take one." },
     // 4. The turn: the technician watching the road turns round.
     { do: 'face', who: 'tech-6', at: 'player', s: 0.6 },
     { do: 'music', track: null, fade: 0.3 },
     cut(shot('tech-6', 'mcu', { toward: 'player', side: 15, height: 'low' })),
-    { do: 'say', who: 'tech-6', text: 'Who is that, by the step?' },
+    { do: 'say', who: 'tech-6', text: "Who's that, by the step?" },
     { do: 'stinger', id: 'danger' },
     { do: 'face', who: 'tech-1', at: 'player', s: 0.5, async: true },
     { do: 'face', who: 'tech-3', at: 'player', s: 0.5, async: true },
@@ -351,7 +367,7 @@ const P3_INTRO: SceneScript = {
     // 5. Betony, quietly, to the player.
     { do: 'face', who: 'betony', at: 'player', s: 0.4 },
     cut(pushIn('betony', 'mcu', 2.6, { toward: 'player', side: 25 })),
-    { do: 'say', who: 'betony', text: 'Crack them. Then the lens. Gently. It is older than the Dean.' },
+    { do: 'say', who: 'betony', text: "Crack them. Then the lens. Gently: it's older than the Dean." },
     // Button: Pip goes first, at a run, before anybody can stop him.
     { do: 'music', track: 'chase', fade: 0.3 },
     { do: 'walk', who: 'pip', path: [[1235, 158]], run: true, async: true },
@@ -391,11 +407,11 @@ const P3_OUTRO: SceneScript = {
     { do: 'sfx', id: 'latch', at: 'player', gain: 0.5 },
     { do: 'wait', s: 1.6 },
     cut(RIM.single('betony', 'mcu')),
-    { do: 'say', who: 'betony', text: 'Still warm. It has been looking all night.' },
+    { do: 'say', who: 'betony', text: "Still warm. It's been looking all night." },
     // 2. The work order: Pip found it under the cradle.
     { do: 'sfx', id: 'paper', at: 'pip', gain: 0.6, async: true },
     cut(RIM.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'This was under it. It has the Dean\'s name on.' },
+    { do: 'say', who: 'pip', text: "This was under it! It's got the Dean's name on!" },
     cut(RIM.single('betony', 'mcu')),
     beat('beat'),
     { do: 'say', who: 'betony', text: 'Approved, L. Inkwell. Of course. He signs everything.' },
@@ -406,7 +422,7 @@ const P3_OUTRO: SceneScript = {
     { do: 'sfx', id: 'alarm', at: 'radio', gain: 0.8 },
     { do: 'face', who: 'pip', at: 'radio', s: 0.3, async: true },
     cut(shot('pip', 'mcu', { side: 25, handheld: 0.02 })),
-    { do: 'say', who: 'pip', text: 'That is an alarm. I know alarms.' },
+    { do: 'say', who: 'pip', text: "That's an alarm! I know alarms. I've set off most of them." },
     // 4. Button: far down the east flank, headlights start up the Anthill road.
     { do: 'drive', vehicle: 'van', path: VAN_UP, speed: 6, arrive: false, async: true },
     { do: 'music', track: 'tension', fade: 0.4 },
@@ -447,13 +463,13 @@ const FINAL_INTRO: SceneScript = {
     cut(FAREWELL.single('betony', 'mcu')),
     { do: 'say', who: 'betony', text: 'There. B. Sextant. So whoever looks through it knows.' },
     cut(FAREWELL.single('player', 'mcu')),
-    { do: 'say', who: 'player', text: 'You are not coming?' },
+    { do: 'say', who: 'player', text: "You're not coming?" },
     cut(FAREWELL.single('betony', 'mcu')),
     { do: 'say', who: 'betony', text: 'Somebody has to stay with the sky. And the rent.' },
-    // 2. Pip, who has been at the ants' door all night, volunteers.
+    // 2. Pip, who has been at the ants' door all night, volunteers (he takes the Snail-Coach home after).
     { do: 'face', who: 'betony', at: 'pip', s: 0.4, async: true },
     cut(STAY.single('pip', 'ms')),
-    { do: 'say', who: 'pip', text: 'I will stay too. Somebody has to carry the sugar.' },
+    { do: 'say', who: 'pip', text: "I'm staying too! Somebody's got to carry the sugar." },
     cut(STAY.single('betony', 'mcu')),
     beat('pause'),
     // 3. The sincere beat: no gag on it. She looks up, then at the player, and means it.
@@ -462,7 +478,7 @@ const FINAL_INTRO: SceneScript = {
     cut(FAREWELL.two('ms')),
     beat('pause'),
     cut(pushIn('betony', 'mcu', 3.2, { toward: 'player', side: 25 })),
-    { do: 'say', who: 'betony', text: 'Take it somewhere the ground is not level. Somewhere lovely, and uneven.' },
+    { do: 'say', who: 'betony', text: "Take it somewhere the ground isn't level. Somewhere lovely, and uneven." },
     ...reaction('player', { toward: 'betony', gesture: 'nod', size: 'mcu', side: -25, hold: 'pause' }),
     // 4. The turn: engines down the mound, the vans on the road. Pip at the rim.
     { do: 'music', track: null, fade: 0.6 },
@@ -473,12 +489,17 @@ const FINAL_INTRO: SceneScript = {
     { do: 'face', who: 'pip', at: 'player', s: 0.3 },
     { do: 'say', who: 'pip', text: 'Vans! On the road! The only road!' },
     cut(FAREWELL.single('betony', 'mcu')),
-    { do: 'say', who: 'betony', text: 'Not the only road.' },
-    // She points north, past the cones, at the ramp. The Dean's valet cart is parked at the top, keys in.
-    { do: 'face', who: 'betony', at: [1238, 130], s: 0.5 },
-    { do: 'gesture', who: 'betony', name: 'point', s: 1.6, async: true },
+    beat('beat'),
+    // D57: Pip's one act III "Okay, hear me out". He turns from the road, sees the Dean's cart at the top of the ramp,
+    // and has a plan before anybody can stop him.
+    { do: 'face', who: 'pip', at: [1238, 130], s: 0.4 },
+    cut(shot('pip', 'mcu', { side: -20, handheld: 0.015 })),
+    { do: 'say', who: 'pip', text: "Okay, hear me out. Don't look at the vans." },
+    { do: 'gesture', who: 'pip', name: 'point', s: 1.6, async: true },
     cut(spot('deans-leap-runup', 'lip-back')),
-    { do: 'wait', s: 2.2 },
+    { do: 'wait', s: 1.8 },
+    cut(shot('pip', 'mcu', { side: -35 })),
+    { do: 'say', who: 'pip', text: "The Dean's cart. The Dean's ramp. And the Dean's asleep!" },
     cut(FAREWELL.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Does it fly?' },
     // Button.
@@ -513,9 +534,10 @@ const FINAL_MID: SceneScript = {
     cut(spot('deans-leap-runup', 'lip-back')),
     { do: 'sfx', id: 'engine-rev', at: 'cart', gain: 0.5 },
     { do: 'sfx', id: 'static', gain: 0.5, async: true },
-    { do: 'say', who: 'wally', text: "Wind's nor'-nor'-east, kid. Good. Hit it straight and keep your foot down." },
+    { do: 'say', who: 'wally', text: "Wind-Sock Wally, kid. The Professor's pilot. Three knots, dead on the nose. Lovely." },
     // 3. Button: the player, hands on the wheel.
     cut(shot('player', 'mcu', { side: 15, height: 'low' })),
+    { do: 'say', who: 'wally', text: 'Hit it straight and keep your foot down.' },
     { do: 'sfx', id: 'engine-rev', at: 'cart', gain: 0.8 },
     { do: 'wait', s: 2.6 },
   ],
@@ -524,13 +546,100 @@ const FINAL_MID: SceneScript = {
 const FIELD = 'rootwell-field-tower';
 const F_WALLY = markOf(FIELD, 'wally');
 const F_YOU = markOf(FIELD, 'player');
-const PLANE_AT: Vec2 = [1300, 430];
-/** The take-off roll south down the runway and the climb out over the south lawn. */
-const CLIMB = [up(1300, 470, 0), up(1300, 560, 1), up(1300, 660, 10), up(1298, 780, 34)];
+/**
+ * Wally's Crop Duster on the runway abreast of the tower, nose north at the Anthill: the quest's flight step spawns the
+ * real plane on this spot (quests/story/46-*.ts PLANE_AT) as the field scene ends.
+ */
+const PLANE_AT: Vec2 = [1300, 516];
+const PLANE_YAW = Math.PI;
+/** Where the player is left standing, beside the plane's wing, when the field scene ends. */
+const BY_PLANE: Vec2 = [1292, 518];
 
 /** Wally in his chair and the player: one side of their line. */
 const CHAIR = coverage('wally', 'player', 1);
 
+/**
+ * The field (a beat as the flight step starts): Wally in his deck chair, his intro card, his knees, and his plane handed
+ * over with one reason the player can fly it. He does not stand: nothing is in the air yet.
+ */
+const FINAL_FIELD: SceneScript = {
+  id: 'm46-starfall-at-the-anthill-field',
+  stage: { kind: 'world' },
+  sky: 'golden',
+  ambience: 'wind',
+  direction: { notes: NOTES('m46-starfall-at-the-anthill-field'), kind: 'arrival' },
+  actors: [
+    { id: 'player', player: true, held: 'guidance-lens', at: F_YOU.at, yaw: F_YOU.yaw },
+    { id: 'wally', preset: 'wally', held: 'field-binoculars', at: F_WALLY.at, yaw: F_WALLY.yaw },
+  ],
+  vehicles: [
+    // Scene-only: removed when the scene ends, and the flight step's own plane appears on the same spot.
+    { id: 'plane', kind: 'plane', at: PLANE_AT, yaw: PLANE_YAW },
+  ],
+  steps: [
+    // 1. Hook: the deck chair at the foot of the very small tower, the windsock, the binoculars still up.
+    { do: 'gesture', who: 'wally', name: 'sit', s: 0.3 },
+    cut(spot(FIELD, 'chair')),
+    { do: 'sfx', id: 'flutter', gain: 0.5, async: true },
+    { do: 'wait', s: 1.6 },
+    // 2. Wally, without getting up: his first line, and his intro card.
+    cut(CHAIR.single('wally', 'mcu')),
+    { do: 'say', who: 'wally', text: 'Saw that. Four seconds of air. Not bad, kid.' },
+    { do: 'intro', who: 'wally' },
+    cut(CHAIR.single('player', 'mcu')),
+    { do: 'say', who: 'player', text: "You're the pilot?" },
+    cut(CHAIR.single('wally', 'mcu')),
+    { do: 'say', who: 'wally', text: "Was. Am. Knees don't do ladders before nine." },
+    // 3. The turn: the binoculars come down, and he nods at the runway. The plane, warm, nose at the Anthill.
+    { do: 'hold', who: 'wally', prop: null },
+    { do: 'gesture', who: 'wally', name: 'point', s: 1.4, async: true },
+    cut(spot(FIELD, 'runway')),
+    { do: 'sfx', id: 'engine-rev', at: 'plane', gain: 0.4, async: true },
+    { do: 'wait', s: 1.8 },
+    cut(CHAIR.single('wally', 'mcu')),
+    { do: 'say', who: 'wally', text: "She's warm, and she's yours. I'll talk you up from the chair." },
+    cut(CHAIR.single('player', 'mcu')),
+    { do: 'say', who: 'player', text: 'Me?' },
+    cut(CHAIR.single('wally', 'mcu', { height: 'low' })),
+    { do: 'say', who: 'wally', text: "You drove a golf cart off a hill. This is easier. It's got wings." },
+    // 4. Button: the binoculars go back up; the cut is the walk out (the chair looks away from the runway).
+    { do: 'hold', who: 'wally', prop: 'field-binoculars' },
+    cut(spot(FIELD, 'chair')),
+    { do: 'walk', who: 'player', path: [BY_PLANE], speed: 22, async: true },
+    { do: 'wait', s: 2.8 },
+    { do: 'face', who: 'player', at: PLANE_AT, s: 0.3 },
+    cut({ kind: 'cut', pos: up(1280, 532, 1.5), look: up(1296, 516, 1.4), fov: 44 }),
+    { do: 'sfx', id: 'engine-rev', at: 'plane', gain: 0.7 },
+    { do: 'wait', s: 1.4 },
+  ],
+};
+
+/** The air gate's height over the summit (the quest's OVER_DOME) as a world y: the flight holds it over the dome. */
+const OVER_Y = heightAt(1258, 158) + 22;
+/**
+ * The flight in the outro: in from the south over the mound, across the open dome at the gate's height, and on north
+ * and a little west, climbing, towards the lodge. Long enough to outlast the scene, so the player is handed the plane
+ * still flying (the vehicle is the player's own: `from: 'player'`).
+ */
+const FLIGHT: Vec3[] = [
+  [1266, OVER_Y - 2, 300],
+  [1258, OVER_Y, 158],
+  [1250, OVER_Y + 4, 40],
+  [1228, OVER_Y + 8, -100],
+  [1192, OVER_Y + 12, -240],
+  [1144, OVER_Y + 18, -380],
+  [1090, OVER_Y + 26, -520],
+];
+/** The flight's speed: it sets the outro's length (the drive is its last step), so the button holds about 3 s. */
+const FLIGHT_SPEED = 30;
+/** Betony and Pip on the summit forecourt, looking south, where the plane comes from. */
+const SKYWARD: Vec2 = [1262, 300];
+
+/**
+ * The outro, in the air (D53): over the Anthill at first light. Pip waves, Betony forgives a level line, Wally stands up
+ * in his chair (he stands only for something in the air), "Where to, kid?" / "The lodge.", and the dome below is open
+ * and empty (W12).
+ */
 const FINAL_OUTRO: SceneScript = {
   id: 'm46-starfall-at-the-anthill-outro',
   stage: { kind: 'world' },
@@ -538,46 +647,48 @@ const FINAL_OUTRO: SceneScript = {
   ambience: 'wind',
   direction: { notes: NOTES('m46-starfall-at-the-anthill-outro'), kind: 'outro' },
   actors: [
-    { id: 'player', player: true, held: 'guidance-lens', at: F_YOU.at, yaw: F_YOU.yaw },
-    { id: 'wally', preset: 'wally', held: 'field-binoculars', at: F_WALLY.at, yaw: towards(F_WALLY.at, [1240, 150]) },
-    // In the air: the same two, seated.
-    { id: 'wally-air', preset: 'wally', name: 'Wind-Sock Wally', held: null, at: PLANE_AT, seatedIn: 'plane', seat: 0 },
-    { id: 'player-air', player: true, held: null, at: PLANE_AT, seatedIn: 'plane', seat: 1 },
+    { id: 'player', player: true, held: null, at: [FLIGHT[0][0], FLIGHT[0][2]], seatedIn: 'plane', seat: 0 },
+    { id: 'betony', preset: 'betony', held: null, at: T_BET.at, yaw: towards(T_BET.at, SKYWARD) },
+    { id: 'pip', preset: 'pip', held: null, at: T_PIP.at, yaw: towards(T_PIP.at, SKYWARD) },
+    { id: 'wally', preset: 'wally', held: 'field-binoculars', at: F_WALLY.at, yaw: towards(F_WALLY.at, [1250, 160]) },
   ],
   vehicles: [
-    { id: 'plane', kind: 'plane', at: PLANE_AT, yaw: 0 },
+    { id: 'plane', kind: 'plane', from: 'player', at: FLIGHT[0], yaw: Math.PI },
   ],
   steps: [
-    // 1. Hook: Wally in his deck chair, binoculars up, still watching the Anthill.
-    { do: 'gesture', who: 'wally', name: 'sit', s: 0.3 },
-    cut(spot(FIELD, 'chair')),
-    { do: 'sfx', id: 'flutter', gain: 0.5, async: true },
-    { do: 'wait', s: 1.6 },
-    cut(shot('wally', 'mcu', { side: -25 })),
-    { do: 'say', who: 'wally', text: 'Saw that. Four seconds of air. Not bad, kid.' },
-    { do: 'intro', who: 'wally' },
-    // 2. He stands. Wally stands only for something in the air.
-    cut(shot('wally', 'ms', { side: -25 })),
-    { do: 'face', who: 'wally', at: 'player', s: 0.4 },
+    // 1. Hook: over the pilot's shoulder, the mound coming up and the white dome open at the top of it.
+    { do: 'drive', vehicle: 'plane', path: FLIGHT.slice(1), speed: FLIGHT_SPEED, arrive: false, async: true },
+    { do: 'gesture', who: 'wally', name: 'sit', s: 0.3, async: true },
+    { do: 'music', track: 'triumph', fade: 0.6, async: true },
+    cut({ kind: 'follow', who: 'plane', offset: [1.4, 2.8, -7.5], look: [0, -3, 30], lag: 0.2, fov: 55 }),
+    { do: 'sfx', id: 'engine-rev', at: 'plane', gain: 0.7, async: true },
+    { do: 'wait', s: 2.6 },
+    // 2. From the forecourt: the plane goes over the dome, low, and the two left on the summit look up.
+    cut({ kind: 'cut', pos: up(1232, 150, 1.4), look: 'plane', fov: 54 }),
+    { do: 'wait', s: 1.8 },
+    { do: 'gesture', who: 'pip', name: 'wave', s: 2.4, async: true },
+    cut(shot('pip', 'mcu', { side: 15 })),
+    { do: 'say', who: 'pip', text: 'Bye! Bring the plane back! Not the plane. You!' },
+    cut(shot('betony', 'mcu', { side: -20, height: 'low' })),
+    { do: 'say', who: 'betony', text: "Perfectly level. I'll forgive it, just this once." },
+    // 3. The field: Wally gets up out of his chair. Something is in the air.
+    cut(shot('wally', 'ms', { side: 20 })),
     { do: 'gesture', who: 'wally', name: 'stand', s: 0.8 },
-    { do: 'hold', who: 'wally', prop: null },
-    { do: 'say', who: 'wally', text: "Plane's warm. Stall speed twenty-two. Wind's sou'-sou'-east. Good." },
-    ...reaction('player', { toward: 'wally', gesture: 'nod', size: 'mcu', side: -25, hold: 'pause' }),
-    // 3. The lift: the roll down the runway, the wheels off.
-    { do: 'music', track: 'triumph', fade: 0.6 },
-    { do: 'drive', vehicle: 'plane', path: CLIMB, speed: 34, arrive: false, async: true },
-    cut(spot(FIELD, 'runway')),
-    { do: 'sfx', id: 'engine-rev', at: 'plane', gain: 0.8 },
-    { do: 'wait', s: 3.0 },
-    // 4. Rootwell dropping away behind: a camera on the tail, looking back over the pilot at the Anthill.
-    cut({ kind: 'follow', who: 'plane', offset: [1.1, 1.8, 3.4], look: [0, 0.8, -12], lag: 0.2, fov: 50 }),
     { do: 'sfx', id: 'static', gain: 0.4, async: true },
-    { do: 'say', who: 'wally-air', text: 'Rootwell, this is Wally. Two souls, one lens. Going home.' },
-    { do: 'wait', s: 0.8 },
-    // 5. Button: the Anthill's dome, open and empty under the morning (W12).
+    { do: 'say', who: 'wally', text: 'Dome looks empty from here, kid. Ants have it back.' },
+    { do: 'say', who: 'wally', text: 'Where to, kid?' },
+    // 4. The answer, in the cockpit: a camera off the nose, back on the pilot.
+    cut({ kind: 'follow', who: 'plane', offset: [1.1, 1.8, 3.4], look: [0, 1.0, 0.2], lag: 0.2, fov: 44 }),
+    beat('beat'),
+    { do: 'say', who: 'player', text: 'The lodge.' },
+    cut(shot('wally', 'mcu', { side: 20, height: 'low' })),
+    { do: 'sfx', id: 'static', gain: 0.4, async: true },
+    { do: 'say', who: 'wally', text: "Lodge it is. Wind's on your tail the whole way. Lovely." },
+    // 5. Button: a long lens from the Field on the Anthill's dome, open and empty under the morning (W12), the plane small
+    // beyond it.
     { do: 'music', track: 'turfton-dusk', fade: 1.4 },
     cut({ kind: 'cut', pos: up(1296, 560, 24), look: up(1258, 168.6, 6), fov: 18 }),
-    { do: 'wait', s: 1.8 },
+    { do: 'wait', s: 2.6 },
   ],
 };
 
@@ -589,6 +700,6 @@ export const SCENES: Record<string, SceneScript> = {
   [P3_OUTRO.id]: P3_OUTRO,
   [FINAL_INTRO.id]: FINAL_INTRO,
   [FINAL_MID.id]: FINAL_MID,
+  [FINAL_FIELD.id]: FINAL_FIELD,
   [FINAL_OUTRO.id]: FINAL_OUTRO,
 };
-

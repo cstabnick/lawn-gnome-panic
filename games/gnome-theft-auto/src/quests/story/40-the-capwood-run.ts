@@ -15,17 +15,17 @@ const ID = 'm40-the-capwood-run';
 const BERTHA: RaceRival = {
   name: 'Big-End Bertha', look: { hat: 0xff6a00, shirt: 0x3a2a2a, beard: 0xd8d0c0, dress: true }, tint: 0xb8452c,
   pace: 0.93, grip: 1.0, line: -2, aggression: 0.55,
-  taunts: ['Thirty years on this road. It still owes me a wheel nut.', 'Charter? I would sooner sign for a puncture.'],
+  taunts: ['Thirty years on this road. It still owes me a wheel nut.', "Charter? I'd sooner sign for a puncture."],
 };
 const DUNSTAN: RaceRival = {
   name: 'Dipstick Dunstan', look: { hat: 0xe8c33a, shirt: 0x2a3a4a, beard: 0x8a6a4a, glasses: true }, tint: 0xe8c33a,
   pace: 0.9, grip: 0.95, line: 2, aggression: 0.2,
-  taunts: ['After you! No, after me. Actually, excuse me, I am overtaking.', 'Sorry about the mud. It is not my mud.'],
+  taunts: ["After you! No, after me. Actually, excuse me, I'm overtaking.", "Sorry about the mud. It's not my mud."],
 };
 const FENNIMORE: RaceRival = {
   name: 'Fanbelt Fennimore', look: { hat: 0x3a7a6a, shirt: 0xd8d0c0, beard: null, freckles: true }, tint: 0x3a7a6a,
   pace: 0.96, grip: 1.05, line: 0, aggression: 0.7,
-  taunts: ['I am the youngest Carburettor! Also the loudest!', 'Is it a ford or a puddle? I will find out at speed.'],
+  taunts: ["I'm the youngest Carburettor! Also the loudest!", 'Is it a ford or a puddle? I will find out at speed.'],
 };
 
 const QUEST: QuestDef = {
@@ -71,12 +71,12 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['lugnut lulu', 'Previously: the HOA charter wants every Carburettor signed. Three of us said no.'],
-        ['lugnut lulu', 'Win the Capwood Run and the Carburettors back your crew. Low and loud!'],
-        ['lugnut lulu', 'North road past the Fells to the paddock. Three hundred fifty acorns.'],
+        ['lugnut lulu', 'Ha! The HOA wants every Carburettor signed. Three of us told it where to park.'],
+        ['lugnut lulu', "Win the Capwood Run and the Carburettors back your crew. I'll bring the noise."],
+        ['lugnut lulu', "North road past the Fells to the paddock. Don't bruise the caps."],
       ),
       1: call(
-        ['lugnut lulu', 'You won! Come to the Great Ring. Everyone is waiting to shout at you.'],
+        ['lugnut lulu', "You won! Ha! Get to the Great Ring, everyone's waiting to shout at you."],
         ['chanterelle', 'Section Nine: eleven bruised caps. Present yourself in person, and bring your hat.'],
       ),
     },

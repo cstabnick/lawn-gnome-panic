@@ -97,7 +97,7 @@ export const SIDE_UNLOCKS: readonly SideUnlock[] = [
   { questId: 'sq-hedgeworth-pro-lesson', after: 'm49-loamdeep', why: 'Basil wants to see the swing of whoever came through the board (needs Lost Balls).' },
   { questId: 'sq-loamdeep-lamps', after: 'm50-trellisdown-tasting', why: 'The Burrowfolk agreed to help; the lamp round is next (needs Sorting the Post).' },
   { questId: 'sq-loamdeep-under-chorus', after: 'm50-trellisdown-tasting', why: 'The lamps are lit; now the Under-Chorus wants its DJ (needs Lamplighters).' },
-  { questId: 'sq-hedgeworth-ninth-green', after: 'm50-trellisdown-tasting', why: "Thrift's moles under the ninth green (needs Lost Balls)." },
+  { questId: 'sq-hedgeworth-ninth-green', after: 'm50-trellisdown-tasting', why: "Thrift's moles are in his shed since m48; they go home to the green once Basil makes his peace (m52). Needs Lost Balls." },
   { questId: 'sq-hedgeworth-members-cup', after: 'm52-the-test-cut', why: "Peony's cup, on the first of the month (needs the pro's lesson)." },
   { questId: 'sq-hoa-audit', after: 'ch4-runway-flares', why: 'Spans all five biomes: only once the Fells and the Dust Flats are open.' },
   { questId: 'sr-ring-road', after: 'ch4-runway-flares', why: 'The last of the chain: the Ring Road time trial once the player has the airfield and the Fizz Cup nerve.' },
@@ -133,6 +133,25 @@ export function unlockMet(questId: string, saves: Record<string, QuestSave>): bo
 /** The table's quests that are unlocked in this save, in table order. */
 export function unlockedSideIds(saves: Record<string, QuestSave>): string[] {
   return SIDE_UNLOCKS.filter((u) => unlockMet(u.questId, saves)).map((u) => u.questId);
+}
+
+/** The story beat after which Driftwood lives at the Last Tube (his hut on the Saltbucket beach). */
+export const TESSIE_TUBE_AFTER = 'm43-saltbucket-boardwalk';
+/** The giver at the Last Tube (coastQuests.ts), where Driftwood waits once the boardwalk is done. */
+export const TESSIE_TUBE_GIVER = 'coast-last-tube';
+
+/** FX23: has Driftwood moved from the Loch Moss shore to the Last Tube (m43 done)? He cannot stand in two places. */
+export function tessieAtLastTube(saves: Record<string, QuestSave>): boolean {
+  return saves[TESSIE_TUBE_AFTER]?.state === 'done';
+}
+
+/** The same, read from the stored quest save (the live game; false when there is no storage, e.g. in a node test). */
+export function tessieAtLastTubeNow(): boolean {
+  try {
+    return tessieAtLastTube(JSON.parse(localStorage.getItem('gta-quests-v1') ?? '{}') as Record<string, QuestSave>);
+  } catch {
+    return false;
+  }
 }
 
 /** Story quests' marker colour (maps, 3D beam and badge). */

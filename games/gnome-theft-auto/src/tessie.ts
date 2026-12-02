@@ -6,6 +6,7 @@ import { heightAt, waterAt } from './terrain';
 import { BODIES, bodyRadius } from './water';
 import { TESSIE, VEHICLES } from './config';
 import { GIVERS } from './quests/defs';
+import { tessieAtLastTubeNow } from './quests/unlocks';
 import { createVehicle, removeVehicle } from './vehicles';
 import type { Blip, Hud, Player, Sfx, Vehicle, World } from './types';
 
@@ -148,6 +149,11 @@ export function createTessieWorld(deps: TessieWorldDeps): TessieWorld {
 
   function updateDriftwood(dt: number, player: Player, cutsceneActive: boolean): void {
     if (!flags.unlocked) return;
+    // FX23: from the boardwalk (m43) Driftwood lives at the Last Tube, so the loch shore is empty.
+    if (tessieAtLastTubeNow()) {
+      if (driftwood) driftwood.object.visible = false;
+      return;
+    }
     const giver = GIVERS[TESSIE.giver];
     if (!giver) return;
     if (!driftwood) driftwood = makeGnome(deps.scene, { ...randomTownLook(), ...DRIFTWOOD_LOOK });

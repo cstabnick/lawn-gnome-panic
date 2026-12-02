@@ -40,10 +40,10 @@ and cannot look at anything that reminds him: the lantern stops a hand short of 
 | --- | --- | --- |
 | 1 | Hook | Rootwell's signature: the library dead centre on the quad axis, one window lit; the night bell |
 | 2 | Setup | Betony looking past the player at the sky: "They have the survey. Tonight they read it, through my lens." |
-| 3 | The Even Line | She points; the crane rises over the quad to the Anthill and its little lit dome (the act's high wide); the Dean's lantern starts up the path below. "And the Combine?" "Cuts along it. The line is level. That is the whole problem." |
+| 3 | The Even Line | She points; the crane rises over the quad to the Anthill and its little lit dome (the act's high wide); the Dean's lantern starts up the path below. "And the Combine?" "Cuts along it. A level line, through everything. I drew it too well." |
 | 4 | The gown | Insert: the folded gown handed over. "Faculty walk the quad at night. Hats do not." "Over the hat?" "Professors have hats too. Some of us have two." |
-| 5 | Turn | Gravel at the gate; music out; the Dean with his lantern, low. "With a colleague?" "A visiting astronomer, Dean. Very mature." The lantern swings to the player and stops short. "We must be mindful of the optics. Goodnight." |
-| 6 | Button | Betony: "He never looks at anything he has signed." The player's nod |
+| 5 | Turn | Gravel at the gate; music out; the Dean with his lantern, low. "With a colleague?" "A visiting astronomer, Dean. Very mature." The lantern swings to the player and stops short. "Splendid. I shan't ask. Questions get minuted. Goodnight." |
+| 6 | Button | Betony: "He never looks at anything he's signed." The player's nod |
 
 ## 6. Shot list
 
@@ -53,7 +53,7 @@ and cannot look at anything that reminds him: the lantern stops a hand short of 
 | 2-3 | `coverage(betony, player)` singles mcu | 35 | locked | the first exchange | |
 | 4 | Betony ms | 40 | locked | the point | her arm in frame |
 | 5 | dolly up from 6 m to 16 m, panning to the Anthill | 54 | crane | the quad, the Anthill | batch-3 6.4: the Anthill from the quad, one of the five crane wides |
-| 6-7 | Betony mcu, then `pushIn` | 35 | push on "the whole problem" | the thesis | a decision |
+| 6-7 | Betony mcu, then `pushIn` | 35 | push on "I drew it too well" | the thesis | a decision |
 | 8 | `insert` on Betony's hands | 30 | locked | the gown | the prop of the quest |
 | 9-11 | singles mcu | 35 | locked | the hat gag | |
 | 12 | `spot` gate | 40 | locked | the lantern at the gate | the threshold |
@@ -68,10 +68,10 @@ and cannot look at anything that reminds him: the lantern stops a hand short of 
 | Betony | They have the survey. Tonight they read it, through my lens. | the previously-line and the stakes in one breath |
 | Betony | Two stars at the horizon. The lens draws a line between them. | the Even Line, said in figures |
 | Player | And the Combine? | the straight man's question |
-| Betony | Cuts along it. The line is level. That is the whole problem. | her line from characters.md |
+| Betony | Cuts along it. A level line, through everything. I drew it too well. | her secret, half said (FX23: the bible line "That is the whole problem" is used once, in the #45 letter) |
 | Betony | Some of us have two. | the gag comes from character (precise, a little vain) |
-| Lovage | We must be mindful of the optics. Goodnight. | his voice; he never answers a question |
-| Betony | He never looks at anything he has signed. | the button, and the plant for p3's work order |
+| Lovage | Splendid. I shan't ask. Questions get minuted. Goodnight. | his voice; he never asks a question either (a callback to #45's "It would be minuted") |
+| Betony | He never looks at anything he's signed. | the button, and the plant for p3's work order |
 
 Lore: `find Even Line`, `find gown`, `find Long Shelf`; the gown is `faculty-gown` (the achievement's reward), nothing new named.
 

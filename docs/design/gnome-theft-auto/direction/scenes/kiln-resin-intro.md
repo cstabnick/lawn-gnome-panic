@@ -10,7 +10,7 @@
 
 ## 1. Purpose in the story
 
-Act III asks whether a broken crew can find friends at the edges of the map. This scene carries the Previously in
+Act III asks whether a broken crew can find friends at the edges of the map. This scene carries the recap in
 Loam's first line (the raid took the shop, the Acorn and the arm) and sets the job: resin from the northern shrine, the
 HOA on the road, ninety seconds to hold the basin. Father Loam gets his intro card here. Pip, cracked and shivering,
 is the start of his act III thaw: he is still the joker, but the joke is chattering.
@@ -38,7 +38,7 @@ is the start of his act III thaw: he is still the joker, but the joke is chatter
 | # | Time | Beat | What happens (picture first, then words) |
 | --- | --- | --- | --- |
 | 1 | 0-3 | Hook | The basin at dusk, wide: Pip on the bench shivering, one sleeve empty |
-| 2 | 3-14 | Previously | Loam: the shop, the Acorn, the arm. His card. Pip flinches |
+| 2 | 3-14 | Recap | Loam: the shop, the Acorn, the arm. His card. Pip flinches |
 | 3 | 14-24 | Setup | The jar is upended over the stove: "very empty". Pip's regular teeth |
 | 4 | 24-38 | Turn | The northern shrine, the blockade cutaway, the plow driver, "Men who are afraid to skid" |
 | 5 | 38-52 | Button | The job to the player; Pip: "I've glued a hat in less. Warmer, though." The player nods and walks off |
@@ -53,8 +53,8 @@ reaction on his mate; the blockade wide from `salt-plow-blockade`; the player's 
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Loam | The shop, the Acorn, the arm. The Kiln takes in threes. | the Previously, in voice |
-| Loam | And the jar is empty. The Kiln is not a patient god. | existing joke, kept |
+| Loam | The shop, the Acorn, the arm. The Kiln takes in threes. | the recap, in his voice |
+| Loam | And the jar is empty. The Kiln isn't a patient god. | existing joke, kept (a contraction, FX23 voice pass) |
 | Pip | How empty? A-little-bit empty? | |
 | Pip | Okay. Very empty. I'm not shivering. These are my regular teeth. | the cold, played as bravado |
 | Loam | The northern shrine weeps fresh resin. Up the highway, past the bend. | the where |
@@ -87,7 +87,7 @@ gesture, not a speech.
 
 ## 11. Self-check
 
-- [x] The scene has a want, an obstacle and a turn; the Previously is in one breath.
+- [x] The scene has a want, an obstacle and a turn; the recap is in one breath.
 - [x] The hook lands in 3 s: the shivering Pip, no narration.
 - [x] Every line is under 16 words; the cutaway is picture first.
 - [x] One side of the line per conversation.

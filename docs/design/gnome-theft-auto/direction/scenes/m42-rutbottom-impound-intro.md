@@ -7,7 +7,7 @@ Watch it at `?no-intro&cutscene=m42-rutbottom-impound-intro`.
 | Scene | `m42-rutbottom-impound-intro` in `src/cutscene/scenes/story/m42-rutbottom-impound.ts` |
 | Played by | quest `m42-rutbottom-impound` as its intro, given by Lulu at the Dirt Bowl gate |
 | Kind and length | `intro`, aim 30-60 s |
-| Where, when | stage `bowl-impound` (the pits); golden hour, `sky: 'golden'` |
+| Where, when | stage `bowl-impound` (the Impound at the south end of the pits, x 1010..1032, z -616..-600: the world's own six taped lowriders from `rutbottom/impound.ts`); golden hour, `sky: 'golden'` |
 | Before / after | before: Pinwheel Ridge, power cut. After: three laps against the HOA riders |
 
 ## 1. Purpose in the story
@@ -24,8 +24,8 @@ Mudguard, the bored marshal who goes by the book, is the obstacle that turns int
 
 | Character | Objective | Obstacle | Tactic(s) | Change by the end |
 | --- | --- | --- | --- | --- |
-| Lulu | to get her crew's rides back | she cannot race: "conflict of interest" | deadpan, easy, teases Clary | hands the race to the player |
-| Clary | a clean start and a fair finish | she will not break the book | flat bark, "go on, then" | accepts the player's entry |
+| Lulu | to get her crew's rides back | she cannot race: "conflict of interest" | deadpan ("Ha." with no joy in it), teases Clary | hands the race to the player |
+| Clary | a clean start and a fair finish | she will not break the book | flat bark, a flat count | accepts the player's entry |
 | The player | to know the stakes | none | dry one-liners | takes the bike |
 | Hemline | the HOA's entry | enthusiasm | clipboard, flat | the button |
 
@@ -59,13 +59,13 @@ Sides of the line: Lulu and Clary on `coverage('lulu','clary',-1)`; the player a
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Lulu | Six of ours. Taped up like parcels. Beige tape, as if beige were a colour. | the hook line, a joke |
+| Lulu | Ha. Six of ours. Taped up like parcels. Beige tape, as if beige were a colour. | the hook line, a joke with no joy in it |
 | Player | Just cut it off? | |
-| Lulu | The tape is not the lock. The yard is Clary's, and Clary goes by the book. | introduces Clary |
+| Lulu | The tape isn't the lock. The yard is Clary's, and Clary goes by the book. | introduces Clary |
 | Clary | Bowl rule four. A held entry goes free when beaten. | her card lands after it |
-| Clary | HOA entered three riders. Beat them. Three laps. Go on, then. | her tic |
-| Lulu | I would beat them blind. She calls that a conflict of interest. | |
-| Clary | It is one. Dirt bike on the grid. The berm remembers. | her tag from characters.md |
+| Clary | HOA entered three riders. Beat them. Three laps, flat count. | her flat bark; "go on, then" and "the berm remembers" are spent elsewhere (D25) |
+| Lulu | I'd beat them blind. She calls that a conflict of interest. | |
+| Clary | It is one. Dirt bike on the grid. Don't make me file it. | the book, as a threat |
 | Player | I'll take the bike. | |
 | Hemline | Enthusiasm is discouraged on the oval. | the HOA, joyless |
 
@@ -80,7 +80,7 @@ Sides of the line: Lulu and Clary on `coverage('lulu','clary',-1)`; the player a
 
 ## 9. Blocking and vehicles
 
-The player at (1007, -668), Lulu at (1011, -672), Clary at (1014.4, -667.8), three HOA riders in a row at (1031, -661.5..-668.5) beside beige dirt bikes. Six lowriders in two rows in the pen. No driving.
+The player at (1008.6, -606.2), Lulu at (1012.6, -609.4) with a hand on the first taped bonnet, Clary at (1013.4, -603.2), three HOA riders in a row at (1033.6, -614..-605) facing west beside beige dirt bikes. The six lowriders are the world's own, in two rows of three at x 1018 and 1027 (z -614.5, -609, -603.5), facing west; the scene adds the bunting and two clipboard notices. No driving.
 
 ## 10. The button
 

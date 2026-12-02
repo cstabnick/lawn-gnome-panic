@@ -40,7 +40,7 @@ Theo is afraid of the day the barrel goes out; he is sending them away to save t
 Barrel close (steam first); Theo mcu singles (coverage with the player) with one low; Pip mcu singles on Theo's side; a push-in on the turn; the road along the highway for the pointing arm; Theo ms for the mug; Pip mcu for the flinch.
 
 ## 7. Dialogue pass
-Eleven lines, all under 16 words, Theo's gentle rhyme ("A bend is for resting, friend") and his bible line ("Roads are slick, friend. Clay is brittle"). Pip's second joke is his answer-nobody-asked ("hide in the barrel").
+Eleven lines, all under 16 words, Theo's gentle rhyme ("A bend is for resting, friend") and his bible line turned once more ("Drink, then drive. Slick road, brittle clay": the bible's own wording stands in vibeNpcs only). Theo faces Pip from the first frame, so every close of him is front-on. Pip's second joke is his answer-nobody-asked ("hide in the barrel").
 
 ## 8. Music and sound
 `frost` bed under `snow` ambience; pour, clink, the character-intro stinger, a distant engine for the button.

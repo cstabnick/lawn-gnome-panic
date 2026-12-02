@@ -59,13 +59,13 @@ export const STORY: StoryFile = {
   comms: {
     'ch3-kiln-resin-ice': {
       0: brief(
-        ['loam', 'The raid took the shop, the Acorn, the boy\'s arm. Resin mends one.'],
-        ['loam', 'Fetch Kiln-Resin from the northern shrine, up the highway. The plows are watching that road.'],
-        ['loam', 'Nine hundred acorns, my child, and Pip keeps his arm.'],
+        ['loam', 'The raid took the shop, the Acorn and the boy\'s arm. Resin can mend one.'],
+        ['loam', 'Fetch Kiln-Resin from the northern shrine, up the highway. The plows are watching it.'],
+        ['loam', 'Bring it quick, my child. The Kiln is patient. Pip\'s shoulder isn\'t.'],
       ),
-      1: call(['loam', 'Salt-plows block the approach. Crack the two drivers, and mind the ice.']),
-      2: call(['pip', 'Here they come, eight of them! Keep them off the basin while it sets!']),
-      3: call(['thermos theo', 'A snail came to my barrel, round the bend. Scroll for you. Tea first.']),
+      1: call(['loam', 'Salt-plows block the approach. Crack the two drivers, and watch the ice.']),
+      2: call(['pip', 'Eight of them! They\'re not that big! They\'re very big! Keep them off the basin!']),
+      3: call(['thermos theo', 'A snail came to my barrel, slow as sleep. Scroll for you. Mind the slime.']),
     },
   },
   bulletins: {

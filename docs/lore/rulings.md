@@ -1579,3 +1579,38 @@ Mabel sends newcomers to them.
 **Ruling:** The Unmown is long grass: waist-to-shoulder-high (for a gnome) straw-and-olive grass over the Long Meadow and the preserve's margins, cut only in a strip along each trail and round the vignettes, the hides' views and the Last Dandelion; its ground is straw with olive patches, leaf litter under Oldroot Wood and moss on Reedmere's wet rim. Oldroot Wood's south edge is at about z -1360; it holds some four hundred tall old trees, and its fairy ring stands in a glade about 70 m in front of Wood Hide at (-1695, -1400). Reedmere Hide stands on the marsh's north shore at (-1070, -1597), reached by a duckboard spur; reeds ring the water several deep, with lily pads and a grey heron (the birders' "same heron"). Wader's Rest is ringed by a reed wall broken only at its east gate (reed fence, a "PLEASE STAND ON ONE LEG" bell, a gravel path to the circle), sits on pale gravel, and has lily pools in its margin; Sister Spoonbill stands on the far side of the ring from the gate. Espalier End has twelve houses set unevenly round its green, each with its own lopsided topiary, a long wobbly hedge on the road side with No. 3 and No. 4's shared hedge at two heights, a pear tree in every garden, pears rolling toward the road, and a pear stand with a pear-shaped honesty box by the pump ("PEARS · PAY THE PEAR"). The vineyard's rows start just inside the gate, its path is a narrow gravel path, and three low dry-stone terrace walls cross the hill. Windfall Croft is weedy, overgrown and broken-paned (its gate sagging) until it is bought, then tidy; its orchard ends at a low stone wall that the windfalls roll over. Brassknock's back has a servants' door, windows, a porch, a bell pull and a "TRADESMEN · VISITORS · EVERYONE" plate. The west between the set pieces is hedged and walled fields with copses, stiles, field gates, unmown margins, a lone oak with a bench and a deer pond; the west camps sit in copses and hedge corners. Hunter camp owners renamed so no name is shared with another gnome: Teasel's Tent is Bistort's Tent (and Bistort counts the Thermos Stand's tea), Old Burdock's Shack is Old Mullein's Shack, Comfrey's Shack is Eyebright's Shack, Mallow's Tent is Fumitory's Tent, Yarrow's Tent is Woundwort's Tent, Thimble's Tent is Knapweed's Tent; the Cutback Hide Social Club is the Quiet Hours Social Club and Cutback Hide is The Spare Hide.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
 **Why:** R1 editorial review FX15 (G6#1, #4, #8, #9, #10, #12, #20, #22, #23, #27, D16, D18): the Unmown's tall grass is its signature image, so the game changes; positions, counts and names change the lore (GR1).
+
+## R-273
+
+**Question:** Where does Tansy break in act III, and what is the Woolly Sock Lodge to the crew (FX23, D47)?
+**Ruling:** Tansy raises her voice once in act III, in the Under-Deck culvert right after the reunion hug (#39): "They chained my bay. MY bay." She stays level for the rest of the act. The Woolly Sock Lodge gives the crew a bunk whenever they pass; it is not a hideout with a wardrobe or a door the plows cannot find. After #39 the crew split the four parts: Tansy works the culvert and the HOA radio net, Pip scouts Hedgeworth from the couch, and the player takes the far edges; each calls in after a part is cut.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
+**Why:** R1 editorial review FX23 (G11#1, G11#7, G11#32): the crew stays present through act III, and the text no longer promises what the game does not do.
+
+## R-274
+
+**Question:** How long was Old Spin stalled, and why does cutting three cables stop all ten pinwheels (FX23, G11#12, G11#26)?
+**Ruling:** Old Spin stood stalled nine years, not eleven. Pinwheel Ridge has one HOA governor, which stops all ten pinwheels while the HOA cable is on any of the three re-cabled masts (Old Spin, the second on the ridge; Sulks; Whirly Bob).
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
+**Why:** R1 editorial review FX23: "eleven" had become a tic (D25), and the counts in the ridge scenes disagreed.
+
+## R-275
+
+**Question:** Who moved Basil Divot's ball on the ninth green (FX23, G11#3)?
+**Ruling:** The ninth-green moles under Hedgeworth are Nubbin's cousins, the Sifts' Hedgeworth branch. His cousin Pim moved Basil's ball out of the sprinkler's spray. Nubbin carries their post, which is how he first got lost above ground; in #48 he comes up to speak for Pim.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
+**Why:** R1 editorial review FX23: Nubbin's history in #24 and #48/#49 did not fit together.
+
+## R-276
+
+**Question:** Why is Betony Sextant both Rootwell faculty and shut out, and who flies out of Rootwell in #46 (FX23, G11#13, D53)?
+**Ruling:** Betony keeps her Rootwell post, rooms and gown, but has been barred from the Anthill Observatory since Dean Inkwell signed its keys to the HOA survey. In #46 the player flies Wind-Sock Wally's Crop Duster off Rootwell Field over the open Anthill dome; Wally stays in his deck chair (his knees) and talks them up by radio, then asks "Where to, kid?" (the lodge).
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
+**Why:** R1 editorial review FX23: the barred-yet-faculty contradiction, and #46's set piece ends in the air.
+
+## R-277
+
+**Question:** What is Elder Bracken's Stopping Stone in Gnome Theft Auto, and what did it stop (FX23, G11#20)?
+**Ruling:** Elder Bracken's Stopping Stone is a Kiln stone kept in Mossy Wood. It is not the stone in Fescue's Mower and not Vesper's replica doorstop. The last machine that came for the Unmowed met it and turned round, and nothing has met it since. Row 53 is titled "The Stopping Stone" (its id stays ch3-tundra-drift-run).
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
+**Why:** R1 editorial review FX23: the old title named a volatile cargo the row no longer carries, and nobody said what the Stone had stopped.

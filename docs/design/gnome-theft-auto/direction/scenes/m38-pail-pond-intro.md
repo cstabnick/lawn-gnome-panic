@@ -5,7 +5,7 @@
 | Scene | `m38-pail-pond-intro` in `src/cutscene/scenes/story/m38-pail-pond.ts` |
 | Played by | quest `m38-pail-pond` (intro, from Gentian at the lodge) |
 | Kind and length | `intro`, aim 15-45 s |
-| Where, when | stage `lodge-back-table` (the lodge west wall, pond to the west); midday, sky noon |
+| Where, when | stage `lodge-back-table` (the lodge west wall, pond to the west); morning, sky golden (FX23) |
 | Before / after | after: the lodge bunks of #37. After: the drive across the ice |
 
 ## 1. Purpose in the story

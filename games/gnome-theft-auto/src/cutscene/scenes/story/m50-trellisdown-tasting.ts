@@ -1,8 +1,9 @@
-// Story row 50: Trellisdown Tasting. Part 3 of 4 of the Grand Combine, the money. Intro (dusk): Juniper on a one-sided call, a
+// Story row 50: Trellisdown Tasting. Part 3 of 4 of the Grand Combine, the money. Intro (dusk): Juniper dials a one-sided call, a
 // ledger sketched on her blotter, a seventh waiter wanted. Mid (night): the tasting on the manor forecourt; Countess Wisteria
-// Brassknock (first card) at a lectern signs her ledger, the player's shutter clicks under the toast, and Vesper turns his head
-// and looks across the party straight at the player's face: the first time the two share one frame. One long look, no line, then
-// he turns back to his hostess. Outro (night): Chicory Snips, at the gate with a lantern, counts seven waiters, lifts a napkin
+// Brassknock (first card) signs her ledger on a guarded side table under the terrace awning, the player's shutter clicks under
+// the toast, and Vesper turns his head and looks across the party straight at the player's face: a recognition, not a first
+// meeting (he met the player at the diner, row 20, and the penthouse, row 21). One long look, one soft line, then the Countess
+// reminds him he is staring at the help. Outro (night): Chicory Snips, at the gate with a lantern, counts seven waiters, lifts a napkin
 // and puts it back; then the photograph of the page, signed. The tasting hall is an interior (the tray is carried through it in
 // the quest), so the mid plays on the terrace, the outline's own fallback. All dressing is scene props.
 // Notes: docs/design/gnome-theft-auto/direction/scenes/m50-trellisdown-tasting-{intro,mid,outro}.md
@@ -41,7 +42,7 @@ const TERRACE_LIFT = 1.2;
 const CH_YOU = coverage('chicory', 'player', 1);
 const W_V = coverage('wisteria', 'vesper', 1);
 
-/** Row 50 intro: a call at dusk. Juniper answers the questions we cannot hear, and draws a ledger. Dusk. */
+/** Row 50 intro: a call at dusk. Juniper dials, answers the questions we cannot hear, and draws a ledger. Dusk. */
 const INTRO: SceneScript = {
   id: 'm50-trellisdown-tasting-intro',
   stage: { kind: 'world' },
@@ -65,30 +66,36 @@ const INTRO: SceneScript = {
     { id: 'lamp', prefab: 'candle', at: up(-89.6, 126.0, 0.58), yaw: 0 },
   ],
   steps: [
-    // Hook: the pencil stops mid-line; a phone rings once on the table, and she lets it ring twice.
+    // Hook: the pencil stops mid-line; she lifts the receiver and dials, and lets it ring on the far end.
     cut(spot(TERRACE, 'step')),
-    { do: 'sfx', id: 'phone', at: 'juniper', gain: 0.4, async: true },
+    { do: 'sfx', id: 'paper', at: 'juniper', gain: 0.3, async: true },
     { do: 'gesture', who: 'juniper', name: 'think', s: 1.2, async: true },
     { do: 'wait', s: 1.3 },
-    { do: 'sfx', id: 'phone', at: 'juniper', gain: 0.4, async: true },
-    { do: 'wait', s: 0.8 },
     { do: 'hold', who: 'juniper', prop: 'dispatch-radio' },
+    { do: 'sfx', id: 'tap', at: 'juniper', gain: 0.3, async: true },
+    { do: 'wait', s: 0.5 },
+    { do: 'sfx', id: 'tap', at: 'juniper', gain: 0.3, async: true },
+    { do: 'wait', s: 0.5 },
+    { do: 'sfx', id: 'phone', at: 'juniper', gain: 0.3, async: true },
+    { do: 'wait', s: 1.0 },
     cut(shot('juniper', 'mcu')),
-    { do: 'say', who: 'juniper', text: 'Vance. You sound underground. Good. I have found who pays for the Combine.' },
+    { do: 'say', who: 'juniper', text: "It's Vance. You sound underground. Good." },
     // Setup: she has found who pays for the money part, and she is drawing it.
     cut(shot('juniper', 'cu', { height: 'high', side: 30 })),
     { do: 'sfx', id: 'paper', at: 'juniper', gain: 0.35, async: true },
-    { do: 'wait', s: 1.4 },
+    { do: 'say', who: 'juniper', text: "I've found who pays for the Combine: the money part, the one feeding the others." },
     cut(shot('juniper', 'ms', { height: 'low' })),
-    { do: 'say', who: 'juniper', text: 'A tasting at Brassknock Manor. Combine backers, thimble glasses, her ledger on show.' },
-    // The turn: the job is a costume.
+    { do: 'say', who: 'juniper', text: "A tasting at Brassknock Manor. Combine backers, thimble glasses, her ledger on a side table." },
+    // The turn: the job is a costume, and a lantern.
     cut(shot('juniper', 'mcu', { side: -25 })),
-    { do: 'say', who: 'juniper', text: 'The caterer wants six waiters. Be the seventh. There will not be pie.' },
+    { do: 'say', who: 'juniper', text: "The caterer wants six waiters. Be the seventh. There'll be no pie." },
+    cut(shot('juniper', 'mcu', { side: 25 })),
+    { do: 'say', who: 'juniper', text: "Chicory Snips walks the forecourt with a lantern. Count his rounds, then go on his back." },
     // Button: the signature is circled twice, and the call ends the way hers always do.
     cut(shot('juniper', 'cu', { height: 'high', side: 30 })),
     { do: 'sfx', id: 'paper', at: 'juniper', gain: 0.35, async: true },
     { do: 'gesture', who: 'juniper', name: 'point', s: 1.0, async: true },
-    { do: 'say', who: 'juniper', text: 'Photograph the signed page. Vesper will be there. Keep your face quiet.' },
+    { do: 'say', who: 'juniper', text: "Photograph the signed page. Vesper will be there, and he knows your hat. Face quiet." },
     { do: 'sfx', id: 'phone', at: 'juniper', gain: 0.3, async: true },
     { do: 'hold', who: 'juniper', prop: null },
     cut(spot(TERRACE, 'wide')),
@@ -103,12 +110,12 @@ const MID: SceneScript = {
   music: 'mystery',
   ambience: 'garden',
   sky: 'night',
-  // Lantern light: the candelabra on the terrace for the Countess, a lantern on the gravel for Vesper's turn, the posts for the party.
+  // Lantern light: the candelabra by the side table for the Countess, a lantern on the gravel for Vesper's turn, the posts for the party.
   keyLights: [
     { at: 'candles-a', lift: 1.2, color: 0xffb066, intensity: 9, range: 10, flicker: true },
     { at: 'candles-b', lift: 1.2, color: 0xffb066, intensity: 9, range: 10, flicker: true },
     { at: [-1137.4, 1.6, 12.6], color: 0xffb066, intensity: 8, range: 9 },
-    { at: [-1139.6, 3.0, 17.0], color: 0xffa24d, intensity: 10, range: 6, from: 0, until: 14 },
+    { at: [-1144.6, 3.0, 17.0], color: 0xffa24d, intensity: 10, range: 6, from: 0, until: 14 },
     { at: 'post-a', lift: 3.0, color: 0xffb066, intensity: 8, range: 12 },
     { at: 'post-b', lift: 3.0, color: 0xffb066, intensity: 8, range: 12 },
   ],
@@ -123,15 +130,18 @@ const MID: SceneScript = {
     { id: 'backer-c', name: 'Backer', look: BACKER_C, held: 'martini-glass', at: T_BACKER_C.at, yaw: T_BACKER_C.yaw },
   ],
   props: [
-    // The ledger on its stand, open to the signed page, facing the party; candelabra either side; lamps on the gravel.
-    { id: 'ledger', prefab: 'ledger-book', at: up(-1139, 19.0, TERRACE_LIFT), yaw: Math.PI },
-    { id: 'candles-a', prefab: 'candelabra', at: up(-1144.6, 19.6, TERRACE_LIFT), yaw: 0 },
-    { id: 'candles-b', prefab: 'candelabra', at: up(-1133.4, 19.6, TERRACE_LIFT), yaw: 0 },
+    // The guarded side table under the terrace awning: the ledger open to the signed page, facing the party; candelabra
+    // either side; lamps on the gravel. (The table is 0.58 m tall: the ledger sits on its top.)
+    { id: 'awning', prefab: 'glaze-canopy-awning', at: up(-1145.4, 19.8, TERRACE_LIFT), size: 3.6, yaw: 0 },
+    { id: 'table', prefab: 'side-table', at: up(-1145.4, 19.2, TERRACE_LIFT), yaw: 0 },
+    { id: 'ledger', prefab: 'ledger-book', at: up(-1145.4, 19.2, TERRACE_LIFT + 0.58), yaw: Math.PI },
+    { id: 'candles-a', prefab: 'candelabra', at: up(-1148.4, 20.2, TERRACE_LIFT), yaw: 0 },
+    { id: 'candles-b', prefab: 'candelabra', at: up(-1142.4, 20.2, TERRACE_LIFT), yaw: 0 },
     { id: 'post-a', prefab: 'euro-lamp-post', at: [-1146.8, 10.2], yaw: 0 },
     { id: 'post-b', prefab: 'euro-lamp-post', at: [-1131.4, 9.8], yaw: 0 },
   ],
   steps: [
-    // Hook: the lit terrace, a ring of glasses lifted, the lectern at its heart.
+    // Hook: the lit terrace, a ring of glasses lifted, the side table under the awning at its heart.
     cut(spot(TASTING, 'wide')),
     { do: 'sfx', id: 'clink', at: 'backer-a', gain: 0.35, async: true },
     { do: 'gesture', who: 'backer-a', name: 'cheer', s: 1.2, async: true },
@@ -146,8 +156,8 @@ const MID: SceneScript = {
     { do: 'sfx', id: 'paper', at: 'wisteria', gain: 0.3, async: true },
     { do: 'gesture', who: 'wisteria', name: 'think', s: 1.4, async: true },
     { do: 'say', who: 'wisteria', text: 'Generous is a word for other people. One merely signs.' },
-    cut(spot(TASTING, 'lectern')),
-    { do: 'sfx', id: 'paper', at: up(-1139, 19.0, 2.0), gain: 0.4, async: true },
+    cut(spot(TASTING, 'table')),
+    { do: 'sfx', id: 'paper', at: up(-1145.4, 19.2, 2.0), gain: 0.4, async: true },
     { do: 'wait', s: 1.5 },
     // The shutter, under the clink of a toast.
     cut(shot('player', 'mcu', { toward: 'wisteria' })),
@@ -168,6 +178,9 @@ const MID: SceneScript = {
     beat('silence'),
     cut(shot('vesper', 'cu', { toward: 'player' })),
     beat('pause'),
+    // He knows the face: the diner, the penthouse. One soft line, to nobody.
+    { do: 'say', who: 'vesper', text: 'The gnome who would not take a penthouse.' },
+    beat('beat'),
     // The Countess notices the staring before he does.
     cut(W_V.single('wisteria', 'mcu', { height: 'low' })),
     { do: 'say', who: 'wisteria', text: 'Vesper. You are staring at the help.' },
@@ -207,7 +220,7 @@ const OUTRO: SceneScript = {
     { do: 'gesture', who: 'chicory', name: 'beckon', s: 0.9, async: true },
     { do: 'wait', s: 1.1 },
     cut(CH_YOU.single('chicory', 'mcu', { height: 'low' })),
-    { do: 'say', who: 'chicory', text: 'The list says six waiters. I have never had a seventh.' },
+    { do: 'say', who: 'chicory', text: "The list says six waiters. I've never had a seventh." },
     cut(CH_YOU.single('player', 'mcu')),
     beat('pause'),
     // Setup: he is exact. He walks up, and looks at the napkin.
@@ -228,7 +241,9 @@ const OUTRO: SceneScript = {
     // The sincere beat: no gag on top of it.
     cut(CH_YOU.single('chicory', 'mcu', { height: 'low' })),
     beat('beat'),
-    { do: 'say', who: 'chicory', text: 'Mind the lane. The Dew was never mine to burn.' },
+    { do: 'say', who: 'chicory', text: 'Watch the lane. The Dew was never mine to burn.' },
+    cut(CH_YOU.single('chicory', 'mcu')),
+    { do: 'say', who: 'chicory', text: 'Keep that page dry. Some day she will have to choose, and it will be there.' },
     cut(CH_YOU.single('player', 'mcu')),
     { do: 'gesture', who: 'player', name: 'tipHat', s: 1.0, async: true },
     beat('pause'),

@@ -12,7 +12,7 @@ export const STAGES: readonly Stage[] = [
     center: [-464, -1020],
     radius: 8,
     facing: -Math.PI / 2,
-    time: 'day',
+    time: 'golden',
     built: 'existing',
     usedBy: ['m38-pail-pond'],
     look: 'The lodge west wall with a table dragged against it, a hot mug on the table and a long view over open snow to the pale patch of Pail Pond in the distance.',

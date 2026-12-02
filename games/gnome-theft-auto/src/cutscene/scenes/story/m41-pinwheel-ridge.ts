@@ -64,7 +64,7 @@ export const PINWHEEL_RIDGE_INTRO: SceneScript = {
     { do: 'say', who: 'player', text: "You're not coming up?" },
     { do: 'cam', shot: { kind: 'cut', pos: up(854.6, -1257.4, 1.5), look: 'lulu', fov: 40 } },
     { do: 'gesture', who: 'lulu', name: 'wave', s: 1.2, async: true },
-    { do: 'say', who: 'lulu', text: 'Heights? We are low and loud, remember. Go on. I will hold the road.' },
+    { do: 'say', who: 'lulu', text: "Ha! Heights? I'm a lowrider, sugar. Go on. I'll hold the road." },
     // 3. Lulu leaves in a loop; the player turns towards the hut.
     { do: 'drive', vehicle: 'lulu-car', path: CAR_OUT, speed: 9, spline: true, async: true },
     { do: 'cam', shot: { kind: 'track', pos: up(853, -1262, 2.2), who: 'lulu-car', fov: 50 } },
@@ -79,7 +79,7 @@ export const PINWHEEL_RIDGE_INTRO: SceneScript = {
     { do: 'intro', who: 'ragwort' },
     // 5. The job: three re-cabled, named. Her names for them are the warmth in the scene.
     cut(RP.single('ragwort', 'mcu')),
-    { do: 'say', who: 'ragwort', text: 'HOA re-cabled three. Old Spin, Sulks, Whirly Bob. Naturally the hard ones.' },
+    { do: 'say', who: 'ragwort', text: 'The HOA re-cabled three. Old Spin, Sulks, Whirly Bob. The three with the best wind.' },
     cut(RP.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'What do I cut?' },
     // 6. The cable reel insert: a black drum with an HOA tag, a seized one, on the slope by the hut.
@@ -87,12 +87,12 @@ export const PINWHEEL_RIDGE_INTRO: SceneScript = {
     { do: 'sfx', id: 'tap', at: 'reel', gain: 0.4, async: true },
     { do: 'wait', s: 2.2 },
     cut(RP.single('ragwort', 'mcu')),
-    { do: 'say', who: 'ragwort', text: 'The cable at the first. Then the linemen notice. Torque is a mood.' },
+    { do: 'say', who: 'ragwort', text: "Old Spin's the cable. Second on the ridge." },
     // 7. She hands the wrench over: a gift, and a joke that is not a joke.
     { do: 'give', from: 'ragwort', to: 'player', prop: 'torque-wrench-chrome', s: 0.8 },
     { do: 'sfx', id: 'keys', at: 'player', gain: 0.4, async: true },
     cut(RP.single('ragwort', 'ms')),
-    { do: 'say', who: 'ragwort', text: 'Mind the mood.' },
+    { do: 'say', who: 'ragwort', text: 'One cable on three, and the governor stops all ten. Torque is a mood.' },
     // 8. Button: the player walks up the hill; the blades above are as still as ever. One last gust.
     { do: 'walk', who: 'player', path: [I_EXIT], speed: 1.5, async: true },
     { do: 'cam', shot: { kind: 'dolly', from: up(870, -1246, 0.8), to: up(866, -1243, 1.4), look: up(841.5, -1203.2, 24), s: 3.6, fov: 54 } },
@@ -149,11 +149,11 @@ export const PINWHEEL_RIDGE_MID: SceneScript = {
     cut(OP.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'How long?' },
     cut(OP.single('ragwort', 'mcu')),
-    { do: 'say', who: 'ragwort', text: 'Eleven years, four months. Two more, then all ten sing. Sulks next.' },
+    { do: 'say', who: 'ragwort', text: 'Nine years, four months. Two more, and all ten sing. Sulks next.' },
     cut(OP.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Linemen?' },
     cut(OP.single('ragwort', 'mcu')),
-    { do: 'say', who: 'ragwort', text: 'Two. With clipboards. Mind the clipboards.' },
+    { do: 'say', who: 'ragwort', text: 'Two. With clipboards. Heavier than they look.' },
     // 5. Button: the ridge east, ninety metres to Sulks, standing still; Ragwort puts her hat back on.
     { do: 'cam', shot: { kind: 'dolly', from: up(748, -1196, 1.3), to: up(756, -1196.4, 1.5), look: up(841.5, -1203.2, 24), s: 3.4, fov: 44 } },
     { do: 'sfx', id: 'cloth', at: 'ragwort', gain: 0.4, async: true },
@@ -188,14 +188,14 @@ export const PINWHEEL_RIDGE_OUTRO: SceneScript = {
     { do: 'sfx', id: 'whoosh', at: up(925, -1201, 20), gain: 0.7, async: true },
     { do: 'wait', s: 4 },
     // 2. Ragwort, hat tipped back, looking south, says it. Her singles sit on her facing side (no `toward`), so the face reads.
+    { do: 'face', who: 'ragwort', at: [900, -1100], s: 0.4 },
     cut(shot('ragwort', 'mcu', { side: -25 })),
-    { do: 'face', who: 'ragwort', at: [900, -1100], s: 0.4, async: true },
     { do: 'say', who: 'ragwort', text: 'All ten. I forgot how loud that is.' },
     cut(OR.single('player', 'mcu')),
     { do: 'face', who: 'player', at: 'ragwort', s: 0.4 },
     { do: 'say', who: 'player', text: 'Is it done?' },
     cut(shot('ragwort', 'mcu', { side: -25 })),
-    { do: 'say', who: 'ragwort', text: 'Power is cut. Part one of four. The Combine charges at nought percent.' },
+    { do: 'say', who: 'ragwort', text: "Power's cut. Part one of four. The Combine charges at nought percent." },
     // 3. The view: Turfton, far down the valley, dusk, the neon coming up steady.
     { do: 'music', track: 'turfton-dusk', fade: 2.4 },
     { do: 'cam', shot: { kind: 'dolly', from: up(927, -1196, 1.6), to: up(924, -1196.6, 2.4), look: up(850, -250, 60), s: 5, fov: 46 } },

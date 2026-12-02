@@ -1,4 +1,4 @@
-// Story row 53 "Volatile on Ice" (rewrite, keeps its id; docs/design/gnome-theft-auto/story-outline.md). The def and its
+// Story row 53 "The Stopping Stone" (was "Volatile on Ice": retitled in FX23, G11#20; rewrite, keeps its id; docs/design/gnome-theft-auto/story-outline.md). The def and its
 // comms moved here from quests/chapter3.ts and comms.ts (E21 setup); objectives, count and order are unchanged. Its
 // scenes (tundra-intro, tundra-outro) stay in cutscene/scenes/story/ch3c.ts, rewritten in E21: Bracken lends the Stopping
 // Stone, and Tansy's ridge call points the crew at the Dust Flats for air power.
@@ -10,7 +10,7 @@ const HOA_LOOK: Partial<GnomeLook> = { hat: 0x18181e, shirt: 0xc9b99b };
 
 const TUNDRA: QuestDef = {
   id: 'ch3-tundra-drift-run',
-  title: 'Volatile on Ice',
+  title: 'The Stopping Stone',
   giver: 'fells-basin',
   prereq: 'm52-the-test-cut',
   chapter: 3,
@@ -47,11 +47,11 @@ export const STORY: StoryFile = {
   comms: {
     'ch3-tundra-drift-run': {
       0: brief(
-        ['loam', 'The Combine cut its test line and Vesper named the day. Bracken lent the Stone.'],
+        ['loam', "Bracken came down from his wood for this. He doesn't, as a rule."],
         ['loam', 'Drive it east across the Ring Road to the Dust Flats Overlook. Gently.'],
-        ['loam', 'Eight hundred and fifty acorns, and an elder\'s trust.'],
+        ['loam', "That seat holds an elder's trust, my child. Take the bends like a hymn."],
       ),
-      1: call(['loam', 'HOA spotters on the overlook, my child. Crack them before they report.']),
+      1: call(['loam', "HOA spotters on the overlook. Crack them before they've finished writing."]),
     },
   },
   bulletins: {

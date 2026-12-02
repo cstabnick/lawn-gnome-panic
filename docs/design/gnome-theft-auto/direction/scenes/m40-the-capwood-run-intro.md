@@ -32,7 +32,7 @@ the player.
 
 ## 4. Subtext
 
-- "Your Cam took one home" is a wound for both of them: Lulu "watches Cam with small, worried contempt".
+- "Your friend Cam signed one" is a wound for both of them: Lulu "watches Cam with small, worried contempt".
 - "The ones who stayed" is a count with a hole in it: three of forty.
 - The race is not for Lulu's pride. She needs the town to see the Carburettors win with a friend.
 
@@ -41,10 +41,10 @@ the player.
 | # | Time | Beat | What happens |
 | --- | --- | --- | --- |
 | 1 | 0-3 | Hook | A row of headlights in the blue-gold dawn; an engine revs over a tuba; a horn; the player walks up. |
-| 2 | 3-17 | Setup | "Look who climbed the mountain." "I need the Carburettors." "Everybody does. The HOA sent a charter." |
-| 3 | 17-23 | The sting | "Your Cam took one home. Read my plate all night, once." The player's slump. |
-| 4 | 23-29 | Turn | "I do not sign. I race. Win the Capwood Run, and the Carburettors are yours." |
-| 5 | 29-37 | The row | Three singles: Bertha, Dunstan, Fennimore. "The ones who stayed. Mind the fords, and do not bruise the caps." |
+| 2 | 3-17 | Setup | "Look who climbed the mountain." "I need the Carburettors." "Everybody does. The HOA sent a charter, sugar." |
+| 3 | 17-23 | The sting | "Your friend Cam signed one. Stared at my plate all night first." The player's slump. |
+| 4 | 23-29 | Turn | "I don't sign. I race. Win the Capwood Run, and the Carburettors are yours." |
+| 5 | 29-37 | The row | Three singles: Bertha, Dunstan, Fennimore. "The ones who stayed. Watch the fords, and don't bruise the caps. Chanterelle counts." |
 | 6 | 37-40 | Button | Four horns and a tuba; the row of cars catching the first sun. |
 
 ## 6. Shot list
@@ -63,15 +63,15 @@ the player.
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Lulu | Look who climbed the mountain. Hat on straight and everything. | teasing |
+| Lulu | Ha! Look who climbed the mountain. Hat on straight and everything. | teasing |
 | Player | I need the Carburettors. | |
-| Lulu | Everybody needs the Carburettors. The HOA sent a charter. Beige paper, one line. | |
-| Lulu | Your Cam took one home. Read my plate all night, once. | the row 5 plant |
-| Lulu | I do not sign. I race. Win the Capwood Run, and the Carburettors are yours. | the objective, in her voice |
+| Lulu | Everybody does. The HOA sent a charter, sugar. Beige paper, one line. | |
+| Lulu | Your friend Cam signed one. Stared at my plate all night first. | the row 5 plant |
+| Lulu | I don't sign. I race. Win the Capwood Run, and the Carburettors are yours. | the objective, in her voice |
 | Bertha | Bertha. Thirty years on this road. | |
-| Dunstan | Dunstan! Sorry about the mud, in advance. | |
-| Fennimore | Fennimore! Youngest! Loudest! | |
-| Lulu | The ones who stayed. Mind the fords, and do not bruise the caps. | plants the outro's fine |
+| Dunstan | Dunstan! Lovely morning for it. Sorry, I'm already overtaking. | |
+| Fennimore | Fennimore! Youngest! Is this loud enough? | |
+| Lulu | The ones who stayed. Watch the fords, and don't bruise the caps. Chanterelle counts. | plants the outro's fine |
 
 ## 8. Music and sound
 

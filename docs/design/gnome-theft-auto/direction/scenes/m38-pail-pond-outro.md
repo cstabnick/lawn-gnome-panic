@@ -32,7 +32,7 @@ The HOA's logistics are better organised than the crew. The sock is a joke and a
 | # | Time | Beat | What happens |
 | --- | --- | --- | --- |
 | 1 | 0-3 | Hook | static ticking from a frosted box |
-| 2 | 3-9 | Setup | "Do not poke it." "I am encouraging." |
+| 2 | 3-9 | Setup | "Don't poke it." "I'm encouraging it!" |
 | 3 | 9-26 | Dispatch | four lines: deck, guidance, power, money |
 | 4 | 26-35 | Turn | Pip's four crosses; "four parts of what?" |
 | 5 | 35-40 | Button | the sock map on the line with the others |

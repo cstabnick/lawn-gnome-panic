@@ -1,9 +1,9 @@
 // Story row 50 (Trellisdown Tasting): the stages its scenes stand on. Juniper's terrace on Kerb Row at dusk (the call, the
 // ledger sketched on a blotter; the same pavement as row 12's stage, other light), Brassknock Manor's front terrace at night
-// (E16: country/manor.ts; the tasting spills out onto the forecourt, the Countess at a lectern on the raised terrace, 1.2 m
-// above the gravel) and the manor gate on the vineyard lane at night (the way out, Chicory at the gatepost). The tasting
+// (E16: country/manor.ts; the tasting spills out onto the forecourt, the Countess beside a guarded side table under the
+// terrace awning on the raised terrace, 1.2 m above the gravel) and the manor gate on the vineyard lane at night (the way out, Chicory at the gatepost). The tasting
 // HALL is an interior and a scene cannot be staged inside one: the waiter's tray runs through the hall (interior-visit),
-// the ledger is read on the terrace (the outline's own fallback). All dressing (the side table, lectern, lamps, ledger) is
+// the ledger is read on the terrace (the outline's own fallback). All dressing (the side table, awning, lamps, ledger) is
 // scene `props`: nothing is built into the live world.
 import { cam, mark, type Stage } from '../kit';
 
@@ -42,20 +42,20 @@ export const STAGES: readonly Stage[] = [
     time: 'night',
     built: 'existing',
     usedBy: ['m50-trellisdown-tasting'],
-    look: 'The pale manor front lit by lanterns, the raised terrace with a lectern and a great open ledger on it, a half-circle of black-tied guests holding thimble glasses on the gravel below, and one waiter with a tray moving through them.',
+    look: 'The pale manor front lit by lanterns, the raised terrace with a striped awning at its west end and a guarded side table under it with a great open ledger, a half-circle of black-tied guests holding thimble glasses on the gravel below, and one waiter with a tray moving through them.',
     sounds: 'Crickets, glass clinks, a distant string tune, murmured approval, a pen scratching on thick paper.',
     marks: [
-      mark('wisteria', [-1139, 20.4], Math.PI, 'stand', 'at the lectern on the raised terrace, opera glasses on a stick, one hand flat on the ledger', 1.2),
-      mark('vesper', [-1135.2, 15.4], [-1139, 19], 'stand', 'in the front row of guests, calipers in one hand, perfectly still'),
-      mark('player', [-1143.4, 13.2], [-1139, 19], 'stand', 'in a waiter\'s black and white, tray at shoulder height, a small camera under the napkin'),
+      mark('wisteria', [-1145.4, 20.8], Math.PI, 'stand', 'behind the side table under the awning on the raised terrace, opera glasses on a stick, one hand flat on the ledger', 1.2),
+      mark('vesper', [-1135.2, 15.4], [-1145.4, 19], 'stand', 'in the front row of guests, calipers in one hand, perfectly still'),
+      mark('player', [-1143.4, 13.2], [-1145.4, 19], 'stand', 'in a waiter\'s black and white, tray at shoulder height, a small camera under the napkin'),
       mark('backer', [-1147.8, 15.6], [-1139, 19], 'stand', 'a stout guest raising a thimble glass to the terrace'),
       mark('backer', [-1131.4, 14.6], [-1139, 19], 'stand', 'a thin guest who has not yet decided whether to like it'),
       mark('backer', [-1133.0, 11.0], [-1139, 19], 'stand', 'at the back of the party, hunting for a waiter'),
     ],
     cameras: [
-      cam('wide', [-1156, 2.2, 8], [-1141, 1.9, 17.5], 'low from the forecourt\'s west corner: the lanterns, the guests, the lectern on the terrace'),
+      cam('wide', [-1156, 2.2, 8], [-1141, 1.9, 17.5], 'low from the forecourt\'s west corner: the lanterns, the guests, the awning and side table on the terrace'),
       cam('profile', [-1139, 1.5, 6.5], [-1139, 1.6, 14.5], 'from the north, level, onto the player and Vesper in profile with the lit terrace and the Countess between and behind them'),
-      cam('lectern', [-1139.6, 1.9, 15.2], [-1139, 2.2, 19.2], 'close from the forecourt onto the lectern and the open ledger'),
+      cam('table', [-1144.2, 1.9, 15.4], [-1145.4, 2.2, 19.2], 'close from the forecourt, under the awning, onto the side table and the open ledger'),
     ],
     walks: [],
     vehicles: [],

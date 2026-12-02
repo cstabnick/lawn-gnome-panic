@@ -1,11 +1,14 @@
 // Story row 45 (docs/design/gnome-theft-auto/story-outline.md): Rootwell Admissions, act III, chapter 3. Bilge's flag is up and
 // the next part of the Combine is guidance: Professor Betony Sextant's stolen star survey. A pigeon brings her letter to the
-// rail of Long Spoon Pier (the giver `betony-letter`, the Saltwater behind). The player drives east to Rootwell, enrols as a
-// mature student at the registrar's desk in Wicket Lodge (the gate lodge), crosses the quad with a cap pulled low while Dean
-// Lovage Inkwell lectures his rows of empty chairs with his back turned, finds Betony in the Long Shelf (E05 interior-visit:
-// a visit with `interior`) and meets her on its steps at dusk, where she points at the Anthill. Lovage is pompous and only
-// mildly menacing; nothing here is a fight. The student badge is said in doneText (no system). The outline's "mid" scene is
-// the Dean's lecture; a fourth short scene (`-enrol`) plays the registrar beat, the funny one.
+// rail of Long Spoon Pier (the giver `betony-letter`, the Saltwater behind). Betony keeps her rooms and her gown; it is the
+// observatory she is barred from (the Dean signs its keys). The player drives east to Rootwell, enrols as a mature student at
+// the registrar's desk in Wicket Lodge (the gate lodge), slips along the drive and round the quad's west side out of the
+// Dean's sight (FX23, D50: an on-foot checkpoints route, so the row is not four visits in a row), creeps behind Dean Lovage
+// Inkwell's lecture to his rows of empty chairs (the mid scene, a beat as step 2 starts), finds Betony in the Long Shelf
+// (E05 interior-visit) and meets her on its steps at dusk, where she points at the Anthill. Lovage is pompous and only
+// mildly menacing; nothing here is a fight. The mortarboard is a scene prop and a doneText joke, not an item. The comms
+// open with Pip's call from the player's couch (FX23, D47: his share of the split is scouting Hedgeworth).
+// The registrar beat (`-enrol`) is the funny one.
 // Scenes: cutscene/scenes/story/m45-rootwell-admissions.ts. Stages: quests/stages/story/s45-rootwell-admissions.ts.
 import { CAMPUS_BUILDINGS, ROOTWELL_ROOMS } from '../../campus/types';
 import type { QuestDef } from '../types';
@@ -31,6 +34,8 @@ const QUEST: QuestDef = {
   // A form, a lecture and a library: nobody from the Hat Watch has a reason to be at Rootwell.
   hoa: 'off',
   cutscene: { kind: 'script', script: 'm45-rootwell-admissions-intro' },
+  // The Dean's lecture, as the player reaches the back of it.
+  beats: { 2: 'm45-rootwell-admissions-mid' },
   outro: { kind: 'script', script: 'm45-rootwell-admissions-outro' },
   objectives: [
     {
@@ -42,12 +47,17 @@ const QUEST: QuestDef = {
       scene: 'm45-rootwell-admissions-enrol',
     },
     {
-      kind: 'visit',
-      text: 'Cross the quad with your cap down: the Dean is on his rounds',
-      at: QUAD_CROSSING,
-      radius: 5,
-      hint: "The quad, west of the Dean's lodge",
-      scene: 'm45-rootwell-admissions-mid',
+      // On foot, out of the Dean's line of sight: along the drive, under his own lodge's windows, behind the big shade tree,
+      // and up behind his lectern (the mid scene plays as the next step starts).
+      kind: 'checkpoints',
+      text: "Slip round to the quad on foot, out of the Dean's sight",
+      hint: "The drive, past the Dean's lodge, to the west side of the quad",
+      points: [
+        { at: [1036, -199], radius: 5, label: 'Along the drive, cap down' },
+        { at: [1070, -222], radius: 5, label: "Under the Dean's lodge windows (he is out; his portrait is not)" },
+        { at: [1095, -213], radius: 5, label: 'Behind the big shade tree' },
+        { at: QUAD_CROSSING, radius: 5, label: "Behind the Dean's lecture" },
+      ],
     },
     {
       kind: 'visit',
@@ -66,7 +76,7 @@ const QUEST: QuestDef = {
       hint: 'The steps of the Long Shelf, facing the quad',
     },
   ],
-  doneText: 'A Rootwell student badge on your hat: the quad gates open by day. The Anthill is marked on your map, and Betony says the lens is waiting.',
+  doneText: "Enrolled, on a bursary, with a mortarboard you're not sure where to put. Betony has pointed you at the Anthill, and the lens is waiting.",
 };
 
 export const STORY: StoryFile = {
@@ -74,12 +84,15 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['betony', "Previously: Captain Bilge flies your flag. The next part of the Combine is guidance."],
-        ['betony', 'It runs on my star survey, which was stolen. Rootwell is far east: follow Route East.'],
-        ['betony', 'Enrol at the gate lodge as a mature student. Two hundred fifty acorns, and a badge.'],
+        // D47: Pip's share of the split, called from the player's couch.
+        ['pip', "Pirate's sorted! I'm scouting Hedgeworth from your couch! With your binoculars!"],
+        ['pip', "You can't see Hedgeworth from your couch. You can see a lot of couch."],
+        ['betony', 'I hear a pirate flies your colours. Good: I need someone who does odd things.'],
+        ['betony', "The Combine's guidance runs on my star survey. Rootwell's far east, along Route East."],
+        ['betony', 'Enrol at the gate lodge as a mature student. Bring the pencil.'],
       ),
-      1: call(['betony', 'The Dean is touring. Keep your cap down, and walk like someone owed a lecture.']),
-      2: call(['betony', 'I am in the library, in Astronomy. It is the shelf nobody dusts.']),
+      1: call(['betony', "The Dean's touring. Keep your cap down, and walk like someone owed a lecture."]),
+      2: call(['betony', "I'm in the library, in Astronomy. It's the shelf nobody dusts."]),
       3: call(['betony', 'Come out onto the steps. Walls have ears, and the Dean has walls.']),
     },
   },

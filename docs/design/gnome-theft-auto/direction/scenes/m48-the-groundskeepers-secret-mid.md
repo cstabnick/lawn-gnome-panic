@@ -26,7 +26,8 @@ is the evidence (the sprinkler head, the ball, Nubbin), not a speech. It ends wi
 | --- | --- | --- | --- | --- |
 | Basil | to find and trap the mole | Thrift standing in the way | superstitious, "as they say" | drops the sack |
 | Thrift | to protect the family | Basil's certainty | refuses, then demonstrates | wins by showing |
-| Nubbin | to save the ball again | his fear of Basil | does it anyway | seen |
+| Pim (Nubbin's cousin) | to save the ball again | his fear of Basil | does it anyway | seen |
+| Nubbin | to speak for his cousins | his fear of Basil | formal politeness, a bow to the player first | forgiven |
 
 ## 4. Subtext
 
@@ -39,9 +40,9 @@ is the evidence (the sprinkler head, the ball, Nubbin), not a speech. It ends wi
 | --- | --- | --- |
 | 1 | Hook | the cart arrives down the cart path, engine and a tracking shot |
 | 2 | Setup | "Where are the pests, Thrift?" "No pests, Basil. Only a ninth green." "A mole ruined my final." |
-| 3 | Turn | "Show him, my dear." The ball goes by the head; the sprinkler pops; Nubbin runs out and rolls the ball out of the spray |
+| 3 | Turn | "Show him." The ball goes by the head; the sprinkler pops; Pim runs out and rolls the ball out of the spray |
 | 4 | Reaction | Basil in a held close-up: "...It was in the beam." Thrift: every evening at seven |
-| 5 | Button | "I called him a thief for a year." The sack of traps goes down; "Leave me a minute, champ." |
+| 5 | Button | "I called him a thief for a year." Nubbin comes up, bows to the player ("Most kind, again.") and speaks for the family: "It was my cousin Pim, and I am very sorry about your ball." The sack of traps goes down; "Leave me a minute." |
 
 ## 6. Shot list
 
@@ -54,12 +55,14 @@ the `cup-insert` stage camera for the reveal; `coverage('basil','player',-1)` cl
 | --- | --- | --- |
 | Basil | Where are the pests, Thrift? I can smell fur. As they say. | catchphrase |
 | Thrift | No pests, Basil. Only a ninth green. | |
-| Basil | A mole ruined my final. I shall have that mole. | |
-| Thrift | Show him, my dear. The head, then the ball. | the cue |
+| Basil | A mole ruined my final. I'll have that mole. | |
+| Thrift | Show him. The head, then the ball. | the cue |
 | Basil | ...It was in the beam. | the click |
 | Thrift | Every evening at seven, Basil. A stride from the head. | |
 | Basil | He moved it. I called him a thief for a year. | |
-| Basil | Leave me a minute, champ. | |
+| Nubbin | Most kind, again. | a bow to the player who carried him home (#24) |
+| Nubbin | If you please, sir. It was my cousin Pim, and I am very sorry about your ball. | speaks for the Sifts' Hedgeworth branch |
+| Basil | Leave me a minute. | |
 
 ## 8. Music and sound
 

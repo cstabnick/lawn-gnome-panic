@@ -58,19 +58,19 @@ const QUEST: QuestDef = {
           at: [ARCH.x, ARCH.z],
           radius: 4,
           label: "Stop 1 of 3: the hedge arch",
-          note: 'Thrift: "The hedge grew the arch. I only told it where. Duck, it is proud of its height."',
+          note: 'Thrift: "Hedge grew the arch itself. I only told it where. Duck. It\'s proud of its height."',
         },
         {
           at: NINTH,
           radius: 4,
           label: 'Stop 2 of 3: the ninth green',
-          note: 'Thrift: "The ninth. Do not stare at it. She is shy, and so is whoever lives under her."',
+          note: 'Thrift: "The ninth. Don\'t stare. She\'s shy, and so is whoever lives under her."',
         },
         {
           at: SHED_STEP,
           radius: 4,
           label: "Stop 3 of 3: Thrift's shed",
-          note: 'Thrift: "My shed. Tea is not offered. Anything that digs is not offered either."',
+          note: 'Thrift: "My shed. No tea. And nothing that digs, neither."',
         },
       ],
     },
@@ -90,16 +90,18 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['peony', "Your radio says the Combine's deck will be tried here. So does Vesper's letter."],
-        ['peony', 'She holds my mortgage, so not one word against her, my dear.'],
-        ['peony', 'Beat Basil Divot on one hole and I shall listen. Three hundred acorns.'],
+        ['pip', "I scouted Hedgeworth from the couch! Nobody walks on the ninth green!"],
+        ['pip', "I don't know why that matters! It might not! It might!"],
+        ['peony', "Vesper's letter says her deck will be tried here."],
+        ['peony', "She holds my mortgage, so not one word against her, my dear."],
+        ['peony', "Beat Basil Divot on one hole, and I shall listen."],
       ),
-      1: call(['basil', 'One hole, champ. No mulligans. Do try not to hit the clubhouse.']),
+      1: call(['basil', "One hole, no mulligans. Try not to hit the clubhouse."]),
       2: call(
-        ['basil', 'Well hit. As they say. Do not let it go to your hat.'],
-        ['thrift', 'Walk with me, if you please. Keep off the damp.'],
+        ['basil', "Well hit. As they say. Don't let it go to your hat."],
+        ['thrift', "Walk with me. Keep off the damp."],
       ),
-      3: call(['peony', 'Come to the lawn at dusk, my dear. Basil is still putting.']),
+      3: call(['peony', "Come to the lawn at dusk. Basil's still putting."]),
     },
   },
   bulletins: {

@@ -1,9 +1,10 @@
 // Story row 39 (docs/design/gnome-theft-auto/story-outline.md): Couch Surfing. Pip rings the lodge from behind a bin at the
 // Central Bus Stop: Side-Valve is chained shut, his hammock is evidence, and he needs a roof. The player rides back south into
-// Turfton with a plain cap over the hat, picks Pip up at the bus stop and takes him to Saucer Court, gets him past Hyssop Doormat
+// Turfton quietly (the plain cap is dressing in the scenes only: nothing here promises a disguise in play), picks Pip up at the bus stop and takes him to Saucer Court, gets him past Hyssop Doormat
 // on the stairs (she carries the gag: her old crossing-warden's paddle turns "lodger" into "luggage"), and drives to the Under-Deck
 // culvert, where Tansy climbs out of the dark with Silt-Diver Sal behind her. The reunion is the one sincere beat (Tansy's only
-// hug, per her arc); the crew splits the four Combine parts. Pip lives on the player's couch from here (W09 fires on completion).
+// hug, per her arc; and her one raised voice of the act, about the bay); the crew splits the four Combine parts: Tansy works the culvert and the
+// HOA radio net, Pip scouts Hedgeworth from the couch, the player takes the far edges. Pip lives on the player's couch from here (W09 fires on completion).
 // Scenes: cutscene/scenes/story/m39-couch-surfing.ts. Stages: quests/stages/story/s39-couch-surfing.ts.
 import { homeDoor } from '../../homes/data';
 import type { QuestDef } from '../types';
@@ -36,12 +37,12 @@ const QUEST: QuestDef = {
   objectives: [
     {
       kind: 'visit',
-      text: 'Ride south into Turfton with a plain cap over your hat, past the HOA watchers',
+      text: 'Ride south into Turfton, eyes down, past the HOA watchers',
       at: DOWNTOWN_EDGE,
       radius: 18,
       hint: 'The x = 0 road, north edge of downtown',
       heatOnEnter: 1,
-      toastOnEnter: 'Beige watchers on every corner. The plain cap is doing its job, mostly.',
+      toastOnEnter: 'Beige watchers on every corner. Eyes down, wheels slow.',
     },
     {
       kind: 'passenger',
@@ -53,13 +54,13 @@ const QUEST: QuestDef = {
       radius: 9,
       hint: 'Central Bus Stop, then Saucer Court',
       banter: [
-        'Pip: "Do not look at the watchers. If you look, they look. It is a known thing."',
-        'Pip: "Is your couch a good couch? I will take a bad couch. I am so tired."',
-        'Pip: "Wait, is that a plain cap? You look like a bank. A tall, worried bank."',
-        'Pip: "Hyssop is the stairs. Whatever she asks, I am luggage. Luggage does not talk."',
+        'Pip: "Don\'t look at the watchers! If you look, they look. It\'s a known thing."',
+        'Pip: "Is your couch a good couch? I\'ll take a bad couch. I\'m so tired."',
+        'Pip: "You drive like a bank. A tall, worried bank. ...That\'s a compliment."',
+        'Pip: "Hyssop is the stairs. Whatever she asks, I\'m luggage. Luggage doesn\'t talk."',
       ],
-      onBoard: 'Pip: "Drive normal. Drive like a gnome who owns a flat. Go go go."',
-      onDrop: 'Pip: "Saucer Court! A real address! I am going to cry on your mat."',
+      onBoard: 'Pip: "Drive normal! Drive like a gnome who owns a flat. Go go go."',
+      onDrop: 'Pip: "Saucer Court! A real address! I\'m going to cry on your mat."',
     },
     {
       kind: 'visit',
@@ -78,7 +79,7 @@ const QUEST: QuestDef = {
     },
   ],
   doneText:
-    'Tansy is back, Sal has his socks and the map has four marks on it. Pip has a couch, a toolbox by your door and a neighbour with a very long memory.',
+    'Tansy is back, Sal has his sock, and the four parts are split: Tansy works the culvert and the radio net, Pip scouts Hedgeworth from your couch, and the far edges are yours. Pip has a toolbox by your door and a neighbour with a very long memory.',
 };
 
 export const STORY: StoryFile = {
@@ -86,15 +87,15 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['pip', 'Previously: we have a map of four parts and nowhere to hide. Turfton, in disguise.'],
-        ['pip', 'I am behind a bin at the Central Bus Stop. I need a couch. Yours.'],
-        ['pip', 'Ride in with a plain cap over the hat. Two hundred acorns. Do not get spotted.'],
+        ['pip', 'I\'m behind the Central Bus Stop bin! I\'m not hiding. I\'m a bit hiding.'],
+        ['pip', 'Side-Valve\'s chained and my hammock\'s evidence. I need a couch. Yours. Please.'],
+        ['pip', 'Ride in quiet, no hats waving, and don\'t get spotted! Please don\'t get spotted.'],
       ),
-      1: call(['pip', 'Bus stop, behind the bin. If it smells like onions, that is me.']),
-      2: call(['pip', 'Hyssop is on the stairs. Say nothing. I am luggage. Luggage folds.']),
+      1: call(['pip', 'Bus stop, behind the bin! If it smells like onions, that\'s me.']),
+      2: call(['pip', 'Hyssop\'s on the stairs! Say nothing. I\'m luggage. Luggage folds. Can luggage fold?']),
       3: call(
-        ['tansy', 'Under-Deck culvert, off the main road. Bring the map.'],
-        ['tansy', 'Four parts, four edges. We split them here.'],
+        ['tansy', 'Under-Deck culvert, off the main road. Bring the map. Don\'t bring the HOA.'],
+        ['tansy', 'Four parts, four edges. We split them there.'],
       ),
     },
   },

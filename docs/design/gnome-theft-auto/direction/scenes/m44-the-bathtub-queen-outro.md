@@ -9,7 +9,7 @@
 | Before / after | after: the run from the gunboat. Before: row 45, Rootwell |
 
 ## 1. Purpose in the story
-Captain Bilge joins the crew, and the crew has a sea route. The comic payoff after row 43: the gunboat turned back because it had a schedule; the only honest thing on the ship is the smuggling; the crew's colours go up under the Queen's pennant, "quietly" at full volume (the intro's gag, climbing a rung).
+Captain Bilge joins the crew, and the crew has a sea route. The comic payoff after row 43: the gunboat turned back because it had a schedule ("very landlocked of it", Driftwood's sea-word for land); the only honest thing on the ship is the smuggling; the crew's colours go up under the Queen's pennant, "quietly" at full volume (the intro's gag, climbing a rung).
 
 ## 2. The player's feeling
 - **In:** out of breath, wet, grinning.

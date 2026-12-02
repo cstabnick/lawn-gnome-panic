@@ -55,7 +55,7 @@ const INTRO: SceneScript = {
     { id: 'tumblesoil', preset: 'tumblesoil', hidden: true, at: DOOR_AT, yaw: W_TUMBLESOIL.yaw },
   ],
   props: [
-    // The lit hall: two brass lamps either side of the doorway, and the post that is eleven days late.
+    // The lit hall: two brass lamps either side of the doorway, and the post that is a week late.
     { id: 'lamp-a', prefab: 'mole-lamp-lit', at: up(-993.6, 298.7, 0.95), yaw: Math.PI / 2 },
     { id: 'lamp-b', prefab: 'mole-lamp-lit', at: up(-993.6, 302.0, 0.95), yaw: Math.PI / 2 },
     { id: 'sack', prefab: 'post-sack', at: [W_NUBBIN.at[0] + 0.5, W_NUBBIN.at[1] + 0.9], yaw: 0.6 },
@@ -63,12 +63,13 @@ const INTRO: SceneScript = {
   steps: [
     // Hook: ground level at the round door, a squeak, a sack that will not go over the step.
     cut(spot(WELCOME, 'door')),
+    { do: 'face', who: 'nubbin', at: 'player', s: 0.3, async: true },
     { do: 'sfx', id: 'squeak', at: 'nubbin', gain: 0.35, async: true },
     { do: 'gesture', who: 'nubbin', name: 'lean', s: 1.6, async: true },
     { do: 'wait', s: 1.0 },
     { do: 'sfx', id: 'clatter', at: 'nubbin', gain: 0.35, async: true },
     cut(NUB_YOU.single('nubbin', 'mcu')),
-    { do: 'say', who: 'nubbin', text: 'Oh dear. Eleven days late, and the sack has grown.' },
+    { do: 'say', who: 'nubbin', text: "Oh dear. A week late, and my cousins' post has grown the sack." },
     // Setup: the door opens the rest of the way on a lit hall; she comes out into the day.
     cut(spot(WELCOME, 'step')),
     { do: 'sfx', id: 'door-creak', at: up(DOOR_AT[0], DOOR_AT[1], 0.5), gain: 0.45, async: true },
@@ -77,7 +78,7 @@ const INTRO: SceneScript = {
     cut(OLD_TALK.single('tumblesoil', 'mcu')),
     { do: 'say', who: 'tumblesoil', text: 'Nubbin. Our guest first, dear, and then the post.' },
     cut(OLD_YOU.single('tumblesoil', 'mcu')),
-    { do: 'say', who: 'tumblesoil', text: 'Dear one. This door has not been shut since you carried him home.' },
+    { do: 'say', who: 'tumblesoil', text: "Dear one. This door hasn't been shut since you carried him home." },
     cut(OLD_YOU.single('player', 'mcu')),
     { do: 'gesture', who: 'player', name: 'tipHat', s: 1.0, async: true },
     { do: 'say', who: 'player', text: 'I heard there were jobs.' },
@@ -87,7 +88,7 @@ const INTRO: SceneScript = {
     cut(OLD_YOU.single('player', 'mcu')),
     beat('pause'),
     cut(OLD_YOU.single('tumblesoil', 'ms', { height: 'low' })),
-    { do: 'say', who: 'tumblesoil', text: 'I have never asked anyone for anything. It feels like a draught.' },
+    { do: 'say', who: 'tumblesoil', text: "I've never asked anyone for anything. It feels like a draught." },
     // Button: Nubbin takes the sack in first, and the sack takes Nubbin.
     cut(NUB_YOU.single('nubbin', 'mcu')),
     { do: 'say', who: 'nubbin', text: 'Most kind, Ma\'am. I shall take the sack in first.' },
@@ -181,7 +182,7 @@ const MID: SceneScript = {
     { do: 'music', track: null, fade: 0.9 },
     beat('pause'),
     cut(SUP_OLD.single('tumblesoil', 'mcu')),
-    { do: 'say', who: 'tumblesoil', text: 'He played it to the end, dear one. For anyone else, he stops at the chorus.' },
+    { do: 'say', who: 'tumblesoil', text: "He played it to the end, dear one. For anyone else, he stops at the chorus." },
     cut(SUP_OLD.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Is that a yes?' },
     cut(SUP_OLD.single('tumblesoil', 'mcu')),
@@ -241,7 +242,7 @@ const OUTRO: SceneScript = {
     { do: 'wait', s: 1.0 },
     // The sincere beat: no gag on top of it.
     cut(SUP_OLD.single('tumblesoil', 'mcu')),
-    { do: 'say', who: 'tumblesoil', text: 'We dig where we are asked, dear one. And nobody ever asks.' },
+    { do: 'say', who: 'tumblesoil', text: 'Our people dig when they are asked, dear one. In all these years, nobody has.' },
     cut(SUP_OLD.single('player', 'mcu')),
     beat('pause'),
     { do: 'say', who: 'player', text: 'I am asking.' },
@@ -254,6 +255,9 @@ const OUTRO: SceneScript = {
     { do: 'shake', amp: 0.035, s: 0.4 },
     cut(shot('player', 'mcu', { toward: 'tumblesoil' })),
     { do: 'wait', s: 0.8 },
+    // The first thing a Burrowfolk hall has said to the surface: it will trade.
+    cut(SUP_OLD.single('tumblesoil', 'mcu')),
+    { do: 'say', who: 'tumblesoil', text: "Roots for the market, now we're asked. We shall trade topside." },
     // Button: Nubbin interprets, and the lamps jump once more.
     cut(SUP_NUB.single('nubbin', 'mcu')),
     { do: 'say', who: 'nubbin', text: 'That is a yes, Ma\'am. He is very loud about it.' },

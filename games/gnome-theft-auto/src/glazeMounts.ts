@@ -6,6 +6,8 @@
 // Grip reach: a seated gnome's shoulder is at seat + (+-0.27, 0.62, 0) in root space; both grips must sit within 0.45 of it.
 import { defineMounts, registerSteerVariant } from '@lawn/glaze';
 import type { Vec3 } from '@lawn/prefabs';
+import { registerEuroMounts } from './glazeMountsEuro';
+import { registerOddMounts } from './glazeMountsOdd';
 
 /** Steering grips (left +x, right -x), prefab-local at steer 0. driveGrips.ts reads them too, so the hands and the markers agree. */
 export const PUSH_BIKE_GRIPS: readonly [Vec3, Vec3] = [[0.25, 0.625, -0.25], [-0.25, 0.625, -0.25]];
@@ -19,6 +21,9 @@ let registered = false;
 export function registerGlazeMounts(): void {
   if (registered) return;
   registered = true;
+  // The newer ground prefabs (G7#3): their own files, so each family is tuned on its own.
+  registerEuroMounts();
+  registerOddMounts();
 
   // Push-mower bike: the U-handle's arms are brought back to the rider's hands. Pivot 'handle' moves to (0, 0.275, -0.4) prefab-local.
   registerSteerVariant('push-mower-bike', { pivot: 'handle', dropParts: [], wheelAt: [0, 0.275, -0.4] });

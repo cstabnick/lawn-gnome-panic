@@ -53,6 +53,7 @@ export const GTA_ODD_RIDES: readonly PrefabDef[] = [
       { s: 'cyl', d: [0.1, 0.1, 0.07], rot: [0, 0, 90], at: [0.33, 0.1, 0.35], c: TYRE, seg: 10, group: 'wheel-3' },
       { s: 'cyl', d: [0.015, 0.015, 0.26], rot: [0, 0, 0], at: [0, 0.34, 0.3], c: 'steel', seg: 6, group: 'steer' },
       { s: 'ring', d: [0.09, 0.015], rot: [-30, 0, 0], at: [0, 0.47, 0.3], c: 'black', seg: 10, group: 'steer' },
+      { s: 'ball', d: [0.035], at: [0.2, 0.26, 0.52], c: 'spark', seg: 6, glow: true, mirror: true, name: 'lamp' }, // lamps (appended)
     ],
     damage: [
       {
@@ -107,6 +108,9 @@ export const GTA_ODD_RIDES: readonly PrefabDef[] = [
       { s: 'box', d: [0.08, 0.2, 0.08], at: [0, 0.27, -0.36], c: 'iron-dark', name: 'seat-post' },
       { s: 'box', d: [0.03, 0.25, 0.03], at: [0, 0.5, -0.2], c: 'iron-dark', group: 'steer' },
       { s: 'cyl', d: [0.02, 0.02, 0.4], rot: [0, 0, 90], at: [0, 0.625, -0.2], c: 'black', seg: 6, group: 'steer' },
+      { s: 'ball', d: [0.04], at: [0.2, 0.3, -0.56], c: 'spark', seg: 6, glow: true, mirror: true, name: 'lamp' }, // tail lamps (appended)
+      { s: 'cyl', d: [0.008, 0.008, 0.3], at: [0.28, 0.78, -0.4], c: 'steel', seg: 6 },                   // flag pole (appended)
+      { s: 'box', d: [0.12, 0.07, 0.01], at: [0.34, 0.86, -0.4], c: 'tint', name: 'flag' },               // pennant (appended)
     ],
     damage: [
       {
@@ -157,6 +161,8 @@ export const GTA_ODD_RIDES: readonly PrefabDef[] = [
       { s: 'box', d: [0.02, 0.01, 0.16], at: [0.36, 0.13, 0.2], c: 'brass', name: 'spoon' },
       { s: 'cyl', d: [0.012, 0.012, 0.14], at: [0, 0.27, 0.12], c: 'brass', seg: 6, group: 'steer' },
       { s: 'ring', d: [0.07, 0.012], rot: [-30, 0, 0], at: [0, 0.34, 0.12], c: 'brass', seg: 8, group: 'steer' },
+      { s: 'ball', d: [0.035], at: [0.2, 0.2, 0.4], c: 'spark', seg: 6, glow: true, mirror: true, name: 'lamp' }, // saucer lamps (appended)
+      { s: 'ball', d: [0.04], at: [0, 0.16, -0.42], c: 'brass', seg: 8, name: 'bell' },                    // little brass bell (appended)
     ],
     damage: [
       {
@@ -208,6 +214,8 @@ export const GTA_ODD_RIDES: readonly PrefabDef[] = [
       { s: 'cyl', d: [0.025, 0.025, 0.8], rot: [90, 0, 0], at: [0.2, 0.3, -0.75], c: 'wood', seg: 6, name: 'handle-r' },
       { s: 'box', d: [0.26, 0.18, 0.2], at: [0, 0.39, 0.2], c: 'iron-dark', name: 'engine' },
       { s: 'ball', d: [0.03], at: [0, 0.44, 0.09], c: 'white', seg: 6, name: 'cord' },
+      { s: 'ball', d: [0.035], at: [0.15, 0.5, 0.4], c: 'spark', seg: 6, glow: true, mirror: true, name: 'lamp' }, // lamps (appended)
+      { s: 'ball', d: [0.04], at: [-0.2, 0.36, -1.05], c: 'brass', seg: 8, name: 'bell' },                // handle bell (appended)
     ],
     damage: [
       {

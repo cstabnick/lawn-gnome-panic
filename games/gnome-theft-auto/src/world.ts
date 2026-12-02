@@ -30,7 +30,7 @@ import { buildSettlements } from './settlements';
 import { stageKeepOut } from './stageClear';
 import { introScript } from './cutscene/intro';
 import type { BiomeId, Box, ParkedSpot, RoadNode, VehicleKind, VendingSpot, World } from './types';
-import { applyRoundabouts } from './roundabouts';
+import { ROUNDABOUT_PREFIX, applyRoundabouts } from './roundabouts';
 import { buildRoundaboutIslands } from './roundaboutIslands';
 import { buildWickets } from './pardonlin/wickets';
 import { buildPardonlinTown } from './pardonlin/town';
@@ -772,7 +772,8 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
     if (terrain) {
       // Hills: one ribbon draped on the ground per highway (mitred joins instead of round caps), dashes lifted onto it.
       roadGeos.push(drapedRibbon(hw.points, hw.width, 0.02));
-      for (let k = 0; k + 1 < hw.points.length; k++) {
+      // A roundabout ring gets a round dashed line of its own (roundaboutIslands.ts), not dashes along its chords.
+      for (let k = 0; !hw.id.startsWith(ROUNDABOUT_PREFIX) && k + 1 < hw.points.length; k++) {
         const [ax, az] = hw.points[k];
         const [bx, bz] = hw.points[k + 1];
         const len = Math.hypot(bx - ax, bz - az);
@@ -793,6 +794,7 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
       const [ax, az] = hw.points[k];
       const [bx, bz] = hw.points[k + 1];
       bar(roadGeos, ax, az, bx, bz, hw.width, 0.02);
+      if (hw.id.startsWith(ROUNDABOUT_PREFIX)) continue;
       const len = Math.hypot(bx - ax, bz - az);
       const ux = (bx - ax) / len, uz = (bz - az) / len;
       for (let t = 0; t + 3 <= len; t += 6) {

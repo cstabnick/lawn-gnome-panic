@@ -35,6 +35,8 @@ export const GTA_DEWDROP: readonly PrefabDef[] = [
       { s: 'box', d: [0.04, 0.3, 0.04], at: [-0.22, 0.4, 0.2], c: BRASS, name: 'bar-left' },
       { s: 'box', d: [0.04, 0.3, 0.04], at: [0.22, 0.4, 0.2], c: BRASS, name: 'bar-right' },
       { s: 'box', d: [0.48, 0.03, 0.03], at: [0, 0.56, 0.2], c: BRASS, name: 'bar-top' },
+      { s: 'ball', d: [0.04], at: [0, 0.5, 0.2], c: BRASS, seg: 8, name: 'bell' },                        // harness bell (appended)
+      { s: 'ball', d: [0.03], at: [0.18, 0.64, -0.19], c: 'spark', seg: 6, glow: true, mirror: true, name: 'lamp' }, // lamps (appended)
     ],
   },
 

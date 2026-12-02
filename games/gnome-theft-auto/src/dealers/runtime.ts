@@ -138,14 +138,23 @@ export function createDealers(deps: DealersDeps): Dealers {
   }
 
   function cards(dealer: DealerDef): DealerCard[] {
-    return dealer.stock.map((s) => ({
-      id: s.id,
-      name: fleetEntry(s.id)?.name ?? VEHICLES[s.kind].name,
-      prefab: VEHICLES[s.kind].prefab,
-      price: s.price,
-      blurb: s.blurb,
-      note: noteFor(dealer, s),
-    }));
+    return dealer.stock.map((s) => {
+      const spec = VEHICLES[s.kind];
+      const entry = fleetEntry(s.id);
+      const ground = !spec.flies && !spec.boat;
+      return {
+        id: s.id,
+        name: entry?.name ?? spec.name,
+        prefab: spec.prefab,
+        price: s.price,
+        blurb: s.blurb,
+        note: noteFor(dealer, s),
+        // A fleet variant's own colour, so its icon wears it (undefined for the stock model).
+        tint: entry?.tints?.[0],
+        // Ground rides only: boats and aircraft have no speed/handling bars.
+        stats: ground ? { speed: spec.maxSpeed * (entry?.speedMult ?? 1), handling: spec.turnRate } : undefined,
+      };
+    });
   }
 
   function buy(dealer: DealerDef, stockId: string, insure: boolean): string | null {

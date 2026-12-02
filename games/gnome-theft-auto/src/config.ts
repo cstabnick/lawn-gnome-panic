@@ -388,7 +388,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
   // ---- The Turfton Taxi (taxi.ts): the gta-taxi prefab is 0.9 wide, 2.0 long, 0.8 tall; scale 2.2. Closed cabin, no door pivots. ----
   taxi: {
     kind: 'taxi', mountStyle: 'door', openTop: false, name: 'Turfton Taxi', prefab: 'gta-taxi', scale: 2.2,
-    maxSpeed: 24, accel: 11, turnRate: 2.0, radius: 2.3, halfWidth: 1, seat: [0.45, 0.55, -0.2], flies: false, mass: 3,
+    maxSpeed: 24, accel: 11, turnRate: 2.0, radius: 2.3, halfWidth: 1, seat: [0.45, 0.36, -0.2], flies: false, mass: 3,
   },
   // ---- Odd rides (prefabs in packages/prefabs/src/catalog/gta-odd-rides.ts, lore in docs/lore/entries/apocrypha/): slow,
   // impractical garden-scale vehicles that join ambient traffic now and then and can be stolen like any other. ----
@@ -518,7 +518,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
       { side: 'left', pivot: 'door-left', at: [0.8, 0.76, 0.81] },
       { side: 'right', pivot: 'door-right', at: [-0.8, 0.76, 0.81] },
     ], name: 'Crepe Van', prefab: 'gta-crepe-van', scale: 1.8,
-    maxSpeed: 19, accel: 8, turnRate: 1.6, radius: 1.5, halfWidth: 1.16, seat: [0.32, 0.54, 0.76], flies: false, mass: 3.5,
+    maxSpeed: 19, accel: 8, turnRate: 1.6, radius: 1.5, halfWidth: 1.16, seat: [0.32, 0.38, 0.76], flies: false, mass: 3.5,
     // No passenger seats: an enclosed cab with a griddle where the second seat would be.
   },
   // E31 living world (prefabs: packages/prefabs gta-living-rides.ts; life-size metres, front +z, then scaled here).
@@ -541,7 +541,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
       { side: 'left', pivot: 'door-left', at: [0.8, 0.76, 0.81] },
       { side: 'right', pivot: 'door-right', at: [-0.8, 0.76, 0.81] },
     ], name: 'Ninety-Nine Cone Van', prefab: 'gta-cone-van', scale: 1.8,
-    maxSpeed: 18, accel: 7, turnRate: 1.6, radius: 1.5, halfWidth: 1.11, seat: [0.32, 0.54, 0.76], flies: false, mass: 3.5,
+    maxSpeed: 18, accel: 7, turnRate: 1.6, radius: 1.5, halfWidth: 1.11, seat: [0.32, 0.38, 0.76], flies: false, mass: 3.5,
     // Driver only: the freezer and the serving hatch fill the back.
   },
   // ---- E25 work vehicles (prefabs in packages/prefabs/src/catalog/gta-jobs3-fleet.ts, nose +z). Seats and doors are
@@ -551,7 +551,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
       { side: 'left', pivot: 'door-left', at: [0.9, 0.95, 1.1] },
       { side: 'right', pivot: 'door-right', at: [-0.9, 0.95, 1.1] },
     ], name: 'Bin Lorry', prefab: 'gta-bin-lorry', scale: 1.8,
-    maxSpeed: 18, accel: 8, turnRate: 1.6, radius: 2.0, halfWidth: 1.19, seat: [0.3, 0.85, 1.0], flies: false, mass: 5,
+    maxSpeed: 18, accel: 8, turnRate: 1.6, radius: 2.0, halfWidth: 1.19, seat: [0.3, 0.5, 1.0], flies: false, mass: 5,
     // No passenger seats: the second seat is full of bin bags that did not fit.
   },
   'fire-engine': {
@@ -559,7 +559,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
       { side: 'left', pivot: 'door-left', at: [0.9, 0.95, 1.1] },
       { side: 'right', pivot: 'door-right', at: [-0.9, 0.95, 1.1] },
     ], name: 'Watering-Can Pumper', prefab: 'gta-fire-engine', scale: 1.8,
-    maxSpeed: 25, accel: 11, turnRate: 1.8, radius: 2.0, halfWidth: 1.01, seat: [0.3, 0.85, 1.0], flies: false, mass: 4.8,
+    maxSpeed: 25, accel: 11, turnRate: 1.8, radius: 2.0, halfWidth: 1.01, seat: [0.3, 0.5, 1.0], flies: false, mass: 4.8,
   },
 };
 

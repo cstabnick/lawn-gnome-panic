@@ -46,7 +46,7 @@ export const LAWN_PRIX: readonly PrefabDef[] = [
       { s: 'box', d: [1.2, 0.2, 1.7], at: [0, 0.35, 0], c: 'tint' },                       // deck
       { s: 'box', d: [1.0, 0.25, 0.5], at: [0, 0.5, 0.95], c: 'tint', name: 'hood' },                  // hood
       { s: 'box', d: [0.7, 0.12, 0.05], at: [0, 0.45, 1.2], c: METAL, name: 'grille' },                  // grille
-      { s: 'box', d: [0.12, 0.2, 0.4], at: [0.66, 0.45, -0.2], c: 'tint' },                // grass chute
+      { s: 'box', d: [0.12, 0.2, 0.4], at: [0.66, 0.45, -0.2], c: 'tint', name: 'catcher' },                // grass chute
       { s: 'box', d: [0.5, 0.12, 0.5], at: [0, 0.42, -0.35], c: SEAT },                    // seat
       { s: 'box', d: [0.5, 0.55, 0.1], at: [0, 0.7, -0.62], c: SEAT },                     // backrest
       { s: 'cyl', d: [0.02, 0.02, 0.5], rot: [-28.65, 0, 0], at: [0, 0.9194, 0.1301], c: METAL, seg: 6 }, // column
@@ -77,7 +77,7 @@ export const LAWN_PRIX: readonly PrefabDef[] = [
     ],
     parts: [
       { s: 'cyl', d: [0.45, 0.45, 0.12], at: [0, 0.2, 0], c: 'tint', seg: 20 },              // round deck
-      { s: 'box', d: [0.4, 0.03, 0.3], at: [0, 0.27, -0.4], c: SEAT },                       // footplate
+      { s: 'box', d: [0.4, 0.03, 0.3], at: [0, 0.27, -0.4], c: SEAT, name: 'plate-foot' },                       // footplate
       { s: 'box', d: [0.3, 0.25, 0.3], at: [0, 0.4, 0], c: METAL },                         // engine block
       { s: 'box', d: [0.12, 0.04, 0.04], at: [0, 0.56, -0.1], c: SEAT },                    // pull cord grip
       { s: 'cyl', d: [0.1, 0.1, 0.06], rot: [0, 0, 90], at: [-0.28, 0.1, 0.3], c: DARK, seg: 12, group: 'wheel-0' },
@@ -88,6 +88,8 @@ export const LAWN_PRIX: readonly PrefabDef[] = [
       { s: 'cyl', d: [0.02, 0.02, 0.7616], rot: [23.2, 0, 0], at: [-0.25, 0.65, 0.05], c: METAL, seg: 6, group: 'handle' },
       { s: 'cyl', d: [0.02, 0.02, 0.7616], rot: [23.2, 0, 0], at: [0.25, 0.65, 0.05], c: METAL, seg: 6, group: 'handle' },
       { s: 'cyl', d: [0.025, 0.025, 0.5], rot: [0, 0, 90], at: [0, 1.0, 0.2], c: SEAT, seg: 6, group: 'handle' },
+      { s: 'box', d: [0.3, 0.2, 0.26], at: [0, 0.36, -0.62], c: 'tint', name: 'catcher' },                  // grass catcher bag (appended)
+      { s: 'ball', d: [0.045], at: [0, 0.22, 0.46], c: 'spark', seg: 6, glow: true, name: 'lamp' },     // headlamp (appended)
     ],
   },
   {
@@ -122,6 +124,7 @@ export const LAWN_PRIX: readonly PrefabDef[] = [
       { s: 'box', d: [0.16, 0.11, 0.012], at: [0, 0.55, 0.22], rot: [-18, 0, 0], c: 'white', group: 'steer', name: 'plate' },
       { s: 'box', d: [0.07, 0.015, 0.006], at: [0, 0.585, 0.229], rot: [-18, 0, 0], c: 'black', group: 'steer', name: 'seven-top' },
       { s: 'box', d: [0.015, 0.075, 0.006], at: [0.012, 0.545, 0.229], rot: [-18, 0, 12], c: 'black', group: 'steer', name: 'seven-stem' },
+      { s: 'ball', d: [0.035], at: [0, 0.66, 0.2], c: 'spark', seg: 6, glow: true, group: 'steer', name: 'lamp' }, // headlamp (appended)
     ],
   },
 ];

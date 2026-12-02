@@ -32,6 +32,8 @@ Follow-up to #372 (merged). Continues the batch-3 plan (`docs/roadmaps/gta-batch
 
 - **FX24 story act IV and the lore:** the finale plays as one run (each part starts where the last ended), the PA code from #62 used, four epilogue variants for both endings and Cam's choice, no spoken "Previously:" or needless fees in act IV, and the lore brought in line with the shipped finale (ruling R-273).
 
+- **FX23 story act III:** the crew is back (a Tansy or Pip call after each part is cut, Tansy's raised voice about the bay, Pip's one "Okay, hear me out"), #46 flown through a checkpoint over the dome, #50 an on-foot run with no more "first meeting" slip, #44's run home chased by the HOA boat, #53 renamed "The Stopping Stone", no spoken "Previously:" or needless fees in act III.
+
 ### In progress
 - **HB1 hotfixes (done, see above)** for reports after #372: crash on iPhone Safari, crash on the Spokewheel ferris wheel, can't leave a crashed plane ("too close to ground"), loading-screen postcards not clickable, distant camera shaking when walking down a slope.
 - **Editorial-review fix epics** still open: FX07, FX08, FX10, FX13–FX20, FX22–FX24 (`docs/roadmaps/gta-batch-3/review/fix-plan.md`), plus **HB2** golf play (fairway shapes, club clipping, swing animation, aim trail, ball visibility and finder, club shown, golf cart) and **HB3** NPC driving (turn overshoot, traffic collision gaps).

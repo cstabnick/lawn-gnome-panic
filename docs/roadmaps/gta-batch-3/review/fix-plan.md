@@ -495,3 +495,5 @@ Assigned by severity: 38 blockers, 238 polish, 98 nits. Spirit findings are all 
 - From FX19: "Entering Mossy Wood" at the Bin Depot comes from region data (G8#25); the see-through towers from Windfall Croft are distance fog on the skyline (G6#26): fog or tower materials. Round 2.
 
 - From FX24: m58 barn cameras need restaging (FX05 moved the barn and hay yard); small ending framings (clover in ending A, the broom in "Cam left", Cam in "Cam freed"); a post over Pip on the #68 roof; touch check at the All Hats camp after a crate swap; review the 223 lore entries marked canon on a loose match (FX24/I4). Round 2.
+
+- From FX23: wearable disguises (G11#6, hook in quests.ts/app.ts); the Standing Lady stays at Wader's Rest after #51 tows her (static scenery, needs a world-change hook); Tessie's "from the sea" line (side/tessie.ts) and the two outline side quests; Test Cut deck blades; tape the m42 quest car; #46 outro hands the plane back at speed 0 so it sinks (one line in cutscene/director.ts finish()); #44 patrol-boat chase untested headless. Round 2.

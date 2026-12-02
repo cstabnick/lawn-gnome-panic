@@ -11,7 +11,7 @@ export const GTA_COUNTRY_SITE: readonly PrefabDef[] = [
     id: 'even-show-home', name: 'Even-Estates Show-home', category: 'prop', uses: ['place'],
     tags: ['house', 'home', 'show', 'beige', 'box', 'flat', 'roof', 'construction', 'levelright', 'even-estates', 'site', 'gta'], emoji: [],
     footprint: { r: 3.6, h: 4.75 },
-    about: 'Gnome Theft Auto: an Even-Estates show-home. A flat-roofed beige box 7 by 7 and 4.5 tall, with a white door, identical windows and a square shrub by the door.',
+    about: 'Gnome Theft Auto: an Even-Estates show-home. A flat-roofed beige box 7 by 7 and 4.5 tall, with a framed white door under a porch hood, a doormat, two big framed windows on the front and a square potted shrub. The game puts a number plate on the door and a lit pane at local (2.2, 2.4, 3.565), 1.3 by 1.2.',
     examine: [
       'A flat-roofed beige box with a white door and a number plate, exactly like the box beside it, and the box after that.',
       'Levelright saying: a house is finished when it is the same as every other house, and that is also when nobody moves in.',
@@ -22,12 +22,19 @@ export const GTA_COUNTRY_SITE: readonly PrefabDef[] = [
     parts: [
       { s: 'box', d: [7, 4.5, 7], at: [0, 2.25, 0], c: BEIGE },                                  // walls
       { s: 'box', d: [7.4, 0.25, 7.4], at: [0, 4.625, 0], c: ROOF_FELT },                          // roof slab
-      { s: 'box', d: [1.0, 2.0, 0.04], at: [0, 1.0, 3.53], c: 'white' },                           // door
-      { s: 'box', d: [0.3, 0.15, 0.02], at: [0, 2.3, 3.52], c: 'brass' },                          // number plate
-      { s: 'box', d: [1.1, 1.1, 0.02], at: [-2.0, 2.6, 3.515], c: 'white' },                       // window frame
-      { s: 'box', d: [0.8, 0.8, 0.02], at: [-2.0, 2.6, 3.535], c: 'glass' },                       // window pane
-      { s: 'box', d: [1.1, 1.1, 0.02], at: [2.0, 2.6, 3.515], c: 'white' },                        // window frame
-      { s: 'box', d: [0.8, 0.8, 0.02], at: [2.0, 2.6, 3.535], c: 'glass' },                        // window pane
+      { s: 'box', d: [1.5, 2.4, 0.04], at: [0, 1.2, 3.525], c: 0x8c7b5a },                          // door frame
+      { s: 'box', d: [1.1, 2.2, 0.06], at: [0, 1.1, 3.53], c: 'white' },                           // door
+      { s: 'box', d: [0.1, 0.1, 0.05], at: [0.4, 1.0, 3.58], c: 'brass' },                         // door knob
+      { s: 'box', d: [2.2, 0.12, 0.9], at: [0, 2.62, 3.93], c: ROOF_FELT },                        // porch hood
+      { s: 'box', d: [0.1, 2.58, 0.1], at: [-1.0, 1.29, 4.33], c: 'white' },                        // porch post
+      { s: 'box', d: [0.1, 2.58, 0.1], at: [1.0, 1.29, 4.33], c: 'white' },                         // porch post
+      { s: 'box', d: [1.3, 0.05, 0.8], at: [0, 0.025, 4.05], c: 'leather-dark' },                  // doormat
+      { s: 'box', d: [1.9, 1.8, 0.02], at: [-2.2, 2.4, 3.515], c: 0x8c7b5a },                      // window frame
+      { s: 'box', d: [1.5, 1.4, 0.02], at: [-2.2, 2.4, 3.535], c: 0x4a5c6e },                       // window pane
+      { s: 'box', d: [2.1, 0.1, 0.22], at: [-2.2, 1.45, 3.6], c: 'white' },                        // window sill
+      { s: 'box', d: [1.9, 1.8, 0.02], at: [2.2, 2.4, 3.515], c: 0x8c7b5a },                       // window frame
+      { s: 'box', d: [1.5, 1.4, 0.02], at: [2.2, 2.4, 3.535], c: 0x4a5c6e },                        // window pane
+      { s: 'box', d: [2.1, 0.1, 0.22], at: [2.2, 1.45, 3.6], c: 'white' },                         // window sill
       { s: 'box', d: [0.02, 1.1, 1.1], at: [3.515, 2.6, 2.0], c: 'white' },                        // side window frame
       { s: 'box', d: [0.02, 0.8, 0.8], at: [3.535, 2.6, 2.0], c: 'glass' },                        // side window pane
       { s: 'box', d: [0.02, 1.1, 1.1], at: [3.515, 2.6, -2.0], c: 'white' },                       // side window frame
@@ -36,8 +43,8 @@ export const GTA_COUNTRY_SITE: readonly PrefabDef[] = [
       { s: 'box', d: [0.02, 0.8, 0.8], at: [-3.535, 2.6, 2.0], c: 'glass' },                       // side window pane
       { s: 'box', d: [0.02, 1.1, 1.1], at: [-3.515, 2.6, -2.0], c: 'white' },                      // side window frame
       { s: 'box', d: [0.02, 0.8, 0.8], at: [-3.535, 2.6, -2.0], c: 'glass' },                      // side window pane
-      { s: 'box', d: [0.4, 0.35, 0.4], at: [-1.0, 0.175, 3.9], c: 'clay' },                        // pot
-      { s: 'box', d: [0.36, 0.36, 0.36], at: [-1.0, 0.53, 3.9], c: 'leaf-dark' },                  // shrub
+      { s: 'cyl', d: [0.34, 0.26, 0.55], at: [-1.45, 0.275, 4.1], c: 'clay', seg: 8 },             // pot
+      { s: 'box', d: [0.75, 0.75, 0.75], at: [-1.45, 0.925, 4.1], c: 'leaf-dark' },                // square shrub
     ],
   },
   {

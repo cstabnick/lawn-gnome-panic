@@ -56,7 +56,10 @@ export const STORY: StoryFile = {
         ['pip', 'Cardoon Trowelly has it. Beat him to seven points and I get it back.'],
         ['pip', 'Three hundred acorns for you. Okay, Tansy pays. Do not tell her.'],
       ),
-      1: call(['pip', 'Swish says seven points, and he will go easy. He never goes easy.']),
+      1: call(
+        ['pip', 'Swish says seven points, and he will go easy. He never goes easy.'],
+        ['cardoon', "Last season, chief. Then it's a car park."],
+      ),
       2: call(['pip', 'You did it! It is on the bench. Come sit. I will say something.']),
     },
   },
@@ -77,7 +80,7 @@ export const STORY: StoryFile = {
   },
   bulletins: {
     'm14-drainpipe-court': [
-      "Drainpipe Court reports a game to seven ended with the loser dusting the prize. Witnesses call it the politest upset in Founders' Green.",
+      "Drainpipe Court reports a game to seven ended with the loser dusting the prize. Witnesses call it the politest upset on the condemned blocks.",
       "Court notice: a red toolbox has changed benches. Old Burdock kept the score, out loud, twice.",
     ],
   },

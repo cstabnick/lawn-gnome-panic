@@ -20,7 +20,9 @@ Clipped and civic. Hedges are cut square, the benches are painted the council's 
 
 ## Landmarks
 
-- City Hall steps, (0, -72): the council's front door, with the Zoning Board's bench on the top step.
+- Turfton City Hall, centred about (30, -91): an upside-down terracotta planter on the north-east block, with its steps and forecourt (stage `city-hall-steps`) at (14, -69) on the z = -60 road's north pavement and the Zoning Board's bench on the top step. It replaced the Buck-Iron tower that stood there. Newer Turfton terraces are "pots in Continental hats, because the Mayor went on holiday once" (R-261).
+- The Double Pot, blocks (90, -90) and (150, -90) joined over the x = 120 street: two giant tapered terracotta pots with rims, the Double Pot Tunnel under them (x 69 to 171, z -111 to -69), see `the-double-pot`.
+- The Turfton Skyway: leaves the dead end of the z = -60 street at the east edge and climbs over Ring Road North-East (map blip at (316, -60)), see `turfton-skyway`.
 - Thorne Tower, (30, -30): 86 m, the tallest stacked-pot tower in Turfton, with Vesper's Penthouse Pot on top.
 - The Mulch Club, (-30, -30): Don Compost's private club, behind a door with no handle.
 - Glaze Clinic Hospital, (30, 30): where cracked gnomes are glued, glazed and sent home.
@@ -29,7 +31,7 @@ Clipped and civic. Hedges are cut square, the benches are painted the council's 
 - Gnoma's food truck, (13, 44): parked by the Exchange at lunch, and most nights after.
 - The slug paddock, (24, -14): where the council keeps the slugs it has not yet decided about.
 - The Watch House, on the x = 0 road north of City Hall: lore only, see `watch-house`.
-- Gnorwin Clayfoot Park: the small green square at the Downtown edge, with a statue that everybody photographs and nobody can name the hat of.
+- Founders' Green, west and south-west of the Bus Stop: Gnorwin Clayfoot Park (centre (-30, 30), with the statue that everybody photographs and nobody can name the hat of, the fountain and the bandstand) joined to Drainpipe Court (-90, 30) and the Gutter Bowls (-30, 90), see `founders-green`.
 
 ## Factions
 

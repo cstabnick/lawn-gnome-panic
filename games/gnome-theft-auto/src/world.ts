@@ -40,6 +40,9 @@ import { buildCountryside } from './country';
 import { buildSocieties } from './societies';
 import { buildUnmownGate } from './unmownGate';
 import { buildLivingWorld } from './living/build';
+import { createGnomeModel, type GnomeLook } from '@lawn/gnome';
+import { textPlate } from './homes/pieces';
+import { coastSign } from './coast/sign';
 import { livingParked } from './living/parked';
 
 // Phones: a lighter render keeps the frame rate up (fewer pixels, a smaller shadow map).
@@ -387,12 +390,118 @@ function windowTexture(rnd: () => number, wall: string, lit: string, dark: strin
   return tex;
 }
 
+/** Put a prefab on the ground at (x, y, z) facing yaw (0 faces +z); shadows on. */
+function dropProp(scene: THREE.Scene, id: string, x: number, y: number, z: number, yaw = 0, scale = 1): THREE.Group | null {
+  if (!getPrefab(id)) return null;
+  const g = buildPrefab(id, { lights: false });
+  g.scale.setScalar(scale);
+  g.position.set(x, y, z);
+  g.rotation.y = yaw;
+  g.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(g);
+  return g;
+}
+
+/** A static ambient gnome (a doorman, a bouncer): built, posed once and left standing. */
+function standGnome(scene: THREE.Scene, look: GnomeLook, x: number, y: number, z: number, yaw: number, size = 1): void {
+  // createGnomeModel directly (not gnomes.ts makeGnome): tests that mock ./gnomes build the world too.
+  const model = createGnomeModel(look);
+  model.object.scale.setScalar(size);
+  model.object.position.set(x, y, z);
+  model.object.rotation.y = yaw;
+  model.object.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+  scene.add(model.object);
+}
+
+const DOORMAN_LOOK: GnomeLook = {
+  hat: 0xd9c9a0, shirt: 0xd9c9a0, pants: 0xb9a878, skin: 0xf1c27d, boots: 0x3a2e22, beard: 0xf4f4f4,
+  hair: null, freckles: false, dress: false, glasses: false, bowlCut: null,
+};
+const BIG_LOU_LOOK: GnomeLook = {
+  hat: 0x2a2a34, shirt: 0x2a2a34, pants: 0x22222a, skin: 0xd9a066, boots: 0x0e0e10, beard: null,
+  hair: null, freckles: false, dress: false, glasses: true, bowlCut: null,
+};
+
+/**
+ * Thorne Tower's ground-floor lobby on its south (+z) face: a lit glass band with gold mullions, the gold revolving
+ * door, THORNE LAWN & ORDER over it, two beige doormen and topiary cubes clipped to exactly 1 m with a measuring stick.
+ * `faceHalf` is half the main block's depth; `baseY` the top of the astroturf plinth the lobby stands on.
+ */
+function buildThorneLobby(scene: THREE.Scene, cx: number, cz: number, faceHalf: number, baseY: number, goldMat: THREE.Material): void {
+  const faceZ = cz + faceHalf;
+  const bandH = 4.6;
+  // The lobby glass: warm, lit from inside, a little proud of the tower's face.
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x3b4a58, emissive: 0xc08a40, emissiveIntensity: 0.45, roughness: 0.2, metalness: 0.3 });
+  const glassGeo = new THREE.BoxGeometry(12.6, bandH, 0.16).translate(cx, baseY + bandH / 2, faceZ + 0.08);
+  const glass = new THREE.Mesh(glassGeo, glassMat);
+  glass.receiveShadow = true;
+  scene.add(glass);
+  // Gold mullions and a header bar (clear of the door, which stands in the middle).
+  const frame: THREE.BufferGeometry[] = [new THREE.BoxGeometry(12.9, 0.3, 0.3).translate(cx, baseY + bandH + 0.15, faceZ + 0.15)];
+  for (const x of [-6.3, -4.2, 4.2, 6.3]) frame.push(new THREE.BoxGeometry(0.14, bandH, 0.28).translate(cx + x, baseY + bandH / 2, faceZ + 0.14));
+  addMerged(scene, frame, goldMat);
+  dropProp(scene, 'gold-revolving-door', cx, baseY, faceZ + 0.9, 0);
+  // THORNE LAWN & ORDER over the door, on a charcoal plate.
+  scene.add(textPlate('THORNE LAWN & ORDER', cx, baseY + 3.75, faceZ + 0.2, 0, { w: 8.4, h: 0.9, bg: 0x15151b, fg: 0xe8c14a }));
+  // Two beige-uniformed doormen, one each side of the door, looking out at the street.
+  for (const sx of [-1, 1]) standGnome(scene, DOORMAN_LOOK, cx + sx * 2.7, baseY, faceZ + 2.1, 0, 1.5);
+  // Topiary cubes (1 m a side, to the stick) either side, and the inspector's measuring stick beside the left one.
+  for (const x of [-4.6, -5.9, 4.6, 5.9]) dropProp(scene, 'topiary-cube', cx + x, baseY, faceZ + 2.6);
+  dropProp(scene, 'measuring-stick', cx - 3.7, baseY, faceZ + 2.6, 0.25);
+}
+
+/**
+ * The Mulch Club's front: its black lifted to charcoal, the door's handle covered (lore: a door with no handle) and
+ * said so on a plate, a velvet rope across the approach and Big Lou at the door. `club` is the built prefab (door on
+ * its local +z, which the game turns to face east).
+ */
+function dressMulchClub(scene: THREE.Scene, club: THREE.Group): void {
+  // Charcoal, not black. Clone each dark material first: prefab materials may be shared with other prefabs.
+  const charcoal = new THREE.Color(0x5c5f6c);
+  club.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    // Prefabs bake part colours into a vertex-colour attribute: lift the near-black vertices on a private copy.
+    const col = o.geometry.getAttribute('color');
+    if (!col) return;
+    const geo = o.geometry.clone();
+    const attr = geo.getAttribute('color') as THREE.BufferAttribute;
+    for (let i = 0; i < attr.count; i++) {
+      if (Math.max(attr.getX(i), attr.getY(i), attr.getZ(i)) < 0.03) attr.setXYZ(i, charcoal.r, charcoal.g, charcoal.b);
+    }
+    o.geometry = geo;
+  });
+  // The door's brass handle sits at local (0.35, 0.55, 1.58): a slab a little proud of the door hides it.
+  const slab = new THREE.Mesh(
+    new THREE.BoxGeometry(1.04, 1.12, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0x4a2a16, roughness: 0.8 }),
+  );
+  slab.position.set(0, 0.57, 1.62);
+  slab.castShadow = true;
+  club.add(slab);
+  const plate = textPlate('NO HANDLE.\nKNOCK TWICE.', 0.8, 0.5, 1.56, 0, { w: 0.44, h: 0.42, bg: 0xc9a227, fg: 0x2b2116 });
+  club.add(plate);
+
+  club.updateMatrixWorld(true);
+  const door = club.localToWorld(new THREE.Vector3(0, 0, 1.56));
+  const yaw = club.rotation.y;
+  const out = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)); // away from the door
+  const side = new THREE.Vector3(out.z, 0, -out.x);
+  const at = (d: number, t = 0): THREE.Vector3 => door.clone().addScaledVector(out, d).addScaledVector(side, t).setY(0);
+  const rope = at(5.2);
+  dropProp(scene, 'velvet-rope-post', rope.x, 0, rope.z, yaw, 1.6);
+  const lou = at(3.0);
+  standGnome(scene, BIG_LOU_LOOK, lou.x, 0, lou.z, yaw, 1.9);
+}
+
 /** Thorne Lawn & Order HQ: obsidian-and-gold monolithic skyscraper rising to THORNE_TOWER.height (86). */
 function buildThorneTower(scene: THREE.Scene, boxes: Box[], rnd: () => number): void {
   const { x: cx, z: cz, footprint, height } = THORNE_TOWER;
   const baseGroup = tryInstantiate(scene, 'gta-thorne-tower', { footprint }, cx, cz, 0);
-  const obsidianTex = windowTexture(rnd, '#12131a', '#ffd25a', '#1b1f2b', '#c9a227');
-  const obsidianMat = new THREE.MeshStandardMaterial({ map: obsidianTex, roughness: 0.35, metalness: 0.25 });
+  // Deep charcoal (not black: the old #12131a read as a void from the pavement), with a faint warm glow.
+  const obsidianTex = windowTexture(rnd, '#2b2f3c', '#ffd25a', '#3a4152', '#c9a227');
+  const obsidianMat = new THREE.MeshStandardMaterial({
+    map: obsidianTex, roughness: 0.35, metalness: 0.25, emissive: 0x3a2a14, emissiveIntensity: 0.45,
+  });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.3, metalness: 0.7 });
   const glowMat = new THREE.MeshStandardMaterial({ color: 0xffe07a, emissive: 0xc99622 });
 
@@ -423,6 +532,17 @@ function buildThorneTower(scene: THREE.Scene, boxes: Box[], rnd: () => number): 
   }
   addMerged(scene, goldGeos, goldMat);
   addMerged(scene, [new THREE.SphereGeometry(0.75, 10, 8).translate(cx, height - 0.4, cz)], glowMat);
+
+  // A faint warm rim along the top edge of the main block.
+  const rimY = mainH - 0.35;
+  addMerged(scene, [
+    new THREE.BoxGeometry(mainW + 0.4, 0.14, 0.14).translate(cx, rimY, cz + mainD / 2 + 0.2),
+    new THREE.BoxGeometry(mainW + 0.4, 0.14, 0.14).translate(cx, rimY, cz - mainD / 2 - 0.2),
+    new THREE.BoxGeometry(0.14, 0.14, mainD + 0.4).translate(cx + mainW / 2 + 0.2, rimY, cz),
+    new THREE.BoxGeometry(0.14, 0.14, mainD + 0.4).translate(cx - mainW / 2 - 0.2, rimY, cz),
+  ], glowMat);
+
+  buildThorneLobby(scene, cx, cz, mainD / 2, baseGroup ? 0.18 * baseGroup.scale.x : 0, goldMat);
 
   const hw = footprint / 2;
   const box: Box = baseGroup
@@ -944,6 +1064,45 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
     }
   };
 
+  /**
+   * Turfton City Hall: `gta-city-hall` (an upside-down flower pot, door and astroturf steps on +z) centred on (cx, cz),
+   * its plaque lettered, the Zoning Board's bench on the top step, the ribbon podium and a district sign on the forecourt.
+   * Colliders: the pot's rim tier and its upper tiers; the steps stay walkable.
+   */
+  const buildCityHall = (cx: number, cz: number): void => {
+    const g = tryInstantiate(scene, 'gta-city-hall', { footprint: 30 }, cx, cz, 0);
+    if (!g) return;
+    g.name = 'turfton-city-hall';
+    const s = g.scale.x;
+    const at = (x: number, y: number, z: number): THREE.Vector3 => g.localToWorld(new THREE.Vector3(x, y, z));
+    // The pot is centred on prefab x = 0, z = 0 (its steps run to z = +12): its tiers as world squares.
+    const c = at(0, 0, 0);
+    const sq = (r: number, h: number): Box => ({ minX: c.x - r * s, maxX: c.x + r * s, minZ: c.z - r * s, maxZ: c.z + r * s, h: h * s });
+    boxes.push(sq(8.55, 4.7), sq(5.65, 12.8));
+    // CITY HALL on the stone plaque (prefab face at z = 7.0, y = 5.6, 5.0 x 1.1).
+    const pp = at(0, 5.6, 7.0 + 0.03 / s);
+    scene.add(textPlate('CITY HALL', pp.x, pp.y, pp.z, 0, { w: 5.0 * s * 0.92, h: 1.1 * s * 0.8, bg: 0xcfc9b8, fg: 0x3a352c }));
+    // The Zoning Board's bench on the top step, beside the door.
+    const top = 1.8 * s;
+    const bench = buildPrefab('zoning-board-bench', { lights: false });
+    bench.scale.setScalar(1.3);
+    bench.position.copy(at(3.15, 0, 8.2)).setY(top);
+    bench.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(bench);
+    // The press podium with its cut ribbon (a stage mark stands behind it), lettered on its plate panel.
+    const podium = buildPrefab('ribbon-podium', { lights: false });
+    podium.scale.setScalar(1.5);
+    podium.position.set(12, 0, -70.5);
+    podium.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(podium);
+    scene.add(textPlate('THIS RIBBON CUT BY\nMAYOR MULCH\n(THIRD COAT)', 12, 0.45 * 1.5, -70.5 + 0.27 * 1.5 + 0.03, 0, { w: 0.7 * 1.5 * 0.94, h: 0.4 * 1.5 * 0.9, bg: 0xf2ead8, fg: 0x7a1c1c }));
+    // The district sign at the forecourt's east corner.
+    const sign = coastSign('TURFTON CITY HALL\nTHE COUNCIL IS IN (THE POT)', { w: 5, h: 1.6, post: 1.2, bg: 0xe8d8b0, fg: 0x6b2f14 });
+    sign.position.set(44, 0, -75.5);
+    sign.rotation.y = 0;
+    scene.add(sign);
+  };
+
   for (let i = 0; i < EDGES.length - 1; i++) {
     for (let j = 0; j < EDGES.length - 1; j++) {
       const block: Rect = {
@@ -954,7 +1113,9 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
       const cz = (EDGES[j] + EDGES[j + 1]) / 2;
       if (cx === PARK_CENTRE.x && cz === PARK_CENTRE.z) { buildPark(); continue; }
       if (cx === MULCH_CLUB.x && cz === MULCH_CLUB.z) {
-        boxes.push(boxOf(instantiate(scene, measure('gta-mulch-club', { footprint: MULCH_CLUB.footprint }, Math.PI / 2), cx, cz)));
+        const club = instantiate(scene, measure('gta-mulch-club', { footprint: MULCH_CLUB.footprint }, Math.PI / 2), cx, cz);
+        dressMulchClub(scene, club);
+        boxes.push(boxOf(club));
         continue;
       }
       if (cx === HOSPITAL.x && cz === HOSPITAL.z) {
@@ -1015,6 +1176,9 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
       // Saucer Court (E10, site 'saucer-court'): the player's low block of flats round the saucer courtyard, built by
       // homes/saucerCourt.ts. No tower here, but draw the numbers placeTowers would have, so later blocks stay the same.
       if (cx === 30 && cz === 90) { placeTowers(block, true); continue; }
+      // Turfton City Hall (FX07, D8): an upside-down terracotta planter on block (30, -90) instead of the Buck-Iron tower.
+      // No tower here, but draw the numbers placeTowers would have, so later blocks stay the same.
+      if (cx === 30 && cz === -90) { placeTowers(block, true); buildCityHall(cx, -91); continue; }
       if (Math.hypot(cx, cz) <= BUILDINGS.downtownRadius) { placeTowers(block); continue; }
       // Park blocks (parks/blocks.ts) are laid out later by src/parks/; the garden is still planned (and thrown away) so
       // every later block draws the same random numbers as before.

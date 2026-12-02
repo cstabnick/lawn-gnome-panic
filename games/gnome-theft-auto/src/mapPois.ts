@@ -63,7 +63,7 @@ export function placeBlips(open: boolean = greenOpen()): Blip[] {
     // One blip per park name: Founders' Green is two PARKS rows (L92). FX07 (D1): "The condemned blocks" until W03.
     ...PARKS.filter((p, i) => PARKS.findIndex((q) => q.name === p.name) === i).map((p) => at('park', p.x, p.z, parkNameNow(p, open))),
     // FX07 (D8): Turfton City Hall, the upside-down planter on the north-east block (stage 'city-hall-steps').
-    at('stage', 30, -90, 'Turfton City Hall'),
+    at('town', 30, -90, 'Turfton City Hall'),
     ...(Object.keys(EDGE_NAMES) as EdgeId[]).map((id) => at('edge', EDGE_LABELS[id].x, EDGE_LABELS[id].z, EDGE_NAMES[id])),
     // Pardonlin, the Unmown and the roads between them (E28). Kinds reuse existing ones: town, park, edge, skyway.
     at('town', -1600, -100, 'Pardonlin'),

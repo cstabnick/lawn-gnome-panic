@@ -8,7 +8,7 @@ import { LAYER, flatLayer } from '@lawn/depth';
 import { createGnomeModel, type GnomeLook } from '@lawn/gnome';
 import { coastSign } from '../../coast/sign';
 import { EVEN_ESTATES, type EstateSite } from '../../country/types';
-import { MEGA_BLOCK } from '../../city/megaBlock';
+import { DOUBLE_POT_RIM_ABOVE, MEGA_BLOCK, doublePotFaceOffset, doublePotLean, doublePotTop } from '../../city/megaBlock';
 import { estateStageFor, setEstateStage } from '../../country/estates';
 import { registerWorldChange, registerWorldState, type WorldChangeCtx } from '../registry';
 
@@ -128,12 +128,19 @@ registerWorldChange('W05', (ctx) => {
   const root = new THREE.Group();
   root.name = 'world-change-W05';
   const { west, east } = MEGA_BLOCK;
-  const faceZ = west.maxZ + 0.35; // south face (z = -69), proud of the wall so it never shares its plane
-  // The long vertical banner down the west half's face, y 4..20 (the tower is at least 12 m, usually 24+).
-  const bw = 3, bh = 16;
+  // FX07 (D8): the towers wear terracotta pots (city/megaBlock.ts). The foot (y < 9.3) stands 0.66 m off the facade, the body
+  // above it leans out to 3 m; everything here sits 0.2 m proud of that shell face.
+  const faceZ = west.maxZ + doublePotFaceOffset(0) + 0.2; // south face of the pot's foot (z = -69 + 0.66)
+  // The long banner down the west half's leaning face, from y 11 up (the tower is at least 12 m, usually 56), tilted to the lean.
+  const bw = 3;
+  const roofY = Math.max(doublePotTop() - DOUBLE_POT_RIM_ABOVE, 24);
+  const by0 = 11, bh = Math.max(3, Math.min(16, roofY - 4 - by0));
   const bx = (west.minX + west.maxX) / 2;
-  placeSign(root, ctx, 'EVEN\nIS\nBETTER', bx, faceZ, 0, 4, { w: bw, h: bh, bg: BEIGE, fg: INK });
-  // Lit windows: rows of emissive panes across the sales floor (both halves' south faces, y 4..10), lit at night.
+  const banner = coastSign('EVEN\nIS\nBETTER', { w: bw, h: bh, bg: BEIGE, fg: INK });
+  banner.position.set(bx, by0, west.maxZ + doublePotFaceOffset(by0) + 0.2 + 0.06); // board half-depth 0.04 + 0.02
+  banner.rotation.x = Math.atan(doublePotLean());
+  root.add(banner);
+  // Lit windows: rows of emissive panes across the sales floor (both halves' south faces, y 3.6..8.8), lit at night.
   const paneMat = new THREE.MeshStandardMaterial({ color: 0x3b3a30, emissive: 0xffe8a8, emissiveIntensity: 0, roughness: 0.4 });
   const paneGeo = new THREE.PlaneGeometry(1.4, 1.6);
   for (const half of [west, east]) {
@@ -143,7 +150,7 @@ registerWorldChange('W05', (ctx) => {
       if (half === west && Math.abs(x - bx) < bw / 2 + 1.2) continue; // behind the banner
       for (let row = 0; row < 3; row++) {
         const p = new THREE.Mesh(paneGeo, paneMat);
-        p.position.set(x, ctx.groundY(x, faceZ) + 4.4 + row * 2.4, faceZ + 0.02);
+        p.position.set(x, ctx.groundY(x, faceZ) + 3.6 + row * 2.2, faceZ + 0.02);
         root.add(p);
       }
     }

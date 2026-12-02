@@ -1,12 +1,17 @@
 // Thorne Even-Estates' three Levelright building sites (E16 B1): hoardings with a gate, identical empty show-homes, the
 // half-built house in scaffolding, the bucket crane, the materials yard, the site caravan and the sign at the gate.
-// Everything is placed from EVEN_ESTATES (world coordinates); one culled static batch per site.
+// Everything is placed from EVEN_ESTATES (world coordinates). Each site is built into groups that follow the story
+// stage (FX07 D2, see the bottom of this file): survey (pegs and string), build (hoarding, gate, sign, crane, half-built
+// house, yard, mud floor, joke boards), homes (the show-homes), cancelled (ending A) and caravan (always).
+// One culled static batch per group per site.
 import * as THREE from 'three';
 import { flatLayer, LAYER } from '@lawn/depth';
-import { buildPieces, litWindow, textPlate, type HomePiece } from '../homes/pieces';
+import type { StaticPrefabPlacement } from '@lawn/prefabs';
+import { buildStaticCells } from '../cull';
+import { buildPieces, litWindow, planPieces, textPlate, type HomePiece } from '../homes/pieces';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
-import { E, EVEN_ESTATES, type EstateSite, type Footprint } from './types';
+import { E, EVEN_ESTATES, estateLocal, type EstateSite, type Footprint } from './types';
 
 const PANEL = 4;          // hoarding panel length (site-hoarding is 4 m along its local x)
 const GATE_W = 8;         // the gap in the hoarding, centred on the gate
@@ -94,63 +99,119 @@ function addHoarding(s: EstateSite, pieces: HomePiece[], boxes: Box[]): { side: 
   return { side: gateSide, t: gateT };
 }
 
+/** The gate's side of the hoarding and the gate's offset along it. */
+function gateOf(s: EstateSite): { side: Side; t: number } {
+  const sides = sidesOf(s);
+  const gateDist = (sd: Side): number => (sd.axis === 'z' ? Math.abs(s.gate.z - sd.at) : Math.abs(s.gate.x - sd.at));
+  const side = sides.reduce((a, b) => (gateDist(b) < gateDist(a) ? b : a));
+  return { side, t: (side.axis === 'z' ? s.gate.x : s.gate.z) - side.from };
+}
+
 /** A tall thin post as plain architecture. */
-function post(scene: THREE.Scene, x: number, z: number, h: number): void {
+function post(scene: THREE.Object3D, x: number, z: number, h: number): void {
   const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.12), new THREE.MeshLambertMaterial({ color: 0x6b5a45 }));
   m.position.set(x, heightAt(x, z) + h / 2, z);
   m.name = 'estate-sign-post';
   scene.add(m);
 }
 
-/** The sign board outside the gate: 3 m x 1.6 m on two posts, facing out of the gate. */
-function addSign(scene: THREE.Scene, s: EstateSite, gate: { side: Side; t: number }): void {
+/** Where the sign board by the gate stands (5 m outside, 4 m along), and the way it faces. */
+function signSpotOf(gate: { side: Side; t: number }): { x: number; z: number; yaw: number; nx: number; nz: number } {
   const sd = gate.side;
   const along = sd.from + gate.t + 4;
-  const cx = sd.axis === 'z' ? along : sd.at + sd.nx * 5;
-  const cz = sd.axis === 'z' ? sd.at + sd.nz * 5 : along;
-  const yaw = Math.atan2(sd.nx, sd.nz);
-  const ax = sd.axis === 'z' ? 1.3 : 0, az = sd.axis === 'z' ? 0 : 1.3;
-  post(scene, cx - ax, cz - az, 2.8);
-  post(scene, cx + ax, cz + az, 2.8);
-  const plate = textPlate(`THORNE EVEN-ESTATES\n${s.name}\nCOMING SOON: SAMENESS`,
-    cx + sd.nx * 0.1, heightAt(cx, cz) + 2.0, cz + sd.nz * 0.1, yaw,
-    { w: 3, h: 1.6, bg: BEIGE_SIGN, fg: INK });
-  scene.add(plate);
+  const x = sd.axis === 'z' ? along : sd.at + sd.nx * 5;
+  const z = sd.axis === 'z' ? sd.at + sd.nz * 5 : along;
+  return { x, z, yaw: Math.atan2(sd.nx, sd.nz), nx: sd.nx, nz: sd.nz };
 }
 
-/** Packed-dirt yard across the inside of the hoarding (a flat decal). */
-function addYardDecal(scene: THREE.Scene, s: EstateSite): void {
+/** The sign board outside the gate: 3 m x 1.6 m on two posts, facing out of the gate. */
+function addSign(g: THREE.Object3D, s: EstateSite, gate: { side: Side; t: number }): void {
+  const p = signSpotOf(gate);
+  const sd = gate.side;
+  const ax = sd.axis === 'z' ? 1.3 : 0, az = sd.axis === 'z' ? 0 : 1.3;
+  post(g, p.x - ax, p.z - az, 2.8);
+  post(g, p.x + ax, p.z + az, 2.8);
+  g.add(textPlate(`THORNE EVEN-ESTATES\n${s.name}\nCOMING SOON: SAMENESS`,
+    p.x + p.nx * 0.1, heightAt(p.x, p.z) + 2.0, p.z + p.nz * 0.1, p.yaw,
+    { w: 3, h: 1.6, bg: BEIGE_SIGN, fg: INK }));
+}
+
+/** A `plot-board` prefab at the gate's sign spot with `text` printed on its face (survey and cancelled stages). */
+function addPlotBoard(g: THREE.Object3D, gate: { side: Side; t: number }, text: string, name: string): void {
+  const p = signSpotOf(gate);
+  const piece: HomePiece = { prefab: 'plot-board', x: p.x, z: p.z, yaw: p.yaw, solid: false };
+  const base = planPieces([piece]).placements[0]?.y ?? heightAt(p.x, p.z);
+  buildPieces(g as unknown as THREE.Scene, [piece], name);
+  g.add(textPlate(text, p.x + Math.sin(p.yaw) * 0.06, base + 2.0, p.z + Math.cos(p.yaw) * 0.06, p.yaw,
+    { w: 2.84, h: 1.5, bg: BEIGE_SIGN, fg: INK }));
+}
+
+/** Mud and gravel floor across the whole inside of the hoarding (a flat area-layer plane). */
+function addMudFloor(g: THREE.Object3D, s: EstateSite): void {
   const r = s.hoarding;
   const cx = (r.minX + r.maxX) / 2, cz = (r.minZ + r.maxZ) / 2;
-  const mat = flatLayer(new THREE.MeshLambertMaterial({ color: 0xb59b6e }), LAYER.area);
+  const mat = flatLayer(new THREE.MeshLambertMaterial({ color: 0x9c8660 }), LAYER.area);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(r.maxX - r.minX, r.maxZ - r.minZ), mat);
   m.rotation.x = -Math.PI / 2;
   // Low (1.5 cm): yard props stand 3-7 cm up, and the draw layer keeps it off the terrain.
   m.position.set(cx, heightAt(cx, cz) + 0.015, cz);
   m.name = 'estate-dirt';
-  scene.add(m);
+  g.add(m);
 }
 
-/** Show-homes: the same window lit and the same number on every door. */
-function addHomes(scene: THREE.Scene, s: EstateSite, pieces: HomePiece[], boxes: Box[]): void {
+// One joke board about every 15 m on the OUTER face of the hoarding (G1#9). Plates go 12 cm out from the panel line.
+const JOKES: readonly { text: string; w: number; h: number }[] = [
+  { text: 'MIND THE HOUSES', w: 2.2, h: 0.7 },
+  { text: 'PLEASE DO NOT MOVE\nTHE HOUSES', w: 2.4, h: 1.0 },
+  { text: 'ALL HOMES IDENTICAL', w: 2.4, h: 0.7 },
+  { text: 'COMING SOON:\nSAMENESS', w: 2.2, h: 1.0 },
+  { text: 'NOW BUILDING:\nTHE SAME AGAIN', w: 2.4, h: 1.0 },
+  { text: 'THIS FENCE IS LEVEL.\nASK IT.', w: 2.4, h: 1.0 },
+  { text: 'DEFINITELY\nNOT A HOLE', w: 2.2, h: 1.0 },
+  { text: 'HARD HATS REQUIRED.\nSOFT OPINIONS WELCOME', w: 2.8, h: 1.0 },
+  { text: 'BEIGE GOES\nWITH EVERYTHING', w: 2.4, h: 1.0 },
+];
+
+function addJokeBoards(g: THREE.Object3D, s: EstateSite, siteIndex: number, gateSide: Side): void {
+  let k = siteIndex * 3;
+  for (const sd of sidesOf(s)) {
+    const len = sd.to - sd.from;
+    for (const p of [-16, 0, 16]) {
+      if (p === 0 && sd === gateSide) continue; // the gate gap
+      const j = JOKES[k++ % JOKES.length];
+      const at = sidePoint(sd, len / 2 + p);
+      const x = at.x + sd.nx * 0.12, z = at.z + sd.nz * 0.12;
+      g.add(textPlate(j.text, x, heightAt(x, z) + 1.6, z, Math.atan2(sd.nx, sd.nz), { w: j.w, h: j.h, bg: BEIGE_SIGN, fg: INK }));
+    }
+  }
+}
+
+/** Show-homes: the same window lit and the same number on every door. Returns the lit windows (one per home). */
+function addHomes(g: THREE.Group, s: EstateSite, pieces: HomePiece[], boxes: Box[]): THREE.Mesh[] {
+  const lit: THREE.Mesh[] = [];
   for (const h of s.homes) {
     pieces.push({ prefab: 'even-show-home', x: h.x, z: h.z, yaw: h.yaw, solid: false });
     boxes.push(footBox(h, HOME_H));
     const door = rot(h, 0, 3.57);
     const ground = heightAt(h.x, h.z);
-    scene.add(textPlate('1', door.x, ground + 1.6, door.z, h.yaw, { w: 0.3, h: 0.22, bg: 0xefe3c8, fg: INK }));
-    const win = rot(h, 2.0, 3.565);
-    scene.add(litWindow(win.x, ground + 2.6, win.z, h.yaw, 0.8, 0.8));
+    g.add(textPlate('1', door.x, ground + 1.7, door.z, h.yaw, { w: 0.4, h: 0.3, bg: 0xefe3c8, fg: INK }));
+    const win = rot(h, 2.2, 3.565);
+    const w = litWindow(win.x, ground + 2.4, win.z, h.yaw, 1.3, 1.2);
+    lit.push(w);
+    g.add(w);
   }
+  return lit;
 }
 
 /** The half-built house: prefab, four scaffold bays outside it, and four corner posts as its only colliders. */
-function addHalfBuilt(s: EstateSite, pieces: HomePiece[], boxes: Box[]): void {
+function addHalfBuilt(s: EstateSite, pieces: HomePiece[], boxes: Box[], scaffold = true): void {
   const hb = s.halfBuilt;
   pieces.push({ prefab: 'even-half-built', x: hb.x, z: hb.z, yaw: hb.yaw, solid: false });
-  for (const [lx, lz, yaw] of [[0, -5, hb.yaw], [0, 5, hb.yaw], [-5, 0, hb.yaw + E], [5, 0, hb.yaw + E]] as const) {
-    const p = rot(hb, lx, lz);
-    pieces.push({ prefab: 'tower-scaffold', x: p.x, z: p.z, yaw, solid: false });
+  if (scaffold) {
+    for (const [lx, lz, yaw] of [[0, -5, hb.yaw], [0, 5, hb.yaw], [-5, 0, hb.yaw + E], [5, 0, hb.yaw + E]] as const) {
+      const p = rot(hb, lx, lz);
+      pieces.push({ prefab: 'tower-scaffold', x: p.x, z: p.z, yaw, solid: false });
+    }
   }
   for (const [lx, lz] of [[-3.7, -3.7], [3.7, -3.7], [-3.7, 3.7], [3.7, 3.7]]) {
     const p = rot(hb, lx, lz);
@@ -191,21 +252,185 @@ function addCaravan(s: EstateSite, pieces: HomePiece[], boxes: Box[]): void {
   boxes.push(footBox(c, 2.6));
 }
 
-/** Hoardings, show-homes, the half-built house in scaffolding, crane, yard, caravan and sign for every EVEN_ESTATES site. */
-export function buildEstates(scene: THREE.Scene, boxes: Box[]): void {
-  for (const s of EVEN_ESTATES) {
-    const pieces: HomePiece[] = [];
-    const siteBoxes: Box[] = [];
-    const gate = addHoarding(s, pieces, siteBoxes);
-    addHomes(scene, s, pieces, siteBoxes);
-    addHalfBuilt(s, pieces, siteBoxes);
-    addCrane(s, pieces, siteBoxes);
-    addYard(s, pieces);
-    addCaravan(s, pieces, siteBoxes);
-    boxes.push(...siteBoxes, ...buildPieces(scene, pieces, 'estate-' + s.id));
-    addYardDecal(scene, s);
-    addSign(scene, s, gate);
+/** Hoardings, gate, sign, crane, half-built house, yard, mud floor and the outer joke boards. Returns the colliders. */
+function buildBuild(g: THREE.Group, s: EstateSite, i: number): Box[] {
+  const pieces: HomePiece[] = [];
+  const boxes: Box[] = [];
+  const gate = addHoarding(s, pieces, boxes);
+  addHalfBuilt(s, pieces, boxes);
+  addCrane(s, pieces, boxes);
+  addYard(s, pieces);
+  boxes.push(...buildPieces(g as unknown as THREE.Scene, pieces, 'estate-build-' + s.id));
+  addMudFloor(g, s);
+  addSign(g, s, gate);
+  addJokeBoards(g, s, i, gate.side);
+  return boxes;
+}
+
+// ---- survey stage: pegs, string lines, a tripod, PLOT ACQUIRED -------------------------------------------------------
+
+/** String lines round a square plot of half size `half` centred on (cx, cz): two 4 m lines per side (8 m sides). */
+function plotLines(pieces: HomePiece[], cx: number, cz: number, half: number): void {
+  for (const o of [-2, 2]) {
+    pieces.push({ prefab: 'survey-string-line', x: cx + o, z: cz - half, yaw: 0, solid: false });
+    pieces.push({ prefab: 'survey-string-line', x: cx + o, z: cz + half, yaw: 0, solid: false });
+    pieces.push({ prefab: 'survey-string-line', x: cx - half, z: cz + o, yaw: E, solid: false });
+    pieces.push({ prefab: 'survey-string-line', x: cx + half, z: cz + o, yaw: E, solid: false });
   }
+  pieces.push({ prefab: 'survey-peg', x: cx, z: cz, yaw: 0, solid: false });
+}
+
+function buildSurvey(g: THREE.Group, s: EstateSite, gate: { side: Side; t: number }): void {
+  const pieces: HomePiece[] = [];
+  // The site edge: a dashed line of 4 m strings every 8 m, none across the gate lane.
+  for (const sd of sidesOf(s)) {
+    const len = sd.to - sd.from;
+    for (let a = 2; a < len - 1; a += 8) {
+      if (sd === gate.side && Math.abs(a - gate.t) < GATE_W / 2 + 2) continue;
+      const p = sidePoint(sd, a);
+      pieces.push({ prefab: 'survey-string-line', x: p.x, z: p.z, yaw: sd.yaw, solid: false });
+    }
+  }
+  for (const h of s.homes) plotLines(pieces, h.x, h.z, 4);
+  plotLines(pieces, s.halfBuilt.x, s.halfBuilt.z, 5);
+  for (const [lx, lz] of [[-5, -4], [5, -4], [-5, 4], [5, 4]]) {
+    const p = rot(s.yard, lx, lz);
+    pieces.push({ prefab: 'survey-peg', x: p.x, z: p.z, yaw: 0, solid: false });
+  }
+  const t = estateLocal(s, -10, 8);
+  const home = s.homes[0];
+  pieces.push({ prefab: 'survey-tripod', x: t.x, z: t.z, yaw: Math.atan2(home.x - t.x, home.z - t.z), solid: false });
+  buildPieces(g as unknown as THREE.Scene, pieces, 'estate-survey-' + s.id);
+  addPlotBoard(g, gate, 'THORNE EVEN-ESTATES\nPLOT ACQUIRED\nPLEASE KEEP OFF THE FUTURE', 'estate-survey-board-' + s.id);
+}
+
+// ---- cancelled (ending A): flowers, fallen hoarding, the SAMENESS: CANCELLED board ------------------------------------
+
+function buildCancelled(g: THREE.Group, s: EstateSite, gate: { side: Side; t: number }): Box[] {
+  const boxes: Box[] = [];
+  const pieces: HomePiece[] = [];
+  // The gate stays, open as ever; the hoarding does not.
+  const gp = sidePoint(gate.side, gate.t);
+  pieces.push({ prefab: 'site-hoarding-gate', x: gp.x, z: gp.z, yaw: gate.side.yaw, solid: false });
+  addHalfBuilt(s, pieces, boxes, false);
+  // The yard stays, with its cones, and the wildflowers come up through it.
+  const y = s.yard;
+  const at = (id: string, lx: number, lz: number, o: Partial<HomePiece> = {}): void => {
+    const p = rot(y, lx, lz);
+    pieces.push({ prefab: id, x: p.x, z: p.z, yaw: y.yaw, solid: false, ...o });
+  };
+  at('site-cone', 4.2, -3.5); at('site-cone', 4.2, 3.5); at('site-cone', -4.3, 3.8);
+  at('clay-brick-pallet', 1.5, 1.2);
+  at('wildflower-clump', 4.2, -3.5, { scale: 1.8 }); at('wildflower-clump', 4.0, 3.2, { scale: 1.8 });
+  at('wildflower-clump', -4.2, 3.4, { scale: 1.8 }); at('wildflower-clump', 0, 0, { scale: 2.5 });
+  at('wildflower-clump', -2, -3, { scale: 2 }); at('wildflower-clump', 2.5, -1, { scale: 1.6 });
+  const hb = s.halfBuilt;
+  for (const [lx, lz] of [[-4.6, 0], [4.6, 1]]) {
+    const p = rot(hb, lx, lz);
+    pieces.push({ prefab: 'wildflower-clump', x: p.x, z: p.z, yaw: hb.yaw, scale: 2.2, solid: false });
+  }
+  for (const h of s.homes) {
+    const p = rot(h, 0, 5.6);
+    pieces.push({ prefab: 'wildflower-clump', x: p.x, z: p.z, yaw: h.yaw, scale: 2.2, solid: false });
+  }
+  boxes.push(...buildPieces(g as unknown as THREE.Scene, pieces, 'estate-cancelled-' + s.id));
+
+  // Three hoarding panels lie flat, face down, their feet in the air, where the gate side stood.
+  const sd = gate.side;
+  const fallen: StaticPrefabPlacement[] = [];
+  for (const [along, inward, jitter] of [[9, 2.8, 0.1], [14, 3.4, -0.25], [-12, 2.6, 0.3]]) {
+    const c = sidePoint(sd, gate.t + along);
+    const cx = c.x - sd.nx * inward, cz = c.z - sd.nz * inward;
+    const phi = sd.yaw + jitter;
+    // Laid by Rx(+90 deg): the panel's own height (1.2 m to its middle) runs along +z in the world.
+    fallen.push({ id: 'site-hoarding', x: cx + 1.2 * Math.sin(phi), y: heightAt(cx, cz) + 0.05, z: cz - 1.2 * Math.cos(phi), rot: [Math.PI / 2, 0, phi] });
+  }
+  g.add(buildStaticCells(fallen, { lights: false, name: 'estate-fallen-' + s.id, cls: 'building' }));
+  addPlotBoard(g, gate, 'THORNE EVEN-ESTATES\nSAMENESS: CANCELLED', 'estate-cancelled-board-' + s.id);
+  return boxes;
+}
+
+// ---- groups, stages and beige ---------------------------------------------------------------------------------------
+
+interface SiteGroups { survey: THREE.Group; build: THREE.Group; homes: THREE.Group; cancelled: THREE.Group; caravan: THREE.Group }
+const siteGroups: SiteGroups[] = [];
+
+function groupsOf(i: number): SiteGroups {
+  let g = siteGroups[i];
+  if (!g) {
+    const name = (w: string): THREE.Group => { const o = new THREE.Group(); o.name = `estate-${w}-${EVEN_ESTATES[i].id}`; return o; };
+    g = siteGroups[i] = { survey: name('survey'), build: name('build'), homes: name('homes'), cancelled: name('cancelled'), caravan: name('caravan') };
+  }
+  return g;
+}
+
+/** The show-homes group or the build group (hoarding, crane, yard, sign) of site `siteIndex` (EVEN_ESTATES order), for estatesLife. */
+export function estateGroup(siteIndex: number, which: 'build' | 'homes'): THREE.Group {
+  return groupsOf(siteIndex)[which];
+}
+
+const BEIGE_MAT = new THREE.MeshLambertMaterial({ color: BEIGE_SIGN });
+const originals = new WeakMap<THREE.Mesh, THREE.Material | THREE.Material[]>();
+
+/** Paint every batch mesh in `root` one beige (plates, windows and the mud floor keep their own), or put the originals back. */
+function paintBeige(root: THREE.Object3D, on: boolean): void {
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || o.name.startsWith('home-') || o.name === 'estate-dirt') return;
+    if (on) {
+      if (!originals.has(m)) originals.set(m, m.material);
+      m.material = BEIGE_MAT;
+    } else {
+      const was = originals.get(m);
+      if (was) m.material = was;
+    }
+  });
+}
+
+/** Hoardings, show-homes, the half-built house in scaffolding, crane, yard, caravan and sign for every EVEN_ESTATES site, in stage groups. */
+export function buildEstates(scene: THREE.Scene, boxes: Box[]): void {
+  EVEN_ESTATES.forEach((s, i) => {
+    const gr = groupsOf(i);
+    const gate = gateOf(s);
+
+    const buildBoxes = buildBuild(gr.build, s, i);
+
+    const homePieces: HomePiece[] = [];
+    const homeBoxes: Box[] = [];
+    const lit = addHomes(gr.homes, s, homePieces, homeBoxes);
+    homeBoxes.push(...buildPieces(gr.homes as unknown as THREE.Scene, homePieces, 'estate-homes-' + s.id));
+    // Ending B: exactly one window stays lit, all day.
+    const hw = rot(s.homes[0], 2.2, 3.565);
+    const beigeLit = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.2),
+      new THREE.MeshBasicMaterial({ color: 0xffc46b, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    beigeLit.position.set(hw.x, heightAt(s.homes[0].x, s.homes[0].z) + 2.4, hw.z);
+    beigeLit.rotation.y = s.homes[0].yaw;
+    beigeLit.name = 'home-window-beige-lit';
+    gr.homes.add(beigeLit);
+
+    const vanPieces: HomePiece[] = [];
+    const vanBoxes: Box[] = [];
+    addCaravan(s, vanPieces, vanBoxes);
+    vanBoxes.push(...buildPieces(gr.caravan as unknown as THREE.Scene, vanPieces, 'estate-caravan-' + s.id));
+
+    buildSurvey(gr.survey, s, gate);
+    const cancelledBoxes = buildCancelled(gr.cancelled, s, gate);
+
+    for (const g of [gr.survey, gr.build, gr.homes, gr.cancelled, gr.caravan]) scene.add(g);
+    stageScoped(gr.survey, [], boxes, (st) => st === 'survey');
+    stageScoped(gr.build, buildBoxes, boxes, (st) => st === 'build' || st === 'beigeB');
+    stageScoped(gr.homes, homeBoxes, boxes, (st) => st !== 'survey');
+    stageScoped(gr.cancelled, cancelledBoxes, boxes, (st) => st === 'cancelledA');
+    stageScoped(gr.caravan, vanBoxes, boxes, () => true);
+    onEstateStage((st) => {
+      const b = st === 'beigeB';
+      paintBeige(gr.build, b);
+      paintBeige(gr.homes, b);
+      paintBeige(gr.caravan, b);
+      for (const w of lit) w.visible = !b;
+      beigeLit.visible = b;
+    });
+  });
 }
 
 // ---- FX07 (D2): the sites change with the story ------------------------------------------------------------------------

@@ -22,6 +22,39 @@ export const MEGA_BLOCK = {
 /** How far the slab reaches into each half, so it overlaps the tower boxes instead of sharing a face with them. */
 const SLAB_OVERLAP = 0.2;
 
+// FX07 (D8): each half wears a terracotta pot shell. `double-pot-foot` (y 0..FOOT_H, open on the tunnel side so the
+// tunnel walls, doors and plates stay bare) and `double-pot-shell` (FOOT_H up to the roof + DOUBLE_POT_RIM_ABOVE) are unit
+// prefabs drawn for a 42.4 m footprint and scaled here. Offsets are metres beyond the tower facade (21 m half-width).
+/** The foot's height: the shell starts here, above the tunnel slab (top y 9) with 0.3 m to spare. */
+const FOOT_H = 9.3;
+/** The rim top above the tower roof (matches the 1.1 m rooftop parapet). */
+export const DOUBLE_POT_RIM_ABOVE = 1.1;
+/** Wall offset at the foot, where the body starts, where the rim starts (body top) and the rim itself. */
+const OFF_FOOT = 0.66, OFF_BODY_TOP = 3.0, OFF_RIM = 3.6;
+/** Where the body ends and the rim begins, as a fraction of the shell height (matches double-pot-shell). */
+const BODY_FRAC = 0.93;
+let potTop = 0;
+let potShellH = 0;
+
+/** The shell's rim top y as built (0 before `buildMegaBlock` ran). The tower roof is `doublePotTop() - DOUBLE_POT_RIM_ABOVE`. */
+export function doublePotTop(): number {
+  return potTop;
+}
+
+/** How far the pot's wall stands outside the tower facade at world height `y` (the foot 0.66 m, then leaning out to 3 m). */
+export function doublePotFaceOffset(y: number): number {
+  if (potTop === 0 || y <= FOOT_H) return OFF_FOOT;
+  const yBody = FOOT_H + BODY_FRAC * potShellH;
+  if (y >= potTop) return OFF_RIM;
+  if (y >= yBody) return OFF_RIM;
+  return OFF_FOOT + ((OFF_BODY_TOP - OFF_FOOT) * (y - FOOT_H)) / (yBody - FOOT_H);
+}
+
+/** The shell wall's lean, tan of the angle from the vertical, above the foot (0 before it was built). */
+export function doublePotLean(): number {
+  return potTop === 0 ? 0 : (OFF_BODY_TOP - OFF_FOOT) / (BODY_FRAC * potShellH);
+}
+
 /** Throws when MEGA_BLOCK and the `double-pot` site disagree. */
 export function assertMegaBlockMatchesSite(): void {
   const s = siteRect('double-pot');
@@ -46,6 +79,7 @@ export function buildMegaBlock(
   [west, east].forEach((r, slot) => {
     addTower((r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2, r.maxX - r.minX, r.maxZ - r.minZ, height, slot);
   });
+  buildPotShells(scene, height);
   const w = roof.maxX - roof.minX + 2 * SLAB_OVERLAP;
   // Inset 0.3 m at both ends so the slab's end faces never lie in the towers' facade planes (z-fight).
   const d = roof.maxZ - roof.minZ - 0.6;
@@ -80,6 +114,66 @@ export function buildMegaBlock(
   scene.add(textPlate('THORNE', east.minX - 0.03, 5.5, -90, -Math.PI / 2, logo));
   // Sales floor sign by the door at (112.4, -84), on the west half's east facade.
   scene.add(textPlate('SALES FLOOR →', west.maxX + 0.03, 2.6, -84, Math.PI / 2, { w: 1.6, h: 0.45, bg: 0xf5f0e0, fg: 0x1d2a3a }));
+  buildSalesDoor(scene);
+}
+
+/**
+ * The pot shell round each half: the foot (ground storey, open on the tunnel side) and the leaning body with its rim, soil
+ * lip and round windows above it. The windows are plain dark glass: the shell hides the tower's lit panes and gets no
+ * night glow (W05 adds its own lit panes on the foot). No colliders.
+ */
+function buildPotShells(scene: THREE.Scene, height: number): void {
+  const top = height + DOUBLE_POT_RIM_ABOVE;
+  potTop = top;
+  potShellH = top - FOOT_H;
+  const { west, east } = MEGA_BLOCK;
+  ([['west', west, 0], ['east', east, Math.PI]] as const).forEach(([name, r, yaw]) => {
+    const cx = (r.minX + r.maxX) / 2, cz = (r.minZ + r.maxZ) / 2;
+    const sx = r.maxX - r.minX + 0.4, sz = r.maxZ - r.minZ + 0.4;
+    const foot = buildPrefab('double-pot-foot', { lights: false });
+    foot.scale.set(sx, FOOT_H, sz);
+    foot.position.set(cx, 0, cz);
+    foot.rotation.y = yaw; // the open side (+x) faces the tunnel
+    foot.name = `double-pot-foot-${name}`;
+    scene.add(foot);
+    const shell = buildPrefab('double-pot-shell', { lights: false });
+    shell.scale.set(sx, potShellH, sz);
+    shell.position.set(cx, FOOT_H, cz);
+    shell.name = `double-pot-shell-${name}`;
+    scene.add(shell);
+  });
+}
+
+/**
+ * The Even-Estates sales door in the tunnel's west wall (door spot (112.4, -84), interiors/showcase/doublePot.ts): a beige
+ * canopy, a sign over it, a model-estate window beside it and an A-board on the pavement edge (pavement x 111..115).
+ */
+function buildSalesDoor(scene: THREE.Scene): void {
+  const wallX = MEGA_BLOCK.west.maxX, doorZ = -84;
+  const canopy = buildPrefab('even-estates-sales-canopy', { lights: false });
+  canopy.position.set(wallX + 0.67, 2.55, doorZ); // its back bar (z -0.65) on the wall
+  canopy.rotation.y = Math.PI / 2;
+  canopy.name = 'double-pot-sales-canopy';
+  scene.add(canopy);
+  const sign = textPlate('THORNE EVEN-ESTATES\nSALES · BY APPOINTMENT', wallX + 0.04, 3.95, doorZ, Math.PI / 2, { w: 3.8, h: 0.8, bg: 0xd9c8a5, fg: 0x2b2116 });
+  sign.name = 'double-pot-sales-sign';
+  scene.add(sign);
+  const display = buildPrefab('model-estate-display', { lights: false });
+  display.position.set(wallX + 0.28, 0.6, doorZ + 4.4);
+  display.rotation.y = Math.PI / 2;
+  display.name = 'double-pot-model-estate';
+  scene.add(display);
+  // The A-board stands on the pavement edge, front toward +z (read by anyone walking up the tunnel street).
+  const board = new THREE.Group();
+  board.name = 'double-pot-a-board';
+  const s = 1.5;
+  board.add(buildPrefab('sandwich-board', { scale: s, lights: false }));
+  const face = textPlate('NOW SELLING\nPHASE 3', 0, 0.604, 0.203, 0, { w: 0.68, h: 0.98, bg: 0x2f3a35, fg: 0xf1ecd8 });
+  face.rotation.x = -22 * Math.PI / 180; // lies on the leaning front board
+  board.add(face);
+  board.position.set(wallX + 3.1, 0, doorZ + 1.2);
+  board.rotation.y = 0.6; // turned a little toward the road so the door's visitors read it as they come up the street
+  scene.add(board);
 }
 
 /**

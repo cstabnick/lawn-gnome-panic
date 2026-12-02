@@ -2,6 +2,7 @@
 // the sports save; the buttons start a pickup game, a shootaround, a skate line or drop the player's board. A refusal
 // from the runtime (too far, already busy) goes to the toast.
 import { registerGnomletApp, type GnomletCtx } from '../gnomlet/registry';
+import { greenOpen } from '../parks/greenOpen';
 import { PICKUP, type CourtApi } from '../court/types';
 import { SKATE_LINES, type SkateApi } from '../skate/types';
 import type { SportsSave, SportsStore } from './types';
@@ -41,11 +42,14 @@ function detailText(save: SportsSave): string {
   return `Court: ${save.jam.wins} of ${save.jam.games} won. Lines done: ${save.skate.linesDone}`;
 }
 
-/** Register the Founders' Green Gnomlet app (id `founders-green`). */
+/**
+ * Register the Gnomlet app (id `founders-green`). The label is fixed ("The Courts") because the registry reads it once;
+ * the title inside the app switches with greenOpen() (before #15 the court and skate blocks are the condemned blocks).
+ */
 export function registerFoundersApp(deps: FoundersAppDeps): void {
   registerGnomletApp({
     id: 'founders-green',
-    label: "Founders' Green",
+    label: 'The Courts',
     icon: '🏀',
     group: 'fun',
     detail: () => detailText(deps.store().data()),
@@ -66,7 +70,7 @@ export function registerFoundersApp(deps: FoundersAppDeps): void {
         else deps.toast(reason);
       };
 
-      box.appendChild(el('h3', "Founders' Green", 'margin:0;font-size:18px;overflow-wrap:anywhere;'));
+      box.appendChild(el('h3', greenOpen() ? "Founders' Green" : 'The condemned blocks (the squat)', 'margin:0;font-size:18px;overflow-wrap:anywhere;'));
 
       // Drainpipe Court.
       const court = el('div', undefined, CARD_CSS);

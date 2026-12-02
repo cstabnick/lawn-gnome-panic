@@ -158,7 +158,7 @@ export const TURFTON_STAGES: readonly Stage[] = [
     built: 'new',
     givers: ['city-hall'],
     usedBy: ['ch1-two-coat-tail', 'ch5-even-cut', 'sq-hoa-audit', 'city-kerbside-rounds'],
-    look: 'A new stone City Hall built on the north-east block, a stone plaque over the steps, two capture flagpoles, flowerpots and a lectern on a forecourt of fresh paving; ribbon bunting along the front.',
+    look: 'Turfton City Hall, the biggest flower pot in the yard turned upside down: astroturf steps up to its door, a stone CITY HALL plaque, two flagpoles, the Zoning Board\'s bench on the top step, a lectern and a podium on fresh paving; ribbon bunting along the front.',
     sounds: 'A press scrum murmuring, a ribbon-scissor snip, flags flapping, a Ride-On bell.',
     marks: [
       mark('juniper', [14, -71], 0, 'stand', 'at the podium giving a statement, reading from a card'),

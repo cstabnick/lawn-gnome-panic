@@ -188,11 +188,6 @@
     },
     {
       "prefab": "round-bush",
-      "x": -14,
-      "z": -14.5
-    },
-    {
-      "prefab": "round-bush",
       "x": -10,
       "z": 14.5
     },
@@ -392,6 +387,17 @@
       }
     },
     {
+      "id": "spot-cinema",
+      "kind": "spot",
+      "x": -14,
+      "z": -8.4,
+      "r": 1.6,
+      "data": {
+        "label": "Watch a trailer at the GNOMEPLEX",
+        "game": "cinema"
+      }
+    },
+    {
       "id": "picnic-a-front",
       "kind": "seat",
       "x": -9,
@@ -443,7 +449,21 @@
   "data": {
     "indoor": false,
     "ground": "#6fae4a",
-    "buildings": [],
+    "buildings": [
+      {
+        "id": "gnomeplex",
+        "label": "GNOMEPLEX",
+        "x": -14,
+        "z": -11.8,
+        "w": 10,
+        "d": 5,
+        "h": 4.5,
+        "color": "#3a1f2e",
+        "roof": "#1c1018",
+        "link": "spot-cinema",
+        "neon": true
+      }
+    ],
     "blockers": [
       {
         "x": -9,

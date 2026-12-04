@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PLATZ_QUEUE, QUEUE_POINTS, QUEUE_STEP_S, queueSlots, ROUND_DROPS, ROUND_TIME_S, deliverAt, parseVisited, roundComplete, roundReward, startPortrait,
+  PLATZ_QUEUE, QUEUE_LINES, QUEUE_POINTS, QUEUE_STEP_S, queueSlots, ROUND_DROPS, ROUND_TIME_S, deliverAt, parseVisited, roundComplete, roundReward, startPortrait,
   startQueue, startRound, stepPortrait, stepQueue, tickRound, visitDistrict,
 } from './activityLogic';
 
@@ -29,6 +29,18 @@ describe('queue', () => {
     expect(ev).toEqual([{ kind: 'lost' }]);
     expect(q.active).toBe(false);
     expect(stepQueue(q, 1, -1488.2, -196)).toEqual([]);
+  });
+
+  it('tells every line across a few visits', () => {
+    const told = new Set<string>();
+    for (let visit = 0; visit < 4; visit++) {
+      const q = startQueue(visit * (QUEUE_POINTS.length - 2));
+      for (let i = 0; i < 20 && q.active; i++) {
+        const [x, z] = at(q.index);
+        for (const e of stepQueue(q, QUEUE_STEP_S, x, z)) if (e.kind === 'shuffle') told.add(e.line);
+      }
+    }
+    expect(told.size).toBe(QUEUE_LINES.length);
   });
 
   it('completes at the front', () => {

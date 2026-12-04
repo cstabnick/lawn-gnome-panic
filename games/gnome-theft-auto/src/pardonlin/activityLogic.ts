@@ -46,11 +46,12 @@ export function queueSlots(count: number, playerIndex: number | null): number[] 
   return out;
 }
 
-export interface QueueState { active: boolean; index: number; timer: number }
+/** `lines`: where this visit starts in QUEUE_LINES (a queue has 7 shuffles and more lines, so each visit tells the next ones). */
+export interface QueueState { active: boolean; index: number; timer: number; lines?: number }
 export type QueueEvent = { kind: 'lost' } | { kind: 'shuffle'; index: number; line: string } | { kind: 'front' };
 
-export function startQueue(): QueueState {
-  return { active: true, index: 0, timer: 0 };
+export function startQueue(lines = 0): QueueState {
+  return { active: true, index: 0, timer: 0, lines };
 }
 
 /** Advances the queue by dt seconds with the player at (x, z). Returns what happened this step. */
@@ -70,7 +71,7 @@ export function stepQueue(q: QueueState, dt: number, x: number, z: number): Queu
     q.active = false;
     return [{ kind: 'front' }];
   }
-  return [{ kind: 'shuffle', index: q.index, line: QUEUE_LINES[q.index % QUEUE_LINES.length] }];
+  return [{ kind: 'shuffle', index: q.index, line: QUEUE_LINES[(q.index + (q.lines ?? 0)) % QUEUE_LINES.length] }];
 }
 
 // ---- The Baguette Round ----------------------------------------------------------------------------------------------

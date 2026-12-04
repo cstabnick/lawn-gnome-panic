@@ -1051,3 +1051,41 @@ them.
 Every round-2 spirit finding (G2#2, G2 N4, G3 N10, and the questions under G2, G3, G7, G8, G11 and G12) is covered by
 one of these entries. G1, G9 and G10 raised no spirit questions. G1#2 (a pad on the pot roof or dressing the slot) is a
 design choice the fix round picks, as G1 said.
+
+## L. Round 2, late questions (G4–G6)
+
+### D68. Pinwheel Ridge: a green crest in the white north — G5 N1 (round 2) · **should**
+- **Question:** FX12 made Snowcap Rise white (D12). FX14 answered G5#27 ("the ridge is grey scree") by painting the
+  wind-farm site and 10 m round it as grass, "never gravel, snow or ice". The two fixes met on the crest. From the
+  north band road the skyline is now a green rectangle with hard stepped edges on top of a snowfield.
+- **Options:**
+  - (a) Snow on the crest like the rest of the Rise, but wind-scoured: thinner snow with grass tufts and the
+    bent-grass props poking through. Bare ground only round the mast plinths and along the cable trench and the
+    service track.
+    - Pro: the north stays one picture (D12).
+    - Pro: it still answers G5#27, which was about grey scree, not snow.
+    - Pro: wind-scour is what a ridge of giant pinwheels would really do.
+    - Con: a paint-rule change and a re-shoot.
+  - (b) Keep the green, and give it a reason in the lore (the pinwheels' wind blows the crest clear), with a frost
+    ring like Capwood's instead of a hard edge.
+    - Pro: less paint work.
+    - Con: a third thawed exception after Capwood and Mittenholt, for a place whose lore says nothing about warmth.
+    - Con: the reason ("the wind clears the snow") would really predict scoured snow and bare patches, not a lawn.
+- **Lore:** `pinwheel-ridge.md` ("turning in the steady wind"; masts along the crest at z about -1202; a gravel
+  service track), `snowcap-rise.md`, D12 (only Capwood and Mittenholt are thawed, each with a reason), canon 1.
+- **Decision:** (a), a wind-scoured snowy crest.
+- **Reason:** the steady wind the lore already gives the ridge explains thin, scoured snow, not grass. One white north
+  reads as hand crafted; a lawn on a snowfield reads as a paint error.
+- **Fix round:**
+  - `terrainPaint.ts` `eastGroundRules`: replace the crest's grass rule with a scoured-snow paint (snow blended thin
+    with grass and earth), feathered over 8–12 m into the Rise's full snow. No hard or stepped edge (the G4 round-2
+    N2 feather fix applies).
+  - Bare ground or gravel only within about 3 m of each mast plinth, and along the service track and the cable
+    trench. Never grey scree (G5#27 stays fixed).
+  - Scatter the existing bent-grass tufts through the thin snow along the crest. No new prefab unless none fits.
+  - **could:** snow drifts banked on the lee (north) side of the plinths and the control hut, if the paint can do it.
+  - Add one line to `pinwheel-ridge.md` ("The wind keeps the crest scoured thin: snow in the lee, grass showing on
+    the top.") and run `npm run lore`.
+  - Re-shoot `pinfar.png` and `pinwheel.png`.
+
+No other spirit finding is open in the G4–G6 round-2 files. G4 and G6 raised none, and G6#22 stays ruled by D16.

@@ -11,6 +11,10 @@ import { GROUND_BLEND } from './paintRules';
 import { PAINT_GROUND, paintShadeBytes } from './terrainPaint';
 import { GROUND_LAYERS, groundBlendMaterial, type GroundKind } from './textures';
 import { bridges } from './water';
+import { getWeather } from './weather';
+
+/** Settling snow (G4#4): seconds to settle fully at full snowfall, and to melt back once it stops. */
+export const SNOW_SETTLE = { rise: 90, melt: 240 } as const;
 import { wasmBuildChunkPosNormals, wasmSyncChunkGridAndBridges } from './wasm/gtaWasm';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -280,6 +284,10 @@ export function buildTerrainChunks(scene: THREE.Scene): TerrainChunks | null {
   scene.add(group);
   const reach = TERRAIN.chunkViewDistance + TERRAIN.chunk * 0.71;
   const reachSq = reach * reach;
+  // G4#4 (D12 could): falling snow settles. While it snows where the player is, the snow overlays (frost, the scoured
+  // crest) thicken over SNOW_SETTLE.rise seconds at full intensity, and melt back over SNOW_SETTLE.melt once it stops.
+  let settled = 0;
+  let last = -1;
   return {
     group,
     update(x, z) {
@@ -288,9 +296,19 @@ export function buildTerrainChunks(scene: THREE.Scene): TerrainChunks | null {
         const dx = c.cx - x, dz = c.cz - z;
         c.mesh.visible = dx * dx + dz * dz <= reachSq;
       }
+      const now = performance.now() / 1000;
+      const dt = last < 0 ? 0 : Math.min(0.25, now - last);
+      last = now;
+      const w = getWeather();
+      const target = w.kind === 'snow' ? w.intensity : 0;
+      settled = target > settled
+        ? Math.min(target, settled + (dt * target) / SNOW_SETTLE.rise)
+        : Math.max(target, settled - dt / SNOW_SETTLE.melt);
+      blend.uniforms.uSnowfall.value = settled;
     },
     setSnowfall(v) {
-      blend.uniforms.uSnowfall.value = Math.max(0, Math.min(1, v));
+      settled = Math.max(0, Math.min(1, v));
+      blend.uniforms.uSnowfall.value = settled;
     },
   };
 }

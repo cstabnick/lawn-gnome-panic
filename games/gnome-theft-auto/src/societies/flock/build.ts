@@ -77,8 +77,6 @@ const pathZ = (x: number): number => {
   const t = Math.max(0, Math.min(1, (gate.x - x) / (gate.x - (circle.x + circle.r + 1))));
   return gate.z + (circle.z - gate.z) * 0.6 * t * t * (3 - 2 * t);
 };
-/** The spit's outline radius at angle a (an irregular pale-gravel patch under the camp). */
-const spitR = (a: number): number => 51 + 3 * Math.sin(3 * a + 1) + 2 * Math.sin(5 * a + 2) + 1.5 * Math.sin(8 * a);
 
 /** Where a ring tent must not go. */
 const ringBlocked = (x: number, z: number): boolean =>
@@ -307,18 +305,7 @@ export function buildWadersRest(scene: THREE.Scene, boxes: Box[]): void {
       geo.setIndex(tris);
       ground.add(new THREE.Mesh(geo, flatLayer(new THREE.MeshLambertMaterial({ color, side }), layer)));
     };
-    // Spit: a fan round the camp's centre.
-    {
-      const pos: number[] = [centre.x, heightAt(centre.x, centre.z) + 0.02, centre.z], tris: number[] = [];
-      const seg = 72;
-      for (let i = 0; i < seg; i++) {
-        const a = (i / seg) * Math.PI * 2, r = spitR(a);
-        const x = centre.x + r * Math.cos(a), z = centre.z + r * Math.sin(a);
-        pos.push(x, heightAt(x, z) + 0.02, z);
-        tris.push(0, 1 + ((i + 1) % seg), 1 + i);
-      }
-      finish(pos, tris, 0xd6cfb4, LAYER.tint);
-    }
+    // The spit under the camp is ground paint now (paintRules/west.ts, outline in spit.ts): no mesh hides the terrain.
     // Path: a ribbon from just outside the gate to the circle's east edge, 2.4 m wide, following the ground.
     {
       const x0 = gate.x + 5, x1 = circle.x + circle.r + 1;

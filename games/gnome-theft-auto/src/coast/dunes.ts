@@ -7,6 +7,8 @@ import { buildPrefab, buildPrefabInstances, getPrefab } from '@lawn/prefabs';
 import type { Box } from '../types';
 import { registerCull } from '../cull';
 import { heightAt } from '../terrain';
+import { roadDistAt } from '../landforms';
+import { strandEdgeZ } from '../paintRules/coast';
 import { waterDepthAt } from '../water';
 import { COAST, type Rect } from './config';
 import { shadowed } from './deckKit';
@@ -45,7 +47,7 @@ export function marramSpots(): MarramSpot[] {
   const rnd = mulberry32(0x5a17b0);
   const out: MarramSpot[] = [];
   const clump = (cx: number, cz: number, n: number, spread: number): void => {
-    for (let i = 0; i < n && out.length < 500; i++) {
+    for (let i = 0; i < n && out.length < 800; i++) {
       const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * spread;
       const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d * 0.8;
       if (dunesBlocked(x, z)) continue;
@@ -64,8 +66,15 @@ export function marramSpots(): MarramSpot[] {
     }
   };
   tryCentres(84, -330, 330); // the stretch the player sees
-  tryCentres(8, -D.maxX, -330);
-  tryCentres(8, 330, D.maxX);
+  // Beyond the town the strand is the paint rule's wavy sand line: about a third of the town's density per metre, clumps
+  // on the landward side of the sand and in the sandy grass behind it (R2-FX01 C).
+  for (const side of [-1, 1]) {
+    for (let x = 340; x < D.maxX; x += 10 + rnd() * 40) {
+      const wx = side * x, wz = strandEdgeZ(wx) - 6 + rnd() * 16;
+      if (rnd() > 0.55 || dunesBlocked(wx, wz, 3) || roadDistAt(wx, wz) < 8) continue;
+      clump(wx, wz, 3 + Math.floor(rnd() * 4), 4.5);
+    }
+  }
   // A few clumps on the sand along the boardwalk's north edge and by the wheel.
   const B = COAST.boardwalk.rect;
   for (let i = 0; i < 7; i++) {

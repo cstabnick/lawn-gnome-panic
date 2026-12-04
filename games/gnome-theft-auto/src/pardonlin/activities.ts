@@ -61,6 +61,8 @@ export function createPardonlinActivities(deps: PardonlinActivityDeps): Pardonli
 
   // ---- Queued for Nothing ----
   let queue: QueueState | null = null;
+  /** Joins this session: each visit starts further into QUEUE_LINES, so every line gets told. */
+  let queueVisits = 0;
   const platzQueue = createPlatzQueue(scene);
   let queueRewarded = readStore(QUEUE_KEY) === '1';
   const queueMarker = new THREE.Mesh(
@@ -80,7 +82,8 @@ export function createPardonlinActivities(deps: PardonlinActivityDeps): Pardonli
         toast('You are already in the queue. Stay put.');
         return true;
       }
-      queue = startQueue();
+      queue = startQueue(queueVisits * (QUEUE_POINTS.length - 2));
+      queueVisits++;
       queueMarker.visible = true;
       toast('You join the queue. It is long. It is not moving yet.');
       return true;

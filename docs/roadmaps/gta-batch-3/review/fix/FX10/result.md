@@ -62,7 +62,8 @@ each, hidden beyond 120 m). If a real phone struggles, they are the first to thi
 - The Bean Tower queue fills only the first switchback lane. The second and third lanes are still empty rope (15
   gnomes cannot fill 120 m).
 - The moving Platz queue is checked by tests (`queueSlots`) and by a static shot. Nobody drove the activity in a
-  browser, and the A2 worker never sent a final report.
+  browser; the worker's own shots were blocked by another worker's mid-edit parse error. The lead made the new
+  queue line reachable: each visit starts further into `QUEUE_LINES` (a queue has 7 shuffles and 11 lines), tested.
 - The small sign text is hard to read from the third-person camera: the Place du Pot plaque, "Allow Several Laps"
   and the welcome board's second line. Neither the kepi on the customs counter nor the warden's gloves can be seen
   from the default camera distance.

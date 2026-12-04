@@ -13,12 +13,14 @@ Epic briefs: [gta-batch-3/](gta-batch-3/). Each workstream lead adds its own dec
 
 ## Next session starts here
 
-**PR #372 merged into main** (merge 6191d058) with FX01–FX06, FX09, FX11, FX12, FX21 in it. Follow-up work continues on
-branch **`gta-batch-3b`** (from main), **PR #404** (description in `gta-batch-3/pr-description-3b.md`). Order: **HB1 hotfixes** first (L120 iPhone Safari crash, L121
-ferris-wheel crash, L125 plane exit, L122 loading postcards, L123 camera shake), then **HB2 golf play** (L124) after
-FX16, **HB3 driving** (L119) with FX17; the remaining fix epics FX07, FX08, FX10 (was running), FX13, FX14 (was
-running), FX15, FX16 (was running), FX17–FX20, FX22–FX24; then R1 round 2, R2 audit, demos. Fix leads in old
-worktrees must commit WIP and rebase onto `upstream/gta-batch-3b` before continuing.
+**PR #372 merged into main** (merge 6191d058) with FX01–FX06, FX09, FX11, FX12, FX21 in it. Follow-up work is on
+branch **`gta-batch-3b`**, **PR #404** (description in `gta-batch-3/pr-description-3b.md`). Merged on 3b: HB1–HB3
+(L119–L125) and every remaining fix epic (FX07, FX08, FX10, FX13–FX20, FX22–FX24), plus main's Gnomeplex Cinema (#403).
+**Running:** CX1, the collision audit (L126, `review/fix/CX1-collision-audit.md`). **Next:** merge CX1; R1 round 2
+(editors re-review, starting from the carried-over items appended to `review/fix-plan.md`); a quiet-machine pass of
+gta-perf and zfight for FX07, FX08, FX14, FX15; R2 requirements audit of L01–L126; demos via the media-upload MCP;
+final PR text. Lore rulings are up to R-280. Known load flake: `race-fizz-cup-final` times out in the full suite
+(passes alone).
 
 ## Tracking
 

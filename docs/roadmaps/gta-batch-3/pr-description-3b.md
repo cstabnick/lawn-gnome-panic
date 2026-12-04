@@ -38,10 +38,14 @@ Follow-up to #372 (merged). Continues the batch-3 plan (`docs/roadmaps/gta-batch
 
 All 24 fix epics of round 1 are merged.
 
+### Round 2 (second editor pass, plan `review/fix-plan-r2.md`, rulings D60-D68)
+- **CX1 collision audit (L126):** every solid prop in the new areas now blocks the gnome (colliders built from the parts a gnome's body touches, 14.4k -> 53.9k), quest, stage and cutscene spots kept clear, a coverage test plus a walk probe through each region and interior; the Spokewheel stand deck lowered to 0.29 m.
+- **R2-FX03 phone camera and HUD:** driving camera lifted and pulled back in portrait so the road ahead shows above the touch cluster, HUD, map and Gnomlet laid out against the real touch-cluster height, interior floors known to the camera.
+- **R2-FX01 ground paint:** one shared terrain material blends neighbouring ground with noise (no more hard stepped edges at Mittenholt, the High Tarn shore, the Brim Gap, the Anthill, Pinwheel's flanks), frost, thin snow, sandy grass and damp patches on top; Pinwheel's crest is wind-scoured snow (D68, R-281); the open west is meadow with tussocks and worn paths; the flat spit mesh at Wader's Rest is gone.
+
 ### In progress
-- **HB1 hotfixes (done, see above)** for reports after #372: crash on iPhone Safari, crash on the Spokewheel ferris wheel, can't leave a crashed plane ("too close to ground"), loading-screen postcards not clickable, distant camera shaking when walking down a slope.
-- **Editorial-review fix epics** still open: FX07, FX08, FX10, FX13–FX20, FX22–FX24 (`docs/roadmaps/gta-batch-3/review/fix-plan.md`), plus **HB2** golf play (fairway shapes, club clipping, swing animation, aim trail, ball visibility and finder, club shown, golf cart) and **HB3** NPC driving (turn overshoot, traffic collision gaps).
-- Then a second editor pass, the requirements audit of L01–L125, demos.
+- Round-2 fix epics R2-FX02 (particles, water, rain, skyline), R2-FX04 (Pardonlin), R2-FX05 (regions), R2-FX06 (vehicles, jobs, racing), R2-FX07 (coast), R2-FX08 (story), R2-FX09 (hygiene).
+- Then a third editor pass, a quiet-machine perf and z-fight pass, the requirements audit of L01-L126, demos.
 
 ### Tested
 Each merge: game build, full test suite, package tests, lore, smoke. Not tested on a real phone.

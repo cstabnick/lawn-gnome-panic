@@ -115,7 +115,7 @@ function place(
   size?: { by: 'h'; size: number },
 ): Mole | null {
   if (!getPrefab(id)) return null;
-  const root = kit.put(id, x, z, yaw, { solid: false, ...size });
+  const root = kit.put(id, x, z, yaw, { solid: kind === 'idle', ...size }); // standing folk are bodies; walkers, pups and dancers move
   const body = root.getObjectByName('body');
   const m: Mole = {
     kind,

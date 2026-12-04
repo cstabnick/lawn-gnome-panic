@@ -69,10 +69,10 @@ export function buildStalls(scene: THREE.Scene, boxes: Box[], deckTop: number): 
     else boxes.push({ minX: s.x - 1.9, maxX: s.x + 1.9, minZ: s.z - 1.5, maxZ: s.z + 1.5, h: deckTop + 3.6 });
     // The name board sits on top of the stall's own header board (2.4 x the prefab's 1.84 m top), fixed (no post).
     const lz = -0.6;
-    signAt(scene, s.name, s.x + Math.sin(s.yaw) * lz, deckTop + 4.42, s.z + Math.cos(s.yaw) * lz, s.yaw, { w: 3.2, h: 0.7, post: 0 });
+    signAt(scene, s.name, s.x + Math.sin(s.yaw) * lz, deckTop + 4.42, s.z + Math.cos(s.yaw) * lz, s.yaw, { w: 3.2, h: 0.7, post: 0 }, boxes);
     for (const [id, lx, lzp, yaw, scale] of COUNTER_PROPS[s.id] ?? []) placeAt(scene, id, s.x + lx, deckTop + 1.2, s.z + lzp, yaw, scale);
     const sg = STALL_SIGNS[s.id];
-    if (sg) signAt(scene, sg.text, s.x + sg.dx, deckTop, s.z + 1.9, 0, { w: sg.w, h: sg.h, post: 1.0 });
+    if (sg) signAt(scene, sg.text, s.x + sg.dx, deckTop, s.z + 1.9, 0, { w: sg.w, h: sg.h, post: 1.0 }, boxes);
     // The ledger shelf stands against the office's back wall, facing the walkway.
     if (s.id === 'boardwalk-office') placeAt(scene, 'stub-shelf', s.x + 1.2, deckTop, s.z - 0.5, 0, 2.4);
   });
@@ -83,6 +83,6 @@ export function buildStalls(scene: THREE.Scene, boxes: Box[], deckTop: number): 
 
   const office = bw.stalls.find((s) => s.id === 'boardwalk-office');
   // G3#22: the sign sits on the office counter front, by the pile of lost hats.
-  if (office) signAt(scene, 'LOST PROPERTY\nHats, mostly', office.x, deckTop + 0.3, 1106.65 + 0.04, 0, { w: 1.6, h: 0.55, post: 0 });
-  if (sal) signAt(scene, 'CANDYFLOSS IS A VEGETABLE\n(Sal says so)', sal.x - 14, deckTop, sal.z + 7, 0, { w: 3.6, h: 1.0, post: 1.2 });
+  if (office) signAt(scene, 'LOST PROPERTY\nHats, mostly', office.x, deckTop + 0.3, 1106.65 + 0.04, 0, { w: 1.6, h: 0.55, post: 0 }, boxes);
+  if (sal) signAt(scene, 'CANDYFLOSS IS A VEGETABLE\n(Sal says so)', sal.x - 14, deckTop, sal.z + 7, 0, { w: 3.6, h: 1.0, post: 1.2 }, boxes);
 }

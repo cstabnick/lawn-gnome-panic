@@ -8,6 +8,8 @@ import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { buildStaticCells } from '../../cull';
 import { buildGrassField, type GrassClump } from '../../unmown/tallGrass';
 import { prefabBox, textPlate } from '../../homes/pieces';
+import { placeRoundBox } from '../../collide';
+import { rectColliders } from '../../solidProps';
 import { heightAt } from '../../terrain';
 import type { Box } from '../../types';
 import { WADERS_REST } from '../config';
@@ -264,6 +266,9 @@ export function buildWadersRest(scene: THREE.Scene, boxes: Box[]): void {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, y + h / 2, 0.1), mat(WOOD));
     post.position.set(x, heightAt(x, z) + (y + h / 2) / 2, z);
     signs.add(post);
+    // Solid: the stake, and along the plate when it hangs low enough for a gnome to walk into.
+    if (y - h / 2 >= 0.95) placeRoundBox(boxes, x, z, 0.1, heightAt(x, z) + y + h / 2);
+    else boxes.push(...rectColliders([{ u0: -w / 2, u1: w / 2, v0: -0.06, v1: 0.06, top: y + h / 2 }], x, heightAt(x, z), z, yaw));
     plate(text, x + Math.sin(yaw) * 0.08, heightAt(x, z) + y, z + Math.cos(yaw) * 0.08, yaw, w, h, bg);
   };
 

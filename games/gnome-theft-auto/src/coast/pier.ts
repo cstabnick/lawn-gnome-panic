@@ -9,7 +9,7 @@ import { heightAt } from '../terrain';
 import { addRooftop, rooftopById } from '../interiors/rooftops';
 import { undersideMat } from '../undersides';
 import { COAST } from './config';
-import { Bins, MATS, PIER_THICK, bedHeight, deckSlabs, place, placeAt, railLine, shadowed, signAt, solid } from './deckKit';
+import { Bins, MATS, PIER_THICK, bedHeight, deckSlabs, place, placeAt, railLine, shadowed, signAt, solid, solidProp } from './deckKit';
 import { lightPool, nightGlowMat } from './nightLights';
 import { coastSign } from './sign';
 
@@ -207,12 +207,13 @@ export function buildPier(scene: THREE.Scene, boxes: Box[], boardwalkTop: number
   }
 
   // Notices: the lore's pier rules, one on the handle by the spur and one on the bowl.
-  signAt(scene, 'FISHING FROM THE HANDLE ONLY.\nTHE BOWL IS NOT AVAILABLE.', 302.3, Y, sp.maxZ + 4, 0, { w: 2.2, h: 0.9, post: 0.7 });
-  signAt(scene, 'PLEASE DO NOT STIR', bcx + 6.5, bowlTop, bcz - 1, Math.PI / 2 + 0.3, { w: 2.0, h: 0.6, post: 0.6 });
+  signAt(scene, 'FISHING FROM THE HANDLE ONLY.\nTHE BOWL IS NOT AVAILABLE.', 302.3, Y, sp.maxZ + 4, 0, { w: 2.2, h: 0.9, post: 0.7 }, boxes);
+  signAt(scene, 'PLEASE DO NOT STIR', bcx + 6.5, bowlTop, bcz - 1, Math.PI / 2 + 0.3, { w: 2.0, h: 0.6, post: 0.6 }, boxes);
 
   // Captain Bilge's chalk board of tour times at the head of the handle, facing the beach end.
   if (getPrefab('chalk-tour-board')) {
     const board = placeAt(scene, 'chalk-tour-board', 302.5, Y, 1166, Math.PI, 2);
+    solidProp(boxes, board);
     if (board) {
       const plate = coastSign('PIRATE TOURS\nNoon. Also noon.\nMidnight is cargo.\nNot a tour.', { w: 0.95, h: 0.8, bg: 0x2b2b2b, fg: 0xf2f2e8, post: 0, back: false });
       plate.position.set(302.5, Y + 0.55, 1166 - 0.3);
@@ -241,7 +242,7 @@ export function buildPier(scene: THREE.Scene, boxes: Box[], boardwalkTop: number
     const pool = lightPool(m.x + 3.2 * Math.sin(yaw), bowlTop, m.z + 3.2 * Math.cos(yaw), 2.4);
     scene.add(pool);
   }
-  signAt(scene, "MARRAM'S\nNo refunds, many opinions", m.x + 3, bowlTop, m.z + 5.5, yaw, { w: 2.8, h: 0.9, post: 0.9 });
+  signAt(scene, "MARRAM'S\nNo refunds, many opinions", m.x + 3, bowlTop, m.z + 5.5, yaw, { w: 2.8, h: 0.9, post: 0.9 }, boxes);
 
   bins.flush(scene);
 }

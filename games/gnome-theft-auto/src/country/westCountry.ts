@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Box } from '../types';
+import { propColliders } from '../solidProps';
 import { heightAt, waterAt } from '../terrain';
 import { reservedRects, type ReservedRect } from '../sites';
 import { clearOfBoxes, placePieces, roadDist, seeded, type Piece } from '../living/place';
@@ -401,6 +402,10 @@ export function buildWestCountry(scene: THREE.Scene, boxes: Box[]): void {
       boxes.push(b);
     }
     keep.push(p);
+  }
+  // A fallen log is solid along its length (the automatic pass leaves one that a neighbour's collider half covers).
+  for (const p of keep) {
+    if (p.id === 'fallen-log') boxes.push(...propColliders({ id: p.id, x: p.x, y: heightAt(p.x, p.z), z: p.z, yaw: p.yaw ?? 0, scale: p.scale ?? 1 }));
   }
   placePieces(scene, boxes, keep, 'west-country');
   buildGrassField(scene, planWestMargins(), 'west-margins');

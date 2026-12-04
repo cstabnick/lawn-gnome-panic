@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Box } from '../types';
 import type { AmbientGnomeDef } from '../ambientGnomes';
+import { propColliders } from '../solidProps';
 import { heightAt } from '../terrain';
 import { textPlate } from '../homes/pieces';
 import { addNoticeSpot } from '../homes/notices';
@@ -212,6 +213,12 @@ function plateOn(x: number, z: number, yaw: number, ly: number, lz: number): [nu
 function build(scene: THREE.Scene, boxes: Box[]): void {
   const plan = planEspalierEnd();
   const placed = placePieces(scene, boxes, plan, 'espalier-end');
+  // A washing line (its two posts) and a rose arch (its two posts; the gap is walked through) are solid where they stand,
+  // even when a neighbour's collider half covers them (the automatic pass leaves those out).
+  for (const p of placed) {
+    if (p.id !== 'euro-washing-line' && p.id !== 'euro-rose-arch') continue;
+    boxes.push(...propColliders({ id: p.id, x: p.x, y: heightAt(p.x, p.z), z: p.z, yaw: p.yaw ?? 0, scale: p.scale ?? 1 }));
+  }
 
   // The green: a disc laid over the ground, lifted and on a draw layer so it never flickers.
   const geo = new THREE.CircleGeometry(GREEN_R, 28);

@@ -6,6 +6,7 @@ import { buildPrefab } from '@lawn/prefabs';
 import { buildStaticCells } from '../cull';
 import { textPlate } from '../homes/pieces';
 import { siteRect } from '../sites';
+import { notePropSolids, placementOf } from '../solidProps';
 import { undersideMat } from '../undersides';
 
 /** The Double Pot (L92 mega block): two block footprints joined over street x = 120 by a roof slab (the tunnel roof). */
@@ -163,6 +164,7 @@ function buildSalesDoor(scene: THREE.Scene): void {
   display.rotation.y = Math.PI / 2;
   display.name = 'double-pot-model-estate';
   scene.add(display);
+  notePropSolids([placementOf(display)!]);
   // The A-board stands on the pavement edge, front toward +z (read by anyone walking up the tunnel street).
   const board = new THREE.Group();
   board.name = 'double-pot-a-board';
@@ -174,6 +176,7 @@ function buildSalesDoor(scene: THREE.Scene): void {
   board.position.set(wallX + 3.1, 0, doorZ + 1.2);
   board.rotation.y = 0.6; // turned a little toward the road so the door's visitors read it as they come up the street
   scene.add(board);
+  notePropSolids([placementOf(board.children[0])!]);
 }
 
 /**

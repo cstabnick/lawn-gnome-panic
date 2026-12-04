@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { buildPieces, prefabBox, signBoard, textPlate, type HomePiece } from '../homes/pieces';
+import { placeRoundBox } from '../collide';
+import { rectColliders } from '../solidProps';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
 import { SIDE_GATES } from './grounds';
@@ -42,6 +44,16 @@ function walk(pts: readonly [number, number][], step: number, start: number): { 
     carry = d - len;
   }
   return out;
+}
+
+/**
+ * The collider of a sign on a stake: a thin box along the plate when its lower edge is inside a walker's body (1 m), else
+ * just the stake. `y` is the plate's centre height, w x h its size, `yaw` the way it faces.
+ */
+function signSolid(boxes: Box[], x: number, z: number, yaw: number, y: number, w: number, h: number): void {
+  const g = heightAt(x, z);
+  if (y - h / 2 >= 0.95) { placeRoundBox(boxes, x, z, 0.1, g + y + h / 2); return; }
+  boxes.push(...rectColliders([{ u0: -w / 2, u1: w / 2, v0: -0.06, v1: 0.06, top: y + h / 2 }], x, g, z, yaw));
 }
 
 interface Loose { y?: number; size?: number; tiltX?: number; tiltZ?: number }
@@ -88,6 +100,7 @@ export function buildCampusStory(scene: THREE.Scene, boxes: Box[]): void {
   /** A sign on a wooden stake: the plate stands 0.08 m in front (the way yaw faces). */
   const sign = (text: string, x: number, z: number, yaw: number, w = 1.2, h = 0.6, bg = PAPER, y = 1.4): void => {
     arch(0.1, y + h / 2, 0.1, x, (y + h / 2) / 2, z, WOOD);
+    signSolid(boxes, x, z, yaw, y, w, h);
     plate(text, x + Math.sin(yaw) * 0.08, heightAt(x, z) + y, z + Math.cos(yaw) * 0.08, yaw, w, h, bg);
   };
   /** A plate on a wall face (0.15 proud: the half-size prefabs' trim stands 0.06 off the wall). (wx, wz) is the wall point, yaw the way the wall faces. */
@@ -126,6 +139,7 @@ export function buildCampusStory(scene: THREE.Scene, boxes: Box[]): void {
   }
   // One hat stuck on top of a pole, with a notice.
   arch(0.1, 2.4, 0.1, 1085, 1.2, -131, WOOD);
+  placeRoundBox(boxes, 1085, -131, 0.1, heightAt(1085, -131) + 2.4);
   loose('rootwell-mortarboard', 1085, -131, 0.6, { y: 2.4, tiltZ: 0.3 });
   plate('DEGREE DAY\nPLEASE RETURN HATS\nTO TILTH HALL', 1085, heightAt(1085, -131) + 1.5, -130.92, 0, 1.3, 0.7);
   // A rolled scroll on the grass.

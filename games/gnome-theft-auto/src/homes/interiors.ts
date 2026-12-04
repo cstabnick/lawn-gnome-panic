@@ -38,6 +38,7 @@ defineInterior({
     kit.room();
     // The front door is on the south wall (the house faces south); it faces into the room (-z).
     kit.door(0, 4.3, Math.PI);
+    kit.spawn(0, 3.6, Math.PI); // the door's 1.5 m lands in Reginald's body collider (0.2, 2.6)
     kit.window(-3.5, -4.45, 0, 1.6, 1.2, 1.0);
     kit.window(3.5, -4.45, 0, 1.6, 1.2, 1.0);
 
@@ -45,7 +46,7 @@ defineInterior({
     const dining = kit.put('table', -3.6, -0.6, 0);
     const diningTop = topOf(dining, 0.75);
     kit.put('chair', -3.6, -1.7, 0);
-    kit.put('chair', -2.2, 0.3, 2.2, { solid: false });
+    kit.put('chair', -2.2, 0.3, 2.2);
     kit.put('serving-tray', -4.0, -0.6, 0, { y: diningTop, solid: false, size: 0.4 });
     kit.put('serving-tray', -3.2, -0.6, 0, { y: diningTop, solid: false, size: 0.4 });
     kit.put('candle', -3.6, -0.6, 0, { y: diningTop, solid: false });

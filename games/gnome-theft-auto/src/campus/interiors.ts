@@ -71,11 +71,11 @@ defineInterior({
     for (let x = -11.4; x <= 11.5; x += 1.2) kit.put('bookshelf', x, -7.7, 0, { tint: 0x9c7a55 });
     kit.sign('THE LONG SHELF\nEST. BEFORE THE ALPHABET', 0, 3.6, -7.95, 0, { w: 4, h: 0.9, bg: 0x2f5a3c, fg: 0xf5e6b8 });
     kit.put('library-ladder', 5, -7.1, 0);
-    putIf(kit, 'book-pile', 5.9, -6.4, 0.5, { solid: false, size: 0.5 });
+    putIf(kit, 'book-pile', 5.9, -6.4, 0.5, { size: 0.5 });
 
     // The librarian's desk behind her post (the quest spot stays clear).
     kit.put('reception-desk', 0, -5.9, 0);
-    kit.put('lamp', -1.6, -5.9, 0, { y: 0.95, solid: false, tint: 0x6aa86f });
+    kit.put('lamp', -1.0, -5.9, 0, { y: 0.95, solid: false, tint: 0x6aa86f });
     kit.npc({
       id: 'uni-librarian', name: 'The Librarian', x: LIB.librarian[0], z: LIB.librarian[1], yaw: 0,
       look: { hat: 0x2f5a3c, shirt: 0x6b4a8a, beard: 0xe0e0e0 },
@@ -90,7 +90,7 @@ defineInterior({
       putIf(kit, 'book-pile', x - 0.5, z, i, { y: 0.74, solid: false, size: 0.45 });
       kit.put('lamp', x + 0.6, z - 0.2, 0, { y: 0.74, solid: false, tint: 0x6aa86f });
     });
-    kit.put('lamp', LIB.essayDesk[0] + 1.5, LIB.essayDesk[1], 0, { solid: false, tint: 0x6aa86f });
+    kit.put('lamp', LIB.essayDesk[0] + 1.5, LIB.essayDesk[1], 0, { tint: 0x6aa86f });
 
     // Vignette: the returns crate, overflowing, and a corner reserved for the landlords.
     kit.put('crate', -10.4, 6.2, 0.2);
@@ -141,7 +141,7 @@ defineInterior({
     });
 
     // The board.
-    putIf(kit, 'chalk-equation-board', 6, -6.85, 0, { size: 4, solid: false });
+    putIf(kit, 'chalk-equation-board', 6, -6.85, 0, { size: 4 });
     kit.sign('GRAVITY:\nPROVISIONAL', 6, 3.9, -6.95, 0, { w: 2.4, h: 0.8, bg: 0x2b2f33, fg: 0xf5f0e1 });
     kit.sign('NO EXPERIMENTS BEFORE LUNCH\n(ANY EXPERIMENT IS BEFORE LUNCH)', -6, 3, -6.95, 0, { w: 3.2, h: 0.8, bg: 0xf5f0e1, fg: 0x263238 });
     kit.window(-9.95, 0, PI / 2);
@@ -186,7 +186,7 @@ defineInterior({
 
     // The front: lectern, big board behind it, the professor mid-lecture.
     kit.put('lectern', LEC.lectern[0], LEC.lectern[1], 0);
-    putIf(kit, 'chalk-equation-board', 0, -8.8, 0, { size: 9, solid: false });
+    putIf(kit, 'chalk-equation-board', 0, -8.8, 0, { size: 9 });
     kit.sign('THE PHYSICS OF GNOMES:\nWHY WE FALL OVER\nAND HOW TO DO IT BETTER', 0, 5.2, -8.55, 0, { w: 5.4, h: 1.3, bg: 0x2b2f33, fg: 0xf5f0e1 });
     kit.npc({
       id: 'uni-professor', name: 'Dr Clod Furrow', x: 1.5, z: LEC.lectern[1], yaw: 0,

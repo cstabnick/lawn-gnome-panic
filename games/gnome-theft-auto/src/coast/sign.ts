@@ -4,6 +4,8 @@
 // life modules. The board is a box (so it never lies in another surface's plane).
 import * as THREE from 'three';
 import { textPlate } from '../homes/pieces';
+import { placeRoundBox } from '../collide';
+import type { Box } from '../types';
 
 export interface CoastSignOpts {
   /** Board width and height, metres (default 3 x 1). */
@@ -36,6 +38,7 @@ export function coastSign(text: string, opts: CoastSignOpts = {}): THREE.Group {
   const backText = opts.back ?? post > 0;
   const g = new THREE.Group();
   g.name = 'coast-sign';
+  g.userData.signPosts = { w, post, h };
   let bm = boardMats.get(bg);
   if (!bm) { bm = new THREE.MeshStandardMaterial({ color: bg, roughness: 0.85 }); boardMats.set(bg, bm); }
   const board = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.08), bm);
@@ -59,4 +62,29 @@ export function coastSign(text: string, opts: CoastSignOpts = {}): THREE.Group {
     g.add(back);
   }
   return g;
+}
+
+/**
+ * Round colliders for the two posts of a placed free-standing sign (call after its position and yaw are set; a sign with
+ * no post, fixed to something, adds nothing). A board hung low (post under 1 m) is closed between the posts too.
+ */
+export function signPostBoxes(boxes: Box[], sign: THREE.Object3D): void {
+  const d = sign.userData.signPosts as { w: number; post: number; h: number } | undefined;
+  if (!d || d.post <= 0) return;
+  sign.updateMatrixWorld(true);
+  const top = sign.getWorldPosition(new THREE.Vector3()).y + d.post + d.h * 0.6;
+  for (const sx of [-d.w / 2 + 0.15, d.w / 2 - 0.15]) {
+    const p = new THREE.Vector3(sx, 0, -0.11).applyMatrix4(sign.matrixWorld);
+    placeRoundBox(boxes, p.x, p.z, 0.15, top);
+  }
+  // A board hung low (under a gnome's head height) is a wall between its posts; a high one is walked under.
+  if (d.post < 1) {
+    const boardTop = sign.getWorldPosition(new THREE.Vector3()).y + d.post + d.h + 0.06;
+    const n = Math.max(0, Math.ceil((d.w - 0.6) / 0.3));
+    for (let i = 1; i <= n; i++) {
+      const sx = -d.w / 2 + 0.15 + ((d.w - 0.3) * i) / (n + 1);
+      const p = new THREE.Vector3(sx, 0, -0.11).applyMatrix4(sign.matrixWorld);
+      placeRoundBox(boxes, p.x, p.z, 0.15, boardTop);
+    }
+  }
 }

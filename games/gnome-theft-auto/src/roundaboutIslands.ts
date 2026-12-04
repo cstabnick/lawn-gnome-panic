@@ -6,6 +6,7 @@ import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Box } from './types';
 import { placeRoundBox } from './collide';
+import { placementOf, propColliders } from './solidProps';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { COLORS } from './config';
 import { ROUNDABOUTS, islandRadius, spokeMouths, type Roundabout, type SpokeMouth } from './roundabouts';
@@ -30,16 +31,23 @@ function shadowed(g: THREE.Object3D): THREE.Object3D {
 }
 
 /** A prefab on the ground at (x, z), turned to yaw; null when the id is not in the catalog yet. */
-function place(scene: THREE.Scene, id: string, x: number, z: number, yaw: number): void {
+function place(scene: THREE.Scene, id: string, x: number, z: number, yaw: number, boxes?: Box[]): void {
   if (!getPrefab(id)) return;
   const obj = buildPrefab(id, { lights: false });
   obj.rotation.y = yaw;
   placeOnGround(obj, x, z);
   scene.add(shadowed(obj));
+  if (boxes) solidOf(obj, boxes);
+}
+
+/** The collider of a placed prefab, from its footprint at full height (CX1): what the island's dressing looks like it is. */
+function solidOf(obj: THREE.Object3D, boxes: Box[]): void {
+  const p = placementOf(obj);
+  if (p) boxes.push(...propColliders(p));
 }
 
 /** The planter in the middle of the island, scaled so its footprint radius is a third of the island radius. */
-function planter(scene: THREE.Scene, rb: Roundabout, R: number): void {
+function planter(scene: THREE.Scene, rb: Roundabout, R: number, boxes: Box[]): void {
   if (!getPrefab('roundabout-planter')) return;
   const obj = buildPrefab('roundabout-planter', { lights: false });
   const size = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
@@ -47,24 +55,26 @@ function planter(scene: THREE.Scene, rb: Roundabout, R: number): void {
   if (footprint > 0) obj.scale.setScalar(R / 3 / footprint);
   placeOnGround(obj, rb.x, rb.z);
   scene.add(shadowed(obj));
+  solidOf(obj, boxes);
 }
 
 /** The Hatwheel's lost-tourist vignette: props inside the island at fractions of its radius and angles in degrees. */
-function hatwheelVignette(scene: THREE.Scene, rb: Roundabout, R: number): void {
+function hatwheelVignette(scene: THREE.Scene, rb: Roundabout, R: number, boxes: Box[]): void {
   const at = (frac: number, deg: number): [number, number] => {
     const a = (deg * Math.PI) / 180;
     return [rb.x + Math.cos(a) * R * frac, rb.z + Math.sin(a) * R * frac];
   };
   let [x, z] = at(0.6, 200);
+  // No collider: the island is walked on at kerb height (ISLAND_H, 0.35 m), which is above the suitcase's 0.5 m top less a step.
   place(scene, 'lost-suitcase', x, z, 0.6);
   [x, z] = at(0.6, 20);
-  place(scene, 'signpost', x, z, 0);
+  place(scene, 'signpost', x, z, 0, boxes);
   [x, z] = at(0.72, 60);
-  place(scene, 'boxwood-ball', x, z, 0);
+  place(scene, 'boxwood-ball', x, z, 0, boxes);
   [x, z] = at(0.75, 100);
-  place(scene, 'boxwood-ball', x, z, 0);
+  place(scene, 'boxwood-ball', x, z, 0, boxes);
   [x, z] = at(0.5, 300);
-  place(scene, 'boxwood-ball', x, z, 0);
+  place(scene, 'boxwood-ball', x, z, 0, boxes);
 }
 
 /** Fillet radius where a spoke meets the ring, metres. */
@@ -184,23 +194,24 @@ function cobbleBelt(scene: THREE.Scene, rb: Roundabout, R: number): void {
 }
 
 /** A monument prefab at the island's centre, turned to yaw and scaled. */
-function monument(scene: THREE.Scene, id: string, rb: Roundabout, yaw: number, scale: number): void {
+function monument(scene: THREE.Scene, id: string, rb: Roundabout, yaw: number, scale: number, boxes: Box[]): void {
   if (!getPrefab(id)) return;
   const obj = buildPrefab(id, { lights: false });
   obj.rotation.y = yaw;
   obj.scale.setScalar(scale);
   placeOnGround(obj, rb.x, rb.z);
   scene.add(shadowed(obj));
+  solidOf(obj, boxes);
 }
 
 /** Where a point `d` metres in front of a thing at (x, z) facing yaw lands. */
 const ahead = (x: number, z: number, yaw: number, d: number): [number, number] => [x + Math.sin(yaw) * d, z + Math.cos(yaw) * d];
 
 /** The Hatwheel: the bronze hat on its plinth with a plate, "Allow Several Laps", and the lost tourist. */
-function hatwheelMonument(scene: THREE.Scene, rb: Roundabout, R: number): void {
+function hatwheelMonument(scene: THREE.Scene, rb: Roundabout, R: number, boxes: Box[]): void {
   const scale = 1.5;
   const yaw = Math.PI / 2; // faces east, up Rue Haute: the main approach
-  monument(scene, 'pl-bronze-hat-monument', rb, yaw, scale);
+  monument(scene, 'pl-bronze-hat-monument', rb, yaw, scale, boxes);
   const [px, pz] = ahead(rb.x, rb.z, yaw, (1.0 + 0.07) * scale - 0.04);
   const signs: PlanSign[] = [
     { kind: 'plaque', text: 'THE HATWHEEL\n(A hat for whoever is not here)', x: px, z: pz, yaw, y: 0.78 * scale, w: 1.62, h: 0.52 },
@@ -208,22 +219,22 @@ function hatwheelMonument(scene: THREE.Scene, rb: Roundabout, R: number): void {
   // The street sign stands on the grass east of the plinth, facing the approach.
   const a = (-12 * Math.PI) / 180;
   const sx = rb.x + Math.cos(a) * R * 0.74, sz = rb.z + Math.sin(a) * R * 0.74;
-  place(scene, 'euro-street-sign', sx, sz, yaw);
+  place(scene, 'euro-street-sign', sx, sz, yaw, boxes);
   signs.push({ kind: 'street', text: 'ALLOW SEVERAL LAPS', x: sx, z: sz, yaw });
   scene.add(buildSignText(signs));
-  hatwheelVignette(scene, rb, R);
+  hatwheelVignette(scene, rb, R, boxes);
 }
 
 /** Place du Pot: the empty plinth, its plaque and four clipped box balls. */
-function potMonument(scene: THREE.Scene, rb: Roundabout, R: number): void {
+function potMonument(scene: THREE.Scene, rb: Roundabout, R: number, boxes: Box[]): void {
   const scale = 1.8;
   const yaw = Math.PI; // faces north, toward the Teacup Row approach
-  monument(scene, 'pl-empty-plinth', rb, yaw, scale);
+  monument(scene, 'pl-empty-plinth', rb, yaw, scale, boxes);
   const [px, pz] = ahead(rb.x, rb.z, yaw, (0.85 + 0.07) * scale - 0.04);
   scene.add(buildSignText([{ kind: 'plaque', text: 'PLACE DU POT\n(Pot Not Included)', x: px, z: pz, yaw, y: 0.78 * scale, w: 1.6, h: 0.62 }]));
   for (const deg of [45, 135, 225, 315]) {
     const r = (deg * Math.PI) / 180;
-    place(scene, 'boxwood-ball', rb.x + Math.cos(r) * R * 0.58, rb.z + Math.sin(r) * R * 0.58, 0);
+    place(scene, 'boxwood-ball', rb.x + Math.cos(r) * R * 0.58, rb.z + Math.sin(r) * R * 0.58, 0, boxes);
   }
 }
 
@@ -269,12 +280,12 @@ export function buildRoundaboutIslands(scene: THREE.Scene, boxes: Box[]): void {
 
     if (rb.id === HATWHEEL) {
       cobbleBelt(scene, rb, R);
-      hatwheelMonument(scene, rb, R);
+      hatwheelMonument(scene, rb, R, boxes);
     } else if (rb.id === PLACE_DU_POT) {
       cobbleBelt(scene, rb, R);
-      potMonument(scene, rb, R);
+      potMonument(scene, rb, R, boxes);
     } else {
-      planter(scene, rb, R);
+      planter(scene, rb, R, boxes);
     }
 
     placeRoundBox(boxes, rb.x, rb.z, R, heightAt(rb.x, rb.z) + ISLAND_H);

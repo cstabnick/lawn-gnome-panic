@@ -5,10 +5,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { Box } from '../types';
+import { propColliders } from '../solidProps';
 import { heightAt } from '../terrain';
 import { placeOnGround } from '../terrainMesh';
 import { waterBedAt } from '../water';
-import { coastSign, type CoastSignOpts } from './sign';
+import { coastSign, signPostBoxes, type CoastSignOpts } from './sign';
 
 export const CHUNK = 60;
 export const DECK_THICK = 0.3;
@@ -171,12 +172,22 @@ export function solid(boxes: Box[], obj: THREE.Object3D | null): void {
   boxes.push({ minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z, h: b.max.y });
 }
 
+/** Colliders for a placed prefab group, from its own geometry (none when it is not solid-looking). */
+export function solidProp(boxes: Box[], obj: THREE.Object3D | null): void {
+  const id = obj?.userData.prefab as string | undefined;
+  if (!obj || !id) return;
+  // Not placementOf: its tilt test reads a yaw past a quarter turn as a tipped prop.
+  const w = obj.getWorldPosition(new THREE.Vector3());
+  boxes.push(...propColliders({ id, x: w.x, y: w.y, z: w.z, yaw: obj.rotation.y, scale: obj.scale.y }));
+}
+
 /** A painted sign standing at (x, y, z) facing yaw (0 = south, PI = north, -PI/2 = west). */
-export function signAt(scene: THREE.Scene, text: string, x: number, y: number, z: number, yaw: number, opts: CoastSignOpts): THREE.Group {
+export function signAt(scene: THREE.Scene, text: string, x: number, y: number, z: number, yaw: number, opts: CoastSignOpts, boxes?: Box[]): THREE.Group {
   const s = coastSign(text, opts);
   s.position.set(x, y, z);
   s.rotation.y = yaw;
   scene.add(s);
+  if (boxes) signPostBoxes(boxes, s);
   return s;
 }
 

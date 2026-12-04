@@ -8,6 +8,8 @@ import { addRooftop, rooftopById } from '../../interiors';
 import { textPlate, prefabBox } from '../../homes/pieces';
 import { addNoticeSpot } from '../../homes/notices';
 import { undersideMat } from '../../undersides';
+import { placeRoundBox } from '../../collide';
+import { rectColliders } from '../../solidProps';
 import { heightAt } from '../../terrain';
 import type { Box } from '../../types';
 import { UNDERSPAN, type Rect } from '../config';
@@ -48,6 +50,16 @@ function toWorld(x: number, z: number, yaw: number, lx: number, lz: number): { x
   return { x: x + lx * c + lz * s, z: z - lx * s + lz * c };
 }
 
+/**
+ * The collider of a sign on a stake: a thin box along the plate when its lower edge is inside a walker's body (1 m), else
+ * just the stake. `y` is the plate's centre height, w x h its size, `yaw` the way it faces.
+ */
+function signSolid(boxes: Box[], x: number, z: number, yaw: number, y: number, w: number, h: number): void {
+  const g = heightAt(x, z);
+  if (y - h / 2 >= 0.95) { placeRoundBox(boxes, x, z, 0.1, g + y + h / 2); return; }
+  boxes.push(...rectColliders([{ u0: -w / 2, u1: w / 2, v0: -0.06, v1: 0.06, top: y + h / 2 }], x, g, z, yaw));
+}
+
 /** Builds the Underspan inside UNDERSPAN.site; pushes colliders into `boxes`. Called once by world.ts (via index.ts). */
 export function buildUnderspan(scene: THREE.Scene, boxes: Box[]): void {
   const site = UNDERSPAN.site;
@@ -82,6 +94,7 @@ export function buildUnderspan(scene: THREE.Scene, boxes: Box[]): void {
   const stakeSign = (text: string, x: number, z: number, yaw: number, w: number, h: number): void => {
     const y = 1.4;
     arch(0.1, y + h / 2, 0.1, x, (y + h / 2) / 2, z, WOOD);
+    signSolid(boxes, x, z, yaw, y, w, h);
     plate(text, x + Math.sin(yaw) * 0.08, heightAt(x, z) + y, z + Math.cos(yaw) * 0.08, yaw, w, h);
   };
   /** A plate on a wall point (wx, wz), 0.15 m proud of a wall whose face points along `yaw`. */

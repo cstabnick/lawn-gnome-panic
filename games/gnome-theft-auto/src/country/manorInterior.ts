@@ -47,10 +47,10 @@ function setTable(kit: InteriorKit, tables: THREE.Object3D[]): void {
   for (let i = 0; i < 6; i++) {
     const x = x0 + 0.4 + ((x1 - x0 - 0.8) * i) / 5;
     const sheeted = (i === 0 || i === 5) && getPrefab('dust-sheet-chair');
-    putIf(kit, sheeted ? 'dust-sheet-chair' : 'chair', x, cz, 0, { solid: false });
-    putIf(kit, 'chair', x, cz2, PI, { solid: false });
+    putIf(kit, sheeted ? 'dust-sheet-chair' : 'chair', x, cz, 0);
+    putIf(kit, 'chair', x, cz2, PI);
   }
-  putIf(kit, 'dust-sheet-chair', box.max.x + 0.7, zc, -PI / 2, { solid: false });
+  putIf(kit, 'dust-sheet-chair', box.max.x + 0.7, zc, -PI / 2);
 }
 
 /** A warm glow: two chandeliers over the table with a candle light each, and sconces between the windows. */
@@ -173,7 +173,7 @@ defineInterior({
     putIf(kit, 'bookshelf', -6, -7.1, 0, { size: 2.2 });
 
     // Dust sheets along the east wall (most rooms are shut).
-    for (const z of [-3.3, 0.2, 4.2, 6.8]) putIf(kit, 'dust-sheet-chair', 11.6, z, -PI / 2, { solid: false });
+    for (const z of [-3.3, 0.2, 4.2, 6.8]) putIf(kit, 'dust-sheet-chair', 11.6, z, -PI / 2);
 
     // The footman, by the back door.
     kit.npc({

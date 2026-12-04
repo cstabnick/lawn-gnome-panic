@@ -118,7 +118,7 @@ defineInterior({
     // The shrine to the Lady on the south side, facing the door; a one-leg stone in front of it.
     const [sx, sz] = TENT_ROOM.shrine;
     kit.put('lady-shrine', sx, sz, N);
-    kit.put('one-leg-stone', sx, sz - 1.2, 0, { solid: false });
+    kit.put('one-leg-stone', sx, sz - 1.2, 0);
 
     // The mats in a ring.
     buildMats(kit);

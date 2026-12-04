@@ -11,7 +11,8 @@ import type { AmbientGnomeDef } from '../ambientGnomes';
 import { registerCull } from '../cull';
 import { heightAt } from '../terrain';
 import { courseProfile, waterDepthAt } from '../water';
-import { coastSign } from './sign';
+import { coastSign, signPostBoxes } from './sign';
+import { propColliders } from '../solidProps';
 
 /** The treasure X (quests/coastQuests.ts CHART_X, step 1 of Bilge's chart). Keep in step with that constant. */
 export const CHART_X: readonly [number, number] = [-520, 1170];
@@ -368,7 +369,7 @@ function upGeometry(pos: number[], idx: number[]): THREE.BufferGeometry {
   return g;
 }
 
-function buildScene(parent: THREE.Scene, def: BeachScene): void {
+function buildScene(parent: THREE.Scene, def: BeachScene, boxes: Box[]): void {
   const group = new THREE.Group();
   group.name = `beach-scene-${def.id}`;
   const placements: StaticPrefabPlacement[] = [];
@@ -381,12 +382,14 @@ function buildScene(parent: THREE.Scene, def: BeachScene): void {
       ...(pr.tint !== undefined ? { tint: pr.tint } : {}),
     });
   }
+  for (const pl of placements) boxes.push(...propColliders(pl));
   if (placements.length > 0) group.add(buildStaticPrefabs(placements, { lights: false, name: `${def.id}-props` }));
   for (const s of def.signs ?? []) {
     const sign = coastSign(s.text, { w: s.w, h: s.h, post: s.post });
     sign.position.set(s.x, heightAt(s.x, s.z), s.z);
     sign.rotation.y = s.yaw;
     group.add(sign);
+    signPostBoxes(boxes, sign);
   }
   if (def.id === 'chart-x') addChartX(group);
   parent.add(group);
@@ -405,6 +408,6 @@ function addChartX(group: THREE.Group): void {
 }
 
 /** Static scenery for the strand, the chart X and the Saltcut. */
-export function buildBeachScenes(scene: THREE.Scene, _boxes: Box[]): void {
-  for (const def of beachScenePlan()) buildScene(scene, def);
+export function buildBeachScenes(scene: THREE.Scene, boxes: Box[]): void {
+  for (const def of beachScenePlan()) buildScene(scene, def, boxes);
 }

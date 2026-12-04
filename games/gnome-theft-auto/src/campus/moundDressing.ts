@@ -6,6 +6,7 @@ import { LAYER, flatLayer } from '@lawn/depth';
 import { getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
 import { buildStaticCells } from '../cull';
 import { trails } from '../levels';
+import { propColliders } from '../solidProps';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
 import { OBSERVATORY } from './types';
@@ -82,6 +83,11 @@ function tilted(x: number, z: number, yaw: number, amount = 1): [number, number,
   _qy.setFromAxisAngle(_up, yaw);
   _q.multiply(_qy);
   _e.setFromQuaternion(_q, 'XYZ');
+  // The same turn can come out as (x ~ pi, y, z ~ pi): use the equivalent small-tilt form, so the prop is read as
+  // standing (solidProps treats a large x/z as tipped over).
+  if (Math.abs(_e.x) > Math.PI / 2) {
+    return [_e.x - Math.sign(_e.x) * Math.PI, Math.PI - _e.y, _e.z - Math.sign(_e.z) * Math.PI];
+  }
   return [_e.x, _e.y, _e.z];
 }
 
@@ -310,13 +316,18 @@ function pathMesh(paths: readonly MoundPath[], color: number): THREE.Mesh {
   return mesh;
 }
 
-/** Static dressing on the mound's flanks. Nothing here is solid, so `boxes` is untouched. */
+/** Static dressing on the mound's flanks: the stones and grit heaps get colliders, the ants, paths and tufts do not. */
 export function buildMoundDressing(scene: THREE.Scene, boxes: Box[]): void {
-  void boxes;
   const plan = planMoundDressing();
   const group = new THREE.Group();
   group.name = 'mound-dressing';
   group.add(pathMesh(plan.paths, 0xa98458));
   if (plan.placements.length) group.add(buildStaticCells(plan.placements, { lights: false, name: 'mound-dressing-props' }));
+  // Stones and grit heaps lie on the slope, tipped to follow it (more than solidProps reads as "tipped over"): they are
+  // still solid where they sit, so give them their collider as if upright.
+  for (const p of plan.placements) {
+    if (p.id !== 'garden-rock' && p.id !== 'grit-heap') continue;
+    boxes.push(...propColliders({ id: p.id, x: p.x, y: p.y ?? heightAt(p.x, p.z), z: p.z, yaw: p.rot ? p.rot[1] : (p.yaw ?? 0), scale: p.scale ?? 1 }));
+  }
   scene.add(group);
 }

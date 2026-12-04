@@ -9,14 +9,21 @@ import { setEuroZone } from '../euroRides';
 import { euroBuilding } from '../eurokit/catalog';
 import { SIGN_FACE } from '../eurokit/signs';
 import { heightAt } from '../terrain';
+import { propColliders } from '../solidProps';
 import type { Box } from '../types';
 import { boundsOf, cornersOf, insideEuroYard } from './layout';
 import { buildingFootprint, propFootprint, type PlanSign } from './plan';
 import { pardonlinPlans } from './plans';
+import { quayColliders } from './quay';
 import { buildPardonlinGround } from './ground';
 import { buildPardonlinNight } from './nightGlow';
 import { plateCanvasWidth } from '../homes/pieces';
 import { lazyCanvasTexture, TEXT_CANVAS_SCALE } from '../canvasMemory';
+
+/** Props that get their own collider here (the world build's automatic pass leaves them half covered by a neighbour). */
+const OWN_SOLID: ReadonlySet<string> = new Set([
+  'euro-flower-trough', 'euro-geranium-pot', 'euro-vine-pergola', 'euro-bollard', 'euro-washing-line', 'pl-record-crate', 'euro-cafe-chair',
+]);
 
 const SIGN_PREFAB = { menu: 'euro-chalkboard-sign', poster: 'euro-poster-board', street: 'euro-street-sign' } as const;
 
@@ -49,6 +56,11 @@ export function buildPardonlinTown(scene: THREE.Scene, boxes: Box[]): void {
     for (const p of plan.props) {
       const y = heightAt(p.x, p.z) + (p.y ?? 0);
       out.push({ id: p.id, x: p.x, y, z: p.z, yaw: p.yaw ?? 0, rot: p.rot, scale: p.scale, tint: p.tint, trim: p.trim });
+      const placed1 = out[out.length - 1];
+      const quay = quayColliders(placed1);
+      if (quay) boxes.push(...quay);
+      // Small street furniture that stands against a wall: the automatic pass counts the wall as cover and skips it.
+      else if (OWN_SOLID.has(p.id)) boxes.push(...propColliders(placed1));
       if (p.id === 'euro-lamp-post') lamps.push({ x: p.x, z: p.z });
       else if (p.id === 'euro-cafe-table' || p.id === 'euro-bistro-set') tables.push({ x: p.x, z: p.z });
       const f = propFootprint(p);

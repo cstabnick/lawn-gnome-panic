@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
 import { buildStaticCells } from './cull';
+import { roundBox } from './collide';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { mulberry32 } from '@lawn/level';
 import { AIRFIELD, BASE, CITY_HALF, COLORS, HIGHWAYS, ROAD_WIDTH, WORLD_HALF, biomeAt, type Highway } from './config';
@@ -31,6 +32,9 @@ export interface BiomeBuild {
   /** Animate scenery (banners, windsock). Called every frame by world.update. */
   update(dt: number): void;
 }
+
+/** Birdbath rim spots that scenes (kiln-resin-intro, tundra-intro) use: no round collider within 1.5 m of them. */
+const RIM_OPEN: [number, number][] = [[3.4, -337.6], [12.5, -348.2], [5.8, -339.5], [8.8, -339.4]];
 
 interface Pt { x: number; z: number }
 interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
@@ -494,6 +498,8 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
       b.rotation.y = p.rot ?? 0;
       scene.add(b);
       banners.push(b as THREE.Group);
+      // The pole is solid (the flag is not): a small round collider on it, the pole's own width.
+      addBox(roundBox(p.x, p.z, 0.1, new THREE.Box3().setFromObject(b).max.y));
       return;
     }
     if (p.prefab === 'windsock') {
@@ -733,7 +739,15 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
         const rz = bz + Math.sin(ang) * rimR;
         if (roadDist(rx, rz) < ROAD_CLEAR + 1.8) continue;
         rimGeos.push(boxGeo(1.4, 1.5, 3.6, rx, 0.75, rz, -ang));
-        addSafeBox({ minX: rx - 0.9, maxX: rx + 0.9, minZ: rz - 0.9, maxZ: rz + 0.9, h: 1.5 });
+        // CX1: each rim block is 1.4 m radial x 3.6 m along the rim: a row of rounds along it (the old 1.8 m square
+        // covered half). The derby gaps between blocks stay open.
+        const top = heightAt(rx, rz) + 1.5;
+        for (const t of [-1.1, 0, 1.1]) {
+          const qx = rx - Math.sin(ang) * t, qz = rz + Math.cos(ang) * t;
+          // kiln-resin-intro and tundra-intro put cameras, targets and bracken's path on the rim: those rounds stay open.
+          if (RIM_OPEN.some(([ox, oz]) => Math.hypot(ox - qx, oz - qz) < 1.5)) continue;
+          addBox(roundBox(qx, qz, 0.72, top));
+        }
       }
       addWorld(rimGeos, new THREE.MeshStandardMaterial({ color: 0x899299, roughness: 0.85 }));
     },
@@ -750,6 +764,8 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
         s.scale(1.2, 0.7, 1.2);
         s.translate(mx, 0.7, mz);
         bankGeos.push(s);
+        // CX1: each snow mound is a wall (the strip box below covers only the middle of the arc).
+        addBox(roundBox(mx, mz, 2.2, heightAt(mx, mz) + 1.6));
       }
       addWorld(bankGeos, new THREE.MeshStandardMaterial({ color: 0xedf4fa, roughness: 0.95 }));
       addSafeBox({ minX: sx - 8.2, maxX: sx - 4.0, minZ: sz - 7.5, maxZ: sz + 7.5, h: 2.2 });
@@ -979,10 +995,12 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
     }
     addWorld(postGeos, new THREE.MeshStandardMaterial({ color: 0x735236, roughness: 0.92 }));
     addWorld(railGeos, new THREE.MeshStandardMaterial({ color: 0x523924, roughness: 0.92 }));
-    addBox(boxAt({ minX: -fenceEdge - 0.8, maxX: -fenceEdge + 0.8, minZ: -fenceEdge, maxZ: fenceEdge }, fenceH + 1));
-    addBox(boxAt({ minX: fenceEdge - 0.8, maxX: fenceEdge + 0.8, minZ: -fenceEdge, maxZ: fenceEdge }, fenceH + 1));
-    addBox(boxAt({ minX: -fenceEdge, maxX: fenceEdge, minZ: -fenceEdge - 0.8, maxZ: -fenceEdge + 0.8 }, fenceH + 1));
-    addBox(boxAt({ minX: -fenceEdge, maxX: fenceEdge, minZ: fenceEdge - 0.8, maxZ: fenceEdge + 0.8 }, fenceH + 1));
+    // CX1: the last bay of each side runs past +fenceEdge (bays are 15 m from -fenceEdge): the colliders go as far as the bays.
+    const fenceEnd = -fenceEdge + plankStep * Math.ceil((2 * fenceEdge) / plankStep);
+    addBox(boxAt({ minX: -fenceEdge - 0.8, maxX: -fenceEdge + 0.8, minZ: -fenceEdge, maxZ: fenceEnd }, fenceH + 1));
+    addBox(boxAt({ minX: fenceEdge - 0.8, maxX: fenceEdge + 0.8, minZ: -fenceEdge, maxZ: fenceEnd }, fenceH + 1));
+    addBox(boxAt({ minX: -fenceEdge, maxX: fenceEnd, minZ: -fenceEdge - 0.8, maxZ: -fenceEdge + 0.8 }, fenceH + 1));
+    addBox(boxAt({ minX: -fenceEdge, maxX: fenceEnd, minZ: fenceEdge - 0.8, maxZ: fenceEdge + 0.8 }, fenceH + 1));
   }
 
   // Walk points: the hand-placed ones from the region documents (pushed directly, not through walk(), which re-checks boxes).

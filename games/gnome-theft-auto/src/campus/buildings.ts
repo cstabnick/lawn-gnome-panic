@@ -373,8 +373,8 @@ export function buildCampusBuildings(scene: THREE.Scene, boxes: Box[]): void {
     for (const [x, z] of [[1013, -104], [1067, -104], [1013, -86], [1067, -86]] as const) {
       pieces.push({ prefab: 'slalom-flag', x, z, yaw: 0, solid: false });
     }
-    boxes.push({ minX: 1015, maxX: 1065, minZ: -115, maxZ: -107, h: cy + 8 });
-    boxes.push({ minX: 1015, maxX: 1065, minZ: -83, maxZ: -75, h: cy + 8 });
+    boxes.push({ minX: 1015, maxX: 1065, minZ: -115.6, maxZ: -107, h: cy + 8 });
+    boxes.push({ minX: 1015, maxX: 1065, minZ: -83, maxZ: -74.4, h: cy + 8 });
     buildClodFronts(group);
   }
 

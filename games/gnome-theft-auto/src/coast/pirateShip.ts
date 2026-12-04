@@ -12,7 +12,9 @@ import { defineInterior, interiorById } from '../interiors/registry';
 import { COAST } from './config';
 import { parseSavesJson } from '../quests/questSave';
 import { lightPool, nightGlowMat } from './nightLights';
-import { coastSign } from './sign';
+import { coastSign, signPostBoxes } from './sign';
+import { solidProp } from './deckKit';
+import { placeRoundBox } from '../collide';
 import type { CoastPart } from './types';
 
 export const QUEEN_CABIN_INTERIOR = 'bathtub-queen-cabin';
@@ -80,6 +82,7 @@ export function buildPirateShip(scene: THREE.Scene, boxes: Box[]): void {
     mesh(scene, new THREE.BoxGeometry(0.06, 0.06, gd), ropeMat, sx, DECK_Y + 0.9, gcz);
     for (const sz of [g.minZ + 0.2, g.maxZ - 0.2]) {
       mesh(scene, new THREE.BoxGeometry(0.1, 0.9, 0.1), plankMat, sx, DECK_Y + 0.45, sz);
+      placeRoundBox(boxes, sx, sz, 0.12, DECK_Y + 0.9); // the rope posts stand at the plank's corners
     }
   }
 
@@ -124,19 +127,21 @@ export function buildPirateShip(scene: THREE.Scene, boxes: Box[]): void {
   }
   const ropeLen = Math.max(0.5, ropeTop - ropeBottom);
   mesh(scene, new THREE.CylinderGeometry(0.05, 0.05, ropeLen, 6), ropeMat, bowX, ropeBottom + ropeLen / 2, SHIP.z);
-  place(scene, 'ship-anchor', BEACH_ANCHOR.x, heightAt(BEACH_ANCHOR.x, BEACH_ANCHOR.z), BEACH_ANCHOR.z, 0.6, CANNON_SCALE);
+  solidProp(boxes, place(scene, 'ship-anchor', BEACH_ANCHOR.x, heightAt(BEACH_ANCHOR.x, BEACH_ANCHOR.z), BEACH_ANCHOR.z, 0.6, CANNON_SCALE));
 
   // Signs: on the bowl by the gangplank (facing the pier), and on the deck (facing the gangplank).
   const bowlSign = coastSign('PIRATE TOURS AT NOON\nCargo at midnight.\nDo not mix them up.', { w: 3.2, h: 1.4, post: 1.0 });
   bowlSign.position.set(g.minX - 3.5, COAST.pier.deckY + 0.07, COAST.pier.bowl.maxZ - 3);
   bowlSign.rotation.y = Math.PI;
   scene.add(bowlSign);
+  signPostBoxes(boxes, bowlSign);
   const deckSign = coastSign('MIND THE RAIL\nIt is not a real rail.\nIt is mine. - Capt. S. Bilge', { w: 3, h: 1.2, post: 0.8 });
   deckSign.position.set(g.maxX + 3, DECK_Y, d.minZ + 2.2);
   deckSign.rotation.y = Math.PI;
   scene.add(deckSign);
+  signPostBoxes(boxes, deckSign);
 
-  addNightLights(scene, hullX);
+  addNightLights(scene, hullX, boxes);
 }
 
 /**
@@ -144,7 +149,7 @@ export function buildPirateShip(scene: THREE.Scene, boxes: Box[]): void {
  * bulbs and warm pools on the deck. Emissive materials only; nightLights switches them on and off. Positions follow the
  * hull prefab's contract (stern windows at local x -0.25/0/0.25, y 0.55, z -1.47; lanterns at +-0.4, 0.82, -1.42).
  */
-function addNightLights(scene: THREE.Scene, hullX: number): void {
+function addNightLights(scene: THREE.Scene, hullX: number, boxes: Box[]): void {
   const d = SHIP.deck;
   const g = SHIP.gangplank;
   const glow = nightGlowMat(0xffc46b, 3.2);
@@ -171,6 +176,7 @@ function addNightLights(scene: THREE.Scene, hullX: number): void {
   lantern(hullX + 0.2 * S + 0.9, DECK_Y + 28.4, SHIP.z, 0.7);
   const bowX = d.maxX - 1.6;
   mesh(scene, new THREE.CylinderGeometry(0.06, 0.06, 2.2, 6), darkMat, bowX, DECK_Y + 1.1, SHIP.z);
+  placeRoundBox(boxes, bowX, SHIP.z, 0.12, DECK_Y + 2.2);
   lantern(bowX, DECK_Y + 2.4, SHIP.z, 0.6);
 
   // Bulbs on a thin line along the north and south rails (a gap at the gangplank).

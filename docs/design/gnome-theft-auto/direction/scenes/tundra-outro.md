@@ -4,7 +4,7 @@
 | --- | --- |
 | Scene | `tundra-outro` in `src/cutscene/scenes/story/ch3c.ts` |
 | Played by | quest `ch3-tundra-drift-run` (story row 53) as its outro, at the Dust Flats Overlook (stage `dust-safehouse`) |
-| Kind and length | `chapter-close`, aim 40-80 s; 39.7 s at Normal text speed, no faults |
+| Kind and length | `chapter-close`, aim 40-80 s; 44.3 s at Normal text speed, no faults (FX23) |
 | Where, when | stage `dust-safehouse` (the overlook, the map table, the ridge); night, `sky: 'night'` |
 | Before / after | before: the spotters cracked. After: act IV (row 54, `m54-the-heist-board`) at this same overlook |
 
@@ -41,14 +41,16 @@ in row 52. The title closes chapter 3.
 | 1 | 0-8 | Hook | One lamp over the map table; Pip walks the Stone in |
 | 2 | 8-18 | Setup | He sets it down, turns: "Level, level, whole!"; the player's "You carried it well." |
 | 3 | 18-28 | Turn | Everyone looks up; Tansy on the ridge: "Come up", "air power", the fort |
-| 4 | 28-34 | Button | Pip points at the fort: "Then we don't drive." A pause |
-| 5 | 34-40 | Title | The lamp, the Stone beneath it, END OF CHAPTER 3 |
+| 4 | 28-34 | Plan | Pip points at the fort: "Then we don't drive." A pause |
+| 4b | 34-39 | Tansy's tell | Tansy turns from the fort to the lamp and the Stone: "I need a coffee." (FX23, G11#20: her chicory-coffee stress tell, the act landing on her) |
+| 5 | 39-44 | Title | The lamp, the Stone beneath it, END OF CHAPTER 3 |
 
 ## 6. Shot list
 
 High wide from the dust side (lamp in the middle ground); Pip and the player in `coverage('pip', 'player', -1)` mcu
 singles; a low ms of Tansy on the rim; Tansy and the player in `coverage('tansy', 'player', 1)` for the plan; Tansy low
-mcu looking east; Pip ms pointing; the final close on lamp and table.
+mcu looking east and Pip ms pointing, both swung 45 deg off their facing (FX23: at 60 deg the report showed the back of
+the head); Tansy again in the `UP` mcu for the coffee; the final close on lamp and table.
 
 ## 7. Dialogue pass
 
@@ -62,6 +64,7 @@ mcu looking east; Pip ms pointing; the final close on lamp and table.
 | Player | Where do we get air? | |
 | Tansy | East. The Dust Flats. Fort Sandpit has a Whirligig. | the line moved from row 36 |
 | Pip | Then we don't drive. | kept from the old scene |
+| Tansy | I need a coffee. | her stress tell (one of two in the game) |
 
 ## 8. Music and sound
 
@@ -70,7 +73,7 @@ mcu looking east; Pip ms pointing; the final close on lamp and table.
 | 0 | wind bed, `warm`; crunch of Pip's steps | the dust at night |
 | 8 | thud, the Stone on the table | landed whole |
 | 17 | whoosh of wind | they look up |
-| 37 | a lamp creak under the title | the last sound |
+| 41 | a lamp creak under the title | the last sound |
 
 ## 9. Blocking and vehicles
 

@@ -31,6 +31,7 @@
 import * as THREE from 'three';
 import { buildStaticPrefabs, type StaticBatchOptions, type StaticPrefabPlacement } from '@lawn/prefabs';
 import { CULL_CLASS_INDEX, CULL_CLASS_ORDER, getGtaKernelRuntime, type GtaKernelRuntime } from './wasm/gtaWasm';
+import { notePropSolids } from './solidProps';
 
 export type CullClass = 'tiny' | 'detail' | 'prop' | 'gnome' | 'vehicle' | 'tree' | 'building' | 'cell' | 'landmark';
 
@@ -547,10 +548,12 @@ export function setStaticPlantFilter(f: ((p: StaticPrefabPlacement) => boolean) 
 /**
  * buildStaticPrefabs, split into one merged batch per STATIC_CELL square (by placement origin), each registered with
  * the culler as `cls` (default 'cell') and owned by it. Returns a group with the given name holding the cell batches.
+ * While the world is built, every kept placement is noted for solidProps.ts (solid-looking props get a collider if
+ * their builder gave them none); `solid: false` opts a whole batch out (decals, water plants, things walked through).
  */
 export function buildStaticCells(
   placements: readonly StaticPrefabPlacement[],
-  opts: StaticBatchOptions & { cell?: number; cls?: CullClass } = {},
+  opts: StaticBatchOptions & { cell?: number; cls?: CullClass; solid?: boolean } = {},
 ): THREE.Group {
   const cell = opts.cell ?? STATIC_CELL;
   const root = new THREE.Group();
@@ -558,13 +561,15 @@ export function buildStaticCells(
   root.userData.cullCells = true;
   const cells = new Map<string, StaticPrefabPlacement[]>();
   for (const p of placements) {
+    // Noted before flora takes its plants: solidProps keeps new colliders off them (flora/world.test.ts THE GUARD).
+    if (opts.solid !== false) notePropSolids([p]);
     if (plantFilter && plantFilter(p)) continue;
     const k = `${Math.floor(p.x / cell)},${Math.floor(p.z / cell)}`;
     let list = cells.get(k);
     if (!list) cells.set(k, (list = []));
     list.push(p);
   }
-  const { cell: _c, cls, ...batchOpts } = opts;
+  const { cell: _c, cls, solid: _s, ...batchOpts } = opts;
   for (const [k, list] of cells) root.add(buildStaticPrefabs(list, { ...batchOpts, name: `${root.name}:${k}` }));
   for (const g of root.children) registerCull(g, cls ?? 'cell', { owned: true });
   return root;

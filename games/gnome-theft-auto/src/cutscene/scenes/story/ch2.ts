@@ -11,10 +11,10 @@ const BRAMBLE = markOf(YARD, 'bramble');
 const DEW_APPROACH = pathOf(YARD, 'dew-approach');
 
 /** Granny's briefing: Granny and the player on one side of their line; Pip stands on the player's side. */
-const BRIEF = coverage('granny', 'player', 1);
-const BRIEF_PIP = coverage('granny', 'pip', 1);
+const BRIEF = coverage('granny', 'player', -1);
+const BRIEF_PIP = coverage('granny', 'pip', -1);
 /** The payoff: Pip and the player on one side of their line. */
-const PAYOFF = coverage('pip', 'player', 1);
+const PAYOFF = coverage('pip', 'player', -1, 55);
 
 /**
  * Chapter 2 opener, re-directed: notes in docs/design/gnome-theft-auto/direction/scenes/dew-run-intro.md. The Ride-On
@@ -52,7 +52,7 @@ export const DEW_RUN_INTRO: SceneScript = {
     { do: 'wait', s: 1.8 },
     // 2. The chapter card, over the road.
     { do: 'stinger', id: 'chapter' },
-    { do: 'title', text: 'CHAPTER 2 — BLACK DEW & GREENBACKS' },
+    { do: 'title', text: 'ACT II — TURF & DEW' },
     { do: 'wait', s: 2.5 },
     { do: 'title', text: null },
     // 3. The Ride-On follows the highway into the farm. The one narrator line sets the place.

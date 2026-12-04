@@ -49,7 +49,7 @@ const QUEST: QuestDef = {
       hint: 'Side-Valve Salvage bay',
     },
   ],
-  doneText: 'Tansy counts your 250 Acorns out on the bench. Cam is still sweeping, slower than before.',
+  doneText: 'Tansy slides your Acorns across the bench. Cam is still sweeping, slower than before.',
 };
 
 export const STORY: StoryFile = {
@@ -57,9 +57,9 @@ export const STORY: StoryFile = {
   comms: {
     'm05-sweepers-wages': {
       0: brief(
-        ['turncoat cam', 'The Carburettors need a carburettor at tonight\'s meet. I will ride ahead.'],
-        ['turncoat cam', 'Somebody has to sweep. So it has to be you. Sorry.'],
-        ['tansy', 'Run it to the Skyway, ride home slow. It pays 250 Acorns.'],
+        ['turncoat cam', 'The Carburettors need this carburettor tonight. I cannot hand it to her. You do it.'],
+        ['turncoat cam', 'I will show you the way. Sorry.'],
+        ['tansy', 'Run it to the Skyway, ride home slow. Do not spend it on chrome.'],
       ),
       1: call(
         ['tansy', 'Lulu captains the Carburettors. Be polite. Hand it over and watch.'],

@@ -63,6 +63,7 @@ defineInterior({
   exit: OBSERVATORY.door,
   size: ROOM.size,
   theme: THEME,
+  floor: 'stone',
   build(kit) {
     kit.room();
     kit.door(ROOM.door[0], ROOM.door[1], Math.PI);

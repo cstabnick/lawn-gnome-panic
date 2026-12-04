@@ -1,13 +1,12 @@
-// Rival drivers for the Speedway races: arcade vehicles (stepVehicle) that follow the centre line at their own pace,
-// line and nerve. The exported signatures are the contract.
+// Rival drivers for the Speedway races: cars on the shared NPC driving model (npcChassis: pure-pursuit steer, throttleFor)
+// that follow the centre line at a racer's own pace, line and nerve. The exported signatures are the contract.
 import type * as THREE from 'three';
-import { angleDiff } from '../collide';
 import { gnomeState, makeGnome, randomTownLook } from '../gnomes';
 import type { RaceRival } from '../quests/types';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
 import type { Vehicle, VehicleKind, World } from '../types';
 import { createVehicle, removeVehicle, repairVehicle, syncVehicleMesh } from '../vehicles';
-import { stepNpcCar } from '../npcChassis';
+import { pursuitCurvature, steerForCurvature, stepNpcCar, throttleFor } from '../npcChassis';
 import { SPEEDWAY } from './track';
 import { isStreetTrack } from './tracks';
 import type { Track } from './trackDef';
@@ -355,7 +354,7 @@ export function driveRival(r: Rival, dt: number, world: World, ctx: RivalCtx): v
   st.curLat = (st.curLat ?? baseLat) + (wantLat - (st.curLat ?? baseLat)) * Math.min(1, dt / 0.5 * 2);
   if (!active) st.avoidSide = 0;
   const aim = track.frame(spot.s + ahead, st.curLat);
-  const steer = Math.max(-1, Math.min(1, -angleDiff(Math.atan2(aim.x - v.x, aim.z - v.z), v.yaw) * 2.4));
+  const steer = Math.max(-1, Math.min(1, steerForCurvature(v, pursuitCurvature(v, aim.x, aim.z))));
 
   // Speed: the pace on the straights, cut for the corners ahead, then the rubber band and any mistake.
   let target = Math.min(v.spec.maxSpeed * def.pace, cornerSpeed(track, spot.s, v.speed, def.grip));
@@ -366,11 +365,7 @@ export function driveRival(r: Rival, dt: number, world: World, ctx: RivalCtx): v
   if (st.mistakeT > 0) target *= 1.1;
   target = Math.min(target, Math.max(0, blockSpeed));
 
-  let throttle = 0.3;
-  if (v.speed < target - 0.5) throttle = 1;
-  else if (v.speed > target + 1) throttle = -0.6;
-
-  stepNpcCar(v, { throttle, steer, lift: 0 }, dt, world);
+  stepNpcCar(v, { throttle: throttleFor(v, target), steer, lift: 0, exact: true }, dt, world);
   syncVehicleMesh(v, dt);
 
   // Stuck: moved less than 0.5 m in 2.5 s (street routes: also under 1.5 m/s for 4 s).

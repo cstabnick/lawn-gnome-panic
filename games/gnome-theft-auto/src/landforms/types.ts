@@ -7,11 +7,13 @@ import type { RegionId } from '../levels';
  * texture.
  */
 export type PaintKind =
-  | 'rock' | 'dirt' | 'gravel' | 'mud' | 'ice' | 'snow' | 'sand' | 'grass' | 'farm' | 'forest' | 'moss' | 'meadow';
+  | 'rock' | 'dirt' | 'gravel' | 'mud' | 'ice' | 'snow' | 'sand' | 'grass' | 'farm' | 'forest' | 'moss' | 'meadow'
+  // FX15 (D16): the Unmown's long, unmown grass: straw and olive (kernel code 13).
+  | 'straw';
 
 /** Every paint kind; a painted cell stores its index + 1 (0 = unpainted, the region's own ground). */
 export const PAINT_KINDS: readonly PaintKind[] = [
-  'rock', 'dirt', 'gravel', 'mud', 'ice', 'snow', 'sand', 'grass', 'farm', 'forest', 'moss', 'meadow',
+  'rock', 'dirt', 'gravel', 'mud', 'ice', 'snow', 'sand', 'grass', 'farm', 'forest', 'moss', 'meadow', 'straw',
 ];
 
 /** A document landform feature (data.terrain.features), moved to WORLD coordinates. */

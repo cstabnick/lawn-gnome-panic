@@ -22,8 +22,10 @@
 //   covered tin ("State the contents." "Later, sugar."). Diggs at attention, eyes on the tin.
 // - all-hats-outro (final's outro, night): Granny sets the tin down in the middle of the table: "I brought pie." (the one gag;
 //   the pie ladder's #64 rung). Then the sincere minute, no gag on top: "No speech. Inventory." Tansy counts the caps on the
-//   rail out loud as she counted her wrenches ("Forty-five. Forty-six. Forty-seven."), turns to the table, and says "All
-//   hats." Triumph, and the crane-high wide of the camp (batch-3 notes 6.4: one of the five).
+//   rail out loud as she counted her wrenches ("Forty-five. Forty-six. Forty-seven."), to nine (D55: the Don's fedora that
+//   Big Lou brought, Samphire's tricorn with Brenda's feather), turns to the table, and says "All hats." Triumph: Wally
+//   flies the Crop Duster low over the rail (By Air keeps its own hat), then the crane-high wide of the camp (batch-3
+//   notes 6.4: one of the five).
 // The camp props stand on W16's spots (worldChanges/rows/coalitionCamp.ts: the crate table at (246, 82), the rail 5.6 m south
 // of it facing the table, the fire to the south-west), so the camp the player sees afterwards is the one in these scenes.
 import type { SceneKeyLight, ScriptActor, ScriptProp, SceneScript, Step, Vec2, Vec3 } from '../../script';
@@ -64,6 +66,8 @@ const B_CAR_B = carMark(BOWL, 'm64-bertha-car');
 const B_CAR_D = carMark(BOWL, 'm64-dunstan-car');
 /** Where Fennimore steps to, at the bike's side, for the keys. */
 const B_FENN_KEYS: Vec2 = [1012.6, -654.6];
+/** The cars' way out of the pits and through the gate onto the band road (the stage's convoy-out path, from the gate in). */
+const B_CONVOY_OUT: Vec2[] = pathOf(BOWL, 'convoy-out').slice(1, 4);
 /** Lulu and the player across the head of the column: one side of their line all scene. */
 const LP = coverage('lulu', 'player', 1);
 
@@ -150,18 +154,31 @@ export const P3_INTRO: SceneScript = {
     { do: 'say', who: 'lulu', text: 'You won me a mountain. And six cars out of tape.' },
     cut(LP.single('lulu', 'mcu', { height: 'low' })),
     { do: 'say', who: 'lulu', text: 'So I owe you a road. Stay in my dust.' },
-    // 6. Button: the column wakes, headlights on one after another down the line, and three horns.
+    // G12#13: the cars go on ahead by the highway; the bike stays to ride point for the player. She shouts it down the column.
+    { do: 'face', who: 'lulu', at: 'bertha', s: 0.4, async: true },
+    cut(shot('lulu', 'mcu', { toward: 'bertha', side: -25, height: 'low' })),
+    { do: 'gesture', who: 'lulu', name: 'point', s: 1.0, async: true },
+    { do: 'say', who: 'lulu', text: 'Cars! On ahead by the highway. Ring up at the foot of the rise!' },
+    { do: 'enter', who: 'fennimore', vehicle: 'l-car', s: 0.7, async: true },
+    { do: 'enter', who: 'bertha', vehicle: 'b-car', s: 0.7, async: true },
+    { do: 'enter', who: 'dunstan', vehicle: 'd-car', s: 0.7, async: true },
+    // 6. Button: the column wakes, headlights on one after another down the line, three horns, and out of the gate.
     cut(spot(BOWL, 'bowl-wide')),
     { do: 'lights', vehicle: 'l-car', on: true },
     { do: 'wait', s: 0.4 },
     { do: 'lights', vehicle: 'b-car', on: true },
     { do: 'wait', s: 0.4 },
     { do: 'lights', vehicle: 'd-car', on: true },
-    { do: 'sfx', id: 'engine-rev', at: 'bike', gain: 0.8, async: true },
+    { do: 'sfx', id: 'engine-rev', at: 'l-car', gain: 0.8, async: true },
     { do: 'horn', vehicle: 'l-car' },
     { do: 'horn', vehicle: 'b-car' },
     { do: 'horn', vehicle: 'd-car' },
-    { do: 'wait', s: 1.6 },
+    { do: 'wait', s: 0.6 },
+    // Out of the gate, nose to tail, headlights swinging past the lens; the bike waits for the player.
+    ...(['l-car', 'b-car', 'd-car'] as const).map((v): Step => ({ do: 'drive', vehicle: v, path: B_CONVOY_OUT, speed: 9, arrive: false, async: true })),
+    cut({ kind: 'track', pos: up(1001.0, -644.6, 1.3), who: 'b-car', fov: 46 }),
+    { do: 'sfx', id: 'engine-rev', at: 'b-car', gain: 0.6, async: true },
+    { do: 'wait', s: 4.0 },
   ],
 };
 
@@ -652,13 +669,23 @@ const along = (t: number, h: number, off: number): Vec3 => {
   const fz = Math.cos(RAIL_YAW);
   return up(RAIL[0] + RAIL_RIGHT[0] * 1.5 * t + fx * off, RAIL[1] + RAIL_RIGHT[1] * 1.5 * t + fz * off, h);
 };
-const TABLE_IDS = ['lulu', 'bracken', 'tumblesoil', 'diggs', 'hogweed', 'saxifrage', 'granny', 'pip', 'player', 'nubbin'];
+const TABLE_IDS = ['lulu', 'bracken', 'tumblesoil', 'diggs', 'hogweed', 'saxifrage', 'granny', 'pip', 'player', 'nubbin', 'big-lou', 'samphire'];
+/** The rail's top bar (0.905 m on the prefab, at 1.5 scale), a hair above it: Samphire's tricorn sits on it. */
+const RAIL_TOP = 1.37;
+/** D55: Big Lou and Samphire at the table's north-west corner, behind Hogweed's end. */
+const T_LOU: Vec2 = [243.7, 80.2];
+const T_SAMPHIRE: Vec2 = [242.7, 81.1];
+/** Wally's flypast: in from the east over the highway bend, low over the rail, away west over the dark Flats. */
+const FLY_FROM: Vec3 = up(272, 93, 8);
+const FLY_OVER: Vec3 = up(245, 91.5, 5.2);
+const FLY_TO: Vec3 = up(170, 87, 16);
 
 export const P4_OUTRO: SceneScript = {
   id: 'all-hats-outro',
   stage: { kind: 'world' },
   weather: 'clear',
-  keyLights: CAMP_LIGHTS,
+  // The camp's lights, and a landing lamp under the Crop Duster so the flypast reads against the night sky.
+  keyLights: [...CAMP_LIGHTS, { at: 'duster', lift: -0.8, color: 0xffd9a0, intensity: 30, range: 14 }],
   sky: 'night',
   music: 'warm',
   ambience: 'night',
@@ -667,8 +694,8 @@ export const P4_OUTRO: SceneScript = {
     notes: `${NOTES}all-hats-outro.md`,
     kind: 'outro',
     waive: [
-      { code: 'speaker-unseen', match: 'Four. Five. Six.', why: 'the count heard over the caps it counts: the inventory is the picture' },
-      { code: 'speaker-run', match: 'Seven.', why: 'one count, said by one gnome: nobody speaks over the sincere minute' },
+      { code: 'speaker-unseen', match: 'Four. Five. Six. Seven.', why: 'the count heard over the caps it counts: the inventory is the picture' },
+      { code: 'speaker-run', match: 'Eight. Nine.', why: 'one count, said by one gnome: nobody speaks over the sincere minute' },
     ],
   },
   actors: [
@@ -684,12 +711,22 @@ export const P4_OUTRO: SceneScript = {
     { id: 'hogweed', preset: 'hogweed', held: null, at: T_HOGWEED.at, yaw: T_HOGWEED.yaw },
     { id: 'saxifrage', preset: 'saxifrage', at: T_SAX.at, yaw: T_SAX.yaw },
     { id: 'granny', preset: 'granny', held: 'pie-tin', at: T_GRANNY_FROM, yaw: towards(T_GRANNY_FROM, T_GRANNY.at) },
+    // D55: the Mulch Club and By Water at the table too, at its north-west corner: Big Lou, and the captain.
+    { id: 'big-lou', preset: 'big lou', held: null, at: T_LOU, yaw: towards(T_LOU, MID) },
+    { id: 'samphire', preset: 'samphire', held: null, at: T_SAMPHIRE, yaw: towards(T_SAMPHIRE, MID) },
+  ],
+  vehicles: [
+    // Wally keeps his own hat: By Air is his flypast over the rail at the end (off stage until then).
+    { id: 'duster', kind: 'plane', at: FLY_FROM, yaw: towards([FLY_FROM[0], FLY_FROM[2]], [FLY_TO[0], FLY_TO[2]]), hidden: true, headlights: true },
   ],
   props: [
     ...campProps(),
-    // Every faction's cap on one rail (W16's prefab and spot), and Hogweed's goggles on the west post: not a hat.
+    // Every faction's cap on one rail (W16's prefab and spot): six on the hooks, Hogweed's goggles on the west post (not a
+    // hat), the Don's fedora on the east post, and Samphire's tricorn perched on the rail in the middle (D55).
     { id: 'rail', prefab: 'hat-rail', at: RAIL, yaw: RAIL_YAW, size: 3.0, by: 'w' },
     { id: 'goggles', prefab: 'underspan-goggles', at: postTop(1), yaw: RAIL_YAW },
+    { id: 'fedora', prefab: 'wiseguy-fedora', at: postTop(-1), yaw: RAIL_YAW, size: 0.26, by: 'w' },
+    { id: 'tricorn', prefab: 'pirate-tricorn', at: along(0, RAIL_TOP, 0), yaw: RAIL_YAW, size: 0.25, by: 'w' },
     { id: 'pie', prefab: 'pie-tin', at: up(MID[0], MID[1], TABLE_TOP), yaw: 0.4, hidden: true },
   ],
   steps: [
@@ -730,12 +767,12 @@ export const P4_OUTRO: SceneScript = {
     ...TABLE_IDS.map((id): Step => ({ do: 'face', who: id, at: 'tansy', s: 0.4, async: true })),
     cut(shot('tansy', 'mcu', { side: -50 })),
     { do: 'say', who: 'tansy', text: 'One. Two. Three.' },
-    // Along the caps from her end of the rail to the goggles on the far post: what she is counting.
-    { do: 'cam', shot: { kind: 'dolly', from: along(-0.3, 1.2, 1.3), to: along(0.95, 1.3, 1.1), look: along(0.0, 1.15, 0), lookTo: along(0.95, 1.3, 0), s: 4.6, fov: 38 } },
-    { do: 'say', who: 'tansy', text: 'Four. Five. Six.' },
+    // Along the caps from the Don's fedora at her end of the rail, past the tricorn, to the goggles on the far post.
+    { do: 'cam', shot: { kind: 'dolly', from: along(-1.05, 1.55, 1.3), to: along(0.95, 1.55, 1.2), look: along(-0.85, 1.25, 0), lookTo: along(0.95, 1.3, 0), s: 5.6, fov: 40 } },
+    { do: 'say', who: 'tansy', text: 'Four. Five. Six. Seven.' },
     { do: 'wait', s: 0.6 },
     cut(shot('tansy', 'cu', { side: -40 })),
-    { do: 'say', who: 'tansy', text: 'Seven.' },
+    { do: 'say', who: 'tansy', text: 'Eight. Nine.' },
     // 5. Silence. She turns from the rail to the table, and the table is looking at her.
     { do: 'face', who: 'tansy', at: MID, s: 0.8 },
     cut(spot(CAMP, 'rail-back')),
@@ -743,10 +780,18 @@ export const P4_OUTRO: SceneScript = {
     cut(pushIn('tansy', 'mcu', 3.4, { toward: 'pip', side: -15 })),
     { do: 'say', who: 'tansy', text: 'All hats.' },
     beat('pause'),
-    // 6. Button: the music comes in after the silence, and the camera rises over the camp, one of the five crane wides.
+    // 6. Button: the music comes in after the silence, and By Air answers: Wally brings the Crop Duster low over the rail,
+    // lights on, and away over the Flats. One shot, from the table up past the caps.
     { do: 'music', track: 'triumph', fade: 0.6 },
+    { do: 'spawn', id: 'duster' },
+    { do: 'drive', vehicle: 'duster', path: [FLY_OVER, FLY_TO], speed: 22, arrive: false, async: true },
+    ...TABLE_IDS.map((id): Step => ({ do: 'face', who: id, at: [RAIL[0], RAIL[1] + 4], s: 0.6, async: true })),
+    cut({ kind: 'cut', pos: up(245.0, 84.6, 0.9), look: up(RAIL[0] + 0.2, RAIL[1] + 4.4, 4.9), fov: 60 }),
+    { do: 'sfx', id: 'whoosh', at: 'duster', gain: 0.7, async: true },
+    { do: 'wait', s: 3.0 },
+    // Then the camera rises over the camp, one of the five crane wides.
     { do: 'sfx', id: 'flutter', at: 'rail', gain: 0.3, async: true },
-    { do: 'cam', shot: { kind: 'dolly', from: up(251, 3.0, 95), to: up(262, 16, 104), look: up(MID[0], MID[1], 0.8), s: 5.0, fov: 50 }, wait: true },
+    { do: 'cam', shot: { kind: 'dolly', from: up(251, 95, 3.0), to: up(262, 104, 16), look: up(MID[0], MID[1], 0.8), s: 5.0, fov: 50 }, wait: true },
     { do: 'wait', s: 1.6 },
   ],
 };

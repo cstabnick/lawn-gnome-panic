@@ -71,6 +71,44 @@ describe('prefab rendering pipeline', () => {
     disposeStaticBatch(batch);
   });
 
+  it('packs static batches indexed and compact, drawing the same triangles as the prefab', () => {
+    // gnome-theft-auto HB1 (L120): non-indexed float32 batches held 1.5 GB of scenery and iOS Safari killed the tab.
+    const id = 'euro-iron-railing';
+    const batch = buildStaticPrefabs([{ id, x: 3, y: 1, z: -2, yaw: 0.7 }], { lights: false });
+    const ref = buildPrefab(id, { lights: false });
+    ref.position.set(3, 1, -2);
+    ref.rotation.y = 0.7;
+    ref.updateMatrixWorld(true);
+    let refCorners = 0;
+    const refPts: THREE.Vector3[] = [];
+    ref.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const p = o.geometry.getAttribute('position');
+      refCorners += o.geometry.index ? o.geometry.index.count : p.count;
+      for (let i = 0; i < p.count; i += 7) refPts.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+    });
+    let corners = 0;
+    let verts = 0;
+    const pts: THREE.Vector3[] = [];
+    batch.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const g = o.geometry;
+      expect(g.index).not.toBeNull();
+      expect(g.getAttribute('normal').array).toBeInstanceOf(Int8Array);
+      expect(g.getAttribute('normal').normalized).toBe(true);
+      expect(g.getAttribute('color').array).toBeInstanceOf(Uint16Array);
+      corners += g.index!.count;
+      verts += g.getAttribute('position').count;
+      const p = g.getAttribute('position');
+      for (let i = 0; i < p.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(p, i));
+    });
+    expect(corners).toBe(refCorners);
+    expect(verts).toBeLessThan(refCorners / 2);
+    // Every sampled corner of the prefab is a vertex of the batch.
+    for (const r of refPts) expect(Math.min(...pts.map((q) => q.distanceTo(r)))).toBeLessThan(1e-4);
+    disposeStaticBatch(batch);
+  });
+
   it('preserves point lights and world transforms in static batches', () => {
     const batch = buildStaticPrefabs([
       { id: 'campfire', x: 10, y: 0, z: -5, scale: 2 },

@@ -2,6 +2,7 @@
 // the street on the south. Pure piece list + a builder. Site: SAUCER_COURT (homes/types.ts); lore: saucer-court.md.
 // Euro apartment block local bounds: x -5..5, z -4.03..4.80 (front +z), so a yaw turns the front toward the courtyard.
 import * as THREE from 'three';
+import { buildPrefab } from '@lawn/prefabs';
 import { DEFAULT_LOOK } from '../config';
 import { makeGnome } from '../gnomes';
 import { heightAt } from '../terrain';
@@ -11,8 +12,13 @@ import { addNoticeSpot } from './notices';
 import { SAUCER_COURT } from './types';
 
 const HALF_PI = Math.PI / 2;
-const CREAM = 0xefe0c0;
-const CREAM_DARK = 0xe8d2b0;
+// Turfton palette (D8): terracotta west and north, cream glaze east, so the court is not monotone.
+const CREAM = 0xd08a5c;
+const CREAM_DARK = 0xc47a4e;
+const GLAZE_EAST = 0xe6cfa0;
+const GLAZE_EAST_DARK = 0xdcc08f;
+const BLOCK_TOP = 14; // euro-apartment-block height
+const RIM_LEN = 2.5; // saucer-rim-roof-edge length
 
 // Wing faces onto the courtyard (world): west wall x, east wall x, north wall z (two blocks, the second a touch proud).
 const WEST_FACE = 18.9;
@@ -39,11 +45,32 @@ export function saucerCourtPieces(): HomePiece[] {
   // Wings: blocks 10 m wide on a 10.5 m pitch (0.5 m gaps), inside the site rectangle.
   [74.25, 84.75, 95.25, 105.75].forEach((z, i) => {
     p.push({ prefab: 'euro-apartment-block', x: 14.1, z, yaw: HALF_PI, tint: i === 2 ? CREAM_DARK : CREAM });
-    p.push({ prefab: 'euro-apartment-block', x: 45.9, z, yaw: -HALF_PI, tint: i === 1 ? CREAM_DARK : CREAM });
+    p.push({ prefab: 'euro-apartment-block', x: 45.9, z, yaw: -HALF_PI, tint: i === 1 ? GLAZE_EAST_DARK : GLAZE_EAST });
   });
   // North wing: two blocks overlapping 0.4 m, fronts 0.2 m apart so their faces never share a plane.
   p.push({ prefab: 'euro-apartment-block', x: 25.2, z: NORTH_FACE_A - 4.8, yaw: 0, tint: CREAM });
   p.push({ prefab: 'euro-apartment-block', x: 34.8, z: NORTH_FACE_B - 4.8, yaw: 0, tint: CREAM_DARK });
+
+  // Saucer-rim roof edge along the courtyard-facing top edge of every block (0.02 m up, 0.05 m overhang); the second
+  // north block sits 0.02 m higher so the two overlapping rims never share a plane.
+  const rimAt = (bx: number, bz: number, yaw: number, lift: number) => {
+    const c = Math.cos(yaw), sn = Math.sin(yaw);
+    for (const lx of [-3.75, -1.25, 1.25, 3.75]) {
+      const lz = 4.7;
+      p.push({ prefab: 'saucer-rim-roof-edge', x: bx + lx * c + lz * sn, z: bz - lx * sn + lz * c, yaw, y: BLOCK_TOP + lift, solid: false });
+    }
+  };
+  [74.25, 84.75, 95.25, 105.75].forEach((z) => { rimAt(14.1, z, HALF_PI, 0.02); rimAt(45.9, z, -HALF_PI, 0.02); });
+  rimAt(25.2, NORTH_FACE_A - 4.8, 0, 0.02);
+  rimAt(34.8, NORTH_FACE_B - 4.8, 0, 0.04);
+  // The block's water tank: a giant watering can on the north wing roof, spout over the courtyard.
+  p.push({ prefab: 'watering-can-water-tank', x: 30, z: 73.2, yaw: 0, y: BLOCK_TOP, scale: 1.6, solid: false });
+  // Softening the ground-floor glazing: planters along the courtyard faces (clear of the door, notices, crates, chair).
+  [[WEST_FACE + 0.6, 76], [WEST_FACE + 0.6, 82], [WEST_FACE + 0.6, 92], [WEST_FACE + 0.6, 100], [EAST_FACE - 0.6, 76],
+    [EAST_FACE - 0.6, 83], [EAST_FACE - 0.6, 101]].forEach(([x, z], i) => {
+    p.push({ prefab: i % 2 ? 'pl-terracotta-urn' : 'euro-geranium-pot', x, z, yaw: 0, solid: false });
+  });
+  [[22.5, 79.6], [37.5, 79.6]].forEach(([x, z], i) => p.push({ prefab: i ? 'euro-geranium-pot' : 'pl-terracotta-urn', x, z, yaw: 0, solid: false }));
 
   // The saucer (a missing prefab is skipped with a warning), a rubber duck stranded in the dry bowl.
   p.push({ prefab: 'courtyard-saucer', x: SAUCER_COURT.saucer.x, z: SAUCER_COURT.saucer.z, yaw: 0, size: 15, solid: false });
@@ -108,6 +135,18 @@ function details(): THREE.Object3D[] {
   out.push(litWindow(32.2, 5.5, NORTH_FACE_B + 0.03, 0));
   out.push(litWindow(24, 9.5, NORTH_FACE_A + 0.03, 0));
   out.push(litWindow(36, 9.5, NORTH_FACE_B + 0.03, 0));
+  // Drainage-hole windows (a flower pot's hole set into the wall): courtyard faces and the north wing, clear of lit panes.
+  const hole = (x: number, y: number, z: number, yaw: number) => {
+    const o = buildPrefab('drainage-hole-window', { lights: false });
+    o.position.set(x, y, z);
+    o.rotation.y = yaw;
+    out.push(o);
+  };
+  hole(WEST_FACE + 0.03, 5.5, 79.5, HALF_PI);
+  hole(WEST_FACE + 0.03, 9.5, 100.5, HALF_PI);
+  hole(EAST_FACE - 0.03, 5.5, 89.5, -HALF_PI);
+  hole(21, 5.5, NORTH_FACE_A + 0.03, 0);
+  hole(39, 5.5, NORTH_FACE_B + 0.03, 0);
   return out;
 }
 

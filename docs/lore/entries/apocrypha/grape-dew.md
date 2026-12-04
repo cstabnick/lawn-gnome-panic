@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Trellisdown dew]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-162]
@@ -26,7 +26,7 @@ Chicory Snips presses it the old way, with bare feet in a clay trough, and swear
 
 ## In the games
 
-Planned (batch 3). Quest 17 (`m17-the-dew-buyer`) starts as Granny's stolen Black Dew going west and ends at the vineyard, where it is burned in frost-pots; quest 50 (`m50-trellisdown-tasting`) is a grape-dew tasting. A bottle can be a pickup through the prefab library in the area epic.
+Quest 17 (`m17-the-dew-buyer`) starts as Granny's stolen Black Dew going west and ends at the vineyard, where it is burned in frost-pots; quest 50 (`m50-trellisdown-tasting`) is a grape-dew tasting. A bottle can be a pickup through the prefab library in the area epic.
 
 ## Loose threads
 

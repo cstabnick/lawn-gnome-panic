@@ -14,6 +14,19 @@ class FakeEl {
   disabled = false;
   private listeners: Array<() => void> = [];
   constructor(readonly tagName: string) {}
+  className = '';
+  dataset: Record<string, string> = {};
+  attrs: Record<string, string> = {};
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  append(...cs: FakeEl[]): void {
+    for (const c of cs) this.appendChild(c);
+  }
+  replaceChildren(...cs: FakeEl[]): void {
+    this.children = [];
+    this.append(...cs);
+  }
   appendChild(c: FakeEl): FakeEl {
     c.parent = this;
     this.children.push(c);
@@ -127,47 +140,44 @@ describe('Hedgeworth card app', () => {
     expect(getGnomletApp('hedgeworth')?.detail?.()).toBe('No card yet');
   });
 
+  // The kit prints each stat as a label span and a value span; these read the pairs back as "label value".
+  const statValue = (root: FakeEl, label: string): string | undefined => {
+    const spans = root.findAll((e) => e.className === 'gnl-stat-label' || e.className === 'gnl-stat-value');
+    const i = spans.findIndex((e) => e.className === 'gnl-stat-label' && e.textContent === label);
+    return i < 0 ? undefined : spans[i + 1]?.textContent;
+  };
+
   it('shows the nine holes in card order with a total row and the stats', () => {
     const { root } = openApp(fakeDeps(fakeSave(), fakeApi(null, []), []));
-    const rows = root.findAll((e) => e.tagName === 'tr');
-    // One header row, then one row per hole (card order 1..9), then the Total row.
-    expect(rows).toHaveLength(11);
-    expect(rows[1].text()).toContain('The Mortgage');
-    expect(rows[1].text()).toContain('5');
-    expect(rows[2].text()).toContain("Vesper's Patience");
-    expect(rows[3].text()).toContain('The Long Week');
-    expect(rows[3].text()).toContain('6');
-    expect(rows[4].text()).toContain("Peony's Promise");
-    expect(rows[9].text()).toContain('The Ninth');
-    expect(rows[10].text()).toContain('Total');
-    expect(rows[10].text()).toContain('34');
-    // Not every hole has a best, so the Total's best cell is a dash.
-    expect(rows[10].text()).toContain('–');
+    const labels = root.findAll((e) => e.className === 'gnl-stat-label').map((e) => e.textContent);
+    expect(labels.slice(0, 10)).toEqual(['1. The Mortgage', "2. Vesper's Patience", '3. The Long Week', "4. Peony's Promise",
+      '5. The Maze', '6. The Drip', '7. The Potting Shed', '8. The Rhubarb Patch', '9. The Ninth', 'Total']);
+    expect(statValue(root, '1. The Mortgage')).toMatch(/^Par 4 · \d+ yd · Best 5$/);
+    expect(statValue(root, '3. The Long Week')).toMatch(/Best 6$/);
+    // Not every hole has a best, so the Total's best is a dash.
+    expect(statValue(root, 'Total')).toMatch(/^Par 34 · \d+ yd · Best —$/);
     expect(root.text()).toContain('Nine holes, at last. Par 34.');
-    expect(root.text()).toContain('Rounds played: 2');
-    expect(root.text()).toContain('Best round: 38 (+4)');
-    expect(root.text()).toContain('Old four-hole card: 17');
-    expect(root.text()).toContain('Holes in one: 1');
-    expect(root.text()).toContain('Lost balls found: 1 / 8');
-    expect(root.text()).toContain('The Kicked Board: still standing');
+    expect(statValue(root, 'Rounds played')).toBe('2');
+    expect(statValue(root, 'Best round')).toBe('38 (+4)');
+    expect(statValue(root, 'Old four-hole card')).toBe('17');
+    expect(statValue(root, 'Holes in one')).toBe('1');
+    expect(statValue(root, 'Lost balls found')).toBe('1 / 8');
+    expect(statValue(root, 'The Kicked Board')).toBe('Still standing');
   });
 
   it('sums the bests in the Total row when all nine holes have one', () => {
     const save = fakeSave();
     save.best = save.best.map(() => 4);
     const { root } = openApp(fakeDeps(save, fakeApi(null, []), []));
-    const rows = root.findAll((e) => e.tagName === 'tr');
-    expect(rows[10].text()).toContain('Total');
-    expect(rows[10].text()).toContain('36');
-    expect(rows[10].text()).not.toContain('–');
+    expect(statValue(root, 'Total')).toMatch(/Best 36$/);
   });
 
   it('shows the old four-hole line only when bestRound is set', () => {
     const save = fakeSave();
     save.bestRound = null;
     const { root } = openApp(fakeDeps(save, fakeApi(null, []), []));
-    expect(root.text()).not.toContain('Old four-hole card');
-    expect(root.text()).toContain('Best round: 38 (+4)');
+    expect(statValue(root, 'Old four-hole card')).toBeUndefined();
+    expect(statValue(root, 'Best round')).toBe('38 (+4)');
   });
 
   it('starts hole 1 from the Play button and closes the tablet', () => {

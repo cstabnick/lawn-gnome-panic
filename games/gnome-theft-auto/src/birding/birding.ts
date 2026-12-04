@@ -15,6 +15,8 @@ import { createBirdStore, type BirdStore } from './birdSave';
 import { createBirdView, type BirdView } from './birdView';
 import { circleFlock, createFlock, flushFlock, sendFlock, stepFlock } from './flock';
 import { createHide, type HideWorld } from './hide';
+import { mountGnomletApp } from '../gnomlet/registry';
+import { toggleGnomletApp } from '../gnomlet/gnomlet';
 import { createJournalUi, type JournalUi } from './journalUi';
 import { createPerchIndex, type PerchIndex } from './perches';
 import { angleToView, bearingTo, createScope, type Scope } from './scope';
@@ -128,6 +130,8 @@ const FLUSH_SOUND_RANGE = 60;
 const DEBUG_BIRD_DIST = 12;
 /** Near the hide (for the HUD hint). */
 const HIDE_HINT_RANGE = 30;
+/** The life-list pill shows within this many metres of the hide (D39). */
+const PILL_RANGE = 60;
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
@@ -270,7 +274,7 @@ export function createBirding(deps: BirdingDeps): Birding {
     return `Try ${REGIONS[bestRegion].name} at ${bestLabel} for a ${best.name}.`;
   }
 
-  const journal: JournalUi = createJournalUi(deps.ui, {
+  const journal: JournalUi = createJournalUi({
     birds: BIRDS,
     store,
     acorns: () => deps.economy.state().acorns,
@@ -285,6 +289,7 @@ export function createBirding(deps: BirdingDeps): Birding {
       deps.hud.toast(`${o.name}: zoom to ${o.zooms[o.zooms.length - 1]}x.`, 4000);
     },
   });
+  mountGnomletApp('birdJournal', (root, ctx) => journal.mount(root, ctx));
 
   const scopeUi: ScopeUi = createScopeUi(deps.ui, {
     onScopeDown: () => scope.setHeld(true),
@@ -292,7 +297,7 @@ export function createBirding(deps: BirdingDeps): Birding {
     onZoom: () => scope.cycleZoom(),
     onSnap: () => scope.requestSnap(),
     onLower: () => scope.lower(),
-    onJournal: () => (journal.isOpen() ? journal.close() : journal.open('list', false)),
+    onJournal: () => toggleGnomletApp('birdJournal'),
   });
 
   const trySpawn = (f: BirdingFrame): void => {
@@ -575,6 +580,7 @@ export function createBirding(deps: BirdingDeps): Birding {
         claimable: store.claimable(BIRDS.length).length > 0,
         wind: wildName(windAt(f.time)),
         hint: nearHide ? `${HIDE.name}: talk to ${HIDE.keeper}` : null,
+        pill: viewing || Math.hypot(px - HIDE.x, pz - HIDE.z) <= PILL_RANGE,
       });
       scopeUi.setHidden(f.paused);
       scopeUi.update(f.dt);

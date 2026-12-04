@@ -33,7 +33,7 @@ Peony's arc: Vesper's tenant now, an ally by the outro.
 ## 4. Subtext
 
 - "She holds my mortgage, you understand" is the whole fear: Peony cannot afford to be right.
-- "Do mind the mortgage" is her one joke, and a plea.
+- "Do spare a thought for my mortgage" is her one joke, and a plea.
 - Basil's "no mulligans" plants the outro: he will take one in private.
 
 ## 5. Beat sheet
@@ -44,7 +44,7 @@ Peony's arc: Vesper's tenant now, an ally by the outro.
 | 2 | Setup | the deck, the letter, the mortgage; Basil walks in from the tee |
 | 3 | Turn | "Not one word against Vesper." |
 | 4 | Terms | Basil's card; Peony: beat him on one hole; "No mulligans"; "Deal." |
-| 5 | Button | "Do mind the mortgage."; they go; Peony alone, thinking, the glass at her lip |
+| 5 | Button | "Do spare a thought for my mortgage."; they go; Peony alone, thinking, the glass at her lip |
 
 ## 6. Shot list
 
@@ -56,16 +56,16 @@ exit; a low mcu on Peony to end. Crossings: none (each pair has its own side).
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Peony | You have the look of a gnome about to say something about Vesper. | her card follows |
-| Player | Her Combine is testing its deck on your course. | |
-| Peony | So her letter says. A courtesy. She holds my mortgage, you understand. | |
-| Player | It will cut everything. Every lawn. | |
-| Peony | Not one word against Vesper. One does not bite the hand that holds the deed. | the refusal |
-| Basil | Is our guest being difficult, Dame Peony? | his card follows |
-| Peony | Beat Basil on the first hole, and I shall hear every word. | |
+| Peony | You've the look of a gnome about to say something about Vesper. | her card follows |
+| Player | Her deck. Your course. | the player stops arguing in full sentences | |
+| Peony | So her letter says. A courtesy. She holds my mortgage, you'll understand. | |
+| Player | It'll cut— | cut off |
+| Peony | Every lawn. Yes. I won't hear it. One does not bite the hand that holds the deed. | she finishes it for them, and refuses it |
+| Basil | Isn't our guest being difficult, Dame Peony? | his card follows |
+| Peony | Beat Basil on the first hole, and I'll hear every word. | |
 | Basil | One hole, champ. No mulligans. Plenty of room to lose by a stroke. | his lines in the bible |
 | Player | Deal. | |
-| Peony | Off you go. And do mind the mortgage. | her line in characters.md |
+| Peony | Off you go. And do spare a thought for my mortgage. | her one joke, and a plea |
 
 Names checked: `npm run lore -- find "Peony"`, `"Basil Divot"`, `"Hedgeworth"`.
 

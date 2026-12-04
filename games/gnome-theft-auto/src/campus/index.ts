@@ -6,6 +6,9 @@ import type { JobsDeps } from '../jobs/types';
 import type { Blip, Box } from '../types';
 import { buildCampusBuildings } from './buildings';
 import { buildCampusGrounds } from './grounds';
+import { buildCampusQuad } from './quad';
+import { buildEastEdge, installEastEdge } from './eastEdge';
+import { buildMoundDressing } from './moundDressing';
 import { buildCampusStory } from './story';
 import { addCampusRooftops } from './interiors';
 import { buildObservatory, installObservatory } from './observatory';
@@ -23,9 +26,12 @@ export type { CampusBuilding, Rootwell } from './types';
 export function buildRootwell(scene: THREE.Scene, boxes: Box[]): void {
   buildCampusBuildings(scene, boxes);
   buildCampusGrounds(scene, boxes);
+  buildCampusQuad(scene, boxes);
   buildCampusStory(scene, boxes);
   addCampusRooftops();
   buildObservatory(scene, boxes);
+  buildMoundDressing(scene, boxes);
+  buildEastEdge(scene, boxes);
   buildRootwellField(scene, boxes);
   buildWindFarm(scene, boxes);
 }
@@ -33,7 +39,7 @@ export function buildRootwell(scene: THREE.Scene, boxes: Box[]): void {
 /** The living parts. Install once, after the jobs runtime (needs its deps). */
 export function installRootwell(deps: JobsDeps): Rootwell {
   const parts: RootwellPart[] = [
-    installCampusLife(deps), installObservatory(deps), installFieldLife(deps), installWindFarm(deps),
+    installCampusLife(deps), installObservatory(deps), installFieldLife(deps), installWindFarm(deps), installEastEdge(deps),
     installRootwellAchievements(deps),
   ];
   let t = 0;

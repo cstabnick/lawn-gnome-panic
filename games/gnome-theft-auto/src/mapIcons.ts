@@ -24,7 +24,7 @@ export const PLACE_STYLE: Readonly<Record<PlaceKind, { name: string; color: stri
   skyway: { name: 'Skyway', color: '#8a8f9c' },
   hangar: { name: 'Hangar Two (your aircraft)', color: '#2b5f8a' },
   boathouse: { name: 'Mossbank Boathouse (your boats)', color: '#2a8f8a' },
-  lockup: { name: 'Side-Valve Lock-Up', color: '#c4661f' },
+  lockup: { name: 'Side-Valve Lock-Up (your vehicles)', color: '#c4661f' },
   lodge: { name: 'Tuft & Tally Lodge', color: '#7a9a3a' },
   hide: { name: 'Reedwatch Hide', color: '#5a9a8a' },
   tackle: { name: 'The Bent Pin', color: '#3f8fb0' },
@@ -58,6 +58,28 @@ const OUTLINE = '#0c0f13';
 const WHITE = '#ffffff';
 const TAU = Math.PI * 2;
 
+/** The big-map legend's groups (G9#14), in the order the legend lists them. */
+export type LegendGroup = 'quests' | 'services' | 'shops' | 'sport' | 'yours' | 'places';
+export const LEGEND_GROUP_NAME: Readonly<Record<LegendGroup, string>> = {
+  quests: 'Quests', services: 'Services', shops: 'Shops', sport: 'Sport and fun', yours: 'Your things', places: 'Places',
+};
+/** Which legend group a place kind is listed under. */
+export const PLACE_GROUP: Readonly<Record<PlaceKind, LegendGroup>> = {
+  hospital: 'services', glaze: 'services', salvage: 'services', exchange: 'services', works: 'services',
+  shop: 'shops', mart: 'shops', casino: 'shops', tackle: 'shops', 'dealer-car': 'shops', 'dealer-boat': 'shops',
+  'dealer-air': 'shops',
+  speedway: 'sport', court: 'sport', skate: 'sport', golf: 'sport', ski: 'sport', icefish: 'sport', bears: 'sport',
+  lodge: 'sport', hide: 'sport', whirligig: 'sport', stage: 'sport',
+  hangar: 'yours', boathouse: 'yours', lockup: 'yours', home: 'yours',
+  tower: 'places', airfield: 'places', skyway: 'places', onramp: 'places', town: 'places', park: 'places', edge: 'places',
+  campus: 'places', observatory: 'places', windfarm: 'places', story: 'quests',
+};
+
+/** One style for map names (G4#33): a name that starts with a lower-case "the " takes a capital ("The Capwood Run"). */
+export function labelCase(text: string): string {
+  return text.startsWith('the ') ? `T${text.slice(1)}` : text;
+}
+
 export function isPlace(b: Blip): b is Blip & { kind: PlaceKind } {
   return b.kind !== undefined && PLACE_SET.has(b.kind);
 }
@@ -69,6 +91,9 @@ export function isPlace(b: Blip): b is Blip & { kind: PlaceKind } {
 export interface MapLabelWish { text: string; x: number; y: number; side: 'below' | 'above'; size: number; prio: number; pad?: number }
 /** Where a label was put: text centre x and baseline y, and its box [x0, y0, x1, y1]. */
 export interface MapLabelSpot { text: string; x: number; y: number; box: [number, number, number, number]; wish: MapLabelWish }
+
+/** A rectangle (px) a name must not print over, e.g. a drawn badge. */
+export interface MapLabelObstacle { x: number; y: number; w: number; h: number }
 
 /** Baseline gap from the badge centre: a place's name sits under its badge, a quest's over its marker. */
 const LABEL_BELOW = 20;
@@ -83,6 +108,7 @@ const LABEL_MARGIN = 2;
  */
 export function layoutMapLabels(
   wishes: readonly MapLabelWish[], measure: (text: string, size: number) => number, w: number, h: number,
+  obstacles: readonly MapLabelObstacle[] = [],
 ): MapLabelSpot[] {
   const order = wishes.map((wish, i) => ({ wish, i })).sort((a, b) => a.wish.prio - b.wish.prio || a.i - b.i);
   const out: MapLabelSpot[] = [];
@@ -98,7 +124,17 @@ export function layoutMapLabels(
       y = fits(flipped) ? flipped : Math.min(h - LABEL_MARGIN - 3 - pad, Math.max(LABEL_MARGIN + asc + pad, y));
     }
     const x = Math.min(w - LABEL_MARGIN - half, Math.max(LABEL_MARGIN + half, wish.x));
-    const box: [number, number, number, number] = [x - half, y - asc - pad, x + half, y + 3 + pad];
+    let box: [number, number, number, number] = [x - half, y - asc - pad, x + half, y + 3 + pad];
+    const hitsObstacle = (b: readonly number[]): boolean =>
+      obstacles.some((o) => !(b[2] < o.x || b[0] > o.x + o.w || b[3] < o.y || b[1] > o.y + o.h));
+    if (hitsObstacle(box)) {
+      // The badge's other side, then give up (the legend still names it).
+      const alt = baseFor(wish.side === 'below' ? 'above' : 'below');
+      const altBox: [number, number, number, number] = [x - half, alt - asc - pad, x + half, alt + 3 + pad];
+      if (!fits(alt) || hitsObstacle(altBox)) continue;
+      y = alt;
+      box = altBox;
+    }
     if (out.some(({ box: [a0, b0, a1, b1] }) => !(box[2] < a0 || box[0] > a1 || box[3] < b0 || box[1] > b1))) continue;
     out.push({ text: wish.text, x, y, box, wish });
   }

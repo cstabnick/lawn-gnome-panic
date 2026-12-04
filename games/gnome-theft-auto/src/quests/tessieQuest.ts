@@ -3,11 +3,14 @@
 // The numbers live in config.ts TESSIE. The words (dialogue, objective text, endings) are issue 7E's.
 import { TESSIE } from '../config';
 import type { QuestDef } from './types';
+import { TESSIE_TUBE_GIVER, tessieAtLastTubeNow } from './unlocks';
 
 export const TESSIE_QUEST: QuestDef = {
   id: TESSIE.questId,
   title: 'The Loch Moss Monster',
-  giver: TESSIE.giver,
+  // FX23: Driftwood waits on the Loch Moss shore until the boardwalk (m43), then at the Last Tube ("Saw her from the
+  // sea, friend"): the giver follows him, so he never stands in two places.
+  get giver(): string { return tessieAtLastTubeNow() ? TESSIE_TUBE_GIVER : TESSIE.giver; },
   prereq: TESSIE.unlockKey,
   rewardAcorns: 800,
   radioBulletin: TESSIE.questId,

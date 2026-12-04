@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/quests/story/61-diggs-medal.ts, docs/lore/rulings.md#r-234]
 related: [fort-sandpit, spade-guard, commander-diggs, diggs-bungalow]

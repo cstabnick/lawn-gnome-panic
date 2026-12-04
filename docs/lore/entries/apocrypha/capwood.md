@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: []
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-160, docs/lore/rulings.md#r-188]
@@ -17,7 +17,7 @@ A forest of giant toadstools on Snowcap Rise, tall enough that gnomes walk under
 ## What gnomes say
 
 "Don't brush the caps. The Warden will know."
-"Pink under the cap, grey on top. Never eat one, and never ask what they grow on."
+"Red on top, pink beneath. Never eat one, and never ask what they grow on."
 
 ## The truth
 
@@ -25,7 +25,7 @@ The woodpile is the reason for the forest: the toadstools feed on it and have fo
 
 ## In the games
 
-Built (E14): natural ground at x 100..400, z -1280..-1080, about 2 m high. The Warden's hut is in a hollow toadstool stalk at (360, -1245), and the Great Ring, a fairy ring of toadstools round a clearing, sits at (150, -1125). The caps glow faintly after dark, the Great Ring brightest (R-192). Quest row 40 (m40-the-capwood-run) runs through it; Chanterelle Stook fines the racers for bruising the caps.
+Built (E14): natural ground at x 100..400, z -1280..-1080, about 2 m high. The Warden's hut is in a hollow toadstool stalk at (360, -1245), and the Great Ring, a fairy ring of toadstools round a clearing, sits at (150, -1125). The toadstools stand in clumps of three to seven over a dark floor of moss and leaf litter, with ferns and half-sunk fallen logs between them; the biggest caps, eight to twelve metres up, close overhead in places, and a thin mist lies in the hollows. The caps are red, orange, rust and brown on top and pink beneath. They glow faintly after dark, from the gills, the Great Ring brightest (R-192, R-264). Quest row 40 (m40-the-capwood-run) runs through it; Chanterelle Stook fines the racers for bruising the caps.
 
 ## Everyday
 
@@ -42,7 +42,7 @@ Built (E14): natural ground at x 100..400, z -1280..-1080, about 2 m high. The W
 
 **Sayings and habits.**
 - "Section nine." Anyone who touches a cap hears its number before they have finished touching.
-- A photographer sits by the Ring with a tripod and a worn stool, waiting for the caps to glow in one frame. He has not got it.
+- By the Ring, a spore-sweeper's broom leans on a cap and a jar with its lid off waits on a worn stool for the glow. The broom is Bracken Pell's; the jar is Orris Lens's, and he has not yet had a reason to close it (R-264).
 - Local food: none. Nobody eats a cap, and nobody asks what they grow on. See also the Great Ring.
 
 **Small history.** The first fine was four acorns and a bad hat. The Warden has not forgotten the hat.

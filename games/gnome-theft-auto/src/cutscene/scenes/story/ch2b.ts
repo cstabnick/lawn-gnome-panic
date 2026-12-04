@@ -166,7 +166,7 @@ export const VESPER_DINER: SceneScript = {
     { do: 'say', who: 'player', text: 'I\'ll keep the acorn.' },
     // 5. Vesper is not surprised: the turn. Danger stinger, the chase music.
     cut(BOOTH.single('vesper', 'mcu', { height: 'low' })),
-    { do: 'say', who: 'vesper', text: 'A pity. Porcelain does not negotiate twice.', hz: VESPER_HZ, stinger: 'danger', music: 'chase' },
+    { do: 'say', who: 'vesper', text: 'Porcelain does not ask twice. It invites.', hz: VESPER_HZ, stinger: 'danger', music: 'chase' },
     // 6. The van rolls up to the blockade; its doors open; three guards step into the road.
     { do: 'spawn', id: 'van' },
     { do: 'cam', shot: spot('south-highway-diner', 'arrival') },

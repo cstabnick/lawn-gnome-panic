@@ -68,8 +68,23 @@ defineInterior({
     // West wall: drinks machines and shop shelving.
     kit.put('gta-vending-cola', -5.3, -3.8, Math.PI / 2);
     kit.put('gta-vending-fizz', -5.3, -2.3, Math.PI / 2);
-    kit.put('bookshelf', -5.4, 1.2, Math.PI / 2, { tint: 0xa1887f });
-    kit.put('bookshelf', -5.4, 3.4, Math.PI / 2, { tint: 0xa1887f });
+    kit.put('shop-shelf-stocked', -5.72, 1.2, Math.PI / 2);
+    kit.put('shop-shelf-stocked', -5.72, 3.3, Math.PI / 2);
+    kit.sign('3 ACORNS', -5.45, 1.05, 0.2, Math.PI / 2, { w: 0.3, h: 0.14, bg: 0xfff8e1, fg: 0xb71c1c });
+    kit.sign('ASK JOHN', -5.45, 1.05, 2.3, Math.PI / 2, { w: 0.3, h: 0.14, bg: 0xfff8e1, fg: 0xb71c1c });
+
+    // The Acorn-Cola cooler on the north wall, wearing the sticker.
+    kit.put('acorn-cola-cooler', 3.5, -4.6, 0);
+    kit.sign('ACORN-COLA', 3.5, 1.78, -4.22, 0, { w: 0.8, h: 0.2, bg: 0xfff3e0, fg: 0xc62828 });
+    kit.sign('LUKEWARM\nAS ADVERTISED', 3.35, 1.0, -4.24, 0, { w: 0.5, h: 0.26, bg: 0xfff176, fg: 0x263238 });
+
+    // Lottery-card stand on the counter, next to the cat.
+    kit.put('lottery-card-stand', 1.1, -3.1, 0, { y: 1.0, solid: false });
+    kit.sign('SCRATCH. LOSE.\n2 ACORNS', 1.1, 1.62, -3.4, 0, { w: 0.5, h: 0.2, bg: 0xfff8e1, fg: 0x263238 });
+
+    // Newspaper rack by the door, east wall.
+    kit.put('newspaper-rack', 5.8, 1.7, -Math.PI / 2);
+    kit.sign('THE TATTLER\nSHOP STILL OPEN, JOHN DENIES IT', 5.95, 1.95, 1.7, -Math.PI / 2, { w: 1.2, h: 0.4, bg: 0xf5f0e1, fg: 0x263238 });
 
     // Vignette 2: the Acorn-Cola tower that fell.
     const base = kit.put('crate', 3.6, 3.9, 0);
@@ -80,7 +95,6 @@ defineInterior({
       [1.8, 2.2, 0.3], [2.2, 2.9, 1.1], [2.7, 2.1, 2.0], [3.1, 3.2, 0.8], [1.9, 3.3, 2.6],
     ];
     for (const [x, z, yaw] of cans) kit.put('gta-can-cola', x, z, yaw, { solid: false });
-    kit.sign('ACORN-COLA\nLUKEWARM AS ADVERTISED', 3.0, 1.6, 4.95, Math.PI, { w: 1.4, h: 0.6, bg: 0xc62828 });
 
     // Vignette 3: Mossley's abandoned grid survey.
     const table = kit.put('side-table', 2.4, -1.2, 0);

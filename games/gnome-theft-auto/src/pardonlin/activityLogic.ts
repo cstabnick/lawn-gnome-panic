@@ -17,13 +17,41 @@ export const QUEUE_LINES: readonly string[] = [
   'A tuba plays somewhere. The queue advances to the tuba.',
   'Your neighbour offers you a sandwich. You accept. The queue moves on.',
   'A clerk calls out a number. It is not yours. It is close.',
+  'The gnome at the front sees what is there, nods, and joins the back.',
 ];
 
-export interface QueueState { active: boolean; index: number; timer: number }
+/** The gnomes of the Grand Platz queue (queueLine.ts): x of the line, z of the front and of the tail, how many stand in it. */
+export const PLATZ_QUEUE = { x: -1488.2, front: -232.5, tail: -196, count: 12, minGap: 1.1, maxGap: 3.2 } as const;
+/** How far (m) the gnome nearest the player stands from the player's own point. */
+const PLAYER_CLEAR = 1.2;
+
+/**
+ * The z of every gnome slot, front first (z grows toward the tail). Not joined (null): spread evenly from the front to
+ * the tail. Joined at QUEUE_POINTS[playerIndex]: the gnomes ahead fill from the front to 1.2 m in front of the player
+ * (as many as fit, gap between minGap and maxGap), the rest stand behind the player from 1.2 m behind, minGap apart.
+ */
+export function queueSlots(count: number, playerIndex: number | null): number[] {
+  const { front, tail, minGap, maxGap } = PLATZ_QUEUE;
+  const out: number[] = [];
+  if (playerIndex === null) {
+    for (let j = 0; j < count; j++) out.push(count > 1 ? front + (j * (tail - front)) / (count - 1) : front);
+    return out;
+  }
+  const pz = QUEUE_POINTS[Math.max(0, Math.min(QUEUE_POINTS.length - 1, playerIndex))][1];
+  const span = pz - PLAYER_CLEAR - front;
+  const ahead = span < 0 ? 0 : Math.min(count, Math.floor(span / minGap + 1e-9) + 1);
+  const gap = ahead > 1 ? Math.min(maxGap, span / (ahead - 1)) : 0;
+  for (let j = 0; j < ahead; j++) out.push(front + j * gap);
+  for (let j = 0; j < count - ahead; j++) out.push(pz + PLAYER_CLEAR + j * minGap);
+  return out;
+}
+
+/** `lines`: where this visit starts in QUEUE_LINES (a queue has 7 shuffles and more lines, so each visit tells the next ones). */
+export interface QueueState { active: boolean; index: number; timer: number; lines?: number }
 export type QueueEvent = { kind: 'lost' } | { kind: 'shuffle'; index: number; line: string } | { kind: 'front' };
 
-export function startQueue(): QueueState {
-  return { active: true, index: 0, timer: 0 };
+export function startQueue(lines = 0): QueueState {
+  return { active: true, index: 0, timer: 0, lines };
 }
 
 /** Advances the queue by dt seconds with the player at (x, z). Returns what happened this step. */
@@ -43,7 +71,7 @@ export function stepQueue(q: QueueState, dt: number, x: number, z: number): Queu
     q.active = false;
     return [{ kind: 'front' }];
   }
-  return [{ kind: 'shuffle', index: q.index, line: QUEUE_LINES[q.index % QUEUE_LINES.length] }];
+  return [{ kind: 'shuffle', index: q.index, line: QUEUE_LINES[(q.index + (q.lines ?? 0)) % QUEUE_LINES.length] }];
 }
 
 // ---- The Baguette Round ----------------------------------------------------------------------------------------------

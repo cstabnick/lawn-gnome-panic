@@ -6,6 +6,7 @@ import { WORLD_HALF } from '../config';
 import { addItem, count, itemDef, onItemUse, registerItem } from '../inventory';
 import type { JobsDeps } from '../jobs/types';
 import { PLACE_STYLE } from '../mapIcons';
+import { greenName } from '../parks/greenOpen';
 import { playAt } from '../sound/bus';
 import { sportsStore } from '../sports/save';
 import { registerSportsSounds } from '../sports/sounds';
@@ -353,7 +354,7 @@ export function installSkate(deps: SkateDeps, opts?: SkateOpts): Skate {
       if (why) return why;
       const p = deps.player;
       if (Math.hypot(p.x - SKATE_ORIGIN.x, p.z - SKATE_ORIGIN.z) > KEEP_M) {
-        return "The Gutter Bowls are in Founders' Green, Downtown Turfton.";
+        return `The Gutter Bowls are in ${greenName()}, Downtown Turfton.`;
       }
       if (deps.player.vehicle && !myBoard()) return 'Get off first.';
       const line = lineById(id);

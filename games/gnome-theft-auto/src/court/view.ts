@@ -9,7 +9,7 @@ export interface CourtView {
 }
 
 const EASE_IN_S = 0.6;
-const FOLLOW_RATE = 4;
+const FOLLOW_RATE = 5;
 
 export function createCourtView(camera: THREE.PerspectiveCamera): CourtView {
   let followX: number = COURT.x;
@@ -42,7 +42,7 @@ export function createCourtView(camera: THREE.PerspectiveCamera): CourtView {
       } else {
         followX += (bx - followX) * (1 - Math.exp(-FOLLOW_RATE * d));
       }
-      target.set(followX, ground + (portrait ? 10 : 7.5), COURT.z + (portrait ? 18 : 13));
+      target.set(followX, ground + (portrait ? 8 : 6), COURT.z + (portrait ? 14.5 : 10.5));
       look.set(followX, 1, COURT.z - 0.5);
       blend = Math.min(1, blend + d / EASE_IN_S);
       const k = blend * blend * (3 - 2 * blend);

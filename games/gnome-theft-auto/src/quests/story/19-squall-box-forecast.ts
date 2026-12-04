@@ -61,7 +61,7 @@ export const STORY: StoryFile = {
     'm19-squall-box-forecast': {
       0: brief(
         ['rooster weatherby', 'THREE BAROMETERS! THREE FIELDS! THE PORCELAIN FRONT ARRIVES BEFORE DARK!'],
-        ['rooster weatherby', 'SET ONE DOWN AT EACH FIELD. BOUNCE ONE AND I WILL KNOW. TWO HUNDRED FIFTY ACORNS.'],
+        ['rooster weatherby', 'SET ONE DOWN AT EACH FIELD. BOUNCE ONE AND I WILL KNOW.'],
         ['granny', 'Easy on the ruts, sugar. Those dials are older than my pie crust.'],
       ),
       1: call(['bramble', 'That is the last one down. Go and read the needle. Do not drop it.']),

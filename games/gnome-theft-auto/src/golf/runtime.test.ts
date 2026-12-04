@@ -5,7 +5,8 @@ import { installFakeDom } from '../testing/fakeDom';
 import type { InputState, Vehicle } from '../types';
 import { GOLF_SAVE_KEY } from './save';
 import { achievementsFor, golfApi, installGolf, type GolfDeps } from './runtime';
-import { CART_SPOTS, GOLF_ACH, HOLES, KICKED_BOARD, POTTING_SHED } from './types';
+import { CART_SPOTS, GOLF_ACH, HOLES, KICKED_BOARD, POTTING_SHED, type RoundState } from './types';
+import { stanceSpot } from './swingPose';
 import { heightAt } from '../terrain';
 
 /** An element that takes any call or property: enough for the HUD, the card and the intro cards. */
@@ -84,6 +85,22 @@ describe('golf runtime', () => {
     expect(golf.interact(KICKED_BOARD.x - 1, KICKED_BOARD.z)).toBe(true);
     expect(golf.api.boardBroken()).toBe(true);
     expect(w.toasts[0]).toContain('Hedgeworth');
+  });
+
+  it('the gnome faces the side-on stance yaw while addressing the ball', () => {
+    const w = makeWorld();
+    const golf = installGolf(w.deps, { storage: w.storage });
+    w.player.x = -990;
+    w.player.z = 640;
+    golf.api.breakBoard();
+    w.player.x = HOLES[0].tee.x;
+    w.player.z = HOLES[0].tee.z + 1.5;
+    expect(golf.api.startRound(0)).toBeNull();
+    golf.update(1 / 30, inp());
+    expect(golf.interact(w.player.x, w.player.z)).toBe(true);
+    golf.update(1 / 30, inp());
+    const r = (golf.debug() as { round: RoundState }).round;
+    expect(w.player.yaw).toBeCloseTo(stanceSpot(r.ball.x, r.ball.z, r.aimYaw).yaw);
   });
 
   it('plays a shot from the first tee and quits', () => {

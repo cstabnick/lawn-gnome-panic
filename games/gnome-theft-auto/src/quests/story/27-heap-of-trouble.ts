@@ -76,7 +76,7 @@ export const STORY: StoryFile = {
     'm27-heap-of-trouble': {
       0: brief(
         ['ernie', 'Plates leave the Heap after dark now. Four ways, four vans. Hmm, hm.'],
-        ['ernie', 'Tail one van north up the Ring Road. Three hundred fifty acorns, hm.'],
+        ['ernie', 'Tail one van north up the Ring Road. Hm.'],
       ),
       1: call(['tansy', 'It has stopped. Two escorts on the van. Crack them quietly.']),
       2: call(['tansy', 'Read the paper in the cab. Which way did it go?']),

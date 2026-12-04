@@ -58,7 +58,7 @@ export const SWEEPERS_WAGES_INTRO: SceneScript = {
     { do: 'say', who: 'player', text: 'Why not take it yourself?' },
     cut(CAM_PLAYER.single('turncoat', 'cu')),
     beat('beat'),
-    { do: 'say', who: 'turncoat', text: 'Somebody has to sweep.' },
+    { do: 'say', who: 'turncoat', text: 'I cannot hand it to her. You do it. I will show you the way.' },
     // 3. The turn: Tansy, who has not looked up, settles it.
     cut(TANSY_PLAYER.single('tansy', 'mcu')),
     { do: 'gesture', who: 'tansy', name: 'shrug', s: 1.0, async: true },
@@ -69,7 +69,7 @@ export const SWEEPERS_WAGES_INTRO: SceneScript = {
     ...reaction('player', { toward: 'turncoat', size: 'mcu', hold: 'pause' }),
     // 4. Cam mounts his push-bike with the broom across the handlebars: the shyest getaway in Turfton.
     cut(shot('turncoat', 'ms', { toward: 'player', side: 35 })),
-    { do: 'say', who: 'turncoat', text: 'This way. I will ride ahead.' },
+    { do: 'say', who: 'turncoat', text: 'This way. I will ride ahead, and not look.' },
     { do: 'walk', who: 'turncoat', path: [[-151.4, 67.8]], speed: 1.4 },
     { do: 'cam', shot: { kind: 'track', pos: up(-156, 63.6, 1.5), who: 'cam-bike', fov: 50 } },
     { do: 'enter', who: 'turncoat', vehicle: 'cam-bike' },
@@ -211,7 +211,7 @@ export const SWEEPERS_WAGES_OUTRO: SceneScript = {
     { do: 'sfx', id: 'cash', at: 'tansy', gain: 0.5, async: true },
     { do: 'wait', s: 0.8 },
     cut(TP.single('tansy', 'mcu')),
-    { do: 'say', who: 'tansy', text: 'Two hundred and fifty. Do not spend it on chrome.' },
+    { do: 'say', who: 'tansy', text: 'Do not spend it on chrome.' },
     // 3. The button: he sweeps slower, and does not look up.
     cut(shot('turncoat', 'fs', { height: 'low', side: 60 })),
     { do: 'music', track: null, fade: 1.2 },

@@ -28,7 +28,7 @@ Unlike Turfton's earthenware locals, Vesper is fired from fine white porcelainâ€
 
 ## The truth
 
-Pronouns: Vesper is "he" everywhere (the bible, characters.md, and R-071's "He keeps one"). An older line of this entry said "she"; that was a slip (proposed R-NEW-1).
+Pronouns: Vesper is "he" everywhere (the bible, characters.md, and R-071's "He keeps one"). An older line of this entry said "she"; that was a slip (R-235 (1)).
 
 Vesper is the porcelain HOA chair, head of Thorne Lawn & Order, and builder of the Grand Combine. He wants a silent, even, beige Turfton and the Golden Acorn as the Combine's ignition, and fears cracking (porcelain does not glue back). Home: the penthouse of Thorne Tower; work: Thorne Lawn & Order, the HOA chair, the Double Pot sales floor. Voice: soft, slow, complete sentences, perfect grammar, no contractions, no exclamation marks until the finale PA; he calls people "friend" or by their full name, and his threats are compliments ("Nice hat. It would be a shame if it were to crack.").
 
@@ -43,4 +43,4 @@ He holds his "casual" meetings at the outdoor booth of the Route South Acorn Din
 
 ## Loose threads
 
-Where Vesper originally came fromâ€”rumors whisper he escaped the Tall House long ago, though he never speaks of lanterns or dark hallways.
+What happened on the porch, and why he left it: #66 shows only the hairline crack in Clara's photograph, and nobody has said what came before it.

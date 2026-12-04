@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLUBS, powerFor, scoreName } from '@lawn/golf';
 import { yardsBetween } from './course';
-import { addressBall, cardView, nextHole, newRound, pinYards, tapSwing, tickRound } from './round';
+import { addressBall, aimTarget, cardView, nextHole, newRound, pinYards, tapSwing, tickRound } from './round';
 import { HOLES, MAX_WIND } from './types';
 import type { RoundState } from './types';
 
@@ -100,5 +100,15 @@ describe('a round', () => {
     expect(nextHole(s)).toEqual([{ kind: 'round-done', total: 17, toPar: 1 }]);
     expect(s.phase).toBe('done');
     expect(cardView(s, [4, null, null, null]).final).toBe(true);
+  });
+
+  it('HB2: addressing on a dogleg par 5 aims at the next corner, not across the hole at the pin', () => {
+    const s = newRound(3, 2); // The Long Week: tee, two corners, green
+    expect(aimTarget(s)).toEqual(HOLES[2].path[1]);
+    addressBall(s);
+    const c = HOLES[2].path[1];
+    expect(s.aimYaw).toBeCloseTo(Math.atan2(c.x - s.ball.x, c.z - s.ball.z), 5);
+    s.ball = { x: HOLES[2].green.x - 30, z: HOLES[2].green.z };
+    expect(aimTarget(s)).toEqual(HOLES[2].pin);
   });
 });

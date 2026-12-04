@@ -12,7 +12,7 @@ const RANGE: Record<(typeof STREET_TRACK_IDS)[number], [number, number]> = {
   'skyway-sprint': [800, 1100],
   'ring-road-run': [1800, 2600],
   'pardonlin-boucle': [1200, 1800],
-  'saltbucket-dash': [1500, 2200],
+  'saltbucket-dash': [1750, 2500],
 };
 
 let segs: RoadSeg[] = [];

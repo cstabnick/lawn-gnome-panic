@@ -16,6 +16,19 @@ class FakeEl {
   disabled = false;
   private listeners: Array<() => void> = [];
   constructor(readonly tagName: string) {}
+  className = '';
+  dataset: Record<string, string> = {};
+  attrs: Record<string, string> = {};
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  append(...cs: FakeEl[]): void {
+    for (const c of cs) this.appendChild(c);
+  }
+  replaceChildren(...cs: FakeEl[]): void {
+    this.children = [];
+    this.append(...cs);
+  }
   appendChild(c: FakeEl): FakeEl {
     c.parent = this;
     this.children.push(c);
@@ -140,19 +153,27 @@ describe("Founders' Green app", () => {
     _resetGnomletApps();
     registerFoundersApp(fakeDeps(fakeSave(false), null, null, []));
     const app = getGnomletApp('founders-green');
-    expect(app?.label).toBe("Founders' Green");
+    expect(app?.label).toBe('The Courts');
     expect(app?.group).toBe('fun');
-    expect(app?.detail?.()).toBe('Court: 3 of 4 won. Lines done: 3');
+    expect(app?.detail?.()).toBe('Court: 3 of 4 won · Lines done: 3');
   });
 
   it('shows the court and the gutter numbers with one line button each', () => {
     const { root } = openApp(fakeDeps(fakeSave(false), fakeCourt(null, []), fakeSkate([], false), []));
-    expect(root.text()).toContain('Games: 4. Wins: 3.');
-    expect(root.text()).toContain('Threes: 12. Dunks: 2.');
-    expect(root.text()).toContain('Beat Swish: 1 times. Best winning margin: 6.');
-    expect(root.text()).toContain('Best combo: 840. Full rails: 2.');
-    expect(root.text()).toContain('First Push: 9.50 s');
-    expect(root.text()).toContain('The Long Gutter: not yet');
+    const spans = root.findAll((e) => e.className === 'gnl-stat-label' || e.className === 'gnl-stat-value').map((e) => e.textContent);
+    const pair = (label: string): string | undefined => spans[spans.indexOf(label) + 1];
+    expect(pair('Games')).toBe('4');
+    expect(pair('Wins')).toBe('3');
+    expect(pair('Threes')).toBe('12');
+    expect(pair('Dunks')).toBe('2');
+    expect(pair('Beat Swish')).toBe('1 times');
+    expect(pair('Best winning margin')).toBe('6');
+    expect(pair('Best combo')).toBe('840');
+    expect(pair('Full rails')).toBe('2');
+    expect(root.text()).toContain('First Push');
+    expect(root.text()).toContain('Best: 9.50 s');
+    expect(root.text()).toContain('The Long Gutter');
+    expect(root.text()).toContain('Not tried yet');
     expect(buttons(root, 'Skate it')).toHaveLength(4);
     expect(buttons(root, 'Pickup game (to 11)')).toHaveLength(1);
     expect(buttons(root, 'Shootaround')).toHaveLength(1);

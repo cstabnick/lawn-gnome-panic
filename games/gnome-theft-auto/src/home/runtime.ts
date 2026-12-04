@@ -6,6 +6,8 @@ import { notifySaveChanged } from '../saveHook';
 import { ownsProperty, buyProperty, registerProperty } from '../ownership';
 import { registerProbe } from '../city/probes';
 import { registerGnomletApp, type GnomletCtx } from '../gnomlet/registry';
+import { openGnomlet } from '../gnomlet/gnomlet';
+import { formatAcorns, kitBtn, kitCard, kitChip, kitEmpty, kitSection } from '../gnomlet/kit';
 import { FLAT_ID, FLAT_PROPERTY } from './types';
 import {
   addStored, commitLayout, loadLayout, onHomeChange, placedCount, setHomeHooks,
@@ -116,62 +118,49 @@ export function installHome(deps: HomeDeps): HomeRuntime {
     detail: () => {
       if (!ownsProperty(FLAT_ID)) return 'No home yet';
       const remaining = deps.economy.state().loans.find((l) => l.id === FLAT_ID)?.remaining ?? 0;
-      const loan = remaining > 0 ? `loan ${remaining} 🌰` : 'loan paid';
+      const loan = remaining > 0 ? `Loan ${formatAcorns(remaining)}` : 'Loan paid';
       return `${placedCount(loadLayout())} pieces · ${loan}`;
     },
     open: (root: HTMLElement, ctx: GnomletCtx) => {
-      const ac = new AbortController();
-      const box = document.createElement('div');
-      box.style.cssText = 'padding:12px;display:flex;flex-direction:column;gap:10px;font-size:15px;color:inherit;';
-      root.appendChild(box);
-      const line = (text: string): HTMLParagraphElement => {
-        const p = document.createElement('p');
-        p.style.margin = '0';
-        p.textContent = text;
-        box.appendChild(p);
-        return p;
-      };
-
       if (!ownsProperty(FLAT_ID)) {
-        line('Pip says the bench at Side-Valve is not a home. Ask him about a roof.');
-        return () => {
-          ac.abort();
-          box.remove();
-        };
+        root.append(kitEmpty({
+          icon: '🏠',
+          text: 'Pip says the bench at Side-Valve is not a home. The First Kiln Bank has a flat at Saucer Court.',
+          action: { label: 'Open Ledger', run: () => openGnomlet('ledger') },
+        }));
+        return () => root.replaceChildren();
       }
 
       const l = loadLayout();
       const remaining = deps.economy.state().loans.find((x) => x.id === FLAT_ID)?.remaining ?? 0;
-      line('Flat 3B, Saucer Court');
-      line(remaining > 0 ? `Loan: ${remaining} 🌰 still owed to the First Kiln Bank` : 'Loan: paid');
-      line(`Pieces placed: ${placedCount(l)}`);
-      line(`In storage: ${Object.values(l.stored).reduce((a, n) => a + n, 0)}`);
+      const stored = Object.values(l.stored).reduce((a, n) => a + n, 0);
+      root.append(
+        kitCard({
+          title: 'Flat 3B, Saucer Court',
+          icon: '🏠',
+          chip: kitChip('Yours', 'yours'),
+          stats: [
+            ['Loan', remaining > 0 ? `${formatAcorns(remaining)} owed to the First Kiln Bank` : 'Paid'],
+            ['Pieces placed', placedCount(l)],
+            ['In storage', stored],
+          ],
+        }),
+        kitSection('Make it yours'),
+        kitBtn('Arrange furniture', () => {
+          ctx.close();
+          deps.decor.open('room');
+        }),
+        kitBtn('Furniture shop', () => {
+          ctx.close();
+          deps.decor.open('shop');
+        }, 'ghost'),
+        kitBtn('Paint', () => {
+          ctx.close();
+          deps.decor.open('colours');
+        }, 'ghost'),
+      );
 
-      const button = (label: string, onClick: () => void): void => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = label;
-        b.style.cssText = 'min-height:44px;padding:0 12px;font-size:15px;cursor:pointer;';
-        b.addEventListener('click', onClick, { signal: ac.signal });
-        box.appendChild(b);
-      };
-      button('Arrange furniture', () => {
-        ctx.close();
-        deps.decor.open('room');
-      });
-      button('Furniture shop', () => {
-        ctx.close();
-        deps.decor.open('shop');
-      });
-      button('Paint', () => {
-        ctx.close();
-        deps.decor.open('colours');
-      });
-
-      return () => {
-        ac.abort();
-        box.remove();
-      };
+      return () => root.replaceChildren();
     },
   });
 

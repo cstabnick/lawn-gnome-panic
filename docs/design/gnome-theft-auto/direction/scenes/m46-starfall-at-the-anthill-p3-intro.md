@@ -35,10 +35,10 @@ crew, shown as a run, not a speech.
 | --- | --- | --- |
 | 1 | Hook | Low up the dome to its slit: the one long mechanical groan (the area's signature) |
 | 2 | The lens | Insert: a technician lifts the lens in both hands; the `reveal` stinger on the picture. "Last star in four minutes. Mark the line." "Lens is true. Level to the grain." |
-| 3 | Setup | Betony: "My lens. Out in the cold, on a stick, like a teacup." Pip: "Six of them. In little white coats." |
-| 4 | Pip | "Will they fight?" "I will take the three on the left. Or one. I will take one." |
-| 5 | Turn | Music out; the technician on the road turns, low: "Who is that, by the step?" `danger`; the stand wide as they all look round |
-| 6 | Button | Betony: "Crack them. Then the lens. Gently. It is older than the Dean." Pip runs at them, handheld |
+| 3 | Setup | Betony: "My lens. Out in the cold, on a stick, like a teacup." Pip: "Six of them! In little white coats! Like dentists!" |
+| 4 | Pip | "Will they fight?" "I'll take the three on the left! Or one. I'll take one." |
+| 5 | Turn | Music out; the technician on the road turns, low: "Who's that, by the step?" `danger`; the stand wide as they all look round |
+| 6 | Button | Betony: "Crack them. Then the lens. Gently: it's older than the Dean." Pip runs at them, handheld |
 
 ## 6. Shot list
 
@@ -58,8 +58,8 @@ crew, shown as a run, not a speech.
 | Who | Line | Note |
 | --- | --- | --- |
 | Betony | My lens. Out in the cold, on a stick, like a teacup. | the outline's teacup |
-| Pip | I will take the three on the left. Or one. I will take one. | Pip's tic: the second sentence undoes the first |
-| Betony | Crack them. Then the lens. Gently. It is older than the Dean. | the job, and a jab |
+| Pip | I'll take the three on the left! Or one. I'll take one. | Pip's tic: the second sentence undoes the first |
+| Betony | Crack them. Then the lens. Gently: it's older than the Dean. | the job, and a jab |
 
 ## 8. Music and sound
 

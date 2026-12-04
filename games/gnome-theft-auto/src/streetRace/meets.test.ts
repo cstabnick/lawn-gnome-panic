@@ -76,6 +76,19 @@ describe('street meets', () => {
         }
       });
 
+      it('keeps a tarmac pad (if any) inside the area and off the roads', () => {
+        if (!m.pad) return;
+        const { x, z, hw, hd } = m.area;
+        const p = m.pad;
+        const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+        for (const [lx, lz] of [[-p.hw, -p.hd], [p.hw, -p.hd], [-p.hw, p.hd], [p.hw, p.hd], [0, 0], [p.hw, 0], [-p.hw, 0]]) {
+          const px = p.x + lx * c + lz * s, pz = p.z - lx * s + lz * c;
+          expect(Math.abs(px - x), `${id} pad point (${px}, ${pz}) outside the area`).toBeLessThanOrEqual(hw);
+          expect(Math.abs(pz - z), `${id} pad point (${px}, ${pz}) outside the area`).toBeLessThanOrEqual(hd);
+          expect(nearestRoad(segs, px, pz).over, `${id} pad point (${px}, ${pz}) is on a road`).toBeGreaterThan(0);
+        }
+      });
+
       it('puts the people inside the area and the flagger beside the first grid', () => {
         const { x, z, hw, hd } = m.area;
         for (const [name, s] of spots()) {

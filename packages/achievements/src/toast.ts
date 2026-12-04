@@ -78,6 +78,18 @@ const CSS = `
   color: #ffd54f;
   margin-top: 3px;
 }
+/* Portrait phones: a compact toast in the top-right corner only, so it does not cover the game's top-left HUD. */
+@media (max-width: 520px) {
+  #${CONTAINER_ID} {
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    right: calc(env(safe-area-inset-right, 0px) + 8px);
+    max-width: min(220px, 58vw);
+  }
+  .la-toast { padding: 6px 10px; gap: 8px; }
+  .la-toast-icon { flex-basis: 30px; width: 30px; height: 30px; font-size: 18px; }
+  .la-toast-title { font-size: 13px; }
+  .la-toast-desc, .la-toast-rare { display: none; }
+}
 `;
 
 function ensureContainer(ui: HTMLElement): HTMLElement {

@@ -39,7 +39,7 @@ const BOSS = coverage('peony', 'basil', -1);
  * Noon on the clubhouse terrace. A far tock from the first tee; Dame Peony stands with a drink and says the player has the look
  * of someone about to speak against Vesper (her card follows). The Combine's deck, a courtesy letter, the mortgage: she will
  * hear none of it. Basil arrives with a club (his card follows his first line) and Peony puts the terms: beat him on one hole.
- * Basil: no mulligans. She sends them off with "do mind the mortgage" and, alone, looks at the cake nobody has lifted.
+ * Basil: no mulligans. She sends them off with "do spare a thought for my mortgage" and, alone, looks at the cake nobody has lifted.
  */
 export const M47_INTRO: SceneScript = {
   id: 'm47-hedgeworth-links-intro',
@@ -65,38 +65,40 @@ export const M47_INTRO: SceneScript = {
     { do: 'sfx', id: 'tap', gain: 0.35, async: true },
     { do: 'wait', s: 1.5 },
     cut(TALK.single('peony', 'mcu')),
-    { do: 'say', who: 'peony', text: 'You have the look of a gnome about to say something about Vesper.' },
+    { do: 'say', who: 'peony', text: "You've the look of a gnome about to say something about Vesper." },
     cut(TALK.single('peony', 'ms')),
     { do: 'intro', who: 'peony' },
     // 2. Setup: the deck, the letter, the mortgage.
     cut(TALK.single('player', 'mcu')),
-    { do: 'say', who: 'player', text: "Her Combine is testing its deck on your course." },
+    { do: 'say', who: 'player', text: 'Her deck. Your course.' },
     cut(TALK.single('peony', 'mcu')),
     { do: 'sfx', id: 'drink', gain: 0.3, async: true },
-    { do: 'say', who: 'peony', text: 'So her letter says. A courtesy. She holds my mortgage, you understand.' },
+    { do: 'say', who: 'peony', text: "So her letter says. A courtesy. She holds my mortgage, you'll understand." },
     // Basil comes in from the first tee while they talk.
     { do: 'spawn', id: 'basil', at: [FIRST_TEE[0] - 2, FIRST_TEE[1] - 6], yaw: 1.1 },
     { do: 'walk', who: 'basil', path: [[-1074, 471.4], V_BASIL.at], speed: 2.3, async: true },
     cut(TALK.single('player', 'mcu')),
-    { do: 'say', who: 'player', text: 'It will cut everything. Every lawn.' },
-    // 3. Turn: the refusal, said with her whole spine.
+    { do: 'say', who: 'player', text: "It'll cut—" },
+    // 3. Turn: she finishes the sentence for them, and refuses it, with her whole spine.
     cut(pushIn('peony', 'mcu', 3.4, { toward: 'player', side: 25 })),
-    { do: 'say', who: 'peony', text: 'Not one word against Vesper. One does not bite the hand that holds the deed.' },
+    { do: 'say', who: 'peony', text: "Every lawn. Yes. I won't hear it. One doesn't bite the hand that holds the deed." },
     // 4. Basil, the terms.
     { do: 'face', who: 'peony', at: 'basil', s: 0.5, async: true },
     cut(PRO.single('basil', 'mcu')),
-    { do: 'say', who: 'basil', text: 'Is our guest being difficult, Dame Peony?' },
+    { do: 'say', who: 'basil', text: "Isn't our guest being difficult, Dame Peony?" },
     { do: 'intro', who: 'basil' },
     cut(BOSS.single('peony', 'mcu')),
-    { do: 'say', who: 'peony', text: 'Beat Basil on the first hole, and I shall hear every word.' },
+    { do: 'say', who: 'peony', text: "Beat Basil on the first hole, and I'll hear every word." },
     cut(PRO.single('basil', 'mcu', { height: 'low' })),
     { do: 'say', who: 'basil', text: 'One hole, champ. No mulligans. Plenty of room to lose by a stroke.' },
+    { do: 'face', who: 'player', at: 'basil', s: 0.4, async: true },
     cut(PRO.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Deal.' },
     ...reaction('basil', { toward: 'player', gesture: 'lean', hold: 'pause' }),
     // 5. Button: he rolls off to the tee; she watches them go, and then the cake.
+    { do: 'face', who: 'peony', at: 'player', s: 0.5, async: true },
     cut(TALK.single('peony', 'ms')),
-    { do: 'say', who: 'peony', text: 'Off you go. And do mind the mortgage.' },
+    { do: 'say', who: 'peony', text: 'Off you go. And do spare a thought for my mortgage.' },
     { do: 'walk', who: 'basil', path: [[-1074, 471.4], FIRST_TEE], speed: 2.6, async: true },
     { do: 'walk', who: 'player', path: [[-1066, 468.6], [-1070, 471]], speed: 1.8, async: true },
     cut(spot(VER, 'tee-away')),
@@ -148,7 +150,7 @@ export const M47_OUTRO: SceneScript = {
     { do: 'gesture', who: 'basil', name: 'stand', s: 0.6, async: true },
     { do: 'face', who: 'basil', at: 'peony', s: 0.5, async: true },
     cut(LB.single('basil', 'mcu', { height: 'low' })),
-    { do: 'say', who: 'basil', text: 'A mole did that. A mole did that, I tell you.' },
+    { do: 'say', who: 'basil', text: "A mole did that. A mole did that, I'm telling you." },
     cut(LB.single('peony', 'ms')),
     { do: 'say', who: 'peony', text: 'No mulligans, Basil.' },
     cut(LB.single('basil', 'mcu')),
@@ -162,7 +164,7 @@ export const M47_OUTRO: SceneScript = {
     cut(LP.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'About Vesper...' },
     cut(pushIn('peony', 'mcu', 3.2, { toward: 'player', side: -25 })),
-    { do: 'say', who: 'peony', text: 'I have not heard a word about Vesper. Say it again, quieter.' },
+    { do: 'say', who: 'peony', text: "I haven't heard a word about Vesper. Say it again, quieter." },
     // 4. Button: the ball goes in his sock; the dusk keeps it.
     cut(spot(LAWN, 'putter-high')),
     { do: 'walk', who: 'basil', path: [[-1070.2, 476.2]], speed: 1.4, async: true },

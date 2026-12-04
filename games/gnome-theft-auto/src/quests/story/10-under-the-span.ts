@@ -1,5 +1,5 @@
 // Story row 10 (docs/design/gnome-theft-auto/story-outline.md): Under the Span. Pip needs a radio jammer for a plan he will
-// not explain; three scrap bins downtown, Hogweed Sprocket's yard under the Unfinished Span (the Dewdrop rolls past, Grout
+// not explain; three scrap heaps in Hogweed Sprocket's yard under the Unfinished Span (the Dewdrop rolls past, Grout
 // brings the citation), and the jammer into Pip's toolbox. Scenes: cutscene/scenes/story/m10-under-the-span.ts.
 import { SIDE_VALVE } from '../../config';
 import { brief, call, type StoryFile } from './kit';
@@ -21,13 +21,13 @@ export const STORY: StoryFile = {
       objectives: [
         {
           kind: 'inspect',
-          text: 'Search the three scrap bins in the downtown alley for a spring, a bolt and a panel',
+          text: 'Search the three scrap heaps in the Underspan yard for a spring, a bolt and a panel',
           verb: 'Search',
-          hint: 'Scrap bins, downtown alley',
+          hint: 'Scrap heaps, the Underspan yard under the Unfinished Span',
           points: [
-            { at: [-103, 84], label: 'Scrap bin 1 of 3', prop: 'gta-wheelie-bin', note: 'A seat spring, still springy. Somebody threw away a good spring.' },
-            { at: [-92, 104.5], label: 'Scrap bin 2 of 3', prop: 'gta-wheelie-bin', note: 'One loose bolt, big as a thumb. Hogweed will cry.' },
-            { at: [-77, 90], label: 'Scrap bin 3 of 3', prop: 'gta-wheelie-bin', note: 'A mower panel with a dent the shape of a hat. Three parts: done.' },
+            { at: [591, -4], label: 'Scrap heap 1 of 3: the big heap', note: 'A seat spring, still springy. Somebody threw away a good spring.' },
+            { at: [565.5, -29.5], label: 'Scrap heap 2 of 3: the small heap by the pedal generator', note: 'One loose bolt, big as a thumb. Hogweed will cry.' },
+            { at: [599, -6.5], label: 'Scrap heap 3 of 3: the far side of the big heap', note: 'A mower panel with a dent the shape of a hat. Three parts: done.' },
           ],
         },
         {
@@ -53,7 +53,7 @@ export const STORY: StoryFile = {
     'm10-under-the-span': {
       0: brief(
         ['pip', 'I need a radio jammer. Hogweed Sprocket builds anything for scrap, under the Unfinished Span.'],
-        ['pip', "Search three scrap bins downtown for parts first. Don't ask what it's for. Three hundred acorns."],
+        ['pip', "Search his heaps for a spring, a bolt, a panel. Don't ask what it's for."],
       ),
       1: call(
         ['hogweed', 'A spring, a bolt, a panel! Bring them to the Underspan and the jammer is yours.'],

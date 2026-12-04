@@ -52,7 +52,7 @@ lines; Peony's last line on Thrift's eyeline. The button is the scene's only han
 | Vesper | The deck performs to specification. It cuts what it is given. | |
 | Vesper | Please remain on the terrace. The date will follow. | sets up the outro |
 | Tansy | Nothing works. Go. | outline comms 3 |
-| Pip | Go where? He has the gate, the path, the... | cut off by Peony |
+| Pip | Go where? He's got the gate, the path, the... | cut off by Peony |
 | Peony | Through the hedge. The arches. | the quest title |
 | Thrift | And out by the board. I know every blade of the way. | |
 | Peony | One does not remain, Mr Thorne. Basil. The cart. | her turn complete |

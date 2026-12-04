@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-159, docs/lore/rulings.md#r-191]
 related: [rootwell-university, the-anthill, desert-airfield, wind-sock-wally, dust-flats]

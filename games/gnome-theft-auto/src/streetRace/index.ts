@@ -6,7 +6,7 @@ import type { Area, AreaDeps } from '../dirtCountry/types';
 import { TRACKS } from '../raceTrack/tracks';
 import type { Blip, World } from '../types';
 import { MEET_CAST } from './cast';
-import { buildMeet } from './meetScene';
+import { buildMeet, type MeetArea } from './meetScene';
 import { MEETS } from './meets';
 import { createRaceSession, type RaceSessionDeps } from './session';
 import { openWagerPanel, type WagerPanel } from './wagerPanel';
@@ -52,9 +52,11 @@ export function createStreetRacing(scene: THREE.Scene, world: World, deps: Stree
   let net: RaceNet | null = null;
   const session = createRaceSession({ ...deps.session, net: () => net });
 
-  const areas: Area[] = MEET_IDS.map((id: MeetId) => buildMeet(scene, world, MEETS[id], MEET_CAST[id], deps));
+  const areas: MeetArea[] = MEET_IDS.map((id: MeetId) => buildMeet(scene, world, MEETS[id], MEET_CAST[id], deps));
 
   let panel: WagerPanel | null = null;
+  /** The meet whose wager panel is open now. */
+  let panelMeet: StreetMeet | null = null;
   /** The stake of the pickup race running now (0 = friendly), or null when none is running. */
   let pickupWager: number | null = null;
   let seenResult: RaceResult | null = session.lastResult();
@@ -80,13 +82,15 @@ export function createStreetRacing(scene: THREE.Scene, world: World, deps: Stree
     } else if (wager > 0) {
       deps.toast(pick(cast.bookie.loseLines));
     } else {
-      deps.toast(`Finished ${ordinal(r.place)} in ${fmtTime(r.time)}`);
+      // A friendly win still pays the bookie's small purse (R1 FX18 G8#8).
+      deps.toast(`Finished ${ordinal(r.place)} in ${fmtTime(r.time)}${r.won > 0 ? ` · purse +${r.won} Acorns` : ''}`);
     }
   }
 
   function openBook(meet: StreetMeet): void {
     const cast = MEET_CAST[meet.id];
     const best = deps.session.store.data().best;
+    panelMeet = meet;
     panel = openWagerPanel({
       parent: deps.ui,
       title: `${cast.bookie.name}'s book`,
@@ -96,6 +100,7 @@ export function createStreetRacing(scene: THREE.Scene, world: World, deps: Stree
       acorns: deps.session.quest.economy?.state().acorns ?? 0,
       onPick: (trackId, wager) => {
         panel = null;
+        panelMeet = null;
         const err = session.start({
           kind: 'pickup',
           trackId,
@@ -114,6 +119,7 @@ export function createStreetRacing(scene: THREE.Scene, world: World, deps: Stree
       },
       onClose: () => {
         panel = null;
+        panelMeet = null;
       },
     });
   }
@@ -121,7 +127,11 @@ export function createStreetRacing(scene: THREE.Scene, world: World, deps: Stree
   return {
     session,
     update(dt, px, pz, night) {
-      for (const a of areas) a.update(dt, px, pz, night);
+      const running = session.active()?.meetId ?? null;
+      MEET_IDS.forEach((id, i) => {
+        areas[i].setRacing(panelMeet?.id === id || running === id);
+        areas[i].update(dt, px, pz, night);
+      });
       session.update(dt);
       const r = session.lastResult();
       if (r !== seenResult) {

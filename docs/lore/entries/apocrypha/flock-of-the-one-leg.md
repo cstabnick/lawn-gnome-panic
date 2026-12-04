@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Flock]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-163]
@@ -30,9 +30,9 @@ Members take wading-bird names when they join. The camp is eleven strong, in two
 
 ## In the games
 
-Planned (batch 3). Wader's Rest in the Loch Moss area. Quest 25 (`m25-one-leg-to-stand-on`) has the player stand through a sermon; 51 (`m51-the-flock-stands`) moves the Flock and their flamingo out of the Combine's path; 70 (`ch5-even-cut`) may show them on the final day. E17: Sedge, Bulrush, Plover, Godwit and Pipit (`sister-sedge`, `brother-bulrush`, `sister-plover`, `brother-godwit`, `novice-pipit`) are the camp; `sq-flock-errands` joins the Flock and `sq-flock-vigil` is `the-long-vigil`.
+Wader's Rest in the Loch Moss area. Quest 25 (`m25-one-leg-to-stand-on`) has the player stand through a sermon; 51 (`m51-the-flock-stands`) moves the Flock and their flamingo out of the Combine's path; 70 (`ch5-even-cut`) may show them on the final day. E17: Sedge, Bulrush, Plover, Godwit and Pipit (`sister-sedge`, `brother-bulrush`, `sister-plover`, `brother-godwit`, `novice-pipit`) are the camp; `sq-flock-errands` joins the Flock and `sq-flock-vigil` is `the-long-vigil`.
 
-In act IV the Flock join the coalition (`m64-all-hats`): their tent in the ring at the overlook camp is pink (W16), the one pink thing the Flock allow themselves, because for the day it is the Lady's tent and "pink is for the Lady only" (R-NEW-3); they stand outside it. And Mother Saxifrage's prophecy is the reason the crew knows the date (R-233, `m52-the-test-cut`).
+In act IV the Flock join the coalition (`m64-all-hats`): their tent in the ring at the overlook camp is pink (W16), the one pink thing the Flock allow themselves, because for the day it is the Lady's tent and "pink is for the Lady only" (R-235 (7)); they stand outside it. And Mother Saxifrage's prophecy is the reason the crew knows the date (R-233, `m52-the-test-cut`).
 
 ## Everyday
 

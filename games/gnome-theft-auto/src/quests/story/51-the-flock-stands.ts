@@ -53,7 +53,7 @@ const QUEST: QuestDef = {
         {
           at: KNEE,
           label: "The Lady's knee, at the crack",
-          note: "Saxifrage: 'Not too tight. She has stood a long time.' The rope is tied. So it is stood.",
+          note: "Saxifrage: 'Not too tight. She has stood a long time.' The rope is tied, and the Flock breathe out.",
           radius: 3.5,
         },
       ],
@@ -89,9 +89,10 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['saxifrage', 'Previously, I foretold the Even Cut. It comes. The Flock will stand in its path.'],
-        ['saxifrage', "Not with the Lady in it. Take her to Thrift's shed, in Hedgeworth."],
-        ['saxifrage', 'Slowly, friend. Four hundred acorns, and a date. So it is stood.'],
+        ['tansy', "Money's on film. Three parts with a dent in them. One left."],
+        ['tansy', "HOA net keeps saying 'Hedgeworth' and 'test'. Never when. Saxifrage says she knows."],
+        ['saxifrage', "The Even Cut comes, as I foretold. The Lady goes to Thrift's shed, in Hedgeworth."],
+        ['saxifrage', 'Back the flatbed under her and tie her gently, friend. So it is stood.'],
       ),
       1: call(
         ['saxifrage', 'Slowly. The Flock follow on one leg, and the Lady goes no faster than they do.'],

@@ -6,7 +6,7 @@ Watch it at `http://localhost:5310/?no-intro&cutscene=m46-starfall-at-the-anthil
 | --- | --- |
 | Scene | `m46-starfall-at-the-anthill-intro` in `src/cutscene/scenes/story/m46-starfall-at-the-anthill.ts` |
 | Played by | quest `m46-starfall-at-the-anthill` (Dean's Leap, the final) as its intro, taken from Professor Sextant (giver `betony`) |
-| Kind and length | `intro`, aim 30-60 s; 38.6 s, no faults |
+| Kind and length | `intro`, aim 30-60 s; 43.5 s, no faults |
 | Where, when | stage `anthill-forecourt`, the observatory step; dawn |
 | Before / after | before: the lens taken, the alarm, headlights on the road. After: the Dean's cart to the top of Dean's Leap, the mid, then off the ramp to Rootwell Field |
 
@@ -39,10 +39,10 @@ saying sorry for it. No gag on top of her line.
 | # | Beat | What happens (picture first, then words) |
 | --- | --- | --- |
 | 1 | Hook | Insert: chalk tapping on the brass ring in the player's hands |
-| 2 | Setup | "There. B. Sextant. So whoever looks through it knows." "You are not coming?" "Somebody has to stay with the sky. And the rent." |
-| 3 | Pip | "I will stay too. Somebody has to carry the sugar." Betony's look |
-| 4 | Sincere beat | `warm`; the two-shot; push in: "Take it somewhere the ground is not level. Somewhere lovely, and uneven." The player's nod |
-| 5 | Turn | Music out; engines below; Pip at the rim: "Vans! On the road! The only road!" "Not the only road." She points: the Dean's cart at the top of the run-up |
+| 2 | Setup | "There. B. Sextant. So whoever looks through it knows." "You're not coming?" "Somebody has to stay with the sky. And the rent." |
+| 3 | Pip | "I'm staying too! Somebody's got to carry the sugar." Betony's look (he takes the Snail-Coach home after: #47 opens with him back on the couch) |
+| 4 | Sincere beat | `warm`; the two-shot; push in: "Take it somewhere the ground isn't level. Somewhere lovely, and uneven." The player's nod |
+| 5 | Turn | Music out; engines below; Pip at the rim: "Vans! On the road! The only road!" A beat on Betony. Then Pip turns, sees the cart, and has his one act III plan (D57): "Okay, hear me out. Don't look at the vans." He points: the Dean's cart at the top of the run-up. "The Dean's cart. The Dean's ramp. And the Dean's asleep!" |
 | 6 | Button | "Does it fly?" Low on Betony: "Everything flies once." |
 
 ## 6. Shot list
@@ -63,8 +63,10 @@ saying sorry for it. No gag on top of her line.
 | Who | Line | Note |
 | --- | --- | --- |
 | Betony | There. B. Sextant. So whoever looks through it knows. | her want, done as a gesture |
-| Pip | I will stay too. Somebody has to carry the sugar. | Pip's change |
-| Betony | Take it somewhere the ground is not level. Somewhere lovely, and uneven. | the sincere line; nothing after it but a nod |
+| Pip | I'm staying too! Somebody's got to carry the sugar. | Pip's change |
+| Betony | Take it somewhere the ground isn't level. Somewhere lovely, and uneven. |
+| Pip | Okay, hear me out. Don't look at the vans. | D57: his one "Okay, hear me out" in act III, for the ramp plan |
+| Pip | The Dean's cart. The Dean's ramp. And the Dean's asleep! | the plan, in three clauses, like Tansy's | the sincere line; nothing after it but a nod |
 | Betony | Everything flies once. | the button |
 
 ## 8. Music and sound

@@ -12,7 +12,7 @@ sources: [docs/design/gnome-theft-auto/story.md]
 related: [gnorwins-boot-float, turfton, red-cap-corners, blue-cap-corners]
 ---
 
-Turfton's annual civic parade down `ROAD_LINES`, featuring marching bands, acorn-pretzel carts, and the thirty-foot Gnorwin Clayfoot Boot float.
+Turfton's annual civic parade down `ROAD_LINES`, featuring marching bands, acorn-pretzel carts, and the Gnorwin Clayfoot Boot float, a boot the size of a shed.
 
 ## History & Accounts
 

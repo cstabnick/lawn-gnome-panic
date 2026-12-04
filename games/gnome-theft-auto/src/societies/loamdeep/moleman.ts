@@ -9,11 +9,11 @@ import { updateSocietySave } from '../save';
 import { markLongTunnelArrival } from './interior';
 
 const THEME = {
-  floor: 0x3b2a1c,   // packed dark earth
-  wall: 0x4a2f1f,    // deep brown walls
+  floor: 0x4a3324,   // packed earth
+  wall: 0x6a4630,    // warm brown walls
   trim: 0xb08d3a,    // brass
-  ceiling: 0x0d0a08, // black
-  light: 0xc07a2a,   // deep amber
+  ceiling: 0x3a2818, // warm dark earth (never black)
+  light: 0xffc27a,   // warm amber
 };
 
 const LINES = [
@@ -45,6 +45,7 @@ defineInterior({
   exit: LOAMDEEP.exit,
   size,
   theme: THEME,
+  floor: 'earth',
   ambience: 'silent',
   hiddenDoor: true,
   onEnter() {
@@ -54,36 +55,105 @@ defineInterior({
     kit.room({ theme: THEME });
     kit.spawn(arrive[0], arrive[1], Math.PI);
 
-    // His decks against the north wall, him behind them facing south.
+    // The round wall: a ring of earth segments at radius 4 m, turned to face the centre. Open at the south for the way up.
+    const R = 4.0;
+    const N = 24;
+    const SEG_COLORS = [0x5e3e2a, 0x66442e, 0x6e4a32, 0x62412c];
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;       // 0 = east, counter-clockwise seen from above
+      const x = Math.cos(a) * R;
+      const z = Math.sin(a) * R;
+      if (z > 3.3 && Math.abs(x) < 1.3) continue; // the gap at the south
+      // The south arc stays low (a cut-away) so the camera behind the player sees over it into the room.
+      const m = kit.block(1.2, z > 2.0 ? 1.0 - (i % 2) * 0.03 : 3.38 - (i % 2) * 0.02, 0.4, x, z, { solid: z > 2.0, color: SEG_COLORS[i % SEG_COLORS.length] });
+      m.rotation.y = -a + Math.PI / 2;
+    }
+    // Invisible colliders: the corners outside the ring, and the arc of the ring itself in eight chords.
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+      kit.block(1.5, 3.4, 1.5, sx * 3.75, sz * 3.75, { solid: true, color: 0x5e3e2a }).visible = false;
+    }
+    for (const [x, z, w, d] of [
+      [0, -4.1, 6, 0.6], [-4.1, 0, 0.6, 6], [4.1, 0, 0.6, 6], [-2.6, 4.1, 2.8, 0.6], [2.6, 4.1, 2.8, 0.6],
+    ] as const) {
+      kit.block(w, 3.4, d, x, z, { solid: true, color: 0x5e3e2a }).visible = false;
+    }
+
+    // Posts and roots round the ring, for rhythm.
+    for (let i = 0; i < 8; i++) {
+      const a = ((i + 0.5) / 8) * Math.PI * 2;
+      const x = Math.cos(a) * (R - 0.25);
+      const z = Math.sin(a) * (R - 0.25);
+      if (z > 2) continue;
+      kit.block(0.16, 3.32, 0.16, x, z, { color: i % 2 ? 0x4a3020 : 0xd8c8a0 });
+    }
+    for (const [x, z, y, len] of [[-3.5, -1.6, 1.9, 0.9], [3.6, 1.2, 2.3, 0.7], [-3.2, 2.4, 1.2, 0.8], [2.2, -3.3, 2.5, 0.8]] as const) {
+      const m = kit.block(0.07, len, 0.07, x, z, { solid: false, color: 0xd8c8a0, y });
+      m.rotation.z = 0.5;
+      m.rotation.x = 0.3;
+    }
+
+    // His decks at the middle of the north wall, him behind them facing south (raised a little so his head clears the decks).
+    kit.block(1.8, 0.25, 1.0, moleman[0], moleman[1], { solid: false, color: 0x4a3020 });
+    putIf(kit, 'dj-moleman', moleman[0], moleman[1], 0, { y: 0.25 });
     putIf(kit, 'moleman-decks', decks[0], decks[1], 0);
-    putIf(kit, 'dj-moleman', moleman[0], moleman[1], 0, { solid: false });
 
-    // Speakers dug into the soil in the north corners.
-    putIf(kit, 'dug-speaker', -6.6, -6.2, 0);
-    putIf(kit, 'dug-speaker', 6.6, -6.2, 0);
+    // Speakers dug into the wall either side of the decks.
+    putIf(kit, 'dug-speaker', -2.6, -2.9, Math.PI / 6);
+    putIf(kit, 'dug-speaker', 2.6, -2.9, -Math.PI / 6);
 
-    // Crates of records along the east wall.
-    putIf(kit, 'root-crate', 7.6, 1.5, -Math.PI / 2);
-    putIf(kit, 'root-crate', 7.6, 2.6, -Math.PI / 2);
-    putIf(kit, 'root-crate', 6.4, 2.0, -Math.PI / 2);
+    // A warm lamp right over him, and a glowing patch on the ceiling.
+    putIf(kit, 'pendant-lamp', moleman[0], moleman[1] + 0.6, 0, { solid: false, y: 3.4 - 0.72 });
+    kit.block(1.6, 0.06, 1.6, moleman[0], moleman[1] + 0.6, { solid: false, color: 0xffc27a, emissive: 0xffa040, y: 3.34 });
+    putIf(kit, 'mole-lamp-lit', -1.5, -3.75, 0, { y: 1.8, solid: false });
+    putIf(kit, 'mole-lamp-lit', 1.5, -3.75, 0, { y: 1.8, solid: false });
 
-    // A moss rug on the floor in front of the decks.
-    putIf(kit, 'moss-rug', 0, -1.5, 0, { solid: false });
+    // A moss rug in front of the decks.
+    putIf(kit, 'moss-rug', 0, -1.4, 0, { solid: false });
 
-    // The thick cable up into the ceiling, with its sign. Plain architecture (no prefab fits a cable).
-    kit.block(0.14, 3.6, 0.14, 3.5, -6.6, { solid: false, color: 0x161616 });
-    kit.sign('NOT THE TRANSMITTER', 3.5, 1.5, -6.4, 0, { w: 1.0, h: 0.28, bg: 0x2a1d10, fg: 0xf2d27a });
+    // Cables from the decks up the north wall and across the ceiling.
+    for (const dx of [-0.35, -0.15, 0.15, 0.35]) {
+      kit.block(0.05, 2.95, 0.05, dx, -3.7, { solid: false, color: 0x111111, y: 0.3 });
+      kit.block(0.05, 0.05, 4.2, dx * 2, -1.9, { solid: false, color: 0x111111, y: 3.25 });
+    }
 
-    // Wall signs.
-    kit.sign('THE FLOOR YOU ARE STANDING ON IS THE SPEAKER', -8.85, 1.7, 1.5, Math.PI / 2, { w: 2.2, h: 0.55, bg: 0x2a1d10, fg: 0xf2d27a });
-    kit.sign('TO CRESS,\nFROM BELOW', 8.85, 1.6, -2.5, -Math.PI / 2, { w: 1.1, h: 0.7, bg: 0x5a3b22, fg: 0xf6e6c0 });
-    kit.sign("PLEASE DO NOT SAY 'MOWER' AND 'KICK DRUM' IN THE SAME BREATH. SAY 'SEAT'.", 8.85, 1.6, 3.5, -Math.PI / 2, { w: 2.4, h: 0.6, bg: 0x2a1d10, fg: 0xf2d27a });
+    // Stacked records, some on crates, round the west and east walls.
+    putIf(kit, 'root-crate', -3.55, 0.4, Math.PI / 2);
+    putIf(kit, 'record-stack', -3.55, 0.4, 0, { y: 0.45 });
+    putIf(kit, 'record-stack', -3.5, -0.8, 0);
+    putIf(kit, 'record-stack', -3.1, -1.6, 0.4);
+    putIf(kit, 'root-crate', 3.55, -1.4, -Math.PI / 2);
+    putIf(kit, 'record-stack', 3.55, -1.4, 0, { y: 0.45 });
+    putIf(kit, 'record-stack', 3.4, -2.3, 0.3);
 
-    // Lamps on both side walls.
-    putIf(kit, 'mole-lamp-lit', -8.8, -1.5, Math.PI / 2, { y: 1.8, solid: false });
-    putIf(kit, 'mole-lamp-lit', -8.8, 4.5, Math.PI / 2, { y: 1.8, solid: false });
-    putIf(kit, 'mole-lamp-lit', 8.8, -1.5, -Math.PI / 2, { y: 1.8, solid: false });
-    putIf(kit, 'mole-lamp-lit', 8.8, 4.5, -Math.PI / 2, { y: 1.8, solid: false });
+    // The kettle, by a stool.
+    putIf(kit, 'mole-stool', -3.1, 1.7, 0);
+    putIf(kit, 'camp-tripod-kettle', -3.5, 2.2, 0.5, { size: 0.6, by: 'h' });
+
+    // The supper (from Mum), on a round table with a stool.
+    putIf(kit, 'mole-table-round', 3.0, 2.0, 0);
+    putIf(kit, 'supper-cloche', 3.0, 2.0, 0, { y: 0.55 });
+    putIf(kit, 'mole-stool', 2.3, 2.5, 0);
+    kit.sign('SUPPER (FROM MUM).\nSTILL WARM.\nIT IS ALWAYS STILL WARM.',3.55, 1.5, 2.1, -Math.PI / 2, { w: 1.3, h: 0.7, bg: 0x5a3b22, fg: 0xf6e6c0 });
+
+    // The hat stand: the only hat in Loamdeep is on the aerial.
+    putIf(kit, 'hat-stand-empty', -3.5, 0.5, 0, { size: 1.6, by: 'h', solid: false });
+    kit.sign('HATS\n(ONE. SEE THE AERIAL.)', -3.55, 1.75, -0.6, Math.PI / 2, { w: 1.4, h: 0.5, bg: 0x2a1d10, fg: 0xf2d27a });
+
+    // One very good chair, worn red, mole-sized, against the ring by the records.
+    putIf(kit, 'armchair', -3.2, -2.3, Math.PI / 2 + 0.5, { size: 0.8, by: 'h', tint: 0xa03a2a });
+
+    // Roots hanging from the ceiling.
+    for (const [x, z] of [[-2.2, -1.2], [2.4, -0.4], [-1.0, 1.4], [1.6, 3.0]] as const) putIf(kit, 'hanging-roots', x, z, 0, { y: 3.4 - 0.97, solid: false });
+
+    // NOT THE TRANSMITTER: a thin root and a big sign.
+    const root = kit.block(0.08, 3.36, 0.08, 3.4, -1.9, { solid: false, color: 0xd8c8a0 });
+    root.rotation.z = 0.04;
+    kit.sign('NOT THE TRANSMITTER', 3.15, 1.4, -1.9, -Math.PI / 2, { w: 1.6, h: 0.5, bg: 0x2a1d10, fg: 0xf2d27a });
+
+    // Wall signs, on the ring facing the centre.
+    kit.sign('THE FLOOR YOU ARE STANDING ON IS THE SPEAKER', -3.74, 1.9, 1.2, Math.PI / 2, { w: 1.6, h: 0.7, bg: 0x2a1d10, fg: 0xf2d27a });
+    kit.sign('TO CRESS,\nFROM BELOW', 3.74, 1.9, 0.6, -Math.PI / 2, { w: 1.2, h: 0.7, bg: 0x5a3b22, fg: 0xf6e6c0 });
+    kit.sign("PLEASE DO NOT SAY 'MOWER' AND 'KICK DRUM' IN THE SAME BREATH. SAY 'SEAT'.", 0, 2.5, -3.76, 0, { w: 2.2, h: 0.7, bg: 0x2a1d10, fg: 0xf2d27a });
 
     // Listen at the decks: 1.6 m south of them.
     kit.spot({

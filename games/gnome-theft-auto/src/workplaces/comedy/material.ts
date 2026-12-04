@@ -182,3 +182,24 @@ export function setFor(level: number, played: number): ComedySet | null {
   const open = SETS.filter((s) => s.level <= level);
   return open.length ? open[(open.length - 1 - (played % open.length) + open.length) % open.length] : null;
 }
+
+/** The level at which the crowd comes to boo on purpose (Cult Disappointment, WORK_JOBS.comedy.levelTitles[4]). */
+export const BOO_LEVEL = 5;
+/** Chance (per bad reaction) of an extra tomato from a booing crowd. */
+export const BOO_TOMATO_CHANCE = 0.3;
+
+/** The "TONIGHT:" poster by comedian level and the player name (null or "Gnome" = "YOU"): bigger and bolder as they climb. */
+export function posterFor(level: number, name: string | null, title: string): { text: string; w: number; h: number } {
+  const who = name && name !== 'Gnome' ? name.toUpperCase() : 'YOU';
+  if (level >= BOO_LEVEL) return { text: 'TONIGHT:\n' + (who === 'YOU' ? title.toUpperCase() : who + ', ' + title.toUpperCase()), w: 3.0, h: 0.95 };
+  if (level >= 3) return { text: 'TONIGHT: ' + who + ' (AGAIN)', w: 2.2, h: 0.65 };
+  return { text: 'TONIGHT: ' + who, w: 1.5, h: 0.45 };
+}
+
+/** The back-of-the-room crowd that came to boo (interior-local x, z; they face the stage). */
+export const BOO_CROWD: readonly { name: string; x: number; z: number; bubble: string; hat: number; shirt: number }[] = [
+  { name: 'Boo Regular', x: -6.4, z: 4.9, bubble: 'WE CAME TO BOO', hat: 0x111111, shirt: 0x212121 },
+  { name: 'Boo Regular', x: -5.2, z: 5.2, bubble: 'Booing is a craft. Observe.', hat: 0x8e1b2b, shirt: 0xf5f5f5 },
+  { name: 'Boo Regular', x: 5.0, z: 5.2, bubble: 'We have brought our own tomatoes.', hat: 0x1a237e, shirt: 0x37474f },
+  { name: 'Boo Regular', x: 6.2, z: 4.9, bubble: 'Do the trowel again. We want to boo it.', hat: 0x4e342e, shirt: 0xeeeeee },
+];

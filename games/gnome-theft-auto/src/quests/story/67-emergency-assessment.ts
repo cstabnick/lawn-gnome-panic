@@ -2,9 +2,9 @@
 // Juniper is held. Hedda calls it from her street desk at the Tattler (R-229: the desk at Founders' Green north gate). The player
 // drives to City Hall's side-door yard, where Reginald opens the service door with a caliper in his hand and says he will not be
 // here; cracks the HOA enforcers in the yard; Juniper comes out the side door (the outro, played as the pick-up starts) and walks
-// out without her brother, who stays behind to "measure something"; the player drives her to Founders' Green (her terrace is watched).
+// out without her brother, who stays behind to "measure something"; the player walks her to Founders' Green on foot (G12#14, D50: her terrace is watched; the only quiet drives are row 68's).
 // What I chose: City Hall has no walk-in interior, so the outline's fallback is used (the side-door yard, a scene and a short crack-
-// and-run); the outline's checkpoints leg is the passenger drive the lead asked for. Hedda's "filed" gag is the only gag.
+// and-run); the outline's checkpoints leg is an on-foot walk to the Green (D50), not a drive: Juniper's escort is the outro and the last toast. Hedda's "filed" gag is the only gag.
 // Scenes: cutscene/scenes/story/m67-emergency-assessment.ts. Stages: quests/stages/story/s67-emergency-assessment.ts.
 import type { GnomeLook } from '@lawn/gnome';
 import type { GiverDef, QuestDef } from '../types';
@@ -28,7 +28,6 @@ const DESK_GIVER: GiverDef = {
 
 /** The side-door yard on City Hall's west wall: the service door is in the wall at x = 10. */
 const YARD: [number, number] = [3, -87];
-const DOOR_PICKUP: [number, number] = [4.5, -88.4];
 /** Founders' Green north gate, in front of the Tattler's desk. */
 const GREEN_GATE: [number, number] = [-90, 4.2];
 
@@ -64,23 +63,21 @@ const QUEST: QuestDef = {
       ],
     },
     {
-      kind: 'passenger',
-      text: "Take Juniper from the side door to Founders' Green",
-      who: 'juniper',
-      name: 'Juniper',
-      pickup: DOOR_PICKUP,
-      dropAt: GREEN_GATE,
-      radius: 8,
-      hint: "Founders' Green north gate, the Tattler's desk: her terrace is watched",
-      vehicle: { kind: 'ride-on', at: [0.5, -92, Math.PI / 2] },
-      maxDamage: 0.5,
-      banter: [
-        'Juniper: "Reginald stayed to measure something. I did not ask what."',
-        'Juniper: "The counter-order is signed and folded. It is only paper. It is all I have ever had."',
-        'Juniper: "Do not speak of him until we are past the Green."',
+      kind: 'checkpoints',
+      text: "Walk Juniper out of the yard and through the town to Founders' Green, on foot",
+      points: [
+        { at: [-6, -62], radius: 6, label: 'Out of the lane, onto the z = -60 road' },
+        { at: [-58, -4], radius: 7, label: 'Across the town, by the x = -60 road' },
       ],
-      onBoard: 'Juniper: "The Green. My terrace is watched. Drive."',
-      onDrop: 'Hedda: "Filed. Front page. Spelled correctly."',
+      hint: "On foot: out of the lane, west along the z = -60 road, then north to Founders' Green",
+    },
+    {
+      kind: 'visit',
+      text: "Bring Juniper to Founders' Green, the north gate and the Tattler's desk",
+      at: GREEN_GATE,
+      radius: 6,
+      hint: "Founders' Green north gate, the Tattler's desk: her terrace is watched",
+      toastOnEnter: 'Hedda: "Filed. Front page. Spelled correctly."',
     },
   ],
   doneText: "Juniper is out of City Hall, and rejoins the coalition. Her brother stayed behind, to measure something. The Tattler has it spelled correctly.",
@@ -91,12 +88,12 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['hedda', 'Previously: Countess relents. Mayor signs. Now: emergency.'],
-        ['hedda', 'HOA emergency. City Hall seized. Juniper held. Side door, west wall. Reginald opens.'],
-        ['hedda', 'Five hundred acorns. Front page, if you live. Drive.'],
+        ['hedda', 'Emergency. HOA. City Hall seized. Juniper held.'],
+        ['hedda', 'Side door, west wall. Reginald opens.'],
+        ['hedda', 'Front page, if you live. Drive. Then walk her home.'],
       ),
       1: call(['reginald', 'The service door is open. I will not be here. Three enforcers in the yard.']),
-      2: call(['juniper', 'This way. Quickly. Do not wait for my brother.']),
+      2: call(['juniper', 'On foot. Quickly. Do not wait for my brother.']),
     },
   },
   givers: { 'tattler-desk': DESK_GIVER },

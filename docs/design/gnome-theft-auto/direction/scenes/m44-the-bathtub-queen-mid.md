@@ -6,7 +6,7 @@
 | Played by | quest `m44-the-bathtub-queen`, on arrival at the barge's stern (visit with `scene`) |
 | Kind and length | `arrival`, about 15 s (aim 10-35) at Normal text speed |
 | Where, when | stage `m44-barge-night` (open water, 120 m south-west of the Queen); night, sky night |
-| Before / after | after: the tender crossing. Before: the steal-deliver run home with the gunboat |
+| Before / after | after: the tender crossing. Before: the steal-deliver run home with the gunboat: a real pursuit (the step lifts the Watch cap to three hats and starts at three, so `boatTraffic.ts` sends its HOA patrol boat after the launch) |
 
 ## 1. Purpose in the story
 The heist itself, wordless: the Queen's tender slides under the stern of the third barge (the third of row 43's three), two deckhands sleep at their posts, the player lifts a crate with a hat stencilled upside down, and the Association answers with a gunboat. It is the one place the barge is seen up close.

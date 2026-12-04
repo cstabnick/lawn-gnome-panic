@@ -925,7 +925,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     description: 'Mow 1,000 plants. They grow back; you keep going.', target: 1000,
     reward: { slot: 'back', prefabId: 'grass-catcher-pack', label: 'Grass-Catcher Pack', exclusive: true } },
   { id: 'gta-skipping-stone', game: 'gnome-theft-auto', gameTitle: 'Gnome Theft Auto', title: 'Skipping Stone',
-    description: 'Skim a mower 35 m across deep water before it sinks.',
+    description: 'Skim a fast mower 35 m across deep water before it sinks (hit the water flat out).',
     reward: { slot: 'neck', prefabId: 'skipping-stone-pendant', label: 'Skipping-Stone Pendant' } },
   { id: 'gta-shrub-bowling', game: 'gnome-theft-auto', gameTitle: 'Gnome Theft Auto', title: 'Shrub Bowling',
     description: 'Flatten 6 big shrubs within 10 seconds.',

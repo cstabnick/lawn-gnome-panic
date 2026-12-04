@@ -2,8 +2,8 @@
 // know it) and sends them north-west to Gentian Bootlace's Woolly Sock Lodge. The player drives to the foot of the
 // Bootlace Tow, where two HOA salt-plows crest the ridge behind the crew (cutscene only), rents skis and runs the Wool
 // Run through its gates to lose them (the outline's ski-run is the E12 `winter-ski-runs` probe), and finishes at the lodge
-// door, where Gentian gives the crew a bunk. The lodge as the act's base, save point and wardrobe is said in the outro and
-// the doneText only: it is not a system.
+// door, where Gentian gives the crew a bunk. The lodge as the act's base is said in the outro and the doneText only, as
+// "a bunk whenever you pass": it is not a save point or a wardrobe, and no text promises one.
 // Scenes: cutscene/scenes/story/m37-snowdrop-slope.ts. Stages: quests/stages/story/s37-snowdrop-slope.ts.
 import type { QuestDef } from '../types';
 import { brief, call, type StoryFile } from './kit';
@@ -47,14 +47,14 @@ const QUEST: QuestDef = {
     },
     {
       kind: 'visit',
-      text: 'Take the lodge door: Gentian is holding the gate',
+      text: 'Reach the lodge door: somebody there is holding the gate for you',
       at: LODGE_DOOR,
       radius: 5,
       hint: 'The Woolly Sock Lodge, at the foot of Snowdrop Slope',
     },
   ],
   doneText:
-    "Gentian Bootlace has a bunk for every one of you and a woolly sock on every peg. The Woolly Sock Lodge is the crew's base now: a bed, a wardrobe, a door the plows cannot find. Snowdrop Slope is open to ski whenever you like.",
+    "Gentian Bootlace has a bunk for every one of you and a woolly sock on every peg. There's a bunk waiting at the Woolly Sock Lodge whenever you pass, and a door the plows can't find. Snowdrop Slope is open to ski whenever you like.",
 };
 
 export const STORY: StoryFile = {
@@ -62,15 +62,15 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['thermos theo', 'Previously: the plows found the Basin. They know my bend now. Drink, then go.'],
+        ['thermos theo', 'The plows know my bend now, friend. A barrel can\'t hide you. Drink, then go.'],
         ['thermos theo', 'Up the rope-tow road, north-west. Gentian Bootlace keeps the Woolly Sock Lodge.'],
-        ['thermos theo', 'She owes me, and nobody else does. Three hundred acorns for the road.'],
+        ['thermos theo', 'She owes me. She\'s the only one who does. Mind the ice on the road.'],
       ),
       1: call(
-        ['pip', 'Plows behind us! Big ones! Skis from the lodge rack, then up the tow!'],
-        ['pip', 'Run every gate. Plows hate a slalom!'],
+        ['pip', 'Plows behind us! I\'m not scared! I\'m a bit scared! Skis from the lodge rack!'],
+        ['pip', 'Run every gate! Plows hate a slalom! I hate slaloms too, but go!'],
       ),
-      2: call(['gentian', 'Take the lodge door! I will hold the gate. Three wipes of the boots!']),
+      2: call(['pip', 'A lady at the lodge door is waving a flag at us! Go, go!']),
     },
   },
   givers: {

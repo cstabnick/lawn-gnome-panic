@@ -5,13 +5,13 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
-sources: [games/gnome-theft-auto/src/pardonlin/districts/oldTown.ts, games/gnome-theft-auto/src/pardonlin/activities.ts, docs/lore/rulings.md#r-179]
+sources: [games/gnome-theft-auto/src/pardonlin/districts/teacupQuays.ts, docs/lore/rulings.md#r-255, games/gnome-theft-auto/src/pardonlin/activities.ts, docs/lore/rulings.md#r-179]
 related: [brigitte-levain, pardonlin, pardonlin-baguette-round, baguette-trike, radio-adagio]
 ---
 
-The bakery off the Rue Haute in Pardonlin's Old Town (near x -1462, z -200), where Brigitte Levain bakes the long loaves that the Baguette Round delivers.
+The bakery at the north end of Teacup Row (Brigitte at (-1520, 131.5)), where Brigitte Levain bakes the long loaves that the Baguette Round delivers.
 
 ## What gnomes say
 
@@ -21,11 +21,11 @@ The bakery off the Rue Haute in Pardonlin's Old Town (near x -1462, z -200), whe
 
 ## The truth
 
-The shop is a corner of Rue Haute with a bell, a brass measuring rod and a long window of loaves in a row. Its sign reads one of three things, depending on the shopfront: "Bread. Opinions on bread. No refunds on opinions.", "Bakery. Today: bread. Tomorrow: also bread." or "Loaves, long and longer." The baguette is eighty centimetres, "not 79". Radio Adagio runs its advertisement between pieces.
+The shop is a Teacup Row front with a bell, a brass measuring rod and a long window of loaves in a row. Its plaque says "THE BAKERY. QUEUE FORMS HERE", and the queue does. The town's other bakeries borrow her jokes for their signs ("Bread. Opinions on bread. No refunds on opinions.") and say plain BOULANGERIE on the rest. The baguette is eighty centimetres, "not 79". Radio Adagio runs its advertisement between pieces.
 
 ## In the games
 
-An Old Town shopfront on the Rue Haute (`euro-bakery`, `pardonlin/districts/oldTown.ts`) and the start of the Baguette Round activity.
+A Teacup Row bakery front with a rope queue and a bread basket (`pardonlin/districts/teacupQuays.ts`); Brigitte stands at its door and starts the Baguette Round there. From five in the morning to half past twelve a queue of five or six stands at her posts (`pardonlin/queues.ts`); after that the bread is gone (R-265).
 
 ## Everyday
 

@@ -28,8 +28,10 @@ export interface WorldChangeDef {
   where: string;
   /** The Turfton FM news line, played the first time the player is in a vehicle after the change turns on ('' = none). */
   bulletin: string;
-  /** W17 only: the Ending B line (Ending A uses `bulletin`). */
+  /** The option-B line (option A uses `bulletin`): W17's Ending B, or `choiceQuest`'s option B. */
   bulletinB?: string;
+  /** G12#3 (FX24): whose 'choice' picks `bulletinB` (default the finale, ch5-even-cut): W19 reads row 62's. */
+  choiceQuest?: string;
 }
 
 export const WORLD_CHANGES: readonly WorldChangeDef[] = [
@@ -56,8 +58,12 @@ export const WORLD_CHANGES: readonly WorldChangeDef[] = [
     bulletin: 'Turfton FM news: a tenant at Saucer Court reports a second tenant. The neighbour reports it again.' },
   { id: 'W10', title: 'The lights are steady', after: ['m41-pinwheel-ridge'], where: 'Pinwheel Ridge; downtown neon; Capwood start; Woolly Sock Lodge',
     bulletin: 'Turfton FM news: the lights are steady again. The Pinwheel Ridge engineers say the wind was always willing.' },
-  { id: 'W11', title: 'Tubes: they float', after: ['m44-the-bathtub-queen'], where: 'Saltbucket Boardwalk; the Bathtub Queen; Speedway; Rutbottom',
-    bulletin: 'Turfton FM news: a tube hut has opened on the Saltwater. The Carburettors have also reopened their track, loudly.' },
+  // FX23 (G11#22): the Last Tube opens in #43, so its hut board (W20) goes up then; W11 keeps the Queen's flag and the
+  // Carburettor pennants for #44.
+  { id: 'W20', title: 'Tubes: they float (hut board)', after: ['m43-saltbucket-boardwalk'], where: "Saltbucket Boardwalk; Driftwood's hut, the Last Tube",
+    bulletin: 'Turfton FM news: a tube hut has opened on the Saltwater. The board says they float.' },
+  { id: 'W11', title: 'Tubes: they float', after: ['m44-the-bathtub-queen'], where: 'The Bathtub Queen; Speedway; Rutbottom',
+    bulletin: 'Turfton FM news: a flag is flying from the Bathtub Queen. The Carburettors have also reopened their track, loudly.' },
   { id: 'W12', title: 'The dome is open', after: ['m46-starfall-at-the-anthill'], where: 'The Anthill Observatory; Rootwell quad',
     bulletin: 'Turfton FM news: the Rootwell observatory is open to the sky and empty of equipment. Students are marching about it.' },
   { id: 'W13', title: 'A root stall on Bodega\'s street', after: ['m49-loamdeep'], where: 'Bodega & Sons front; Mossy Wood edge; Tallgrass Commons',
@@ -72,8 +78,9 @@ export const WORLD_CHANGES: readonly WorldChangeDef[] = [
     bulletin: 'Turfton FM news: clover is growing on the meridian. The grass is, the council says, uneven. The council says it fondly.',
     bulletinB: 'Turfton FM news: the meridian now lights up at night in a grid. The council is calling it a feature.' },
   // E22: Cam's epilogue line (row 62's choice): freed, he sweeps the new Green; left for the Watch, his broom waits on a bench.
-  { id: 'W19', title: "Cam's broom", after: ['ch5-even-cut', 'm62-cams-cell'], where: "Founders' Green",
-    bulletin: "Turfton FM news: somebody is sweeping Founders' Green before anybody asked. Nobody is complaining. He apologises anyway." },
+  { id: 'W19', title: "Cam's broom", after: ['ch5-even-cut', 'm62-cams-cell'], where: "Founders' Green", choiceQuest: 'm62-cams-cell',
+    bulletin: "Turfton FM news: somebody is sweeping Founders' Green before anybody asked. Nobody is complaining. He apologises anyway.",
+    bulletinB: "Turfton FM news: a broom has been left on a bench on Founders' Green. Nobody has claimed it. It is very well kept." },
 ];
 
 const BY_ID = new Map(WORLD_CHANGES.map((w) => [w.id, w]));
@@ -118,6 +125,12 @@ export function isChanged(id: string, saves?: Record<string, QuestSave>): boolea
     }
   }
   return activeWorldChanges(s ?? {}).includes(id);
+}
+
+/** G12#3 (FX24): the option that picks a change's bulletin: its `choiceQuest`'s choice, else the finale's ending. */
+export function bulletinChoiceOf(id: string, saves: Record<string, QuestSave>): 'A' | 'B' {
+  const q = worldChangeDef(id)?.choiceQuest;
+  return q ? choiceOf(saves, q) : endingOf(saves);
 }
 
 /** The Turfton FM bulletin key for a change (radio/content.ts EVENT_BULLETINS). */

@@ -49,7 +49,7 @@ describe('placeBlips', () => {
     expect(counts.get('skyway')).toBe(5); // 2 + the Hatwheel, Trellis Cross and the Anthill Ring (E28)
     expect(counts.get('park')).toBe(10); // the 6 parks + Founders' Green (one blip for its two added blocks) + 3 E28 (Unmown, ranger station, basin)
     expect(counts.get('edge')).toBe(7); // 4 city edges + 3 E28 wickets
-    expect(counts.get('town')).toBe(4); // Pebblewick + Pardonlin (E28) + the Underspan and Wader's Rest (E17)
+    expect(counts.get('town')).toBe(5); // Pebblewick + Pardonlin (E28) + the Underspan and Wader's Rest (E17) + Turfton City Hall (FX07)
     for (const b of blips) {
       expect(isPlace(b)).toBe(true);
       expect(b.color).toBe(PLACE_STYLE[b.kind as PlaceKind].color);
@@ -86,6 +86,20 @@ describe('big-map label layout', () => {
     const spots = layoutMapLabels(wishes, measure, 300, 300);
     expect(spots.length).toBeGreaterThan(1);
     for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) expect(overlaps(spots[i].box, spots[j].box)).toBe(false);
+  });
+
+  it('keeps names off obstacles: the other side, else skipped', () => {
+    const wish: MapLabelWish = { text: 'Double Pot', x: 100, y: 100, side: 'below', size: 11, prio: 1 };
+    // A badge row where the name would print (below the point).
+    const below = { x: 60, y: 112, w: 80, h: 14 };
+    const flipped = layoutMapLabels([wish], measure, 300, 300, [below]);
+    expect(flipped).toHaveLength(1);
+    expect(flipped[0].y).toBeLessThan(100);
+    // Obstacles on both sides: the name is dropped.
+    const above = { x: 60, y: 76, w: 80, h: 14 };
+    expect(layoutMapLabels([wish], measure, 300, 300, [below, above])).toHaveLength(0);
+    // No obstacles: unchanged.
+    expect(layoutMapLabels([wish], measure, 300, 300)[0].y).toBe(120);
   });
 
   it('keeps a name by the edge inside the map: slides in from the sides, flips at the top and bottom', () => {

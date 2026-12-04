@@ -367,6 +367,49 @@ function hornNote(
   release(o, [filter, g]);
 }
 
+/** The Ninety-Nine Cone Van's chime: a jaunty rising-and-falling music-box tune, the fourth note a quarter-tone flat (ten thousand plays). */
+export const CONE_CHIME: readonly HornNote[] = [
+  { freq: 523.25, start: 0, dur: 0.16, type: 'square', gain: 0.12 },
+  { freq: 659.25, start: 0.18, dur: 0.16, type: 'square', gain: 0.12 },
+  { freq: 783.99, start: 0.36, dur: 0.16, type: 'triangle', gain: 0.2 },
+  { freq: 640.5, start: 0.54, dur: 0.16, type: 'square', gain: 0.12 },
+  { freq: 587.33, start: 0.72, dur: 0.16, type: 'square', gain: 0.12 },
+  { freq: 523.25, start: 0.9, dur: 0.2, type: 'triangle', gain: 0.2 },
+];
+
+/** Play the Cone Van chime through the master bus at gain (0..1 multiplier), panned -1..1 when the browser can. */
+export function playConeChime(gain = 1, pan = 0): void {
+  if (!ctx || !master) return;
+  const g = ctx.createGain();
+  g.gain.value = Math.max(0, Math.min(1, gain));
+  const nodes: AudioNode[] = [g];
+  if (typeof ctx.createStereoPanner === 'function') {
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = Math.max(-0.9, Math.min(0.9, pan));
+    g.connect(panner).connect(master);
+    nodes.push(panner);
+  } else {
+    g.connect(master);
+  }
+  const t = ctx.currentTime;
+  for (const n of CONE_CHIME) playHornNote(ctx, g, n, t);
+  setTimeout(() => {
+    for (const n of nodes) n.disconnect();
+  }, 1600);
+}
+
+/** The Cone Van chime heard from where the van stands: quieter with distance, silent beyond maxDist. */
+export function playConeChimeAt(srcX: number, srcZ: number, listenerX: number, listenerZ: number, maxDist = 45): void {
+  if (!ctx || !master) return;
+  const dx = srcX - listenerX;
+  const dz = srcZ - listenerZ;
+  const d = Math.hypot(dx, dz);
+  if (d > maxDist) return;
+  const att = Math.pow(1 - d / maxDist, 1.5) * 0.65;
+  if (att < 0.01) return;
+  playConeChime(att * 0.6, Math.max(-0.9, Math.min(0.9, dx / Math.max(4, d))));
+}
+
 /** Distinct synthesized vehicle horn per VehicleKind. A Pay 'n' Glaze horn id other than 'stock' plays its variant. Silent until unlockAudio() has run. */
 export function playHorn(kind: VehicleKind, horn?: string): void {
   if (!ctx || !master) return;
@@ -479,6 +522,45 @@ export function playHorn(kind: VehicleKind, horn?: string): void {
       }
       return;
     }
+    case 'cone-van':
+      playConeChime(1);
+      return;
+    case 'ranger-buggy':
+      // Cheerful two-tone parp, a fifth apart.
+      hornNote(c, out, 'square', t, 0.12, 440, 0.15, 2200);
+      hornNote(c, out, 'square', t + 0.14, 0.12, 659.25, 0.15, 2200);
+      return;
+    case 'shell-camper': {
+      // Slow low hoot, sliding down with a little wobble.
+      const o = c.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(175, t);
+      o.frequency.exponentialRampToValueAtTime(150, t + 0.6);
+      const lfo = c.createOscillator();
+      lfo.frequency.value = 5;
+      const depth = c.createGain();
+      depth.gain.value = 4;
+      lfo.connect(depth).connect(o.frequency);
+      const filter = c.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 900;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.26, t + 0.06);
+      g.gain.setValueAtTime(0.26, t + 0.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      o.connect(filter).connect(g).connect(out);
+      o.start(t);
+      o.stop(t + 0.6);
+      lfo.start(t);
+      lfo.stop(t + 0.6);
+      lfo.onended = () => {
+        depth.disconnect();
+        lfo.disconnect();
+      };
+      release(o, [filter, g]);
+      return;
+    }
     default:
       hornNote(c, out, 'sawtooth', t, 0.18, 420, 0.18, 1600);
       return;
@@ -544,6 +626,7 @@ export interface EngineOpts {
 export function setEngine(on: boolean, speed01: number, flying: boolean, plane = false, opts: EngineOpts = {}): void {
   if (!ctx || !master) return;
   if (!engine && !on) return;
+  if (!Number.isFinite(speed01)) speed01 = 0;
   if (!engine) engine = createEngineVoice(ctx, master);
   const now = ctx.currentTime;
   const dt = engineT < 0 ? 0 : Math.min(0.1, Math.max(0, now - engineT));

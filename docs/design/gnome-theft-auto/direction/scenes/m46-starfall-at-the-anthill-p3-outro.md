@@ -25,10 +25,10 @@ Anthill"), and the HOA alarm that turns the release into a getaway: the road dow
 | # | Beat | What happens (picture first, then words) |
 | --- | --- | --- |
 | 1 | Hook | Insert: the lens in the player's hands, dawn on the glass; the cradle's latch |
-| 2 | Setup | Betony: "Still warm. It has been looking all night." |
-| 3 | The work order | Pip holds out a page: "This was under it. It has the Dean's name on." Betony, after a beat: "Approved, L. Inkwell. Of course. He signs everything." |
+| 2 | Setup | Betony: "Still warm. It's been looking all night." |
+| 3 | The work order | Pip holds out a page: "This was under it! It's got the Dean's name on!" Betony, after a beat: "Approved, L. Inkwell. Of course. He signs everything." |
 | 4 | Turn | The HOA radio by the stand squelches: "Anthill, report. Anthill, your lens is off the line." The alarm starts |
-| 5 | Button | Pip: "That is an alarm. I know alarms." Far down the east flank, headlights start up the Anthill road |
+| 5 | Button | Pip: "That's an alarm! I know alarms. I've set off most of them." Far down the east flank, headlights start up the Anthill road |
 
 ## 6. Shot list
 
@@ -46,7 +46,7 @@ Anthill"), and the HOA alarm that turns the release into a getaway: the road dow
 | --- | --- | --- |
 | Betony | Approved, L. Inkwell. Of course. He signs everything. | pays off p1's button |
 | HOA Radio | Anthill, report. Anthill, your lens is off the line. | the one off-screen voice |
-| Pip | That is an alarm. I know alarms. | a character who is coping |
+| Pip | That's an alarm! I know alarms. I've set off most of them. | a character who is coping |
 
 ## 8. Music and sound
 

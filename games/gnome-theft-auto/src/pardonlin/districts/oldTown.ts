@@ -8,6 +8,7 @@ import { euroBuilding } from '../../eurokit/catalog';
 import { planStreetRow, type EuroPlacement } from '../../eurokit/street';
 import type { AmbientGnomeDef } from '../../ambientGnomes';
 import { districtById, footprintProblem, footprintsOverlap, frontage, pathPoints, roadClearance, type Footprint } from '../layout';
+import { nameDealer, PLAIN_NAMES } from './teacupQuays.data';
 import { emptyPlan, keepClear, local, type DistrictPlan, type PlanProp, type PlanSign } from '../plan';
 
 const PI = Math.PI;
@@ -23,16 +24,15 @@ interface RowSpec {
 }
 
 /** Shopfronts and bistros: the Rue Haute. */
-const HIGH_MIX = [
+export const HIGH_MIX = [
   'euro-shopfront-cheese', 'euro-bakery', 'euro-bistro', 'euro-shopfront-chemist', 'euro-shopfront-antiques',
   'euro-townhouse-tall', 'euro-townhouse-mansard', 'euro-half-timbered', 'euro-bistro', 'euro-bakery',
 ];
-/** Side streets: houses and flats. */
-const SIDE_MIX = [
-  'euro-townhouse-mansard', 'euro-townhouse-tall', 'euro-half-timbered', 'euro-apartment-block', 'euro-townhouse-mansard',
-  'euro-townhouse-tall', 'euro-shopfront-antiques', 'euro-bakery',
+/** Side streets: houses and flats only (FX10: the shops keep the Rue Haute and the Platz fronts). */
+export const SIDE_MIX = [
+  'euro-townhouse-mansard', 'euro-townhouse-tall', 'euro-half-timbered', 'euro-apartment-block',
 ];
-const BACK_MIX = ['euro-apartment-block', 'euro-townhouse-mansard', 'euro-townhouse-tall', 'euro-half-timbered', 'euro-apartment-block'];
+export const BACK_MIX = ['euro-apartment-block', 'euro-townhouse-mansard', 'euro-townhouse-tall', 'euro-half-timbered'];
 
 const ROWS: RowSpec[] = [
   // The Rue Haute, east then west side.
@@ -56,16 +56,34 @@ const ROWS: RowSpec[] = [
   { path: 'pl-north-gate', side: 'right', off: 8, seed: 71, mix: SIDE_MIX, gap: 3 },
 ];
 
-/** Shop names over doors, by building id (rotated). */
-const SHOP_NAMES: Record<string, string[]> = {
+/** Joke names over doors, by building id (FX10: dealt by nameDealer; a joke never repeats within 150 m). */
+export const SHOP_NAMES: Record<string, string[]> = {
   'euro-shopfront-cheese': [
-    'CHEESE. ONLY CHEESE.\nDO NOT ASK FOR BUTTER.', 'THE ONE CHEESE SHOP\n(the other is a rumour)', 'CHEESE (aged)\n(the shop also aged)',
+    'FROMAGERIE DU MOMENT\n(the moment was Tuesday)', 'CHEESE, ALREADY\nAsk about the smell. Then leave.', 'LE GRAND FROMAGE\n(the small one is next door)',
+    'HOLES & WHOLES\nSwiss on request. Request denied.', 'RIND OF THE TOWN\nRipe since the last mayor', 'CHEESE ON ACCOUNT\nThe accounts have gone off',
+    'THE CURDS OF PARDONLIN\nAged by queueing', 'CHEESE FOR PEOPLE WHO MEAN IT', 'THE MATURE ARGUMENT\nCheddar, mostly',
   ],
-  'euro-bakery': ['BREAD. OPINIONS ON BREAD.\nNo refunds on opinions.', 'BAKERY. Today: bread.\nTomorrow: also bread.', 'LOAVES, LONG AND LONGER'],
-  'euro-bistro': ['BISTRO. Lunch begins at ten.\nResumes at five.', 'BISTRO. Soup of the day:\nyesterday.', 'BISTRO. Reserved table:\nnot yours.'],
-  'euro-shopfront-chemist': ['CHEMIST. Cures: most things.\nCauses: queues.', 'CHEMIST. Forms in triplicate.\nPills in singles.'],
-  'euro-shopfront-antiques': ['ANTIQUES (and antiques of antiques)', 'ANTIQUES. Everything is exactly\nas old as it says. Usually.', 'ANTIQUES. Do not sit on the chair.\nIt is older than you.'],
-  'euro-corner-cafe': ['CAFE DU COIN\n(the corner has moved)', 'CAFE. Coffee: small, smaller,\na rumour.'],
+  'euro-bakery': [
+    'BOULANGERIE DES LONGUES ATTENTES\nBread. Eventually.', 'DAILY BREAD\n(weekly, on strike days)', 'CRUMB & PUNISHMENT', 'THE RISING\nDough, not revolution',
+    'CRUST ISSUES\nAsk the baker. Then ask again.', 'LA BAGUETTE EN RETARD\nFresh at some point', 'WHOLE GRAIN OF TRUTH', 'KNEAD TO KNOW\nThe need is yours', 'FLOUR POWER\nOpen five to nine, give or take',
+  ],
+  'euro-bistro': [
+    'BISTRO DU SOUPÇON\nThe soup knows what it did', 'BISTRO OF THE FIRST COURSE\n(there is no second)', 'LA TABLE LIBRE\nIt is not free', 'BISTRO. Menu: ask the menu.\nThe menu is shy.',
+    'CHEZ NOUS\nChez vous, after the queue', 'THE LATE LUNCH\nEarly dinner, overdue', 'BISTRO NO. 4\n(No. 3 is closed. No. 4 is also closed.)', 'ASSIETTE DU JOUR\n(the plate is the special)',
+    'LE VERRE À MOITIÉ\nHalf full. Until asked.',
+  ],
+  'euro-shopfront-chemist': [
+    'PHARMACIE DES PETITS MAUX\nBig ones by appointment', 'CHEMIST. Cough drops: ours.\nCoughs: yours.', 'THE DOSE OF REASON\nSide effects: reason', 'APOTHECARY\nHours: see forms',
+    'REMEDIES, REMEDIES\nand a lollipop', 'TINCTURES & TUESDAYS', 'PILLS BY POST\n(the post is in the queue)', 'CHEMIST OF LAST RESORT\n(first resort is next door)', 'TAKE ONE\nThen wait',
+  ],
+  'euro-shopfront-antiques': [
+    "ANTIQUITÉS DE L'AVENIR\nTomorrow's relics, today", 'OLD THINGS, NEWLY OLD', 'THE GENUINE FAKE\n(the fake is genuine)', 'ANTIQUES BY APPOINTMENT\nThe appointment was 1874',
+    'VINTAGE EVERYTHING\nEspecially the dust', 'HEIRLOOMS, NO HEIRS', 'CHAIRS OF THE PAST\nSitting is a form of buying', 'RELICS & RECEIPTS\nThe receipts are older', 'THE CLOCK THAT WAS RIGHT\n(twice, with feeling)',
+  ],
+  'euro-corner-cafe': [
+    "CAFÉ DE L'ATTENTE\nOrder now. Receive later.", 'CAFÉ SANS SOUCI\n(with several soucis)', 'LE COIN DU COIN', 'CAFÉ AU LAIT, AU MOINS\nAt least the milk',
+    'THE PLATZ CAFÉ\nNobody has asked for the name', 'CAFÉ DU MATIN SUIVANT\nCoffee: tomorrow', 'LA TASSE PLEINE\n(never; but we try)', 'CAFÉ DES EXCUSES\nPardon, pardon',
+  ],
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -184,17 +202,17 @@ export function planOldTown(): DistrictPlan {
   // The back row of the east strip: tall houses facing the Rue Haute's backs across the courtyards.
   plan.buildings.push(...keepClear(planStreetRow({ x: -1417.5, z: -452, yaw: -PI / 2, length: 396, seed: 81, mix: BACK_MIX, setback: 0.6 }), taken, rects));
 
-  // Shop names over doors, and cafe names.
-  const rot: Record<string, number> = {};
+  // Shop names over doors: plain lettering (BOULANGERIE, FROMAGERIE ...), a joke on every third shop, never the same joke
+  // twice within 150 m (FX10). Homes get no banner.
+  const dealer = nameDealer(150);
   for (const b of plan.buildings) {
-    const names = SHOP_NAMES[b.id];
+    const jokes = SHOP_NAMES[b.id];
+    const plain = PLAIN_NAMES[b.id];
     const info = euroBuilding(b.id);
-    if (!names || !info) continue;
-    rot[b.id] = (rot[b.id] ?? 0) + 1;
-    if (b.id !== 'euro-corner-cafe' && rot[b.id] % 3 === 0) continue;
-    if (signs.filter((s) => s.kind === 'banner').length >= 46) break;
-    const text = names[(rot[b.id] - 1) % names.length];
+    if (!jokes || !plain || !info) continue;
+    if (signs.filter((s) => s.kind === 'banner').length >= 110) break;
     const [px, pz] = local(b.x, b.z, b.yaw, 0, info.depth / 2 + 0.05);
+    const text = dealer.deal(b.id, jokes, plain, px, pz, b.id === 'euro-corner-cafe' ? 2 : 3);
     sign('banner', text, px, pz, b.yaw, { y: 3.7, w: Math.min(3, info.width - 0.5), h: 0.6 });
   }
 

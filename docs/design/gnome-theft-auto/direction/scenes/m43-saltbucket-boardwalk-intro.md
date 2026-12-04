@@ -32,7 +32,7 @@ Six months of being laughed at. He turned his back on the sea to say it, and ask
 | 1 | 0-3 | Hook | the empty gate, a phone ringing twice, the player lifting a tin can |
 | 2 | 3-8 | Setup | cut to the beach: Driftwood small on the sand, the Saltwater behind him, gulls |
 | 3 | 8-20 | Turn | "I am standing in it", then the voice goes; two lines, split by the player's nod |
-| 4 | 20-32 | The job | where he is, "the roof is mostly a roof", "I am on my way" |
+| 4 | 20-32 | The job | where he is, "they're only slow waves" (the dunes, in sea-words), "the roof is mostly a roof", "I'm on my way" |
 | 5 | 32-42 | Button | he turns to face the sea at last; a bell from the water, then the empty road south |
 
 ## 6. Shot list

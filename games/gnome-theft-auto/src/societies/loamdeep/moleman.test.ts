@@ -31,4 +31,23 @@ describe("DJ Moleman's burrow", () => {
 
     expect(build.spawn).toEqual({ x: MOLEMAN_BURROW.arrive[0], z: MOLEMAN_BURROW.arrive[1], yaw: Math.PI });
   });
+
+  it('is a round 9 x 9 room with the decks and Moleman at the middle of the north wall', () => {
+    const placed = interiorById(SOCIETY_INTERIORS.moleman)!;
+    expect(placed.def.size.w).toBe(9);
+    expect(placed.def.size.d).toBe(9);
+    expect(Math.abs(MOLEMAN_BURROW.decks[0])).toBeLessThan(1);
+    expect(Math.abs(MOLEMAN_BURROW.moleman[0])).toBeLessThan(1);
+    expect(MOLEMAN_BURROW.decks[1]).toBeLessThan(-2);
+    expect(MOLEMAN_BURROW.moleman[1]).toBeLessThan(-2);
+
+    const { kit, build } = createKit(placed);
+    placed.def.build(kit);
+    let ring = 0;
+    kit.group.traverse((o) => {
+      if (o.type === 'Mesh' && Math.abs(Math.hypot(o.position.x, o.position.z) - 4) < 0.5) ring++;
+    });
+    expect(ring).toBeGreaterThanOrEqual(16);
+    expect(build.spawn).not.toBeNull();
+  });
 });

@@ -33,13 +33,29 @@ function at(t: Track, s: number, lat: number): { x: number; z: number; yaw: numb
   return t.frame(s, lat);
 }
 
-/** Corner s values of the hairpins (peaks of curvature on the banked corners), in order. */
+/** The junction where the climb ends and the summit traverse starts (control point (238, -872)): the climb's last s. */
+export function junctionS(t: Track): number {
+  let best = 0, bd = Infinity;
+  for (const p of t.samples()) {
+    const d = Math.hypot(p.x - 238, p.z + 872);
+    if (p.s > 600 && d < bd) { bd = d; best = p.s; }
+  }
+  return best;
+}
+
+/** Corner s values of the climb's hairpins (the sharpest point of each tight corner; the climb has one), in order. */
 export function hairpinS(t: Track): number[] {
   const sm = t.samples();
+  const end = junctionS(t);
   const out: number[] = [];
   for (let i = 1; i < sm.length - 1; i++) {
     const c = Math.abs(sm[i].curv);
-    if (c > 0.075 && c >= Math.abs(sm[i - 1].curv) && c >= Math.abs(sm[i + 1].curv) && sm[i].s < 1800) out.push(sm[i].s);
+    if (sm[i].s >= end || c <= 0.05 || c < Math.abs(sm[i - 1].curv) || c < Math.abs(sm[i + 1].curv)) continue;
+    const last = out.length - 1;
+    // One corner has several curvature peaks a few metres apart: keep the sharpest of each.
+    if (last >= 0 && sm[i].s - out[last] < 40) {
+      if (c > Math.abs(t.sampleAt(out[last]).curv)) out[last] = sm[i].s;
+    } else out.push(sm[i].s);
   }
   return out;
 }
@@ -78,14 +94,17 @@ export function runPlan(t: Track = TRACKS['capwood-run']): RunPlan {
   const local = (lx: number, lz: number) => ({ x: pav.x + lx * pc + lz * ps, z: pav.z - lx * ps + lz * pc });
   solids.push({ ...local(0, -0.8), yaw: pav.yaw ?? 0, w: 1.4, d: 0.7, h: 0.95 });
   for (const [lx, lz] of [[-2.9, -1.9], [2.9, -1.9], [-2.9, 1.9], [2.9, 1.9]]) solids.push({ ...local(lx, lz), yaw: 0, r: 0.1, h: 2.8 });
-  // Hay bales along the paddock's back edge (the grid's tail), leaving the road end open.
-  for (let i = 0; i < 9; i++) {
-    const lat = -19 + i * 3.6;
-    if (Math.abs(lat) < 11) continue; // the road enters here
-    put('hay-bale', -8, lat, { paddock: true, solid: { w: 1.4, d: 1, h: 0.8 } }, Math.PI / 2);
-  }
-  for (const lat of [-17, 17]) for (const s of [-2, 6, 14, 22]) {
-    put('hay-bale', s, lat + (lat < 0 ? -1 : 1), { paddock: true, solid: { w: 1.4, d: 1, h: 0.8 } });
+  // The paddock's bale wall: bales touching end to end along the grid (both sides) and across its back edge (the road
+  // end stays open), two high at the back, with a tyre stack at each front corner.
+  const BALE = 1.45; // a bale (hay-bale at scale 2.8) is 1.4 m long: end to end, with a hair of gap
+  const bale = (s: number, lat: number, yaw: number, high: boolean): void => {
+    put('hay-bale', s, lat, { paddock: true, scale: 2.8, solid: { w: 1.4, d: 1, h: 0.98 } }, yaw);
+    if (high) put('hay-bale', s, lat, { paddock: true, scale: 2.8, y: 1.0 }, yaw);
+  };
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 6; k++) bale(-8, side * (11.6 + k * BALE), 0, k >= 1 && k <= 4); // across the back, long side lateral
+    for (let s = -6; s <= 24; s += BALE) bale(s, side * 18, Math.PI / 2, s > -2 && s < 12); // along the grid
+    put('tyre-pile', 27, side * 18, { paddock: true, solid: { r: 0.8, h: 1 } });
   }
   // The start line: two poles and a banner over the road.
   put('capwood-stage-flag', S0, -hw - 1.5, { onRoad: true, paddock: true, tint: ORANGE });
@@ -131,13 +150,17 @@ export function runPlan(t: Track = TRACKS['capwood-run']): RunPlan {
   const pins = hairpinS(t);
   pins.forEach((hs, k) => {
     const o = outside(t, hs);
-    for (let d = -24; d <= 24; d += 6) put('hay-bale', hs + d, o * 10.5, { solid: { w: 1.4, d: 1, h: 0.8 } }, Math.PI / 2);
-    if (k === 4) sign('street', 'Hairpin. No. Tighter.', hs - 30, o * 10);
+    // Bales touching along the outside of the corner, two high round the sharpest part.
+    for (let d = -20; d <= 20; d += 1.45) {
+      put('hay-bale', hs + d, o * 10.5, { scale: 2.8, solid: { w: 1.4, d: 1, h: 0.98 } }, Math.PI / 2);
+      if (Math.abs(d) < 9) put('hay-bale', hs + d, o * 10.5, { scale: 2.8, y: 1.0 }, Math.PI / 2);
+    }
+    if (k === 0) sign('street', 'Hairpin. No. Tighter.', hs - 30, o * 10);
   });
 
-  // ---- Vignette: spectators at a hairpin --------------------------------------------------------------------------
+  // ---- Vignette: spectators at the hairpin ------------------------------------------------------------------------
   {
-    const hs = pins[2] ?? 955;
+    const hs = pins[0] ?? 73;
     const o = outside(t, hs);
     const lat = o * 15;
     const c = at(t, hs, lat);
@@ -158,7 +181,8 @@ export function runPlan(t: Track = TRACKS['capwood-run']): RunPlan {
   }
 
   // ---- Summit ------------------------------------------------------------------------------------------------------
-  const SUMMIT = 1788;
+  const J = junctionS(t); // where the climb ends and the summit traverse starts
+  const SUMMIT = J + 63;
   sign('street', 'SUMMIT. Admire the view later.', SUMMIT - 18, 10);
   {
     const lat = 15;
@@ -190,7 +214,7 @@ export function runPlan(t: Track = TRACKS['capwood-run']): RunPlan {
 
   // ---- Descent: the hubcap stump ----------------------------------------------------------------------------------
   {
-    const s = 2040;
+    const s = J + 315;
     const lat = -13;
     const c = at(t, s, lat);
     put('tree-stump', s, lat, { scale: 2.4, solid: { r: 0.8, h: 0.8 } });
@@ -203,7 +227,7 @@ export function runPlan(t: Track = TRACKS['capwood-run']): RunPlan {
       id: 'run-hubcap-stump', name: 'The Hubcap Stump', x: c.x, z: c.z,
       story: 'A stump with every hubcap the Run has ever lost nailed round it, in order of embarrassment. Nobody has come back for them.',
     });
-    sign('street', 'Section Nine applies beyond this point', 2090, -10);
+    sign('street', 'Section Nine applies beyond this point', J + 365, -10);
   }
 
   // ---- Fords ---------------------------------------------------------------------------------------------------------

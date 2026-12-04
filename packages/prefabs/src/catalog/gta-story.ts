@@ -175,16 +175,16 @@ export const GTA_STORY: readonly PrefabDef[] = [
       { s: 'box', d: [0.98, 0.36, 0.48], at: [0, 0.92, 0.6], c: 'tint' },                        // cab roof cowl
       { s: 'box', d: [0.92, 0.3, 0.04], rot: [-18, 0, 0], at: [0, 0.84, 0.84], c: GLASS_BLUE, alpha: 0.65 }, // windshield
       { s: 'box', d: [1.15, 0.08, 2.26], at: [0, 0.42, 0], c: 'trim' },                          // gold livery stripe
-      { s: 'box', d: [1.16, 0.1, 0.12], at: [0, 0.26, 1.12], c: 'trim' },                        // front ram bumper
-      { s: 'box', d: [1.16, 0.1, 0.12], at: [0, 0.26, -1.12], c: 'trim' },                       // rear bumper
+      { s: 'box', d: [1.16, 0.1, 0.12], at: [0, 0.26, 1.12], c: 'trim', name: 'bumper-front' },                        // front ram bumper
+      { s: 'box', d: [1.16, 0.1, 0.12], at: [0, 0.26, -1.12], c: 'trim', name: 'bumper-rear' },                       // rear bumper
       { s: 'box', d: [0.48, 0.12, 0.42], at: [0, 0.46, 0.35], c: 'black' },                      // driver seat (top 0.52)
-      { s: 'box', d: [0.76, 0.09, 0.18], at: [0, 1.14, 0.45], c: 'gold', glow: true }, // amber roof lightbar
+      { s: 'box', d: [0.76, 0.09, 0.18], at: [0, 1.14, 0.45], c: 'gold', glow: true, name: 'siren' }, // amber roof lightbar
       { s: 'box', d: [0.03, 0.42, 0.42], at: [0.58, 0.55, 0.7], c: 'tint', group: 'door-left' },   // left cab door (hinged at the front edge)
       { s: 'box', d: [0.03, 0.42, 0.42], at: [-0.58, 0.55, 0.7], c: 'tint', group: 'door-right' }, // right cab door
       { s: 'cyl', d: [0.18, 0.18, 0.03], rot: [90, 0, 0], at: [0, 0.72, -1.11], c: 'trim', seg: 10 }, // rear seal emblem
       { s: 'cone', d: [0.11, 0.26], rot: [-90, 0, 0], at: [-0.28, 1.22, -0.1], c: 'trim', seg: 10 }, // roof megaphone L
       { s: 'cone', d: [0.11, 0.26], rot: [-90, 0, 0], at: [0.28, 1.22, -0.1], c: 'trim', seg: 10 },  // roof megaphone R
-      { s: 'box', d: [0.14, 0.08, 0.04], at: [-0.36, 0.44, 1.09], c: 'spark', glow: true, mirror: true }, // headlights
+      { s: 'box', d: [0.14, 0.08, 0.04], at: [-0.36, 0.44, 1.09], c: 'spark', glow: true, mirror: true, name: 'headlight' }, // headlights
       { s: 'cyl', d: [0.22, 0.22, 0.16], rot: [0, 0, 90], at: [-0.58, 0.22, -0.72], c: TYRE, seg: 12, group: 'wheel-0' },
       { s: 'cyl', d: [0.22, 0.22, 0.16], rot: [0, 0, 90], at: [0.58, 0.22, -0.72], c: TYRE, seg: 12, group: 'wheel-1' },
       { s: 'cyl', d: [0.22, 0.22, 0.16], rot: [0, 0, 90], at: [-0.58, 0.22, 0.72], c: TYRE, seg: 12, group: 'wheel-2' },
@@ -216,7 +216,7 @@ export const GTA_STORY: readonly PrefabDef[] = [
       { s: 'box', d: BD(1.6, 0.5, 1.4), at: B(0, 1.65, 3.3), c: 'black' },                       // driver seat (top 1.9)
       { s: 'cyl', d: BD(0.14, 0.14, 1.2), rot: [25, 0, 0], at: B(0, 2.25, 3.95), c: 'steel', seg: 8 }, // steering post
       { s: 'ring', d: BD(0.45, 0.08), rot: [-25, 0, 0], at: B(0, 2.75, 4.15), c: 'black', seg: 10 }, // steering wheel
-      { s: 'cone', d: BD(0.45, 1.1), rot: [-90, 0, 0], at: B(0, 2.1, 4.6), c: 'gold', seg: 10 }, // horn cannon
+      { s: 'cone', d: BD(0.45, 1.1), rot: [-90, 0, 0], at: B(0, 2.1, 4.6), c: 'gold', seg: 10, name: 'horn' }, // horn cannon
       // 30-foot mud-boot mounted on flatbed (y = 1.6..9.0 design => 0.4..2.25 scaled)
       { s: 'box', d: BD(2.6, 0.6, 4.8), at: B(0, 1.9, -0.3), c: 'dirt' },                        // mud-caked boot sole
       { s: 'box', d: BD(2.4, 1.4, 3.8), at: B(0, 2.8, -0.4), c: 'leather' },                     // boot foot upper
@@ -230,6 +230,9 @@ export const GTA_STORY: readonly PrefabDef[] = [
       { s: 'cyl', d: BD(1.1, 1.1, 0.65), rot: [0, 0, 90], at: B(2.1, 1.1, -2.5), c: TYRE, seg: 12, group: 'wheel-1' },
       { s: 'cyl', d: BD(0.75, 0.75, 0.5), rot: [0, 0, 90], at: B(-1.9, 0.75, 2.9), c: TYRE, seg: 12, group: 'wheel-2' },
       { s: 'cyl', d: BD(0.75, 0.75, 0.5), rot: [0, 0, 90], at: B(1.9, 0.75, 2.9), c: TYRE, seg: 12, group: 'wheel-3' },
+      { s: 'cyl', d: BD(0.08, 0.08, 1.4), at: B(0, 9.5, -1.2), c: 'steel', seg: 6 },                  // flag pole (appended)
+      { s: 'box', d: BD(0.9, 0.55, 0.06), at: B(0.5, 9.8, -1.2), c: 'tint', name: 'flag' },          // parade flag (appended)
+      { s: 'ball', d: BD(0.3), at: B(1.4, 1.9, 4.55), c: 'spark', seg: 6, glow: true, mirror: true, name: 'lamp' }, // float lamps (appended)
     ],
   },
   {
@@ -258,7 +261,7 @@ export const GTA_STORY: readonly PrefabDef[] = [
       { s: 'box', d: [1.14, 0.08, 2.48], at: [0, 1.24, 0], c: 'tint' },                          // roof cap
       { s: 'box', d: [0.96, 0.36, 0.04], at: [0, 0.96, 1.22], c: GLASS_BLUE, alpha: 0.65 },      // front windshield
       { s: 'box', d: [0.04, 0.32, 1.85], at: [0.56, 0.96, -0.12], c: GLASS_BLUE, alpha: 0.6, mirror: true }, // side windows
-      { s: 'box', d: [0.7, 0.14, 0.05], at: [0, 1.18, 1.24], c: 'gold', glow: true },            // route sign
+      { s: 'box', d: [0.7, 0.14, 0.05], at: [0, 1.18, 1.24], c: 'gold', glow: true, name: 'sign' },            // route sign
       { s: 'box', d: [0.45, 0.14, 0.4], at: [0, 0.45, 0.75], c: 'black' },                       // driver seat (top 0.52)
       { s: 'box', d: [0.04, 0.42, 0.36], at: [-0.61, 0.5, 0.98], c: 'tint', group: 'door-right' }, // passenger door (right side, hinged at the front)
       // Dandelion Fizz side ad banner
@@ -267,7 +270,7 @@ export const GTA_STORY: readonly PrefabDef[] = [
       // Snail-shell roof dome
       { s: 'ball', d: [0.48], at: [0, 1.48, -0.15], scale: [0.85, 0.8, 1.15], c: 'shell', seg: 10 }, // snail shell dome
       { s: 'ring', d: [0.32, 0.08], at: [0.36, 1.5, -0.15], rot: [0, 90, 0], c: 'terracotta', seg: 10, mirror: true }, // shell spiral
-      { s: 'box', d: [0.14, 0.08, 0.04], at: [-0.36, 0.4, 1.24], c: 'spark', glow: true, mirror: true }, // headlights
+      { s: 'box', d: [0.14, 0.08, 0.04], at: [-0.36, 0.4, 1.24], c: 'spark', glow: true, mirror: true, name: 'headlight' }, // headlights
       { s: 'cyl', d: [0.22, 0.22, 0.16], rot: [0, 0, 90], at: [-0.58, 0.22, -0.78], c: TYRE, seg: 12, group: 'wheel-0' },
       { s: 'cyl', d: [0.22, 0.22, 0.16], rot: [0, 0, 90], at: [0.58, 0.22, -0.78], c: TYRE, seg: 12, group: 'wheel-1' },
       { s: 'cyl', d: [0.22, 0.22, 0.16], rot: [0, 0, 90], at: [-0.58, 0.22, 0.78], c: TYRE, seg: 12, group: 'wheel-2' },
@@ -295,7 +298,7 @@ export const GTA_STORY: readonly PrefabDef[] = [
     ],
     parts: [
       { s: 'box', d: [0.88, 0.18, 1.48], at: [0, 0.34, 0.05], c: 'iron-dark' },                  // chassis frame
-      { s: 'box', d: [0.72, 0.34, 0.58], at: [0, 0.54, 0.58], c: 'tint' },                       // front hood
+      { s: 'box', d: [0.72, 0.34, 0.58], at: [0, 0.54, 0.58], c: 'tint', name: 'hood' },                       // front hood
       { s: 'box', d: [0.78, 0.07, 0.66], at: [0, 0.70, 0.58], c: 'trim' },                        // hood trim stripe (proud of the hood on every side, top 2.5 cm over it)
       { s: 'box', d: [0.46, 0.14, 0.42], at: [0, 0.49, 0.05], c: 'black' },                      // driver seat (top 0.56)
       { s: 'box', d: [0.46, 0.32, 0.08], at: [0, 0.72, -0.14], c: 'black' },                     // seat back
@@ -313,6 +316,7 @@ export const GTA_STORY: readonly PrefabDef[] = [
       { s: 'cyl', d: [0.26, 0.26, 0.18], rot: [0, 0, 90], at: [0.52, 0.26, -0.45], c: TYRE, seg: 12, group: 'wheel-1' },
       { s: 'cyl', d: [0.17, 0.17, 0.14], rot: [0, 0, 90], at: [-0.46, 0.17, 0.65], c: TYRE, seg: 10, group: 'wheel-2' },
       { s: 'cyl', d: [0.17, 0.17, 0.14], rot: [0, 0, 90], at: [0.46, 0.17, 0.65], c: TYRE, seg: 10, group: 'wheel-3' },
+      { s: 'ball', d: [0.045], at: [0.25, 0.6, 0.89], c: 'spark', seg: 6, glow: true, mirror: true, name: 'lamp' }, // lamps (appended)
     ],
   },
 

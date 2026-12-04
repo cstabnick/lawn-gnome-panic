@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/outskirts/sights.ts, games/gnome-theft-auto/src/quests/story/58-the-reeves-barn.ts, docs/lore/rulings.md#r-234]
 related: [pebblewick, pebblewick-square, yarrow-potsherd, pebblewick-water-tower]

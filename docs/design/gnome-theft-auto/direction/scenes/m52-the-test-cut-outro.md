@@ -38,7 +38,7 @@ gag on top (bible section 3: a closer ends on the threat or the look, never a ga
 | 2 | 3-8 | Setup | Thrift at the fence: it stopped at my fence, pointing at the town |
 | 3 | 8-20 | The date | a slow crane up over the fence road along the line; the horn on its post: the longest day; "Every garden. One height." |
 | 4 | 20-23 | Silence | Peony cu; music out; crickets |
-| 5 | 23-34 | Turn | Peony to the player: Hedgeworth is with you, all of it, what is left; Basil: all of it, champ; Tansy: four parts; the player: and stopped three |
+| 5 | 23-34 | Turn | Peony to the player: Hedgeworth is with you, all of it, what is left; Basil: all of it, champ; Tansy: four parts; the player: and cost him three (FX23, G11#5: a photograph does not stop money, it costs him) |
 | 6 | 34-39 | Button | Pip steps up beside the player; pull out to the crew in a line in the cart lamps, the horn above; Peony turns to face the town |
 
 ## 6. Shot list
@@ -58,7 +58,7 @@ lighting the gap (batch-3 notes 13). Peony and the player at eye level on `cover
 | Peony | Hedgeworth is with you, my dear. All of it. What is left. | the sincere beat |
 | Basil | All of it, champ. | |
 | Tansy | Four parts. We've seen them all now. | |
-| player | And stopped three. | the straight man |
+| player | And cost him three. | the straight man |
 
 ## 8. Music and sound
 

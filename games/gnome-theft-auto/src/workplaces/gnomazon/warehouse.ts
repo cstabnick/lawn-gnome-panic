@@ -124,6 +124,7 @@ defineInterior({
   exit: { x: door.x + 2, z: door.z, yaw: Math.PI / 2 },
   size: { w: 36, d: 24, h: 8 },
   theme: WAREHOUSE_THEME,
+  floor: 'concrete',
   ambience: 'silent',
   build(kit) {
     kit.room();
@@ -170,14 +171,14 @@ defineInterior({
     kit.sign('SMILE: YOU ARE ON KPI', -9, 4.6, -11.95, 0, { w: 4.4, h: 0.9, ...ORANGE });
     kit.sign('IF IT FITS, IT SHIPS.\nIF IT DOES NOT FIT, ALSO SHIPS.', -17.95, 3.2, 1, Math.PI / 2, { w: 5.2, h: 1.3, ...PAPER });
     kit.sign('ASSOCIATE OF THE MONTH:\nKPI-9', 17.95, 3.0, -4, -Math.PI / 2, { w: 3.6, h: 1.3, bg: 0x263238, fg: 0xffd54f });
-    putIf(kit, 'gnomazon-break-room-sign', -10, 9.5, Math.PI, { solid: false });
+    putIf(kit, 'gnomazon-break-room-sign', -10, 9.5, Math.PI);
     kit.sign('BREAK ROOM:\nCOMING SOON', -10, 1.9, 9.4, Math.PI, { w: 1.4, h: 0.5, ...PAPER });
 
     // --- Vignette 1: the box-in-a-box tower on a pallet -----------------------------------------------------------------
     const pallet = putIf(kit, 'pallet-stack', -14, 5, 0);
     let y = pallet ? topOf(pallet) : 0.15;
     for (const s of [1.3, 0.95, 0.65, 0.4]) {
-      const b = putIf(kit, 'gnomazon-box-open', -14, 5, s * 3, { y, solid: false, size: s });
+      const b = putIf(kit, 'gnomazon-box-open', -14, 5, s * 3, { y, size: s });
       if (b) y += 0.02 * s;
     }
     putIf(kit, 'gnomazon-box-s', -14, 5, 0.3, { y, solid: false, size: 0.15 });

@@ -13,11 +13,12 @@ import { createAmbientGnomes, type AmbientGnomeDef } from '../ambientGnomes';
 import { CAST } from '../cutscene/cast';
 import { COAST } from './config';
 import { currentInterior } from '../interiors';
-import { coastSign } from './sign';
+import { coastSign, signPostBoxes } from './sign';
 import { QUEEN_CABIN_INTERIOR } from './pirateShip';
 import { STALL_KEEPERS } from './stalls';
 import { PROMENADE_FOLK } from './promenade';
 import { BEACH_FOLK } from './beachScenes';
+import { spokewheelDeckY } from './spokewheel';
 import type { CoastPart } from './types';
 
 export type CoastDistrict = 'boardwalk' | 'pier' | 'beach' | 'ship';
@@ -204,6 +205,7 @@ export const COAST_RESIDENTS: readonly AmbientGnomeDef[] = [
   {
     id: 'coast-marram-spokewheel', name: 'Marram Teaspoon', idle: 'point',
     x: -256, z: 1110, yaw: Math.PI,
+    get y() { return spokewheelDeckY(); }, // stands on the boarding platform (G3 N1), not in it
     look: CAST.marram.look,
     bubble: 'Six stalls, six prices, one change-counter. I count it twice.',
   },
@@ -323,6 +325,7 @@ export function installCoastLife(deps: JobsDeps): CoastPart {
       sign.position.set(s.x, surfaceY(v.district, s.x, s.z), s.z);
       sign.rotation.y = s.yaw;
       deps.scene.add(shadowed(sign));
+      signPostBoxes(deps.world.boxes, sign);
       registerCull(sign, 'prop');
     }
   }

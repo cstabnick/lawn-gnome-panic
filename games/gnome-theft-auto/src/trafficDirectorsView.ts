@@ -72,6 +72,25 @@ function buildPodium(): THREE.Object3D {
   return holder;
 }
 
+/** The Pardonlin warden's uniform (a navy Continental one): navy coat and trousers, a kepi, white gloves. */
+const NAVY = 0x1f2a44;
+const PARDONLIN_WARDEN = 'pardonlin-haute-cross';
+let gloveGeo: THREE.SphereGeometry | null = null;
+let gloveMat: THREE.MeshLambertMaterial | null = null;
+
+/** A white glove (a small sphere) at each hand of the gnome; geometry and material are built once. */
+function addGloves(gnome: GnomeModel): void {
+  gloveGeo ??= new THREE.SphereGeometry(0.065, 10, 8);
+  gloveMat ??= new THREE.MeshLambertMaterial({ color: 0xf4f4f0 });
+  for (const arm of [gnome.arms.left, gnome.arms.right]) {
+    const glove = new THREE.Mesh(gloveGeo, gloveMat);
+    glove.name = 'warden-glove';
+    glove.position.set(0, -0.32, 0);
+    glove.castShadow = true;
+    arm.add(glove);
+  }
+}
+
 function buildWarden(d: Director, t: number): Warden {
   const group = new THREE.Group();
   group.name = `director:${d.id}`;
@@ -79,9 +98,12 @@ function buildWarden(d: Director, t: number): Warden {
 
   group.add(buildPodium());
 
-  const look = randomTownLook({ hat: 0xf2c230, shirt: HOA_GREEN });
-  look.equipment = { head: 'hoa-traffic-hat', hand: 'stop-go-paddle' };
+  const continental = d.id === PARDONLIN_WARDEN;
+  const look = randomTownLook(continental ? { hat: NAVY, shirt: NAVY } : { hat: 0xf2c230, shirt: HOA_GREEN });
+  if (continental) look.pants = NAVY;
+  look.equipment = { head: continental ? 'pl-warden-kepi' : 'hoa-traffic-hat', hand: 'stop-go-paddle' };
   const gnome = createGnomeModel(look);
+  if (continental) addGloves(gnome);
   const lift = new THREE.Group();
   lift.position.y = PODIUM_HEIGHT;
   lift.add(gnome.object);

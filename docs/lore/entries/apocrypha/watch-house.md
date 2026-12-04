@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Hat Watch station]
 sources: [docs/lore/rulings.md, docs/design/gnome-theft-auto/society.md, games/gnome-theft-auto/src/police.ts]

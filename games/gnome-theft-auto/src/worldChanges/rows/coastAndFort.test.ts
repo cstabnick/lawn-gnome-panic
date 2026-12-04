@@ -5,7 +5,7 @@ import './coastAndFort';
 import { worldChangeBuilder } from '../registry';
 
 describe('coast and fort world changes', () => {
-  for (const id of ['W11', 'W15']) {
+  for (const id of ['W20', 'W11', 'W15']) {
     it(`${id} builds props`, () => {
       const ctx = { scene: new THREE.Scene(), groundY: () => 0, night: () => 1, ending: () => 'A' as const };
       const out = worldChangeBuilder(id)!(ctx);

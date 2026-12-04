@@ -2,7 +2,8 @@
 // Marshal Clary Mudguard, who fears an HOA permit more than she likes anyone, will release them only if somebody beats the
 // HOA's entry on her oval. The player takes a dirt bike, wins three laps against three HOA riders, then drives a ride out of
 // the yard to the gate. The Carburettors roll out in a line under a green flag, and Clary hands over the bike's keys.
-// Previously: Lulu leads the loyal Carburettors and needs their rides back before the Combine's roads close.
+// Lead-in: Lulu leads the loyal Carburettors and needs their rides back before the Combine's roads close. The Impound now stands
+// at the pits' south end (x 1010..1032, z -616..-600, rutbottom/impound.ts, FX14); the quest car spawns in its first slot.
 // Giver: a new `lulu-dirt-bowl` at the fence by the gate (Lulu is the row's heart; Clary's `rutbottom-clary` marker stays the
 // Knobbly Heat's, which this row unlocks, so one marker does not carry two unrelated jobs).
 import { BOWL_GATE, PITS } from '../../rutbottom/spots';
@@ -58,15 +59,15 @@ const QUEST: QuestDef = {
       kind: 'steal-deliver',
       text: 'Drive an impounded Carburettor ride out of the pits to the gate',
       vehicleKind: 'lowrider',
-      spawnAt: [PITS.minX + 14, PITS.maxZ - 24, -Math.PI / 2],
+      spawnAt: [PITS.minX + 14, PITS.maxZ - 24, -Math.PI / 2], // (1018, -609): slot 0 of the Impound, the car the world hides from this step on
       dropAt: [BOWL_GATE.x, BOWL_GATE.z],
       radius: 8,
       hint: 'The impound yard in the pits, then out through the gate on the road',
       maxDamage: 0.4,
       banter: [
-        'Lulu: "Taped up like a parcel. Tear it off, sugar, it is just beige."',
-        'Lulu: "Mind her paint. She has been through enough paperwork."',
-        'Lulu: "That is my cousin\'s car. Do not hit the posts."',
+        'Lulu: "Ha! Taped up like a parcel. Tear it off, sugar, it\'s just beige."',
+        'Lulu: "Easy on her paint. She\'s been through enough paperwork."',
+        'Lulu: "That\'s my cousin\'s car! Don\'t hit the posts."',
       ],
     },
   ],
@@ -91,13 +92,15 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['lugnut lulu', 'HOA taped six of ours into the Rutbottom Dirt Bowl pits. Roads close soon.'],
-        ['lugnut lulu', 'Clary lets them go if you beat the HOA entry. East, past the campus.'],
-        ['clary', 'Three laps, dirt bike, no cutting the banks. The berm remembers. Go on, then.'],
+        ['tansy', "Power: one down. Pip's been sleeping in your bath."],
+        ['tansy', "I've been on the HOA net. They're sealing the Rutbottom road. Be quick."],
+        ['lugnut lulu', 'Ha! The HOA taped six of ours into the Rutbottom pits. Beige tape!'],
+        ['lugnut lulu', 'Clary frees them if you beat the HOA entry. East, past the university.'],
+        ['clary', 'Three laps. Dirt bike. Banks stay banked. The berm keeps a grudge.'],
       ),
       1: call(
-        ['clary', 'Beaten fair. The yard is open. One ride, out the gate, no scrapes.'],
-        ['lugnut lulu', 'Gate is clear. Bring her out, sugar. The rest follow in a line.'],
+        ["clary", "Beaten fair. Yard's open. One ride, out the gate, no scrapes."],
+        ['lugnut lulu', "Ha! Gate's clear. Bring her out. The rest follow in a line."],
       ),
     },
   },

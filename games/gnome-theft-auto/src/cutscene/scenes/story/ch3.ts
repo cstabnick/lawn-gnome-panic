@@ -4,6 +4,7 @@
 import type { Point, SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { markOf, rideOf, up } from './kit';
+import { CAM_VEST_LOOK } from '../../cast';
 import { CH3B_SCENES } from './ch3b';
 import { CH3C_SCENES } from './ch3c';
 
@@ -46,13 +47,15 @@ export const SALVAGE_RAID_INTRO: SceneScript = {
   stage: { kind: 'world' },
   ambience: 'rain',
   sky: 'golden',
-  direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/salvage-raid-intro.md' },
+  // G10#23: the card reads ACT III, not CHAPTER, so say what kind of scene this is (the act's opener).
+  direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/salvage-raid-intro.md', kind: 'chapter-open' },
   actors: [
     { id: 'player', player: true, at: SR_PLAYER, yaw: towards(SR_PLAYER, SR_CAM) },
     { id: 'tansy', preset: 'tansy', name: 'Tansy Clayfoot', at: SR_TANSY, yaw: towards(SR_TANSY, [-141, 70]), held: null },
     { id: 'pip', preset: 'pip', name: 'Pip Potsworth', at: SR_PIP_SEAT, yaw: -Math.PI / 2 },
     { id: 'pip-hurt', preset: 'pip', name: 'Pip Potsworth', at: SR_PIP_SHIELD, yaw: towards(SR_PIP_SHIELD, SR_RAIDER_SWING), hidden: true, armless: true },
-    { id: 'cam', name: 'Turncoat Cam', look: { hat: 0xf4f4f8, shirt: 0xc9b99b }, at: [0, 0], seatedIn: 'van1', seat: 1, held: 'broom' },
+    // G10#11: from #35 on Cam wears the HOA's beige valet vest over the bible's olive cap.
+    { id: 'cam', preset: 'turncoat cam', name: 'Turncoat Cam', look: CAM_VEST_LOOK, at: [0, 0], seatedIn: 'van1', seat: 1, held: 'broom' },
     { id: 'raider', name: 'HOA Raider', look: { hat: 0x18181e, shirt: 0xc9b99b }, at: [0, 0], seatedIn: 'van2', seat: 1 },
     { id: 'vesper', preset: 'vesper', name: 'Vesper Thorne', at: [0, 0], seatedIn: 'vesper-car', hidden: true },
     { id: 'john', preset: 'bodega', name: 'John Bodega', at: JOHN.at, yaw: JOHN.yaw },
@@ -178,7 +181,7 @@ export const SALVAGE_RAID_INTRO: SceneScript = {
     { do: 'drive', vehicle: 'vesper-car', path: VESPER_OUT, speed: 8, arrive: false, async: true },
     { do: 'wait', s: 1.6 },
     { do: 'stinger', id: 'chapter' },
-    { do: 'title', text: 'CHAPTER 3 — COLD CLAY' },
+    { do: 'title', text: 'ACT III — COLD CLAY, FAR EDGES' },
     { do: 'wait', s: 3 },
     { do: 'title', text: null },
   ],

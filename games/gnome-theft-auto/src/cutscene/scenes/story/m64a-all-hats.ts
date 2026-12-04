@@ -169,7 +169,7 @@ export const P1_TOLL: SceneScript = {
     // Setup: royalty, low and still. She remembers both tolls.
     cut(ROYAL.single('brenda', 'mcu', { height: 'low' })),
     { do: 'gesture', who: 'brenda', name: 'handsUp', s: 1.3, async: true },
-    { do: 'say', who: 'brenda', text: 'Halt, vessel! The Republic remembers you. Fifty acorns, then four spark plugs.' },
+    { do: 'say', who: 'brenda', text: 'Halt, vessel! The Republic remembers you. And both of your tolls.' },
     cut(ROYAL.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'A ship needs New Puddle. For one day.' },
     cut(ROYAL.single('brenda', 'mcu', { height: 'low' })),
@@ -386,13 +386,15 @@ const BUGGY_OFF: Vec2[] = [[450, -60], [450, -20]];
 /** Hogweed's chalk board on its easel, beside the Hedge-Hopper's nose. */
 const BOARD: Vec2 = [461.0, -81.6];
 const PROP_ROW = coverage('hogweed', 'wally', 1);
-const CALL = coverage('tansy', 'player', -1);
+/** G12#1 (FX24): p2 starts itself on the quay where p1's outro left the player; the call comes to them there. */
+const Q_YOU = M_YOU;
 
 /**
- * Noon. At the overlook, Tansy takes Wally's call: water is done. On the apron, Hogweed has re-pitched the propeller of
- * the Underspanners' Hedge-Hopper by a blackboard of ratios; Wally says just fly it. The Bobble is the highest ground in
- * the yard and the only range the HOA never named: a beacon on top, lit at dawn on the longest day. The Dewdrop rolls
- * past everyone. Hogweed goes up by road to build the fire himself. Wally asks for the kid and a stall speed.
+ * Noon, a minute after the flag. On the quay at New Puddle the player's radio crackles: Tansy, at the overlook rail, with
+ * the next cross on the sock. On the apron, Hogweed has re-pitched the propeller of the Underspanners' Hedge-Hopper by a
+ * blackboard of ratios; Wally says just fly it. The Bobble is the highest ground in the yard and the only range the HOA
+ * never named: a beacon on top, lit at dawn on the longest day. The Dewdrop rolls past everyone. Hogweed goes up by road
+ * to build the fire himself. Wally asks for the kid and a stall speed. Back on the quay, Samphire sees her pilot off.
  */
 export const P2_INTRO: SceneScript = {
   id: 'all-hats-p2-intro',
@@ -402,7 +404,10 @@ export const P2_INTRO: SceneScript = {
   ambience: 'wind',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/all-hats-p2-intro.md', kind: 'intro' },
   actors: [
-    { id: 'player', player: true, held: null, at: R_YOU.at, yaw: towards(R_YOU.at, R_TANSY.at) },
+    // The scene leaves the player where it found them: on the quay at the root of the east dock, facing inland.
+    { id: 'player', player: true, held: 'dispatch-radio', at: Q_YOU.at, yaw: Q_YOU.yaw },
+    { id: 'samphire', preset: 'samphire', held: 'toy-cutlass', at: M_SAMPHIRE, yaw: towards([M_SAMPHIRE[0], M_SAMPHIRE[2]], Q_YOU.at) },
+    { id: 'brenda', preset: 'brenda', held: 'feather-duster', at: M_BRENDA, yaw: 0 },
     { id: 'tansy', preset: 'tansy', held: 'dispatch-radio', at: R_TANSY.at, yaw: towards(R_TANSY.at, R_YOU.at) },
     { id: 'wally', preset: 'wally', held: 'dispatch-radio', at: L_WALLY.at, yaw: towards(L_WALLY.at, L_HOG.at) },
     { id: 'hogweed', preset: 'hogweed', at: L_HOG.at, yaw: towards(L_HOG.at, L_WALLY.at) },
@@ -418,15 +423,24 @@ export const P2_INTRO: SceneScript = {
   props: [
     { id: 'board', prefab: 'chalk-equation-board', at: up(BOARD[0], BOARD[1], 0), yaw: towards(BOARD, L_WALLY.at), size: 1.8, by: 'h' },
     { id: 'rail', prefab: 'split-rail-fence', at: up(RAIL_AT[0], RAIL_AT[1], 0), yaw: Math.PI / 2, size: 4, by: 'w' },
+    // The marina as p1's outro left it: the Queen off the dock end with the flamingo on her bow, the throne mid-dock.
+    { id: 'queen', prefab: 'bathtub-queen', at: M_QUEEN, yaw: Math.PI, size: QUEEN_SIZE, by: 'w' },
+    { id: 'bow-flag', prefab: 'lawn-flamingo', at: queenDeck(M_QUEEN, 0, 2.4), yaw: Math.PI, size: 0.9, by: 'h' },
+    { id: 'throne', prefab: 'deck-chair', at: [640, DOCK_Y, 776.9], yaw: 0, size: 1.3, by: 'w' },
   ],
   steps: [
-    // Hook: the overlook radio crackles in Tansy's hand; the previously in five words.
-    cut(CALL.single('tansy', 'mcu')),
+    // Hook: the quay, the Queen tied up behind, and the radio on the player's belt crackling into the lapping water.
+    { do: 'gesture', who: 'brenda', name: 'sit', s: 0.3, async: true },
+    cut(spot(MARINA, 'quay')),
+    { do: 'sfx', id: 'static', at: 'player', gain: 0.6, async: true },
+    { do: 'wait', s: 1.4 },
+    // The call: Tansy at the overlook rail, the sock pegged in front of her. Water is done; air is not.
+    cut(shot('tansy', 'mcu', { side: -25 })),
     { do: 'sfx', id: 'static', at: 'tansy', gain: 0.5, async: true },
     { do: 'say', who: 'tansy', text: "The Queen's in. Water's done." },
-    cut(CALL.single('player', 'mcu')),
+    cut(shot('player', 'mcu', { side: 25 })),
     { do: 'say', who: 'player', text: 'And air?' },
-    cut(CALL.single('tansy', 'mcu')),
+    cut(shot('tansy', 'mcu', { side: -25 })),
     { do: 'sfx', id: 'static', at: 'tansy', gain: 0.6, async: true },
     { do: 'say', who: 'tansy', text: 'Air is arguing.' },
     // The apron: a Hedge-Hopper with its cowling off, a spanner on the hub, a blackboard of ratios.
@@ -484,10 +498,17 @@ export const P2_INTRO: SceneScript = {
     cut(shot('wally', 'mcu')),
     { do: 'sfx', id: 'static', at: 'wally', gain: 0.5, async: true },
     { do: 'say', who: 'wally', text: 'Tansy. Send the kid. And a stall speed.' },
-    // Button: Tansy, at the rail, to the player. One word.
-    cut(CALL.single('tansy', 'mcu')),
+    // Tansy, at the rail, to the player down the radio. One word.
+    cut(shot('tansy', 'mcu', { side: -25 })),
     beat('beat'),
     { do: 'say', who: 'tansy', text: 'Twenty-two.' },
+    // Button: back on the quay. The captain who needed a pilot sees hers off, and the ship's bell agrees.
+    cut(shot('samphire', 'mcu', { toward: 'player', side: 25, height: 'low' })),
+    { do: 'gesture', who: 'samphire', name: 'salute', s: 1.4, async: true },
+    { do: 'say', who: 'samphire', text: 'Fair winds, pilot! Mind the clouds. They have no channels at all.' },
+    cut(shot('player', 'fs', { side: 155, height: 'high' })),
+    { do: 'gesture', who: 'player', name: 'wave', s: 1.2, async: true },
+    { do: 'sfx', id: 'bell', at: 'samphire', gain: 0.5, async: true },
     beat('pause'),
   ],
 };

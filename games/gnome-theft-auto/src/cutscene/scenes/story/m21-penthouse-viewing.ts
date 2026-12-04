@@ -4,6 +4,7 @@
 // choice that is cosmetic. Notes: docs/design/gnome-theft-auto/direction/scenes/m21-penthouse-viewing-*.md.
 import type { SceneScript, ScriptActor, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
+import { CAM_VEST_LOOK } from '../../cast';
 import { markOf, spot } from './kit';
 
 type Look = NonNullable<ScriptActor['look']>;
@@ -19,7 +20,6 @@ const onRoof = (p: Vec2, h = 0): Vec3 => [p[0], ROOF + h, p[1]];
 /** Beige: the HOA courier's coat and Cam's new vest. */
 const BEIGE = 0xd8c8a8;
 const COURIER_LOOK: Look = { hat: BEIGE, shirt: BEIGE, pants: 0xbcae94, beard: 0xeeeeee };
-const CAM_VEST: Look = { shirt: BEIGE };
 
 /** Vesper's recorded voice on the card: an off-screen speaker at his cast pitch. */
 const CARD = 'Vesper (card)';
@@ -115,7 +115,7 @@ export const M21_GATE: SceneScript = {
     { id: 'player', player: true, held: null, at: GATE_PLAYER.at, yaw: towards(GATE_PLAYER.at, GATE_GARY.at) },
     { id: 'gary', preset: 'gary', held: null, at: GATE_GARY.at, yaw: towards(GATE_GARY.at, GATE_PLAYER.at) },
     // Cam, in a vest, with a valet's key where the broom used to be. He never speaks.
-    { id: 'cam', preset: 'turncoat cam', look: CAM_VEST, held: 'brass-key', at: GATE_CAM.at, yaw: GATE_CAM.yaw },
+    { id: 'cam', preset: 'turncoat cam', look: CAM_VEST_LOOK, held: 'brass-key', at: GATE_CAM.at, yaw: GATE_CAM.yaw },
   ],
   steps: [
     // Hook: Gary takes the card and sighs.

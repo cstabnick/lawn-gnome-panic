@@ -24,7 +24,7 @@ and she tips her hard hat to this one. It makes the player care about what they 
 
 | Character | Objective | Obstacle | Tactic(s) | Change by the end |
 | --- | --- | --- | --- | --- |
-| Ragwort | to see Old Spin turn again | eleven years of silence | quiet, short, then back to numbers | the first pinwheel freed; she is steadier |
+| Ragwort | to see Old Spin turn again | nine years of silence | quiet, short, then back to numbers | the first pinwheel freed; she is steadier |
 | The player | to know how long, what next | none | two one-word questions | has the next job |
 
 ## 4. Subtext
@@ -38,7 +38,7 @@ Ragwort cried at the first pinwheel she ever freed (characters.md). The tipped h
 | 1 | 0-3 | Hook | the blades above the crest, still; a creak, a shudder, a whoosh that keeps going; no picture of a spinning blade, only sound |
 | 2 | 3-7 | Setup | Ragwort runs up the crest, hard hat in hand |
 | 3 | 7-13 | Turn | the sincere beat: "Hello, Old Spin." She tips her hat. Silence held |
-| 4 | 13-27 | Resolve | "How long?" "Eleven years." The next job: Sulks, two linemen, clipboards |
+| 4 | 13-27 | Resolve | "How long?" "Nine years." The next job: Sulks, two linemen, clipboards |
 | 5 | 27-31 | Button | a dolly along the ridge east toward Sulks; Ragwort puts her hat back on |
 
 ## 6. Shot list
@@ -57,9 +57,9 @@ Ragwort cried at the first pinwheel she ever freed (characters.md). The tipped h
 | --- | --- | --- |
 | Ragwort | Hello, Old Spin. | the sincere beat; no gag on top of it |
 | Player | How long? | |
-| Ragwort | Eleven years, four months. Two more, then all ten sing. Sulks next. | the numbers are her voice |
+| Ragwort | Nine years, four months. Two more, and all ten sing. Sulks next. | the numbers are her voice |
 | Player | Linemen? | |
-| Ragwort | Two. With clipboards. Mind the clipboards. | the HOA joke, after the sincere beat, not on it |
+| Ragwort | Two. With clipboards. Heavier than they look. | the HOA joke, after the sincere beat, not on it |
 
 ## 8. Music and sound
 

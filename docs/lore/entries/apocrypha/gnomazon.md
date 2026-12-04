@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E25-jobs-3.md]
 related: [gnomazon-fc-1, kpi-9, dust-flats]
@@ -21,7 +21,7 @@ Gnomazon, "Everything, Eventually": a parcel company that sells anything and del
 
 ## In the games
 
-Planned (E25). The warehouse job. See R-209.
+The warehouse job. See R-209.
 
 ## Loose threads
 

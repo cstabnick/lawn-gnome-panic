@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Turfton Parks, the city greens]
 sources: [docs/roadmaps/gta-parks-and-fringe.md, games/gnome-theft-auto/src/parks/blocks.ts]

@@ -58,7 +58,7 @@ export function buildHallsWest(kit: InteriorKit): void {
   place('root-bundle', -46, 26.5, 0, { solid: false, y: crateTop[1] });
   place('root-bundle', -35.5, 26.5, 0, { solid: false, y: crateTop[3] });
   place('root-bundle', -48.5, 20, 0, { solid: false, y: crateTop[5] });
-  place('root-bundle', -37, 20, 0, { solid: false });
+  place('root-bundle', -37, 20, 0);
   kit.sign('ROOTS: SORTED BY SMELL\nAsk Old Tamp, do not sniff yourself', -46, 1.8, 12.03, 0, { w: 2.6, h: 0.8 });
   kit.sign('LOANED, NOT EATEN (we eat grubs)', -30.05, 1.8, 24, W, { w: 2.4, h: 0.5 });
   // Vignette 3: a gnome's lost spade, cleaned and hung on the north wall.
@@ -95,7 +95,7 @@ export function buildHallsWest(kit: InteriorKit): void {
   // ---- The west galleries -------------------------------------------------------------------------------------
   place('mole-lamp-lit', -24, 16.3, 0, { solid: false, y: 1.5 });
   place('mole-lamp-lit', -16, 19.7, N, { solid: false, y: 1.5 });
-  place('root-bundle', -22, 19.2, 0, { solid: false });
+  place('root-bundle', -22, 19.2, 0);
   place('mole-lamp-lit', -24, -31.7, 0, { solid: false, y: 1.5 });
   place('mole-lamp-lit', -18, -28.3, N, { solid: false, y: 1.5 });
 }

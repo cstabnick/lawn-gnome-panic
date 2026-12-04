@@ -8,7 +8,7 @@ era: now
 status: draft
 games: [gnome-theft-auto]
 aliases: [the Round Door]
-sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-164]
+sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-164, docs/lore/rulings.md#r-257]
 related: [loamdeep, the-burrowfolk, old-mother-tumblesoil, nubbin, mossy-wood, dj-moleman]
 ---
 
@@ -26,7 +26,7 @@ The door is a round stone, hung so that a mole's shoulder opens it and a spade d
 
 ## In the games
 
-Planned (batch 3). The mole-entrance site in the Mossy Wood area epic, with the interior in E05's cell. Quest 24 (`m24-the-burrow-door`) ends here. It gets a lantern and Sorrel's "Moles are neighbours" sign (W06). E17 puts Nubbin beside it and the Burrowfolk's halls (`loamdeep`) behind it.
+The mole-entrance site in the Mossy Wood area epic, with the interior in E05's cell. Quest 24 (`m24-the-burrow-door`) ends here. It gets a lantern and Sorrel's "Moles are neighbours" sign (W06). E17 puts Nubbin beside it and the Burrowfolk's halls (`loamdeep`) behind it. R1 review (FX16, R-257): the porch is dug into the mound between earth cheeks, with stones, roots, wildflowers on the dome, a mole-height letterbox, a boot scraper, and a trail of molehills north toward Hedgeworth Links.
 
 ## Loose threads
 

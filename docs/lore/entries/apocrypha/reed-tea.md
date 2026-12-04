@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [a cup of reed tea, the reed tea cup]
 sources: [games/gnome-theft-auto/src/societies/flock/tent.ts, games/gnome-theft-auto/src/societies/flock/build.ts, games/gnome-theft-auto/src/societies/config.ts, docs/lore/rulings.md#r-163]

@@ -62,8 +62,9 @@ export const LANDMARKS: readonly LandmarkTower[] = [
       sign: SIGN.STINK_GRO, mural: SIGN.MURAL_SLUG,
     },
   },
+  // FX07: City Hall replaced Buck-Iron's tower on block (30, -90) (world.ts buildCityHall); the brand stays on its billboards.
   {
-    id: 'buck-iron-tower', name: 'Buck-Iron Tower', owner: 'Buck-Iron', blockX: 30, blockZ: -90, slot: 0, poi: true,
+    id: 'buck-iron-tower', name: 'Buck-Iron Tower', owner: 'Buck-Iron', blockX: 30, blockZ: -90, slot: 0, poi: false,
     style: {
       silhouette: 'setback', facade: FACADE.GREEN_GLASS, facadeTint: 0xffffff, trim: 0xd4af37, band: 0xd4af37, ribs: true,
       balconies: false, crown: 'spire', accent: 0xd4af37, lobby: 'lobby', awning: 0x2e7d32, weathering: 'none',

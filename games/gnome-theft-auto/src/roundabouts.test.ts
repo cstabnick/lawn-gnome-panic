@@ -4,7 +4,7 @@ import { HIGHWAYS } from './config';
 import { planRoute } from './errands';
 import { roadRoute } from './route';
 import {
-  ROUNDABOUTS, applyRoundabouts, canDrive, createLapWatch, islandOnLeft, islandRadius, onRing, roundaboutAt,
+  ROUNDABOUTS, applyRoundabouts, canDrive, createLapWatch, islandOnLeft, islandRadius, onRing, roundaboutAt, spokeMouths,
 } from './roundabouts';
 import type { RoadNode } from './types';
 
@@ -60,6 +60,21 @@ describe('roundabouts', () => {
       expect(roundaboutAt(rb.x, rb.z)).toBe(rb);
       expect(onRing(rb, rb.x + rb.r, rb.z)).toBe(true);
       expect(onRing(rb, rb.x, rb.z)).toBe(false);
+    }
+  });
+
+  it('spokeMouths: every ring has mouths where spoke roads end, on the ring', () => {
+    for (const rb of ROUNDABOUTS) {
+      const mouths = spokeMouths(rb);
+      expect(mouths.length, rb.id).toBeGreaterThanOrEqual(2);
+      const spokeEnds = HIGHWAYS.filter((h) => !h.id.startsWith('roundabout/')).flatMap((h) => h.points);
+      for (const m of mouths) {
+        expect(m.angle).toBeGreaterThanOrEqual(-Math.PI);
+        expect(m.angle).toBeLessThanOrEqual(Math.PI);
+        expect(m.width).toBeGreaterThan(0);
+        const x = rb.x + Math.cos(m.angle) * rb.r, z = rb.z + Math.sin(m.angle) * rb.r;
+        expect(spokeEnds.some((p) => Math.hypot(p[0] - x, p[1] - z) <= 1.5), `${rb.id} ${m.angle}`).toBe(true);
+      }
     }
   });
 

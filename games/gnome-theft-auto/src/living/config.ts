@@ -55,7 +55,8 @@ export const STATION = { x: -1560, z: -1150, hw: 25, hd: 20, door: { x: -1540, z
 
 /** The three bird hides (12 x 12 sites). `yaw` is where the viewing slot faces (three.js rotation.y, 0 = +z/south). */
 export const UNMOWN_HIDES = [
-  { id: 'unmown-hide-1', name: 'Reedmere Hide', x: -1050, z: -1550, yaw: 0 },           // looks south over the marsh
+  // FX15 (G6#10): on the marsh's north shore (the water starts at z -1605), looking north-west over it.
+  { id: 'unmown-hide-1', name: 'Reedmere Hide', x: -1070, z: -1597, yaw: Math.PI },     // looks north-west over the marsh
   { id: 'unmown-hide-2', name: 'Meadow Hide', x: -560, z: -1490, yaw: Math.PI },        // looks north over the Long Meadow
   { id: 'unmown-hide-3', name: 'Wood Hide', x: -1700, z: -1330, yaw: Math.PI },         // looks north into Oldroot Wood
 ] as const;

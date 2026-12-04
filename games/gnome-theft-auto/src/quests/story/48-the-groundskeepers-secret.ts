@@ -3,7 +3,8 @@
 // drives the family in a golf cart from the ninth green to Thrift's shed, leads Basil's cart down the trap-lined cart path and
 // back, and then shows him the two things that clear the mole of the final: the sprinkler head and the ball. A mole moved
 // Basil's ball because the sprinkler was about to drown it. Basil kneels on the ninth, puts a hand on Nubbin's back (sincere,
-// no gag on top) and points down to Loamdeep. Nubbin is the mole; the family is "the mole family" in the passenger step.
+// no gag on top) and points down to Loamdeep. The ninth-green family are Nubbin's cousins (the Sifts' Hedgeworth branch): Pim
+// moved the ball, and Nubbin, who carries their post, comes up in the mid to speak for them. "The mole family" in the passenger step.
 // Scenes: cutscene/scenes/story/m48-the-groundskeepers-secret.ts. Stages: quests/stages/story/s48-the-groundskeepers-secret.ts.
 import { HOLES, SHED } from '../../golf/types';
 import type { CheckpointDef, QuestDef } from '../types';
@@ -51,12 +52,12 @@ const QUEST: QuestDef = {
       vehicle: { kind: 'golf-cart', at: [FAMILY[0] + 3.5, FAMILY[1] - 3, -Math.PI / 2] },
       hint: "The ninth green, then Thrift's shed. A golf cart is parked by the green.",
       banter: [
-        'Nubbin: "If you please, we are very small and the cart is very loud."',
+        'Pim: "If you please, we are very small and the cart is very loud."',
         'The smallest pup: "Again! Go over the bump again!"',
-        'Nubbin: "Thrift said the ride was gentle. He did not say who for."',
+        'Pim: "Thrift said the ride was gentle. He did not say who for."',
       ],
-      onBoard: 'Nubbin: "Mind the bumps, if you please. There are eleven of us and one satchel."',
-      onDrop: 'Thrift, from the shed door: "In, in. Mind the watering can. It is my best one."',
+      onBoard: 'Pim: "Gently, if you please. There are nine of us and one satchel."',
+      onDrop: 'Thrift, from the shed door: "In, in. Not the watering can. It\'s my best one."',
     },
     {
       kind: 'checkpoints',
@@ -64,7 +65,7 @@ const QUEST: QuestDef = {
       points: TRAP_LINE,
       maxDamage: 0.4,
       seconds: 100,
-      hint: "The cart path round the east side of the course: take the golf cart (or run), keep ahead of Basil, mind the red flags",
+      hint: "The cart path round the east side of the course: take the golf cart (or run), keep ahead of Basil, and keep clear of the red flags",
     },
     {
       kind: 'inspect',
@@ -91,7 +92,7 @@ const QUEST: QuestDef = {
       ],
     },
   ],
-  doneText: 'Basil knelt on the ninth green and a mole forgave him. The family is safe in the shed, and Loamdeep is under your feet.',
+  doneText: "Basil knelt on the ninth green and a mole forgave him. The family's safe in Thrift's shed, and Loamdeep is under your feet.",
 };
 
 export const STORY: StoryFile = {
@@ -99,14 +100,14 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['thrift', 'Previously: you saw a molehill, and did not ask. There is a family under my ninth.'],
-        ['thrift', 'Basil is coming with a trap-line. Drive them to my shed, gently.'],
-        ['thrift', 'Three hundred and fifty acorns. And do not sneeze near the grass.'],
+        ['thrift', "You saw a molehill and didn't ask. I'm obliged. There's a family under my ninth."],
+        ['thrift', "Basil's coming with a trap-line. Drive them to my shed. Gently."],
+        ['thrift', "And don't sneeze near the grass. She listens."],
       ),
-      1: call(['thrift', 'He lays traps along the cart path. Run it ahead of him, mind the flags.']),
+      1: call(['thrift', "He's laying traps along the cart path. Run it ahead of him. Keep off the flags."]),
       2: call(
-        ['basil', 'Where are the pests, Thrift? I can smell fur. As they say.'],
-        ['thrift', 'Show him the sprinkler, then the ball. It was never the mole.'],
+        ['basil', "Out of my way, Thrift. I can smell fur."],
+        ['thrift', "Show him the sprinkler, then the ball. Nobody stole a thing."],
       ),
     },
   },

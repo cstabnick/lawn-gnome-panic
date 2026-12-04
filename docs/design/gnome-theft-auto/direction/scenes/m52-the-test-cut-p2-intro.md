@@ -4,7 +4,7 @@
 | --- | --- |
 | Scene | `m52-the-test-cut-p2-intro` in `src/cutscene/scenes/story/m52-the-test-cut.ts` |
 | Played by | quest `m52-the-test-cut-p2` (Mow Line) as its intro |
-| Kind and length | `intro`, aim 30-60 s; 32.9 s |
+| Kind and length | `intro`, aim 30-60 s; 39.3 s (FX23) |
 | Where, when | stage `m52-ninth-test` (the ninth green), dusk, `sky: 'golden'` |
 | Before / after | p1 mid (Vesper: "Thank you, caddy") / drive Tumblesoil's family to the Burrow Door |
 
@@ -52,11 +52,12 @@ view, before and after (the machine is moved between cuts, never in a shot). End
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Thrift | Hush now. It is only the gala. | to the grass |
+| Thrift | Hush now. It's only the gala. | to the grass |
 | Tumblesoil | That is not the gala, dear one. | |
 | Basil | The little flags, ma'am. They run straight across the ninth. | he works it out |
 | Peony | Basil. Thrift. Off my green. | |
-| Thrift | It is not your green, ma'am. It is theirs. | the moles |
+| Thrift | It's not your green, ma'am. It's theirs. | the moles |
+| Thrift | They went home to the green when Basil made his peace. | FX23, G11#4: #48 moved them to his shed; Basil nods |
 | Tumblesoil | Moles first, if it pleases the Hall. Then the rest. | outline comms 2 |
 | Peony | ...Moles first. Fetch a cart, my dear. Quickly. | the objective in the button |
 

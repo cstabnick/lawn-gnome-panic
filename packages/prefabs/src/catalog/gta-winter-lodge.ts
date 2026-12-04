@@ -41,17 +41,18 @@ export const GTA_WINTER_LODGE: readonly PrefabDef[] = [
       { s: 'box', d: [1.0, 0.7, 0.04], at: [3.0, 1.5, -3.32], c: 'yellow', glow: true },                 // back windows
       { s: 'box', d: [0.14, 0.14, 4.4], at: [-2.6, 5.12, 2.0], c: 'wood-dark' },                         // sock boom from the ridge
       { s: 'box', d: [0.05, 0.4, 0.05], at: [-2.6, 4.9, 4.15], c: 'wood-dark' },                         // sock hanger
-      { s: 'box', d: [1.1, 0.3, 0.46], at: [-2.6, 4.70, 4.15], c: 'red' },                          // sock stripe 1
-      { s: 'box', d: [1.1, 0.3, 0.46], at: [-2.6, 4.40, 4.15], c: 'white' },                          // sock stripe 2
-      { s: 'box', d: [1.1, 0.3, 0.46], at: [-2.6, 4.10, 4.15], c: 'red' },                          // sock stripe 3
-      { s: 'box', d: [1.1, 0.3, 0.46], at: [-2.6, 3.80, 4.15], c: 'white' },                          // sock stripe 4
-      { s: 'box', d: [1.1, 0.3, 0.46], at: [-2.6, 3.50, 4.15], c: 'red' },                          // sock stripe 5
-      { s: 'box', d: [1.1, 0.3, 0.46], at: [-2.6, 3.20, 4.15], c: 'white' },                          // sock stripe 6
-      { s: 'box', d: [1.1, 0.3, 0.46], at: [-2.6, 2.90, 4.15], c: 'red' },                          // sock stripe 7
-      { s: 'box', d: [1.22, 0.14, 0.5], at: [-2.6, 4.92, 4.15], c: 'white' },                         // sock cuff
-      { s: 'box', d: [1.1, 0.3, 0.46], at: [-2.6, 2.6, 4.15], c: 'red' },                           // sock heel
-      { s: 'box', d: [1.9, 0.5, 0.45], at: [-1.95, 2.3, 4.15], c: 'red' },                          // sock foot
-      { s: 'box', d: [0.4, 0.5, 0.47], at: [-1.1, 2.3, 4.15], c: 'white' },                         // sock toe
+      { s: 'cyl', d: [0.32, 0.31, 0.3], at: [-2.60, 4.45, 4.15], rot: [0, 0, -6.6], c: 'red', seg: 10 },                  // sock leg ring 1
+      { s: 'cyl', d: [0.31, 0.30, 0.3], at: [-2.63, 4.15, 4.15], rot: [0, 0, -6.6], c: 'white', seg: 10 },                  // sock leg ring 2
+      { s: 'cyl', d: [0.30, 0.29, 0.3], at: [-2.66, 3.85, 4.15], rot: [0, 0, -6.6], c: 'red', seg: 10 },                  // sock leg ring 3
+      { s: 'cyl', d: [0.29, 0.28, 0.3], at: [-2.69, 3.55, 4.15], rot: [0, 0, -6.6], c: 'white', seg: 10 },                  // sock leg ring 4
+      { s: 'cyl', d: [0.28, 0.27, 0.3], at: [-2.72, 3.25, 4.15], rot: [0, 0, -6.6], c: 'red', seg: 10 },                  // sock leg ring 5
+      { s: 'cyl', d: [0.27, 0.26, 0.3], at: [-2.75, 2.95, 4.15], rot: [0, 0, -6.6], c: 'white', seg: 10 },                  // sock leg ring 6
+      { s: 'cyl', d: [0.4, 0.38, 0.22], at: [-2.58, 4.72, 4.15], c: 'white', seg: 10 },                          // sock cuff, turned down
+      { s: 'ball', d: [0.33], at: [-2.88, 2.72, 4.15], c: 'red', seg: 8 },                                     // sock heel
+      { s: 'cyl', d: [0.26, 0.26, 0.45], at: [-3.12, 2.72, 4.33], rot: [0, 36.9, 90], c: 'red', seg: 10 },       // sock foot, pointing out and forward
+      { s: 'cyl', d: [0.26, 0.26, 0.35], at: [-3.42, 2.72, 4.555], rot: [0, 36.9, 90], c: 'white', seg: 10 },
+      { s: 'cyl', d: [0.26, 0.26, 0.3], at: [-3.68, 2.72, 4.75], rot: [0, 36.9, 90], c: 'red', seg: 10 },
+      { s: 'ball', d: [0.28], at: [-3.80, 2.72, 4.84], c: 'white', seg: 8 },                                     // sock toe
       { s: 'ball', d: [0.3], at: [-2.6, 5.15, 4.15], c: 'white', seg: 8 },                          // bobble
     ],
   },

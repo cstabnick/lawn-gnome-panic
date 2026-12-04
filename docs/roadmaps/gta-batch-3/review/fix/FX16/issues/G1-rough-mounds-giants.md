@@ -1,0 +1,42 @@
+Epic: FX16 wave 1
+Depends on: none
+Issue: G1 (Sonnet: needs taste; iterate on screenshots)
+
+(Read `docs/roadmaps/gta-batch-3/review/fix/FX16/issues/_env.md` first: environment and rules.)
+
+## Goal
+Hedgeworth Links' rough reads as a giant's garden golf course, not a bog: tall base-less grasses in two or three heights instead of hundreds of identical brown `reed-bed` mounds; gentle grassy mounding along fairway edges and behind greens; the giant plants grouped into a few big stands per hole; some perimeter hedges 3-4 m tall. The line from each tee to its green stays clear (hole 6 "The Drip" must show its water from the tee).
+
+## The findings (editor's text)
+- G6#5: `golf/yard.ts` fills 38 % of the rough band (and the ring round every green) with `reed-bed`, a marsh prefab with a big brown soil base. The result is hundreds of raised brown ovals with cattails across a manicured course; the gnome stands waist-deep in one at Thrift's shed (-1048, 605). Fix: use `reed-bed` only on pond margins (greens.ts does those; not this file). Fill the rough with base-less grasses (`ornamental-grass`, `giant-grass-blade`, `seed-head-grass`) in two or three heights. Vary the density: thicker away from the fairway.
+- G6#7: fairways are flat stripes on flat ground; "a striped lawn to the horizon". 110 giant plants spread thinly over a 300 x 560 m yard; the low hedges (2.4 m band inside the fence) don't break up the views. Fix: gentle mounding along fairway edges and behind greens (visual-only, where the ball does not roll), group the giant plants into a few big stands per hole (hostas round a green, a foxglove spinney at a dogleg) instead of a thin even scatter, raise some perimeter hedges to 3-4 m.
+- G6#24 (shared with issue G2): from the 6th tee (-1282, 932) the Drip's water (pond centre (-1248, 934) r 14, green (-1212, 936) r 10) is hidden by the rough's reed mounds. Keep the line from every tee to its green clear of tall grass.
+
+## Read first
+- `games/gnome-theft-auto/src/golf/yard.ts`: `planYard` (pure plan: `grass`, `giants`, `hedges`, `soft`, ...) and `buildYard` (draws it with `buildStaticCells`). The "Tall grass" section (`grassKinds`, `bandOk`, the green ring loop) and the "Giant plants" section (`wanted = 110`, random clusters) are what you change; the lower hedge band is the three `hedgeLine(..., 2.4, offPlay)` calls.
+- `games/gnome-theft-auto/src/golf/yard.test.ts`: the existing tests (they must keep passing; the "plans ... grass, giants" test checks counts > 0).
+- `games/gnome-theft-auto/src/golf/types.ts` lines 30-310: `YARD`, `HOLES` (each hole: `tee`, `path` (tee ... green polyline), `fairwayWidth`, `green {x,z,r}`, `ponds`), `inPlay(x, z, margin)`, `inYard`, `distToLine(path, x, z)`, `greenRise`.
+- `games/gnome-theft-auto/src/flora/harvest.ts` `addMowablePlants`: grass goes through it (mowable plants, no collider): keep that.
+
+## Change (only `golf/yard.ts` and `golf/yard.test.ts`)
+1. Grass: `grassKinds` never contains `reed-bed`. Use `ornamental-grass` (scale 0.9-1.5), `seed-head-grass` (new prefab id, scale 0.9-1.6; guard with `has(id)` like the others, it lands in parallel) and `giant-grass-blade` (scale 0.7-1.1) in weighted mix. Make density rise with distance from the fairway edge: few tufts at 4-6 m from the fairway edge, thick at 8-12 m (widen the band to about 4..14 m), smaller scales near the fairway, taller far out. The green ring: no reed-bed; base-less grass only on the far side of each green (skip points whose direction from the green centre is within ±60 degrees of the direction back to the tee) and nothing within the tee→green corridor (below).
+2. Tee→green corridor: a pure helper `export function inTeeLine(x: number, z: number, margin = 0): boolean` (true when, for some hole, the point is within `8 + margin` m of the straight segment from `h.tee` to `h.green` centre). No grass, giants or mounds where it is true.
+3. Mounds: a pure `export function planMounds(): { x: number; z: number; r: number; h: number; yaw: number; sx: number }[]` (deterministic, seeded with `mulberry32`): 2-4 low mounds per hole: along both fairway edges (centre 6-12 m outside the fairway edge, r 5-10 m, h 0.35-0.8 m, elongated along the fairway with `sx` 1.3-2) and one or two behind each green (on the side away from the tee, centre `green.r + 7..11` m from the green centre). Every mound's whole footprint must satisfy `!inPlay(x, z, 1)`, `!inTeeLine`, inside the yard, away from buildings/terrace (the existing `nearBuilding` / `nearTerrace` helpers) and hedges (`nearHedge`). Draw them in `buildYard` as ONE merged mesh: each mound a flattened smooth dome (e.g. a `THREE.SphereGeometry(1, 16, 8)` upper half, scaled `(r*sx, h, r)`, rotated by yaw, set at `heightAt(x, z) - 0.05`), `MeshLambertMaterial` in a rough-grass green a little darker than the fairway (start with 0x4f8f34 and tune it against the screenshot so it matches the surrounding terrain grass, maybe with vertex colours lighter on top). Mounds are visual only: no collider, and they do not change `courseGroundY` (the ball and the gnome pass the low edges; keep h <= 0.8). Register the mesh's group with the cull system like the other batches (`buildStaticCells` is for prefabs; for the merged mesh, add it to `root` and call `registerCull(mesh, 'cell')` from `../cull` if that export exists - check `games/gnome-theft-auto/src/cull.ts`). Put some grass tufts on and round the mound crowns (scale up slightly) so they blend.
+4. Giant plants: replace the 110-plant random scatter with planned stands: for each hole, 2-3 stands of 5-12 plants, each stand one theme: hostas (`giant-hosta`) round the back of the green, a foxglove spinney (`giant-foxglove` with a few `giant-fern`) at the dogleg / midway on one side 14-25 m off the fairway edge, ferns and `giant-flower` by hedges. Plants inside a stand 1.8-3 m apart, scale 1.2-2.4 (bigger in the middle of the stand). Keep every existing rule in `giantOk` (out of play by 3 m, away from hedges, buildings, terrace, the Members' Gate, the maze block) plus `!inTeeLine`. Keep `plan.soft` filled for every giant exactly as now. Total giants about 90-150.
+5. Perimeter hedges: the lower band stays, but raise it to 3.4 m on the north and west sides (the first and third `hedgeLine` calls of the lower band) and keep 2.4 m on the south one. Colliders follow automatically (`hedgeLine` uses the height).
+6. Tests in `yard.test.ts`: (a) no `reed-bed` in `plan.grass`; (b) no grass, giant or mound centre within `inTeeLine` (sample: for hole index 6 - "The Drip", tee (-1282, 932) - no grass or giant within 6 m of the segment from the tee to the green centre); (c) every `planMounds()` mound has `!inPlay(x, z, 1)` at its centre and at four points on its rim (`r*sx` along yaw, `r` across), and `h <= 0.8`; (d) the existing tests still pass.
+
+## Contract
+- `planYard(has)` keeps its signature and `YardPlan` fields; `buildYard(scene, opts)` keeps its signature and `YardScenery` return. New exports: `inTeeLine(x, z, margin?)`, `planMounds()`. Issue G2 (another worker, `golf/greens.ts`) handles pond reeds; do not draw anything round ponds here except keeping clear of them (no grass within `pond.r + 1` of a pond centre).
+- Keep "Golf grass cell culling" importable: do not rename or remove exports used by other files (`grep -rn "from './yard'\|golf/yard'" games/gnome-theft-auto/src`).
+
+## Look and iterate
+Shoot before you start and after each pass (the server is already running; see `_env.md`): `turn:-1140,818,0`, `shed:-1062,600,1.5708`, `rhubarb:-1024,968,-2.48`, `golf6:-1290,932,1.5708`, `front:-1060,470,3.1416` (out to dir `docs/roadmaps/gta-batch-3/review/shots/FX16/G1/`). Iterate until: no brown ovals; the rough is tall varied grass, thicker away from the fairway; gentle mounds visibly break the horizon; the giant plants read as stands; from the hole 6 tee the line to the green is clear. Keep the count of grass placements no higher than today's (performance: the lead measures frame time; aim for equal or fewer prefab instances, fewer is fine).
+
+## Done when
+- `cd games/gnome-theft-auto && npx vitest run src/golf/` passes.
+- `npx tsc --noEmit -p games/gnome-theft-auto` shows no error in `golf/yard.ts`.
+- The screenshots above show the result described in "Look and iterate".
+
+## Out of scope
+`golf/greens.ts` (issue G2), `golf/clubhouse.ts`, `golf/view.ts`, `golf/runtime.ts`, `golf/course.ts`, `golf/bottomGarden.ts`, `golf/types.ts`, every other file. Ball physics (`course.ts`) must not change.

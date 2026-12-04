@@ -8,14 +8,14 @@ Watch it at `?no-intro&cutscene=m39-couch-surfing-outro`.
 | Played by | quest `m39-couch-surfing` as its outro, after the visit to the Under-Deck culvert |
 | Kind and length | `outro`, aim 15-45 s; 49.2 s at Normal text speed (under the 60 s limit: the hug is held) |
 | Where, when | stage `culvert-reunion` (the storm-drain portal under the kerb, the crate before it); night (batch-3 notes: "pre-dawn, the culvert, lanterns") |
-| Before / after | before: the stairwell with Hyssop. After: the crew splits the four parts; row 40 |
+| Before / after | before: the stairwell with Hyssop. After: row 40; the split is said here (FX23) |
 
 ## 1. Purpose in the story
 
 The row's one sincere beat. Tansy has been gone since the Salvage Raid; Pip lost his arm and his bay in front of her. She
 climbs out of the dark, sees the arm, and holds somebody for the first time in the game (her act III hug, characters.md).
-Then the work resumes: Silt-Diver Sal, her map and Pip's sock-map agree, the four parts are split and Pip names his
-address, the player's couch.
+Then the work resumes: Silt-Diver Sal, her map and Pip's sock-map agree, the four parts are split and the split is said in three lines: Tansy
+works the culvert and the HOA radio net, Pip scouts Hedgeworth from the couch, the player takes the far edges.
 
 ## 2. The player's feeling
 
@@ -34,8 +34,9 @@ address, the player's couch.
 ## 4. Subtext
 
 - "Eleven days. I counted." / "It felt like twelve." is love in two people who do not say it.
-- Tansy never says sorry; she says "Do not lose that arm again", which is the same sentence.
-- Sal's line breaks the moment on purpose: a grown gnome who has been feeding a girl noodles for eleven days.
+- Tansy never says sorry; she says "Don't lose that arm again", which is the same sentence.
+- Her one raised voice of act III: right after the hug Pip says the bay is chained, and she shouts "They chained my bay. MY bay." (a stomp, a thud, the drain gives it back). She is level for the rest of the act; the beat is also the reckoning with the Salvage Raid loss.
+- Sal's line breaks the moment on purpose: a grown gnome who has been feeding a girl noodles for a fortnight.
 
 ## 5. Beat sheet
 
@@ -44,8 +45,8 @@ address, the player's couch.
 | 1 | 0-3 | Hook | Ground level at the drain mouth; iron scrapes on stone. |
 | 2 | 3-10 | Setup | Pip, waiting: "She is going to be so angry. Or nice. I do not know which is worse." |
 | 3 | 10-26 | The reunion | Tansy climbs out; four short lines; the walk to Pip; the hug; music out; one held silence. |
-| 4 | 26-33 | Turn | "Do not lose that arm again." Sal, from the dark: "Touching. Two hankies, one drain, no charge." (intro card) |
-| 5 | 33-43 | Work | Two maps side by side on the crate; "Four parts, four edges. Power first." Pip: "I sleep on the couch. Hyssop has written it down." |
+| 4 | 26-36 | Turn | "Don't lose that arm again." Pip: the bay. Tansy: "They chained my bay. MY bay." Sal, from the dark: "Lovely. Echoes nicely, too. Two hankies, no charge." (intro card) |
+| 5 | 33-43 | Work | Two maps side by side on the crate; "Four parts, four edges. I've got the culvert and the radio net." Pip: "I'll watch Hedgeworth from the couch!" Tansy: "You take the far edges. Power first." |
 | 6 | 43-49 | Button | Sal and the sock: "Fine sock." "That is the map!" "Fine map." |
 
 ## 6. Shot list
@@ -66,15 +67,18 @@ address, the player's couch.
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Pip | She is going to be so angry. Or nice. I do not know which is worse. | the thaw's setup |
+| Pip | She's going to be so angry! Or nice! I don't know which is worse. | the thaw's setup |
 | Tansy | You got your arm back. | first, the practical thing |
 | Pip | Tansy. I thought you were gone. | no run-on: the thaw |
 | Tansy | Eleven days. I counted. | |
 | Pip | It felt like twelve. | bad at numbers, and meant |
-| Tansy | Do not lose that arm again. | her apology |
-| Sal | Touching. Two hankies, one drain, no charge. For clean socks, the whole map. | trader's patter |
-| Tansy | Four parts, four edges. Power first. We split them from here. | the plan, in three clauses |
-| Pip | I sleep on the couch. Hyssop has written it down. | the quest's promise; callback |
+| Tansy | Don't lose that arm again. | her apology |
+| Pip | They chained the bay, Tansy. I watched them do it. | the thing nobody has said |
+| Tansy | They chained my bay. MY bay. | her one raised voice of the act (G11#32, D47) |
+| Sal | Lovely. Echoes nicely, too. Two hankies, no charge. For clean socks, the whole map. | trader's patter; the drain gave her shout back |
+| Tansy | Four parts, four edges. I've got the culvert and the radio net. | the split, her share |
+| Pip | I'll watch Hedgeworth from the couch! Hyssop's already written it down. | the split, his share; the couch callback |
+| Tansy | You take the far edges. Power first. | the split, the player's share |
 | Sal / Pip / Sal | Fine sock. / That is the map! / Fine map. | the button |
 
 No gag sits on the hug: the first joke after it is Sal's, and he is the one who breaks the silence.

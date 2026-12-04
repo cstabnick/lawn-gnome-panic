@@ -2,6 +2,7 @@
 // lights and sound, from the data in meets.ts (where) and cast.ts (who). Built the way rutbottom/index.ts builds its bowl:
 // static props in one buildStaticCells call, colliders pushed to world.boxes, people as ambient gnomes.
 import * as THREE from 'three';
+import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
 import { createAmbientGnomes, type AmbientGnomeDef } from '../ambientGnomes';
 import { buildStaticCells } from '../cull';
@@ -21,15 +22,16 @@ const COLLIDER_INSET = 0.05;
 const HEAR_DIST = 70;
 const MURMUR_EVERY = 2.5;
 
-/** The crowd's cheers, said when the player walks past (one per spectator, by index). */
+/** Generic cheers for a meet whose cast has none of its own (no flagger named). */
 const CHEERS = [
-  'Go on, my son! Go on, my lovely pair of ankles!',
-  'That was not a corner. That was a suggestion, and you ignored it.',
-  'Ten acorns says the lowrider sheds a hubcap by the bend.',
+  'Go on, go on, go on!',
+  'That was not a corner. That was a suggestion.',
   'Is it a race? I thought it was a bring-a-ladder.',
-  'My nan could go faster, and she is in a wheelchair. Well, a pram.',
-  'Wave the flag, Wick! Wave it at somebody!',
+  'Wave the flag! Wave it at somebody!',
 ];
+
+/** A meet's area: update and blips as any Area, plus setRacing (a crowd that stands only while a race is on). */
+export type MeetArea = Area & { setRacing(on: boolean): void };
 
 /** A local point (dx, dz) of something at (ax, az) turned by yaw (world = (x + dx cos + dz sin, z - dx sin + dz cos)). */
 function local(ax: number, az: number, yaw: number, dx: number, dz: number): [number, number] {
@@ -64,7 +66,7 @@ function spectator(meet: StreetMeet, cast: MeetCast, i: number, spot: MeetSpot):
     z: spot.z,
     yaw: spot.yaw,
     look: looks[i % looks.length],
-    bubble: CHEERS[i % CHEERS.length],
+    bubble: (cast.cheers ?? CHEERS)[i % (cast.cheers ?? CHEERS).length],
     idle: 'look-around',
   };
 }
@@ -72,7 +74,68 @@ function spectator(meet: StreetMeet, cast: MeetCast, i: number, spot: MeetSpot):
 const personDef = (p: { id: string; name: string; look: Partial<AmbientGnomeDef['look']>; bubble: string; idle?: AmbientGnomeDef['idle'] }, spot: MeetSpot): AmbientGnomeDef =>
   ({ id: p.id, name: p.name, x: spot.x, z: spot.z, yaw: spot.yaw, look: p.look, bubble: p.bubble, idle: p.idle });
 
-export function buildMeet(scene: THREE.Scene, world: World, meet: StreetMeet, cast: MeetCast, deps: AreaDeps): Area {
+/** Lift (m) of the tarmac pad and of the sand drifts over the terrain; the draw layers do the real work at range. */
+const PAD_LIFT = 0.04;
+const DRIFT_LIFT = 0.06;
+
+/** A terrain-following flat mesh from local (lx, lz) vertices around (cx, cz) turned by yaw, as an indexed triangle list. */
+function flatMesh(positions: [number, number][], index: number[], cx: number, cz: number, yaw: number, lift: number, material: THREE.Material, name: string): THREE.Mesh {
+  const v = new Float32Array(positions.length * 3);
+  positions.forEach(([lx, lz], k) => {
+    const [x, z] = local(cx, cz, yaw, lx, lz);
+    v[k * 3] = x;
+    v[k * 3 + 1] = heightAt(x, z) + lift;
+    v[k * 3 + 2] = z;
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(v, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, material);
+  m.name = name;
+  m.receiveShadow = true;
+  return m;
+}
+
+/** The tarmac pull-in (a subdivided quad that follows the terrain) with sand drifts along its edges. */
+function buildPad(meet: StreetMeet, pad: NonNullable<StreetMeet['pad']>): THREE.Group {
+  const group = new THREE.Group();
+  group.name = `meet-pad-${meet.id}`;
+  const nx = Math.max(2, Math.round(pad.hw)), nz = Math.max(2, Math.round(pad.hd));
+  const pos: [number, number][] = [];
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) pos.push([-pad.hw + (i / nx) * pad.hw * 2, -pad.hd + (j / nz) * pad.hd * 2]);
+  const idx: number[] = [];
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+      const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const tarmac = flatLayer(new THREE.MeshStandardMaterial({ color: 0x3b3d42, roughness: 0.93, side: THREE.DoubleSide }), LAYER.road);
+  group.add(flatMesh(pos, idx, pad.x, pad.z, pad.yaw, PAD_LIFT, tarmac, 'pad-tarmac'));
+
+  // Sand drifts: irregular blobs along the pad's edges (a fixed pattern, so it is the same every run).
+  const sand = flatLayer(new THREE.MeshStandardMaterial({ color: 0xd9c690, roughness: 1, side: THREE.DoubleSide }), LAYER.edge);
+  const drifts: [number, number, number][] = [
+    [-pad.hw + 1.5, -pad.hd + 2, 2.6], [-pad.hw + 3, pad.hd - 2.5, 2.2], [pad.hw - 2, -pad.hd + 1.5, 2.8],
+    [pad.hw - 1.5, pad.hd - 3, 2.4], [0.5, -pad.hd + 0.8, 2.0], [-2, pad.hd - 0.8, 1.8],
+  ];
+  drifts.forEach(([lx, lz, r], k) => {
+    const sides = 10;
+    const p: [number, number][] = [[lx, lz]];
+    for (let s = 0; s < sides; s++) {
+      const a = (s / sides) * Math.PI * 2;
+      const rr = r * (0.65 + 0.35 * Math.abs(Math.sin(a * 1.5 + k * 1.7)));
+      p.push([lx + Math.cos(a) * rr * 1.4, lz + Math.sin(a) * rr * 0.8]);
+    }
+    const ix: number[] = [];
+    for (let s = 0; s < sides; s++) ix.push(0, 1 + s, 1 + ((s + 1) % sides));
+    group.add(flatMesh(p, ix, pad.x, pad.z, pad.yaw, DRIFT_LIFT, sand, `pad-drift-${k}`));
+  });
+  return group;
+}
+
+export function buildMeet(scene: THREE.Scene, world: World, meet: StreetMeet, cast: MeetCast, deps: AreaDeps): MeetArea {
   void deps;
   const boxes = world.boxes;
   const centre = meet.centre;
@@ -116,6 +179,7 @@ export function buildMeet(scene: THREE.Scene, world: World, meet: StreetMeet, ca
       place('street-lamp', x + sx * (hw - 1.5), z + sz * (hd - 1.5), 0);
     }
   }
+  if (meet.pad) scene.add(buildPad(meet, meet.pad));
   scene.add(buildStaticCells(placed, { lights: false, name: `meet-${meet.id}` }));
 
   // Signs: one per sign spot, text from the cast (a sub line under the headline), facing the anchor's yaw.
@@ -138,19 +202,38 @@ export function buildMeet(scene: THREE.Scene, world: World, meet: StreetMeet, ca
     }),
   ];
   const crowd = meet.crowd.map((spot, i) => spectator(meet, cast, i, spot));
-  const dayCrowd = meet.night ? crowd.slice(0, Math.ceil(crowd.length / 3)) : crowd;
-  const nightCrowd = meet.night ? crowd.slice(dayCrowd.length) : [];
+  const racingOnly = meet.crowdOnlyWhenRacing === true;
+  const dayCrowd = racingOnly ? [] : meet.night ? crowd.slice(0, Math.ceil(crowd.length / 3)) : crowd;
+  const nightCrowd = meet.night && !racingOnly ? crowd.slice(dayCrowd.length) : [];
   const always = createAmbientGnomes(scene, [...regulars, ...dayCrowd]);
   // The after-dark crowd is built the first time it is needed, so by day it is not in the scene at all (the ambient
   // gnome API has no hide), then updated from then on.
   let night: { update(dt: number, px: number, pz: number): void } | null = null;
+  // A racing-only crowd (Pardonlin's forecourt) is built the first time a race is offered. The ambient gnome API has no
+  // hide or dispose, so the objects it adds to the scene are kept, and shown or hidden with the race.
+  let racingCrowd: { update(dt: number, px: number, pz: number): void } | null = null;
+  let racingObjects: THREE.Object3D[] = [];
+  let racing = false;
 
   // ---- Sound -------------------------------------------------------------------------------------------------------------
   let murmurT = 0;
 
   return {
+    setRacing(on) {
+      if (on === racing) return;
+      racing = on;
+      if (!racingOnly) return;
+      if (on && !racingCrowd) {
+        const before = new Set(scene.children);
+        racingCrowd = createAmbientGnomes(scene, crowd);
+        racingObjects = scene.children.filter((c) => !before.has(c));
+      }
+      // Speech bubbles show themselves from the crowd's own update, so only hide them here.
+      for (const o of racingObjects) if (!on || !(o as THREE.Sprite).isSprite) o.visible = on;
+    },
     update(dt, px, pz, nightLevel) {
       always.update(dt, px, pz);
+      if (racingOnly && racing && racingCrowd) racingCrowd.update(dt, px, pz);
       if (nightCrowd.length && nightLevel > 0.5) {
         if (!night) night = createAmbientGnomes(scene, nightCrowd);
         night.update(dt, px, pz);

@@ -73,7 +73,7 @@ export const FARM = {
   down: 300,
   interest: 0.1,
   blurb: 'A run-down croft in Cloverfield: a farmhouse, a barn, eight beds and an orchard that will not stay in. The bargain is the weeds.',
-  buyHint: 'Signed for at the For Sale board by the croft gate, or in the Ledger app.',
+  buyHint: 'Signed for at the For Sale board by the croft gate, or here in the Ledger.',
   /** Growth applied for time the game was closed is capped at this (seconds). */
   offlineCapS: 2 * 60 * 60,
   /** A grown oak gives a shake of acorns this often (seconds of growth time). */

@@ -45,6 +45,11 @@ describe('chef menu', () => {
     }
   });
 
+  it('spaces tickets by a fixed gap when asked', () => {
+    const t = makeTickets(1, false, 7, { gapS: 18 });
+    expect(t.map((x) => x.arriveAt)).toEqual(t.map((_, i) => i * 18));
+  });
+
   it('scores served tickets into stars', () => {
     expect(ticketStars([100, 100], 0, 60)).toBe(5);
     expect(ticketStars([100], 60, 60)).toBeLessThan(5);

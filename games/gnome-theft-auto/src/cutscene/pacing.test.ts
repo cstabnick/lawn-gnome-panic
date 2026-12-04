@@ -30,6 +30,28 @@ const keyFrames = new Map(all.map((s) => [s.id, keyFrameFaults(s, envFor(s))] as
  * scene is only reported (the act epics add theirs here as they re-shoot them).
  */
 const KEY_FRAME_STRICT = new Set([
+  // FX22: every act I-II scene (rows 1-35).
+  'asphalt-intro', 'asphalt-mid', 'asphalt-outro', 'ch3-salvage-raid-p1-intro', 'ch3-salvage-raid-p1-mid',
+  'ch3-salvage-raid-p2-intro', 'ch3-salvage-raid-p2-mid', 'compost-forge', 'dew-run-intro', 'dew-run-outro',
+  'diner-route-south-intro', 'diner-route-south-mid', 'diner-route-south-outro', 'dons-cigars-intro',
+  'dons-cigars-mid', 'dons-cigars-outro', 'dress-rehearsal-intro', 'dress-rehearsal-outro', 'even-estates-intro',
+  'even-estates-mid', 'even-estates-outro', 'first-contract-intro', 'first-contract-outro',
+  'm17-the-dew-buyer-intro', 'm17-the-dew-buyer-mid', 'm17-the-dew-buyer-outro', 'm19-squall-box-forecast-intro',
+  'm19-squall-box-forecast-outro', 'm22-off-air-intro', 'm22-off-air-outro', 'm24-the-burrow-door-intro',
+  'm24-the-burrow-door-outro', 'm25-one-leg-to-stand-on-intro', 'm25-one-leg-to-stand-on-mid',
+  'm25-one-leg-to-stand-on-outro', 'm26-the-knot-hole-intro', 'm26-the-knot-hole-mid', 'm26-the-knot-hole-outro',
+  'm27-heap-of-trouble-intro', 'm27-heap-of-trouble-outro', 'm28-sibling-rivalry-intro', 'm28-sibling-rivalry-mid',
+  'm28-sibling-rivalry-outro', 'm29-the-kicked-board-intro', 'm29-the-kicked-board-mid',
+  'm29-the-kicked-board-outro', 'm30-cams-big-night-intro', 'm30-cams-big-night-mid', 'm30-cams-big-night-outro',
+  'm31-granny-cracks-intro', 'm31-granny-cracks-mid', 'm31-granny-cracks-outro', 'm32-driftwoods-chart-intro',
+  'm32-driftwoods-chart-mid', 'm32-driftwoods-chart-outro', 'm33-the-bench-lock-intro', 'm33-the-bench-lock-mid',
+  'm33-the-bench-lock-outro', 'mowers-keepers-intro', 'mowers-keepers-outro', 'parade-permits-intro',
+  'prologue-intro', 'prologue-outro', 'quarter-inch-gate', 'quarter-inch-intro', 'quarter-inch-mid',
+  'quarter-inch-outro', 'roof-on-credit-intro', 'roof-on-credit-mid', 'roof-on-credit-outro', 'salvage-raid-intro',
+  'sprinkler-intro', 'sprinkler-outro', 'sweepers-wages-intro', 'sweepers-wages-mid', 'sweepers-wages-outro',
+  'tablet-intro', 'tablet-outro', 'tax-break-in-intro', 'tax-break-in-outro', 'two-coat-handover', 'two-coat-intro',
+  'two-coat-outro', 'under-the-span-intro', 'under-the-span-mid', 'under-the-span-outro', 'vesper-diner',
+  'vespers-offer-intro',
   'drainpipe-court-intro', 'drainpipe-court-mid', 'drainpipe-court-outro',
   'founders-boot-intro', 'founders-boot-outro',
   'm21-penthouse-viewing-intro', 'm21-penthouse-viewing-gate', 'm21-penthouse-viewing-mid', 'm21-penthouse-viewing-outro', 'm21-penthouse-viewing-outro-table',
@@ -44,8 +66,28 @@ const KEY_FRAME_STRICT = new Set([
   'm50-trellisdown-tasting-intro', 'm50-trellisdown-tasting-mid', 'm50-trellisdown-tasting-outro',
   'm52-the-test-cut-p1-intro', 'm52-the-test-cut-p1-mid', 'm52-the-test-cut-p2-intro', 'm52-the-test-cut-p2-outro',
   'm52-the-test-cut-p3-intro', 'm52-the-test-cut-p3-outro', 'm52-the-test-cut-intro', 'm52-the-test-cut-outro',
+  // FX23 (act III): the scenes it re-blocked for close shots.
+  'kiln-resin-intro', 'kiln-resin-outro', 'tundra-intro', 'tundra-outro', 'm46-starfall-at-the-anthill-field',
+  'm37-snowdrop-slope-intro', 'm37-snowdrop-slope-mid', 'm37-snowdrop-slope-outro', 'm38-pail-pond-intro', 'm38-pail-pond-outro',
+  'm40-the-capwood-run-intro', 'm40-the-capwood-run-outro', 'm42-rutbottom-impound-intro', 'm42-rutbottom-impound-outro',
+  'm45-rootwell-admissions-intro', 'm45-rootwell-admissions-mid', 'm47-hedgeworth-links-intro', 'm47-hedgeworth-links-outro',
+  'm48-the-groundskeepers-secret-intro', 'm48-the-groundskeepers-secret-mid', 'm48-the-groundskeepers-secret-outro',
+  'm49-loamdeep-intro', 'm49-loamdeep-outro', 'm51-the-flock-stands-intro', 'm51-the-flock-stands-outro',
   'all-hats-p1-intro', 'all-hats-p1-toll', 'all-hats-p1-cut', 'all-hats-p1-outro', 'all-hats-p2-intro', 'all-hats-p2-gap', 'all-hats-p2-outro',
-  'all-hats-p3-intro', 'all-hats-p3-outro', 'all-hats-p4-intro', 'all-hats-p4-roots', 'all-hats-p4-guard', 'all-hats-outro',
+  'all-hats-p3-intro', 'all-hats-p3-outro', 'all-hats-p4-intro', 'all-hats-p4-roots', 'all-hats-p4-guard', 'all-hats-outro',  // FX24: the rest of act IV and the finale.
+  'cams-cell-intro', 'cams-cell-mid', 'cams-cell-outro', 'cams-cell-outro-left', 'countess-relents-intro',
+  'countess-relents-mid', 'countess-relents-outro', 'diggs-medal-intro', 'diggs-medal-outro', 'diggs-medal-shed',
+  'even-cut-hat', 'even-cut-intro', 'even-cut-jam', 'even-cut-p1-intro', 'even-cut-p1-outro', 'even-cut-p2-intro',
+  'even-cut-p2-outro', 'even-cut-p3-intro', 'even-cut-p3-outro', 'even-cut-outro', 'even-cut-outro-a',
+  'even-cut-outro-a-left', 'even-cut-outro-b', 'even-cut-outro-b-left', 'four-taps-intro', 'four-taps-mid',
+  'four-taps-outro', 'heist-board-caravan', 'heist-board-intro', 'heist-board-outro', 'm58-the-reeves-barn-intro',
+  'm58-the-reeves-barn-outro', 'm60-the-moles-dig-intro', 'm60-the-moles-dig-mid', 'm60-the-moles-dig-outro',
+  'm66-porcelain-hearts-intro', 'm66-porcelain-hearts-mid', 'm66-porcelain-hearts-outro',
+  'm67-emergency-assessment-intro', 'm67-emergency-assessment-mid', 'm67-emergency-assessment-outro',
+  'm68-lights-out-intro', 'm68-lights-out-mid', 'm68-lights-out-outro', 'm69-the-combine-wakes-intro',
+  'm69-the-combine-wakes-mid', 'm69-the-combine-wakes-outro', 'mortar-for-a-mower-fit', 'mortar-for-a-mower-intro',
+  'mortar-for-a-mower-outro', 'runway-intro', 'sandpit-drop-intro', 'sandpit-drop-outro', 'spade-truce-intro',
+  'spade-truce-outro',
 ]);
 
 // npm sets npm_lifecycle_event to the script's name: the report prints for `npm run cutscene-report` (or CUTSCENE_REPORT=1).

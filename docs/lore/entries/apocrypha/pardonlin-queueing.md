@@ -8,7 +8,7 @@ era: now
 status: draft
 games: [gnome-theft-auto]
 aliases: [the queue for nothing, the Platz queue]
-sources: [docs/lore/rulings.md#r-179, games/gnome-theft-auto/src/pardonlin/activities.ts, games/gnome-theft-auto/src/pardonlin/districts/oldTown.ts]
+sources: [docs/lore/rulings.md#r-179, games/gnome-theft-auto/src/pardonlin/activities.ts, games/gnome-theft-auto/src/pardonlin/districts/oldTown.ts, docs/lore/rulings.md#r-255]
 related: [grand-platz, bean-tower]
 ---
 
@@ -26,7 +26,7 @@ The Continentals regard queueing as the highest form of civic cooperation. The q
 
 ## In the games
 
-A town activity on the Grand Platz. The player joins the end and waits.
+A town activity on the Grand Platz ("Queued for Nothing"). The player joins the end of a dozen gnomes and waits; each time the queue moves they step forward, and whoever reaches the front finds nothing there and joins the back. Every other rope in town has its queue too: the Bean Tower switchback, the carousel, the queue for the queue, Brigitte's bakery in the morning, the Basin Quay kiosk and the Left Bank queue for nothing (R-265).
 
 ## Everyday
 

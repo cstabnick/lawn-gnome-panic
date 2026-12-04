@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Fringe, the outskirts, the edge lots]
 sources: [docs/roadmaps/gta-parks-and-fringe.md, games/gnome-theft-auto/src/fringe/plan.ts]

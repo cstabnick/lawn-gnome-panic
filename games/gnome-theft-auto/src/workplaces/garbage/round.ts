@@ -138,3 +138,20 @@ export function makeRound(roads: RoadGraph, opts: RoundOpts): BinRound {
 function segKey(a: number, b: number): string {
   return a < b ? `${a}-${b}` : `${b}-${a}`;
 }
+
+/** Lorry-local position of a bin: x to the lorry's right (+) / arm side (-), z forward. Yaw 0 = +z forward. */
+export function binLocal(lorry: { x: number; z: number; yaw: number }, bin: { x: number; z: number }): { lx: number; lz: number } {
+  const dx = bin.x - lorry.x;
+  const dz = bin.z - lorry.z;
+  const c = Math.cos(lorry.yaw);
+  const s = Math.sin(lorry.yaw);
+  return { lx: dx * c - dz * s, lz: dx * s + dz * c };
+}
+
+/** True when the bin stands on the lift arm's side, within reach of the lorry's side and level with the arm's mount. */
+export function binOnArm(lorry: { x: number; z: number; yaw: number }, bin: { x: number; z: number }): boolean {
+  const { lx, lz } = binLocal(lorry, bin);
+  if (lx >= 0) return false;
+  if (-lx - GARBAGE.armSide > GARBAGE.armReach) return false;
+  return Math.abs(lz - GARBAGE.armZ) <= GARBAGE.armAlong;
+}

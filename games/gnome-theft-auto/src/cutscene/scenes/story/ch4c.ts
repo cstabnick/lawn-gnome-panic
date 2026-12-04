@@ -150,6 +150,7 @@ export const SPADE_TRUCE_INTRO: SceneScript = {
     { do: 'cam', shot: spot(SAFE, 'wide') },
     { do: 'sfx', id: 'static', at: 'tansy', gain: 0.5, async: true },
     { do: 'wait', s: 1.5 },
+    { do: 'face', who: 'tansy', at: 'pip', s: 0.3 },
     cut(CREW.single('tansy', 'mcu')),
     { do: 'say', who: 'tansy', text: 'The Whirligig is under hay in Pebblewick. So who is on the radio?' },
     // 2. The gate, far off and small: Diggs with a hand clamped to his ear. The news, in his own voice.

@@ -33,13 +33,22 @@ try {
     await new Promise((r) => setTimeout(r, Number(waitS || 8) * 1000));
     if (js) { try { console.log(name, 'eval:', JSON.stringify(await page.evaluate(js))); } catch (e) { console.log(name, 'eval error', String(e)); } await new Promise((r) => setTimeout(r, 2500)); }
     const overlaps = await page.evaluate(() => {
-      const vis = [...document.querySelectorAll('button')].filter((b) => {
+      // Buttons, plus the HUD's bottom-centre pills and boost bar (R2-FX03: the boost bar is not a button but sat on Horn
+      // and Boost), the run pills of activities and the toasts.
+      const extra = [...document.querySelectorAll('#gta-hud .gta-bottom > *')];
+      const vis = [...document.querySelectorAll('button'), ...extra].filter((b) => {
         if (b.id === 'gta-trainer-fab') return false; // ?debug only
         const r = b.getBoundingClientRect();
         if (r.width < 2 || r.height < 2) return false;
         let e = b;
         while (e) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false; e = e.parentElement; }
-        return r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+        if (b.tagName !== 'BUTTON' && !b.textContent.trim() && !b.classList.contains('gta-boost-wrap')) return false; // an empty pill
+        if (!(r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight)) return false;
+        // Covered by a panel (the tablet, the big map): not on screen for the player. Pointer-transparent layers
+        // (pointer-events:none) are skipped by elementsFromPoint's top hit, so probe the stack at the centre.
+        const cx = Math.min(innerWidth - 1, Math.max(0, (r.left + r.right) / 2)), cy = Math.min(innerHeight - 1, Math.max(0, (r.top + r.bottom) / 2));
+        const top = document.elementsFromPoint(cx, cy).find((e) => getComputedStyle(e).pointerEvents !== 'none' || e === b || b.contains(e));
+        return !top || top === b || b.contains(top) || top.contains(b) || b.tagName !== 'BUTTON';
       });
       const out = [];
       for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
@@ -47,7 +56,8 @@ try {
         if (vis[i].contains(vis[j]) || vis[j].contains(vis[i])) continue;
         if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${vis[i].textContent.trim().slice(0, 14)} x ${vis[j].textContent.trim().slice(0, 14)}`);
       }
-      return { buttons: vis.map((b) => b.textContent.trim().slice(0, 12)), overlaps: out };
+      const name = (b) => b.textContent.trim().slice(0, 12) || (b.classList.contains('gta-boost-wrap') ? '[boost bar]' : '?');
+      return { buttons: vis.map(name), overlaps: out.map((s) => s.replace(/^ x /, '[boost bar] x ').replace(/ x $/, ' x [boost bar]')) };
     });
     if (overlaps.overlaps.length) bad++;
     const file = path.join(outDir, `${name}.png`);

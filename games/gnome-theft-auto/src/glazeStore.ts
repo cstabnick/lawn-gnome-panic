@@ -4,10 +4,24 @@ import { decodeLoadout, encodeLoadout, normalizeLoadout, type Loadout } from '@l
 import type { VehicleKind } from './types';
 import { notifySaveChanged } from './saveHook';
 
-/** The vehicle models Pay 'n' Glaze can dress: the ground vehicles (no flyers, no boats). */
+/**
+ * The vehicle models Pay 'n' Glaze can dress (a @lawn/glaze rig, vehicles.ts `dressed`): every ground vehicle a dealer sells,
+ * plus the story mowers. Each has hand-tuned mounts (glazeMounts.ts, glazeMountsEuro.ts, glazeMountsOdd.ts). A ground kind
+ * left out (the taxi and the job trucks, the Dewdrop, boards and sleds) has no rig: the shop offers it Repair and Handling only
+ * (glazePanels.ts glazePanelsFor). G7#3.
+ */
 export const GLAZE_KINDS: readonly VehicleKind[] = [
   'push-bike', 'ride-on', 'zero-turn', 'combine', 'lowrider', 'boot-float', 'snail-coach', 'mulch-spreader', 'hoa-van',
+  // Odd rides, the golf cart and the dirt bike (glazeMountsOdd.ts).
+  'pot-rod', 'lawn-roller', 'teacup-trundler', 'barrow-buggy', 'golf-cart', 'dirt-bike',
+  // European rides (E29) and the E31 rides (glazeMountsEuro.ts).
+  'euro-hatch', 'deux-pots', 'wespa', 'baguette-trike', 'crepe-van', 'ranger-buggy', 'shell-camper', 'cone-van',
 ];
+
+/** True for a ground model Pay 'n' Glaze dresses (it has a rig and mounts: every tab). */
+export function isGlazeKind(kind: VehicleKind): boolean {
+  return GLAZE_KINDS.includes(kind);
+}
 
 /** Boats and aircraft the Wingwright's Slipway paints (craft/craftShop.ts): their owned look (only `paint` matters) is saved
  *  here like a Pay 'n' Glaze loadout. They have no @lawn/glaze rig; vehicles.ts setVehicleLook re-tints their prefab instead.
@@ -43,7 +57,7 @@ function defaultStorage(): GlazeStorage | null {
 
 let backend: GlazeStorage | null = defaultStorage();
 
-function isGlazeKind(kind: string): kind is VehicleKind {
+function isSavedKind(kind: string): kind is VehicleKind {
   return (GLAZE_KINDS as readonly string[]).includes(kind) || (CRAFT_GLAZE_KINDS as readonly string[]).includes(kind);
 }
 
@@ -61,7 +75,7 @@ function load(): void {
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
   for (const [kind, code] of Object.entries(parsed as Record<string, unknown>)) {
-    if (!isGlazeKind(kind) || typeof code !== 'string') continue;
+    if (!isSavedKind(kind) || typeof code !== 'string') continue;
     const l = decodeLoadout(code);
     if (l) owned.set(kind, l);
   }

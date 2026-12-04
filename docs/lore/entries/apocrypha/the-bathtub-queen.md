@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-158]
 related: [samphire-bilge, long-spoon-pier, saltbucket-shore, the-saltwater, hoa-patrol-boat, new-puddle-marina]

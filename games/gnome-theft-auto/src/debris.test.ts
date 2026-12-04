@@ -5,6 +5,7 @@ import { buildPrefab } from '@lawn/prefabs';
 import {
   DEBRIS, createDebris, forgetLostParts, hiddenBetween, hideLostParts, looseParts, stripLooseParts,
 } from './debris';
+import { VEHICLES } from './config';
 import { heightAt } from './terrain';
 import type { Vehicle } from './types';
 
@@ -163,5 +164,22 @@ describe('knockParts', () => {
     let total = 0;
     for (let i = 0; i < 10; i++) total += debris.knock(v, 1, 0, DEBRIS.knockMin + 1);
     expect(total).toBe(DEBRIS.knocksPerVehicle);
+  });
+});
+
+describe('loose parts on every ride', () => {
+  it('every drivable ground prefab has at least 3 loose parts', () => {
+    const skip = new Set(['spoke-gondola', 'tea-tray-sled', 'snow-skis', 'skateboard', 'tessie', 'tow-tube', 'tow-ski']);
+    const few: string[] = [];
+    for (const [kind, spec] of Object.entries(VEHICLES)) {
+      const s = spec as { prefab: string; scale?: number; flies?: boolean; boat?: boolean; air?: boolean };
+      if (s.flies || s.boat || s.air || skip.has(kind)) continue;
+      const object = new THREE.Group();
+      object.add(buildPrefab(s.prefab, { scale: s.scale }) as THREE.Group);
+      const v = { x: 0, y: 0, z: 0, yaw: 0, speed: 0, spec: s, object } as unknown as Vehicle;
+      const n = looseParts(v).length;
+      if (n < 3) few.push(`${kind}:${s.prefab}:${n}`);
+    }
+    expect(few).toEqual([]);
   });
 });

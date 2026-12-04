@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { WATER } from './config';
 import { bedAt, heightAt, resetTerrainOptions, setTerrainOptions, terrainFlat, waterAt } from './terrain';
 import {
-  BODIES, COURSES, bodyLevel, bridgeDeckAt, bridges, canalLocks, carveWater, courseProfile, onWaterCourse, waterDepthAt,
+  BODIES, COURSES, bodyLevel, bodyRadius, shorePoint, bridgeDeckAt, bridges, canalLocks, carveWater, courseProfile, onWaterCourse, waterDepthAt,
 } from './water';
 
 afterAll(() => resetTerrainOptions());
@@ -177,5 +177,27 @@ describe('the Saltwater and the Saltcut (E11)', () => {
     for (let k = 3; k < n - 3; k++) {
       expect(waterDepthAt(p!.x[k], p!.z[k]), `saltcut sample ${k}`).toBeGreaterThanOrEqual(1.2);
     }
+  });
+});
+
+describe('the High Tarn shore', () => {
+  const tarn = BODIES.find((b) => b.id === 'water/high-tarn')!;
+
+  it('is round: an ellipse, so its shore at 45 degrees is well inside the bounding rectangle corner', () => {
+    expect(tarn.p).toBe(2);
+    const s = shorePoint(tarn, Math.PI / 4);
+    expect(bodyRadius(tarn, s.x, s.z)).toBeCloseTo(1, 6);
+    // The rectangle's corner direction is far outside the water, and its 45-degree shore point is inside the corner.
+    expect(bodyRadius(tarn, tarn.cx + tarn.a, tarn.cz + tarn.b)).toBeGreaterThan(1.1);
+    expect(Math.abs(s.x - tarn.cx)).toBeLessThan(tarn.a * 0.8);
+    expect(Math.abs(s.z - tarn.cz)).toBeLessThan(tarn.b * 0.8);
+    expect(waterDepthAt(tarn.cx + tarn.a * 0.95, tarn.cz + tarn.b * 0.95)).toBe(0);
+  });
+
+  it('leaves every other loch a squircle', () => {
+    for (const b of BODIES.filter((q) => q.id !== 'water/high-tarn')) expect(b.p, b.id).toBe(4);
+    const loch = BODIES.find((b) => b.id === 'water/loch-moss')!;
+    const u = 0.8, v = 0.7;
+    expect(bodyRadius(loch, loch.cx + loch.a * u, loch.cz + loch.b * v)).toBe(Math.pow(u * u * u * u + v * v * v * v, 0.25));
   });
 });

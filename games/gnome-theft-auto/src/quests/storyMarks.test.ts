@@ -33,6 +33,28 @@ describe('story marks', () => {
     const all = storyMarkers(() => true);
     expect(all.length).toBe(new Set(all.map((m) => m.label)).size);
   });
+  it('FX23: the four part markers relabel in place as each part is done', () => {
+    const upTo = (...ids: string[]) => (q: string): boolean => ids.includes(q);
+    const parts = (done: (q: string) => boolean): string[] => storyMarkers(done).map((m) => m.label).filter((l) => /^The (deck|guidance|power|money)/.test(l));
+    expect(parts(upTo('m38-pail-pond'))).toEqual(['The deck: Hedgeworth Links', 'The guidance: Rootwell', 'The power: Pinwheel Ridge', 'The money: Trellisdown']);
+    expect(parts(upTo('m38-pail-pond', 'm41-pinwheel-ridge'))).toEqual(['The deck: Hedgeworth Links', 'The guidance: Rootwell', 'The power: cut', 'The money: Trellisdown']);
+    expect(parts(() => true)).toEqual(['The deck: tested (not stopped)', 'The guidance: taken', 'The power: cut', 'The money: on film']);
+    // Never two pins for one part, and the older labels are gone once replaced.
+    const all = storyMarkers(() => true).map((m) => m.label);
+    expect(all).not.toContain('The power: Pinwheel Ridge');
+    expect(all).toContain('Trellisdown Vineyard gate');
+  });
+
+  it('FX23: the Anthill (m45) and the Impound (m42) are marked where they stand', () => {
+    const anthill = storyMarkers((q) => q === 'm45-rootwell-admissions');
+    expect(anthill.map((m) => m.label)).toEqual(['The Anthill Observatory']);
+    const [impound] = storyMarkers((q) => q === 'm42-rutbottom-impound');
+    expect(impound.x).toBeGreaterThanOrEqual(1010);
+    expect(impound.x).toBeLessThanOrEqual(1032);
+    expect(impound.z).toBeGreaterThanOrEqual(-616);
+    expect(impound.z).toBeLessThanOrEqual(-600);
+  });
+
   it('grants (E22) name real vehicle kinds, have unique ids and only appear once their quest is done', () => {
     const all = storyGrants(() => true);
     expect(all.length).toBe(new Set(all.map((g) => g.id)).size);

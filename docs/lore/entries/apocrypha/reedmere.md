@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the marsh, the Reedmere boardwalk]
 sources: [games/gnome-theft-auto/src/living/config.ts, games/gnome-theft-auto/src/unmown/hides.ts, games/gnome-theft-auto/src/unmown/vignettes.ts, games/gnome-theft-auto/src/birding/species.ts]

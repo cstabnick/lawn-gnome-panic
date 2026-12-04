@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Dean Inkwell]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-159]
@@ -25,7 +25,7 @@ Home: the Dean's lodge on the quad. Work: Rootwell University. He signed the sur
 
 ## In the games
 
-Appears in row 45 `m45-rootwell-admissions` (the player avoids him) and row 46 `m46-starfall-at-the-anthill`. Planned (batch 3).
+Appears in row 45 `m45-rootwell-admissions` (the player avoids him) and row 46 `m46-starfall-at-the-anthill`.
 
 ## Loose threads
 

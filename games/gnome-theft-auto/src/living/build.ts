@@ -8,6 +8,7 @@ import { buildReedmere } from '../unmown/marsh';
 import { buildUnmownHides } from '../unmown/hides';
 import { buildUnmownTrails } from '../unmown/trails';
 import { buildUnmownVignettes } from '../unmown/vignettes';
+import { buildTallGrass } from '../unmown/tallGrass';
 import { buildEspalierEnd } from './hamletEspalier';
 import { buildMittenholt } from './hamletMittenholt';
 import { buildDunelow } from './hamletDunelow';
@@ -21,6 +22,7 @@ export function buildLivingWorld(scene: THREE.Scene, boxes: Box[]): void {
   buildUnmownHides(scene, boxes);
   buildUnmownTrails(scene, boxes);
   buildUnmownVignettes(scene, boxes);
+  buildTallGrass(scene);
   // Pushing the bands out: hamlets, the High Tarn, roadside life.
   buildEspalierEnd(scene, boxes);
   buildMittenholt(scene, boxes);

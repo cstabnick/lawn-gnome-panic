@@ -36,10 +36,10 @@ Clary has never won a race she marshalled, and has never wanted to. She hands ov
 
 | # | Time | Beat | What happens |
 | --- | --- | --- | --- |
-| 1 | 0-6 | Hook | night at the tower, the bell at the flag, "Carburettors. Single file. Go on, then." |
+| 1 | 0-6 | Hook | night at the tower, the bell at the flag, "Carburettors. Single file. Flag's up." |
 | 2 | 6-12 | Move | the green flag; six rides roll out west in a column, headlights on |
 | 3 | 12-20 | Turn | Lulu: "Worst marshal in Rutbottom!" Clary: "Best one you have." |
-| 4 | 20-32 | Button | the keys: "Dirt bike. Yours. Banks stay banked." "Go on, then." and a bell |
+| 4 | 20-32 | Button | the keys: "Dirt bike. Yours. Keep it off my banks." "Go on, then." and a bell |
 
 ## 6. Shot list
 
@@ -56,12 +56,12 @@ Clary has never won a race she marshalled, and has never wanted to. She hands ov
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Clary | Carburettors. Single file. Go on, then. | her tic |
+| Clary | Carburettors. Single file. Flag's up. | the bark |
 | Lulu | Clary! Worst marshal in Rutbottom! | teasing as thanks |
 | Clary | Best one you have. | the one dry word |
-| Clary | Dirt bike. Yours. Banks stay banked. The berm remembers. | the keys, said as a rule |
+| Clary | Dirt bike. Yours. Keep it off my banks. | the keys, said as a rule |
 | Player | Thanks, Clary. | |
-| Clary | Go on, then. | |
+| Clary | Go on, then. | her one "go on, then" in the story; the Heats' signs and bubbles are the only other use |
 
 ## 8. Music and sound
 

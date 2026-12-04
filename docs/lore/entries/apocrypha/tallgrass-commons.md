@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Commons]
 sources: [games/gnome-theft-auto/src/data/levels/tallgrass-commons.level.json, games/gnome-theft-auto/src/critters/commons.ts, docs/lore/rulings.md#r-037, docs/lore/rulings.md#r-040]

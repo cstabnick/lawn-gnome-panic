@@ -3,7 +3,16 @@
 // table; app.ts and journal.ts read it. No DOM, no imports from app.ts.
 import type { VehicleKind } from '../types';
 
-export interface StoryMarker { label: string; x: number; z: number }
+export interface StoryMarker {
+  label: string;
+  x: number;
+  z: number;
+  /**
+   * FX23: the label of an earlier marker at the same x, z that this one replaces in place (its row has moved the same
+   * place on, e.g. "The power: Pinwheel Ridge" becomes "The power: cut"). Without a match it is added like any marker.
+   */
+  replaces?: string;
+}
 export interface StoryItem { id: string; title: string; text: string }
 /**
  * E22: something a finished story quest gives for keeps. app.ts applies each grant once its quest is done (also for an
@@ -49,9 +58,15 @@ export const STORY_MARKS: Readonly<Record<string, StoryMarks>> = {
     ],
     items: [{ id: 'sock-map', title: 'The sock map', text: 'A woolly sock inked with four red crosses: deck at Hedgeworth, guidance at Rootwell, power at Pinwheel Ridge, money at Trellisdown.' }],
   },
-  'm41-pinwheel-ridge': { markers: [{ label: "Pinwheel Ridge, Ragwort's hut", x: 860, z: -1239 }] },
+  'm41-pinwheel-ridge': {
+    markers: [
+      { label: "Pinwheel Ridge, Ragwort's hut", x: 860, z: -1239 },
+      { label: 'The power: cut', x: 850, z: -1200, replaces: 'The power: Pinwheel Ridge' },
+    ],
+  },
   'm42-rutbottom-impound': {
-    markers: [{ label: 'Rutbottom Dirt Bowl, the impound pit', x: 1020, z: -684 }],
+    // The Impound stands at the south end of the pits, x 1010..1032, z -616..-600.
+    markers: [{ label: 'The Impound, Rutbottom Dirt Bowl', x: 1021, z: -608 }],
     // E22: E21 could only say it; the impounded Knobbly is the player's for keeps.
     grants: [{ id: 'impound-knobbly', vehicle: { kind: 'dirt-bike', name: 'Impound Knobbly', tint: 0xd8342c }, note: 'Clary signed the impounded Knobbly over to you. It waits in the Lock-Up.' }],
   },
@@ -60,11 +75,17 @@ export const STORY_MARKS: Readonly<Record<string, StoryMarks>> = {
     markers: [{ label: 'The Bathtub Queen, the sea route', x: 300, z: 1268 }],
     items: [{ id: 'spare-blades', title: 'Spare blades', text: "One crate of the Combine's spare mower blades, taken off an HOA barge for the Bathtub Queen." }],
   },
+  // FX23: the Anthill, marked as m45's doneText says (the dome on the mound's summit, door on its west side).
+  'm45-rootwell-admissions': { markers: [{ label: 'The Anthill Observatory', x: 1247.5, z: 158 }] },
   'm46-starfall-at-the-anthill': {
+    markers: [{ label: 'The guidance: taken', x: 1145, z: -202, replaces: 'The guidance: Rootwell' }],
     items: [{ id: 'guidance-lens', title: 'The guidance lens', text: 'Betony\'s lens, chalked "B. Sextant" on its ring; under it an HOA work order approved by Dean Inkwell.' }],
   },
   'm50-trellisdown-tasting': {
-    markers: [{ label: 'Brassknock Manor', x: -1150, z: 20.5 }],
+    markers: [
+      { label: 'Brassknock Manor', x: -1150, z: 20.5 },
+      { label: 'The money: on film', x: -1140, z: -86, replaces: 'The money: Trellisdown' },
+    ],
     items: [{ id: 'ledger-photo', title: "Photograph of the Countess's ledger", text: "The Countess's signature on six harvests of Combine money: the money part is a vineyard's." }],
   },
   'm51-the-flock-stands': {
@@ -72,6 +93,7 @@ export const STORY_MARKS: Readonly<Record<string, StoryMarks>> = {
     items: [{ id: 'test-date', title: 'The test date', text: "The Combine will test its blade at Hedgeworth on the night of the backers' gala, says Mother Saxifrage. The Flock will stand." }],
   },
   'm52-the-test-cut': {
+    markers: [{ label: 'The deck: tested (not stopped)', x: -1060, z: 446, replaces: 'The deck: Hedgeworth Links' }],
     items: [{ id: 'even-cut-date', title: 'The date of the Even Cut: the longest day', text: 'Vesper named it over every loudspeaker in Turfton, the night his deck cut its test line across Hedgeworth.' }],
   },
   'ch3-tundra-drift-run': {
@@ -133,7 +155,10 @@ export const STORY_MARKS: Readonly<Record<string, StoryMarks>> = {
   },
 };
 
-/** Markers of every finished quest, in table order, deduplicated by label. */
+/**
+ * Markers of every finished quest, in table order, deduplicated by label. A marker with `replaces` takes the place
+ * (and slot) of the earlier marker with that label at the same x, z, so a place keeps one pin whose words move on.
+ */
 export function storyMarkers(isDone: (questId: string) => boolean): StoryMarker[] {
   const seen = new Set<string>();
   const out: StoryMarker[] = [];
@@ -141,8 +166,14 @@ export function storyMarkers(isDone: (questId: string) => boolean): StoryMarker[
     if (!marks.markers || !isDone(id)) continue;
     for (const m of marks.markers) {
       if (seen.has(m.label)) continue;
+      const at = m.replaces ? out.findIndex((o) => o.label === m.replaces && o.x === m.x && o.z === m.z) : -1;
+      if (at >= 0) {
+        seen.delete(out[at].label);
+        out[at] = { label: m.label, x: m.x, z: m.z };
+      } else {
+        out.push({ label: m.label, x: m.x, z: m.z });
+      }
       seen.add(m.label);
-      out.push(m);
     }
   }
   return out;

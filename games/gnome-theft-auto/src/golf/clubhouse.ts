@@ -206,8 +206,9 @@ export function defineClubhouseInterior(deps: ClubhouseDeps): void {
       kit.put('tall-one-pencil', -6.2, -5.8, 1.2, { y: top, solid: false, size: 1.1, by: 'h' });
       kit.sign('THORNE & CO.\nFINAL REMINDER', -5.6, top + 0.18, -5.9, 0, { w: 0.45, h: 0.3, bg: 0xf5f0e1, fg: 0xb71c1c });
 
-      // Vignette: a golf umbrella drying open by the door.
-      kit.put('glaze-canopy-umbrella', 2.2, 6.0, 0, { solid: false, size: 1.2, by: 'h', tint: 0x2e4a7a });
+      // Vignette: a golf umbrella drying half-open on its side by the door, beside the wall and off the way in (G6#19:
+      // the cafe parasol it replaced had no tint part, so its blue tint never showed).
+      if (getPrefab('golf-umbrella-drying')) kit.put('golf-umbrella-drying', 6.2, 5.7, 0.5, { solid: false, size: 0.6, tint: 0x3a64b0 });
     },
   });
 }

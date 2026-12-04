@@ -1,14 +1,16 @@
 // World changes W02, W18, W05 (E18): the Even-Estates hoardings, the show-homes, the Double Pot tops out.
-// E16 (src/country/estates.ts) already builds the hoardings, gates, crane and identical show-homes on every site and
-// they are always on, so W02 only adds signs and gate workers, W18 adds a neat lawn per show-home, and W05 dresses the
-// Double Pot and the Patio Gate. Rules: ../registry.ts. No crane is a separate named object on the Double Pot: skipped.
+// FX07 (D2): E16's sites (src/country/estates.ts) now change with the story. The 'estates-stage' world state below is an
+// always-on controller that picks the sites' stage (survey before #7, the build from #7 / W02 / W18, cancelled or beige
+// after W17) and country/estates.ts shows the matching groups. W02 adds signs and gate workers, W18 a neat lawn per
+// show-home, W05 dresses the Double Pot and the Patio Gate. Rules: ../registry.ts.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { createGnomeModel, type GnomeLook } from '@lawn/gnome';
 import { coastSign } from '../../coast/sign';
 import { EVEN_ESTATES, type EstateSite } from '../../country/types';
-import { MEGA_BLOCK } from '../../city/megaBlock';
-import { registerWorldChange, type WorldChangeCtx } from '../registry';
+import { DOUBLE_POT_RIM_ABOVE, MEGA_BLOCK, doublePotFaceOffset, doublePotLean, doublePotTop } from '../../city/megaBlock';
+import { estateStageFor, setEstateStage } from '../../country/estates';
+import { registerWorldChange, registerWorldState, type WorldChangeCtx } from '../registry';
 
 const BEIGE = 0xd9c8a5;
 const PALE_BLUE = 0x9cc3e0;
@@ -45,6 +47,30 @@ function gateFrame(s: EstateSite): { ox: number; oz: number; lx: number; lz: num
   const ox = alongX ? 0 : Math.sign(s.gate.x - s.x), oz = alongX ? Math.sign(s.gate.z - s.z) : 0;
   return { ox, oz, lx: alongX ? 1 : 0, lz: alongX ? 0 : 1 };
 }
+
+/** `?ending=B` forces W17's ending for screenshots (with `?worldchange=W17`). */
+function forcedEnding(): 'A' | 'B' | null {
+  try {
+    const e = new URLSearchParams(location.search).get('ending');
+    return e === 'A' || e === 'B' ? e : null;
+  } catch {
+    return null;
+  }
+}
+
+// FX07 (D2): the estates' stage controller. Always shown; picks the stage from the changes on and #7's progress.
+registerWorldState('estates-stage', () => true, (ctx) => {
+  const root = new THREE.Group();
+  root.name = 'world-state-estates-stage';
+  const forced = forcedEnding();
+  const sync = (): void => {
+    const isOn = ctx.isOn ?? (() => false);
+    const m07Active = ctx.saves?.()['m07-even-estates']?.state === 'active';
+    setEstateStage(estateStageFor(isOn, m07Active, forced ?? ctx.ending()));
+  };
+  sync();
+  return { root, update: sync };
+});
 
 // W02: the Levelright hoardings carry the Even-Estates slogan; a worker with a clipboard stands at each gate.
 registerWorldChange('W02', (ctx) => {
@@ -102,12 +128,19 @@ registerWorldChange('W05', (ctx) => {
   const root = new THREE.Group();
   root.name = 'world-change-W05';
   const { west, east } = MEGA_BLOCK;
-  const faceZ = west.maxZ + 0.35; // south face (z = -69), proud of the wall so it never shares its plane
-  // The long vertical banner down the west half's face, y 4..20 (the tower is at least 12 m, usually 24+).
-  const bw = 3, bh = 16;
+  // FX07 (D8): the towers wear terracotta pots (city/megaBlock.ts). The foot (y < 9.3) stands 0.66 m off the facade, the body
+  // above it leans out to 3 m; everything here sits 0.2 m proud of that shell face.
+  const faceZ = west.maxZ + doublePotFaceOffset(0) + 0.2; // south face of the pot's foot (z = -69 + 0.66)
+  // The long banner down the west half's leaning face, from y 11 up (the tower is at least 12 m, usually 56), tilted to the lean.
+  const bw = 3;
+  const roofY = Math.max(doublePotTop() - DOUBLE_POT_RIM_ABOVE, 24);
+  const by0 = 11, bh = Math.max(3, Math.min(16, roofY - 4 - by0));
   const bx = (west.minX + west.maxX) / 2;
-  placeSign(root, ctx, 'EVEN\nIS\nBETTER', bx, faceZ, 0, 4, { w: bw, h: bh, bg: BEIGE, fg: INK });
-  // Lit windows: rows of emissive panes across the sales floor (both halves' south faces, y 4..10), lit at night.
+  const banner = coastSign('EVEN\nIS\nBETTER', { w: bw, h: bh, bg: BEIGE, fg: INK });
+  banner.position.set(bx, by0, west.maxZ + doublePotFaceOffset(by0) + 0.2 + 0.06); // board half-depth 0.04 + 0.02
+  banner.rotation.x = Math.atan(doublePotLean());
+  root.add(banner);
+  // Lit windows: rows of emissive panes across the sales floor (both halves' south faces, y 3.6..8.8), lit at night.
   const paneMat = new THREE.MeshStandardMaterial({ color: 0x3b3a30, emissive: 0xffe8a8, emissiveIntensity: 0, roughness: 0.4 });
   const paneGeo = new THREE.PlaneGeometry(1.4, 1.6);
   for (const half of [west, east]) {
@@ -117,7 +150,7 @@ registerWorldChange('W05', (ctx) => {
       if (half === west && Math.abs(x - bx) < bw / 2 + 1.2) continue; // behind the banner
       for (let row = 0; row < 3; row++) {
         const p = new THREE.Mesh(paneGeo, paneMat);
-        p.position.set(x, ctx.groundY(x, faceZ) + 4.4 + row * 2.4, faceZ + 0.02);
+        p.position.set(x, ctx.groundY(x, faceZ) + 3.6 + row * 2.2, faceZ + 0.02);
         root.add(p);
       }
     }

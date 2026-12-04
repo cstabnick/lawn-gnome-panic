@@ -19,11 +19,11 @@ and a landing pad with the Whirligig on it.
 
 ## The truth
 
-The fort stands in the Dust Flats, east of the highway bend: gate near (374, 44) in the north wall (the gate road runs off the east highway), the Whirligig's pad near (362, -2), a tall sandbag wall with guard posts and an armory behind the gate. It is run by Commander Diggs (`commander-diggs`) for the Spade Guard (`spade-guard`) and has been under the HOA's fuel audits for fifteen years.
+The fort stands in the Dust Flats, east of the highway bend: gate at (374, 34) in the south wall (+z is south) (the gate road runs off the east highway), the Whirligig's pad near (362, -2), a tall sandbag wall with guard posts and an armory behind the gate. It is run by Commander Diggs (`commander-diggs`) for the Spade Guard (`spade-guard`) and has been under the HOA's fuel audits for fifteen years.
 
 ## In the games
 
-- Gnome Theft Auto: the Dust Flats, east of the city (not the south-east corner: its gate is at about x 374, z 44). Entering raises the heat by two hats; the pad holds the Whirligig.
+- Gnome Theft Auto: the Dust Flats, east of the city (not the south-east corner: its gate is at about x 374, z 34). Entering raises the heat by two hats; the pad holds the Whirligig.
 - Act IV: `ch4-sandpit-drop` (steal the Whirligig by parachute, over the wall), `ch4-spade-truce` (Vesper has fired the Guard and sealed the fort from Thorne Tower: "Nobody fires the Guard") and `m60-the-moles-dig` (the Burrowfolk dig under the wall and open the armory from below). After the truce the gate wears the coalition's patchwork flag and the Guard waves from the walls (W15).
 
 ## Everyday

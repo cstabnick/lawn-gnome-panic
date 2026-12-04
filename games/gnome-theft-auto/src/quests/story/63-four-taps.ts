@@ -42,7 +42,7 @@ export const STORY: StoryFile = {
         },
         {
           kind: 'passenger',
-          text: 'Drive the Mayor home to the Mulch Club without scuffing him',
+          text: 'Drive the Mayor back to the Mulch Club without scuffing him',
           who: 'mayor mulch',
           name: 'The Mayor',
           pickup: [-1522.9, 139.2],
@@ -75,9 +75,9 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['big lou', 'Previously: Cam is out and gave the code. Don tapped four. Nobody has seen four.'],
+        ['big lou', "We have Cam's code. Don tapped four. Nobody has seen four."],
         ['big lou', 'Club lends crews, money. Price: Mayor signs. He hides west. Café Pardon.'],
-        ['big lou', 'Through the Wickets. Bring him back dry. Four hundred acorns. Hat.'],
+        ['big lou', 'Through the Wickets. Bring him back dry. Hat.'],
       ),
       1: call(
         ['big lou', 'Teacup Row. Gramophone table. Sunny side. He is the one sitting very still.'],

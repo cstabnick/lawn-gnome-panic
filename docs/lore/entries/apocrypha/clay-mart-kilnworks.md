@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Kilnworks]
 sources: [docs/lore/rulings.md, docs/design/gnome-theft-auto/story.md, docs/design/gnome-theft-auto/brands.md]

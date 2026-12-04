@@ -7,9 +7,12 @@ import { buildPrefab, buildPrefabInstances, getPrefab } from '@lawn/prefabs';
 import type { Box } from '../types';
 import { registerCull } from '../cull';
 import { heightAt } from '../terrain';
+import { roadDistAt } from '../landforms';
+import { strandEdgeZ } from '../paintRules/coast';
 import { waterDepthAt } from '../water';
 import { COAST, type Rect } from './config';
 import { shadowed } from './deckKit';
+import { propColliders } from '../solidProps';
 
 /** The Spokewheel's site (x -300..-220, z 1060..1140): no grass, no fence. */
 const WHEEL_SITE: Rect = { minX: -300, maxX: -220, minZ: 1060, maxZ: 1140 };
@@ -45,7 +48,7 @@ export function marramSpots(): MarramSpot[] {
   const rnd = mulberry32(0x5a17b0);
   const out: MarramSpot[] = [];
   const clump = (cx: number, cz: number, n: number, spread: number): void => {
-    for (let i = 0; i < n && out.length < 500; i++) {
+    for (let i = 0; i < n && out.length < 800; i++) {
       const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * spread;
       const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d * 0.8;
       if (dunesBlocked(x, z)) continue;
@@ -64,8 +67,15 @@ export function marramSpots(): MarramSpot[] {
     }
   };
   tryCentres(84, -330, 330); // the stretch the player sees
-  tryCentres(8, -D.maxX, -330);
-  tryCentres(8, 330, D.maxX);
+  // Beyond the town the strand is the paint rule's wavy sand line: about a third of the town's density per metre, clumps
+  // on the landward side of the sand and in the sandy grass behind it (R2-FX01 C).
+  for (const side of [-1, 1]) {
+    for (let x = 340; x < D.maxX; x += 10 + rnd() * 40) {
+      const wx = side * x, wz = strandEdgeZ(wx) - 6 + rnd() * 16;
+      if (rnd() > 0.55 || dunesBlocked(wx, wz, 3) || roadDistAt(wx, wz) < 8) continue;
+      clump(wx, wz, 3 + Math.floor(rnd() * 4), 4.5);
+    }
+  }
   // A few clumps on the sand along the boardwalk's north edge and by the wheel.
   const B = COAST.boardwalk.rect;
   for (let i = 0; i < 7; i++) {
@@ -127,6 +137,12 @@ function buildBucket(scene: THREE.Scene, boxes: Box[]): void {
     arc.rotation.y = sign > 0 ? 0 : Math.PI;
     scene.add(shadowed(arc));
     registerCull(arc, 'landmark');
+    // The rim as built (its footprint is bigger than the nominal arc): the rim's own footprint, as round colliders, tall
+    // as the stretched rim; where the sunk rim does not clear the sand there is nothing to bump into.
+    for (const c of propColliders({ id: 'giant-bucket-rim-arc', x: ox, y: base, z: bz, yaw: sign > 0 ? 0 : Math.PI, scale: r })) {
+      const h = base + (c.h - base) * RIM_STRETCH;
+      if (h - heightAt((c.minX + c.maxX) / 2, (c.minZ + c.maxZ) / 2) >= 0.4) boxes.push({ ...c, h });
+    }
     // Four sections along the arc; skip those whose rim barely clears the sand.
     for (let k = 0; k < 4; k++) {
       const a0 = -RIM_ARC + (k / 4) * 2 * RIM_ARC, a1 = -RIM_ARC + ((k + 1) / 4) * 2 * RIM_ARC;
@@ -159,6 +175,8 @@ function buildSpade(scene: THREE.Scene, boxes: Box[]): void {
   scene.add(shadowed(g));
   registerCull(g, 'prop');
   boxes.push({ minX: S.x - 1, maxX: S.x + 1, minZ: S.z - 0.9, maxZ: S.z + 0.9, h: y + 18 });
+  // The blade and the leaning handle as built.
+  boxes.push(...propColliders({ id: 'giant-spade', x: S.x, y, z: S.z, rot: [0, S.yaw, 0.12], scale: 13 }));
 }
 
 function buildMarram(scene: THREE.Scene): void {
@@ -179,7 +197,7 @@ function buildMarram(scene: THREE.Scene): void {
   }
 }
 
-function buildFence(scene: THREE.Scene): void {
+function buildFence(scene: THREE.Scene, boxes: Box[]): void {
   if (!getPrefab('dune-fence')) return;
   const spots = fenceSpots();
   if (spots.length === 0) return;
@@ -193,6 +211,8 @@ function buildFence(scene: THREE.Scene): void {
       e.set(f.lean, f.yaw, tilt, 'YXZ');
       return new THREE.Matrix4().compose(p.set(f.x, heightAt(f.x, f.z) - 0.05, f.z), q.setFromEuler(e), s);
     });
+    // A weathered picket fence is a wall to walk round: a thin collider per section (the gaps stay open).
+    for (const f of part) boxes.push(...propColliders({ id: 'dune-fence', x: f.x, y: heightAt(f.x, f.z) - 0.05, z: f.z, yaw: f.yaw, scale: 2 }));
     const inst = buildPrefabInstances('dune-fence', ms);
     scene.add(inst);
     registerCull(inst, 'prop');
@@ -204,5 +224,5 @@ export function buildDunes(scene: THREE.Scene, boxes: Box[]): void {
   buildBucket(scene, boxes);
   buildSpade(scene, boxes);
   buildMarram(scene);
-  buildFence(scene);
+  buildFence(scene, boxes);
 }

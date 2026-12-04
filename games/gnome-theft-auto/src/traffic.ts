@@ -18,7 +18,10 @@ import { biomeLookFor, gnomeState, randomTownLook } from './gnomes';
 import { clearHands, poseHands, settleHands } from './driverHands';
 import { animStride, newAnimClock, stepAnimClock, type AnimClock } from './animStride';
 import { createVehicle, exitPoint, removeVehicle, repairVehicle, seatWorld, setVehicleLook, syncVehicleMesh } from './vehicles';
-import { assignNpcChassis, npcChassisOf, stepNpcCar } from './npcChassis';
+import {
+  approachSpeed, assignNpcChassis, dropNpcChassis, minTurnRadius, npcChassisOf, pursuitCurvature, speedForCurvature, steerForCurvature, stepNpcCar, throttleFor,
+  type NpcCommand,
+} from './npcChassis';
 import { rollCivilianMods } from './civilianMods';
 import { heightAt } from './terrain';
 import { regionAt } from './levels';
@@ -35,12 +38,15 @@ import type { RoadNode, Traffic, TrafficView, Vehicle, VehicleKind, World } from
 import { inKeepOut, type KeepOutZone } from './cutscene/liveArea';
 import { createRideAnimator, type RideAnimator } from './anim/rideAuto';
 import { isClosed } from './seats';
+import { playConeChimeAt } from './audio';
 
 /** Where a driver is on the road graph and what it is up to. */
 interface Driver {
   /** The segment it is driving: from -> to (node ids). `next` is the node after `to`, when known (to slow for the corner). */
   from: number;
   to: number;
+  /** The node before `from` (the segment it came down), so the bend it is still finishing stays on its path; null at first. */
+  prev: number | null;
   next: number | null;
   errand: Errand | null;
   /** Seconds this driver waits behind a stationary blocker before pulling out (rolled per driver, so standoffs break). */
@@ -76,6 +82,8 @@ const DRIVER_HIT_RADIUS = 0.45;
 const CLEANUP_DISTANCE = 60;
 /** Nothing further than this can block or cross within the look-ahead (TRAFFIC.stopDistance 5 m, plus YIELD_SECONDS 1.6 s of two cars closing at 30 m/s each). */
 const FAR_SKIP = 110;
+/** Off-screen cars this close (m, per axis) are looked at as blockers too. */
+const GHOST_LOOK = 40;
 /** Cars (and the player on foot) more than this far apart in height are on different levels: a deck car ignores the street under it. */
 const LEVEL_GAP = 2.5;
 const ARRIVE_DISTANCE = 4;
@@ -89,9 +97,19 @@ const PASS_SECONDS = 3.2;
 const STILL_SPEED = 1.5;
 /** Keep-out zones (a live-world cutscene): no spawning within this many metres of one. */
 const KEEP_OUT_SPAWN_PAD = 14;
-/** Pure pursuit: aim at the lane line this far ahead (grows with speed). */
-const LOOK_MIN = 5;
-const LOOK_MAX = 12;
+/** Pure pursuit: aim at the lane path this far ahead, plus LOOK_PER_SPEED seconds of travel (HB3: was 5-12 m, which cut
+ *  corners wide on the chassis). */
+const LOOK_MIN = 2.5;
+const LOOK_MAX = 8;
+const LOOK_PER_SPEED = 0.3;
+/** Bends further along the path than this are not planned for yet (m): braking from cruise takes less. */
+const BEND_SCAN = 70;
+/** A bend's arc cuts inside the lane corner by at most this much (m): its radius follows from the turn. */
+const CORNER_CUT = 1.3;
+/** Where a car is on its path: the nearest point up to this far past the length of its segment (m). */
+const SNAP_SCAN = 25;
+/** A lane corner's miter (where two lane lines meet) is kept within this many lane offsets of the node (hairpins). */
+const MITER_MAX = 2.5;
 /** Giving way to crossing traffic: paths meeting within this many seconds, between cars crossing at ~35 to ~145 degrees. */
 const YIELD_SECONDS = 1.6;
 /** A wedged driver backs out no faster than this (m/s). */
@@ -103,6 +121,8 @@ const CROSS_COS = 0.82;
 const STOP_GAIN = 1.5;
 /** Corner speed is the vehicle's turn rate times this radius, never above cruise. */
 const CORNER_RADIUS = 4.5;
+/** Arcade cars plan to stop with this share of the arcade brake (vehicles.ts: 2 x accel). */
+const ARCADE_BRAKE_SHARE = 0.6;
 /** Sim-chassis cars: extra braking look-ahead per m/s of speed (seconds). */
 const CHASSIS_BRAKE_LOOK = 0.6;
 /** The viewer moved farther than this in one frame: a teleport (respawn, taxi, cutscene), refill traffic round the new spot. */
@@ -146,6 +166,120 @@ function speedsOf(kind: VehicleKind): { cruise: number; corner: number } {
   const spec = VEHICLES[kind];
   const cruise = TRAFFIC.cruise * spec.maxSpeed;
   return { cruise, corner: Math.min(cruise, Math.max(5, spec.turnRate * CORNER_RADIUS)) };
+}
+
+interface PathPoint { x: number; z: number }
+
+/**
+ * Where the lane lines of a -> b and b -> c meet (the lane offset to the right of each), capped at MITER_MAX offsets from b
+ * for a hairpin; without c, the end of a -> b's lane line.
+ */
+function laneCorner(a: RoadNode, b: RoadNode, c: RoadNode | undefined, off: number): PathPoint {
+  const d1 = segmentDir(a, b);
+  if (!c || c.id === b.id) return { x: b.x - d1.z * off, z: b.z + d1.x * off };
+  const d2 = segmentDir(b, c);
+  const rx = -d1.z - d2.z, rz = d1.x + d2.x;
+  const k = Math.min(MITER_MAX, 1 / Math.max(1e-3, 1 + d1.x * d2.x + d1.z * d2.z));
+  return { x: b.x + rx * off * k, z: b.z + rz * off * k };
+}
+
+/** A bend of the planned path: it starts `s` metres along the path and has radius `r`. */
+interface Bend { s: number; r: number; len: number }
+
+/**
+ * Round each corner of the lane polyline `corners` with an arc (HB3): the radius cuts the corner by at most CORNER_CUT m,
+ * keeps each arc within half of its two sides (so a roundabout's chords become one smooth ring), and is never tighter than
+ * the car can turn (`minR`). Returns the dense path a driver pursues and where each bend starts and its radius.
+ */
+function filletPath(corners: readonly PathPoint[], minR: number): { pts: PathPoint[]; bends: Bend[] } {
+  const pts: PathPoint[] = [{ ...corners[0] }];
+  const bends: Bend[] = [];
+  let s = 0;
+  let last = corners[0];
+  for (let k = 1; k < corners.length - 1; k++) {
+    const p0 = corners[k - 1], p1 = corners[k], p2 = corners[k + 1];
+    const lenIn = Math.hypot(p1.x - p0.x, p1.z - p0.z);
+    const lenOut = Math.hypot(p2.x - p1.x, p2.z - p1.z);
+    if (lenIn < 1e-3 || lenOut < 1e-3) continue;
+    const ux = (p1.x - p0.x) / lenIn, uz = (p1.z - p0.z) / lenIn;
+    const wx = (p2.x - p1.x) / lenOut, wz = (p2.z - p1.z) / lenOut;
+    const turn = Math.acos(clamp(ux * wx + uz * wz, -1, 1));
+    if (turn < 0.03) continue;
+    const half = Math.min(turn, 2.8) / 2;
+    const tanH = Math.tan(half);
+    const byCut = CORNER_CUT / (1 / Math.cos(half) - 1);
+    const bySides = (Math.min(lenIn * (k === 1 ? 1 : 0.5), lenOut * 0.5)) / tanH;
+    const r = Math.max(minR, Math.min(byCut, bySides, 60));
+    const tan = r * tanH;
+    // Arc from p1 - u * tan to p1 + w * tan round the centre on the inside of the turn.
+    const sx = p1.x - ux * tan, sz = p1.z - uz * tan;
+    const cross = ux * wz - uz * wx;
+    const side = cross > 0 ? 1 : -1; // centre to the left (+) of u in the x/z plane, by the turn's sense
+    const cx = sx - uz * r * side, cz = sz + ux * r * side;
+    s += Math.hypot(sx - last.x, sz - last.z);
+    bends.push({ s, r, len: r * turn });
+    pts.push({ x: sx, z: sz });
+    const a0 = Math.atan2(sz - cz, sx - cx);
+    const steps = Math.max(2, Math.ceil(turn / 0.25));
+    for (let i = 1; i <= steps; i++) {
+      const a = a0 + side * turn * (i / steps);
+      pts.push({ x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r });
+    }
+    s += r * turn;
+    last = pts[pts.length - 1];
+  }
+  pts.push({ ...corners[corners.length - 1] });
+  return { pts, bends };
+}
+
+/** A turn sharper than this (radians) is a U-turn (a dead end, a turn back): its path crosses over at the node. */
+const UTURN = 2.4;
+
+/**
+ * The lane path's points at node b between a -> b and b -> c: where the lane lines meet, or for a U-turn the end of the
+ * one lane and the start of the other (the path crosses over between them, a half circle round the node).
+ */
+function laneCorners(a: RoadNode, b: RoadNode, c: RoadNode | undefined, off: number): PathPoint[] {
+  if (c && a.id !== b.id && c.id !== b.id) {
+    const d1 = segmentDir(a, b);
+    const d2 = segmentDir(b, c);
+    if (d1.x * d2.x + d1.z * d2.z < Math.cos(UTURN)) {
+      return [{ x: b.x - d1.z * off, z: b.z + d1.x * off }, { x: b.x - d2.z * off, z: b.z + d2.x * off }];
+    }
+  }
+  return [laneCorner(a, b, c, off)];
+}
+
+/** Nearest point of a polyline to (x, z), over its segments that start within SNAP_SCAN metres: which segment, and the distance along the path to it. */
+function alongPath(path: readonly PathPoint[], x: number, z: number, scan: number): { seg: number; t: number } {
+  let best = { seg: 0, t: 0 };
+  let bestD = Infinity;
+  let start = 0;
+  for (let i = 0; i < path.length - 1 && start < scan; i++) {
+    const a = path[i], b = path[i + 1];
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const len = Math.hypot(dx, dz);
+    const u = len > 1e-6 ? clamp(((x - a.x) * dx + (z - a.z) * dz) / (len * len), 0, 1) : 0;
+    const d = Math.hypot(a.x + dx * u - x, a.z + dz * u - z);
+    if (d < bestD - 1e-6) { bestD = d; best = { seg: i, t: start + u * len }; }
+    start += len;
+  }
+  return best;
+}
+
+/** The point `s` metres along the polyline from its start (on past the last point along the last segment). */
+function pointAlong(path: readonly PathPoint[], _seg: number, s: number): PathPoint {
+  let left = Math.max(0, s);
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i], b = path[i + 1];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    if (left <= len || i === path.length - 2) {
+      const u = len > 1e-6 ? left / len : 0;
+      return { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u };
+    }
+    left -= len;
+  }
+  return { ...path[path.length - 1] };
 }
 
 /** What is in the way ahead of a driver: the nearest thing in its lane within braking range. */
@@ -195,7 +329,7 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
 
   function driverFor(v: Vehicle, from: number, to: number, errand: Errand | null, next: number | null): Driver {
     return {
-      from, to, next, errand,
+      from, to, next, errand, prev: null,
       patience: between(TRAFFIC.patience), blockedT: 0, passT: 0, passSide: -1, reverseT: 0, reverseSteer: 0,
       visiting: false, dwellT: 0, watchT: 0, watchX: v.x, watchZ: v.z, wedgedT: 0,
     };
@@ -226,9 +360,77 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
     return ahead ? newDriver(v, pickId, best.id) : newDriver(v, best.id, pickId);
   }
 
+  /**
+   * The nodes a driver will drive through after `to`: d.next and on along its errand. A driver with no errand picks its next
+   * turn now (a link other than the one it came down, back only at a dead end) instead of on arrival, so it can slow for it.
+   */
+  function nodesAhead(d: Driver, toNode: RoadNode): RoadNode[] {
+    if (d.next === null && !d.errand) {
+      const options = toNode.links.filter((l) => l !== d.from && canDrive(toNode, l) && nodeOf(l));
+      d.next = options.length > 0 ? options[Math.floor(Math.random() * options.length)] : d.from;
+    }
+    const out: RoadNode[] = [];
+    const n1 = d.next !== null ? nodeOf(d.next) : undefined;
+    if (!n1) return out;
+    out.push(n1);
+    const e = d.errand;
+    if (e) {
+      for (let i = e.step + 2; i < e.path.length && out.length < 3; i++) {
+        const n = nodeOf(e.path[i]);
+        if (!n) break;
+        out.push(n);
+      }
+    }
+    return out;
+  }
+
+  /** The lane path ahead of a driver: the start of its lane line, the lane corners at `to` and the nodes after it, then on straight. */
+  function lanePath(v: Vehicle, d: Driver, fromNode: RoadNode, toNode: RoadNode, dir: { x: number; z: number }): PathPoint[] {
+    void v;
+    const prevNode = d.prev !== null ? nodeOf(d.prev) : undefined;
+    const nodes = [fromNode, toNode, ...nodesAhead(d, toNode)];
+    // Starts a little behind `from` on the lane it came down (so the bend it is finishing stays on the path), or on this
+    // lane's line behind `from` for a car with no history.
+    const path: PathPoint[] = [];
+    if (prevNode && prevNode.id !== fromNode.id) {
+      const cs = laneCorners(prevNode, fromNode, toNode, offset);
+      const back = segmentDir(prevNode, fromNode);
+      const k = Math.min(15, Math.hypot(fromNode.x - prevNode.x, fromNode.z - prevNode.z));
+      path.push({ x: cs[0].x - back.x * k, z: cs[0].z - back.z * k }, ...cs);
+    } else {
+      path.push({ x: fromNode.x - dir.z * offset - dir.x * 10, z: fromNode.z + dir.x * offset - dir.z * 10 });
+    }
+    for (let i = 1; i < nodes.length; i++) path.push(...laneCorners(nodes[i - 1], nodes[i], nodes[i + 1], offset));
+    const a = nodes[nodes.length - 2], b = nodes[nodes.length - 1];
+    const end = segmentDir(a, b);
+    const last = path[path.length - 1];
+    path.push({ x: last.x + end.x * 40, z: last.z + end.z * 40 });
+    return path;
+  }
+
+  /** The driver is past the apex of the corner at `to` (the lane corner, along the bisector of the two directions). */
+  function pastCorner(v: Vehicle, d: Driver, fromNode: RoadNode, toNode: RoadNode): boolean | null {
+    const nextNode = d.next !== null ? nodeOf(d.next) : undefined;
+    if (!nextNode || nextNode.id === toNode.id) return null;
+    const d1 = segmentDir(fromNode, toNode);
+    const d2 = segmentDir(toNode, nextNode);
+    // A U-turn: past once it has crossed over to the other lane's side of the node.
+    if (d1.x * d2.x + d1.z * d2.z < Math.cos(UTURN)) return (v.x - toNode.x) * -d1.z + (v.z - toNode.z) * d1.x < 0;
+    const c = laneCorner(fromNode, toNode, nextNode, offset);
+    return (v.x - c.x) * (d1.x + d2.x) + (v.z - c.z) * (d1.z + d2.z) >= 0;
+  }
+
   /** The driver reached node `arrive` (the end of its segment): the next segment, along its errand when it has one. */
   function advance(v: Vehicle, d: Driver, arrive: RoadNode): void {
     const came = d.from;
+    d.prev = came;
+    if (!d.errand && d.next !== null) {
+      // A driver with no errand already chose this turn (nodesAhead).
+      d.from = arrive.id;
+      d.to = d.next;
+      d.next = null;
+      return;
+    }
     d.from = arrive.id;
     const leg = nextLeg(errandWorld, v.kind, d.errand, arrive.id, came);
     d.errand = leg.errand;
@@ -270,8 +472,15 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
       if (passing && still && Math.abs(side) >= (v.spec.radius + radius) * 0.8) return;
       const sideLimit = parkedKerb ? v.spec.radius + radius * 0.45 : Math.min(BRAKE_SIDE, v.spec.radius + radius * 0.65);
       if (Math.abs(side) >= sideLimit) return;
-      // A car on the sim chassis brakes like a real one (not instantly): it looks further ahead the faster it goes.
-      const gapAhead = TRAFFIC.stopDistance + v.spec.radius + (npcChassisOf(v) ? Math.max(0, v.speed) * CHASSIS_BRAKE_LOOK : 0);
+      // Far enough ahead to stop short of it: a car on the sim chassis brakes like a real one, and an arcade car at cruise
+      // still needs a few metres (it used to see a stopped car 6.4 m ahead, centre to centre, and stopped touching it, HB3);
+      // a big blocker (a bus, a combine) is seen from further back by its extra size.
+      const speed = Math.max(0, v.speed);
+      const brake = npcChassisOf(v) ? speed * CHASSIS_BRAKE_LOOK : (speed * speed) / (2 * ARCADE_BRAKE_SHARE * 2 * v.spec.accel);
+      // Already waiting behind something: keep waiting a little further back, so a stopped car does not creep, see the gap
+      // open past stopDistance, roll, and stop again (and never get to pull out round it).
+      const holdBack = d && d.blockedT > 0 ? 1.5 : 0;
+      const gapAhead = TRAFFIC.stopDistance + v.spec.radius + Math.max(0, radius - 1) + brake + holdBack;
       if (fwd >= gapAhead) return;
       // Something moving away from us at least as fast as we go is not in our way.
       if (!still && along >= v.speed - 0.3 && fwd > v.spec.radius + radius + 1.5) return;
@@ -286,6 +495,15 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
       if (Math.abs(o.y - v.y) > LEVEL_GAP) continue;
       const along = o.speed * (Math.sin(o.yaw) * sinY + Math.cos(o.yaw) * cosY);
       consider(o.x, o.z, o.spec.radius, along, Math.abs(o.speed) < STILL_SPEED, o.driver === 'none');
+    }
+    // Off-screen cars (ghosts, drawn far off as impostors) where a live car meets them: between liveRadius and liveRadiusOut,
+    // or a ghost still waiting to come to life. A live car used to drive straight through them (HB3).
+    for (const g of ghosts) {
+      if (g.live || Math.abs(g.x - v.x) > GHOST_LOOK || Math.abs(g.z - v.z) > GHOST_LOOK) continue;
+      const a = nodeOf(g.from), b = nodeOf(g.to);
+      if (a && b && Math.abs(roadY(a, b, g.x, g.z) - v.y) > LEVEL_GAP) continue;
+      const along = g.speed * (Math.sin(g.yaw) * sinY + Math.cos(g.yaw) * cosY);
+      consider(g.x, g.z, VEHICLES[g.kind].radius, along, g.speed < STILL_SPEED);
     }
     if (best) return best;
     // About to enter a roundabout: give way to any car already on the ring coming round toward the entry.
@@ -333,11 +551,36 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
     return null;
   }
 
+  /** A visiting Cone Van opens its serving hatch and plays its chime every few seconds, then closes up and drives on. */
+  const coneState = new WeakMap<Driver, { open: number; chimeT: number }>();
+  function coneErrand(v: Vehicle, d: Driver, dt: number, listenerX: number, listenerZ: number): void {
+    let st = coneState.get(d);
+    if (!st) {
+      st = { open: 0, chimeT: 0 };
+      coneState.set(d, st);
+    }
+    if (d.visiting) {
+      st.chimeT -= dt;
+      if (st.chimeT <= 0) {
+        st.chimeT = 4;
+        playConeChimeAt(v.x, v.z, listenerX, listenerZ);
+      }
+    } else {
+      st.chimeT = 0;
+    }
+    const target = d.visiting ? 1 : 0;
+    if (st.open === target) return;
+    st.open += Math.max(-dt / 0.4, Math.min(dt / 0.4, target - st.open));
+    const flap = v.object.getObjectByName('hatch-flap');
+    if (flap) flap.rotation.z = -st.open * (70 * Math.PI / 180);
+  }
+
   /** Drive one NPC vehicle one frame. */
   function drive(v: Vehicle, d: Driver, dt: number, vehicles: Vehicle[], onFoot: boolean, playerX: number, playerZ: number, playerY: number): { recycle: boolean } {
     const fromNode = nodeOf(d.from);
     const toNode = nodeOf(d.to);
     if (!fromNode || !toNode) return { recycle: true };
+    if (v.kind === 'cone-van') coneErrand(v, d, dt, playerX, playerZ);
 
     const dir = segmentDir(fromNode, toNode);
     const right = { x: -dir.z, z: dir.x };
@@ -366,7 +609,7 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
     if (lastLeg && remaining <= PARK_DISTANCE) {
       if (Math.abs(v.speed) < 0.4) {
         d.visiting = true;
-        d.dwellT = between(TRAFFIC.dwell);
+        d.dwellT = between(TRAFFIC.dwell) * (v.kind === 'cone-van' ? 2 : 1);
         d.passT = 0;
         d.blockedT = 0;
       }
@@ -376,7 +619,9 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
     // ---- Arrived at the end of the segment: on to the next one -------------------------------------------------------
     const endX = toNode.x + right.x * offset;
     const endZ = toNode.z + right.z * offset;
-    if (Math.hypot(endX - v.x, endZ - v.z) < ARRIVE_DISTANCE || remaining < 0.5) {
+    // Past the corner's apex when the turn is known (the path already runs round it), else at the lane end.
+    const past = pastCorner(v, d, fromNode, toNode);
+    if (past ?? (Math.hypot(endX - v.x, endZ - v.z) < ARRIVE_DISTANCE || remaining < 0.5)) {
       advance(v, d, toNode);
       if (!nodeOf(d.from) || !nodeOf(d.to)) return { recycle: true };
       return finish(v, { throttle: 0.2, steer: 0, lift: 0 }, dt);
@@ -436,32 +681,37 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
       d.blockedT = 0;
     }
 
-    // ---- Steering: pure pursuit on the lane line (shifted while pulling out) ----------------------------------------
-    const look = clamp(LOOK_MIN + Math.abs(v.speed) * 0.4, LOOK_MIN, LOOK_MAX);
+    // ---- Steering: pure pursuit along the lane path ahead (this lane, round the corner and on), shifted while pulling out ---
+    // The path runs on past `to` (L119: the aim point used to stop at the end of the segment, so a car only saw the corner
+    // when it got there and swung wide out of it); the corners are where the lane lines meet.
+    const corners = lanePath(v, d, fromNode, toNode, dir);
     const shift = d.passT > 0 ? d.passSide * PASS_SHIFT : 0;
-    const aimAlong = Math.min(len, Math.max(t, 0) + look);
-    const aimX = ax + dir.x * aimAlong + right.x * shift;
-    const aimZ = az + dir.z * aimAlong + right.z * shift;
-    const desired = Math.atan2(aimX - v.x, aimZ - v.z);
-    const diff = angleDiff(desired, v.yaw);
-    const steer = clamp(-diff * 2, -1, 1);
+    if (shift !== 0) for (const p of corners) { p.x += right.x * shift; p.z += right.z * shift; }
+    const minR = minTurnRadius(v);
+    const { pts: path, bends } = filletPath(corners, minR);
+    const look = clamp(LOOK_MIN + Math.abs(v.speed) * LOOK_PER_SPEED, LOOK_MIN, LOOK_MAX);
+    // The path starts up to 15 m behind `from`: look for the car over this whole segment and a little past its end.
+    const at = alongPath(path, v.x, v.z, len + SNAP_SCAN);
+    const aim = pointAlong(path, at.seg, at.t + look);
+    const kappa = pursuitCurvature(v, aim.x, aim.z);
+    const steer = steerForCurvature(v, kappa);
 
-    // ---- Speed: cruise on the straight, corner speed into a turn --------------------------------------------------------
-    const { cruise, corner } = speedsOf(v.kind);
-    let target = cruise;
-    const nextNode = d.next !== null ? nodeOf(d.next) : undefined;
-    if (nextNode && remaining < 22) {
-      const turn = Math.abs(angleDiff(Math.atan2(nextNode.x - toNode.x, nextNode.z - toNode.z), Math.atan2(dir.x, dir.z)));
-      if (turn > 0.5) target = corner;
+    // ---- Speed: cruise on the straight, slow enough at the start of each bend ahead to hold it (npcChassis.ts NPC_DRIVE) ---
+    const { cruise } = speedsOf(v.kind);
+    let target = Math.min(cruise, speedForCurvature(v, kappa) * 1.15);
+    for (const b of bends) {
+      const ahead = b.s - at.t;
+      if (ahead > BEND_SCAN) break;
+      if (ahead + b.len < 0) continue;
+      target = Math.min(target, approachSpeed(speedForCurvature(v, 1 / b.r), ahead));
     }
-    if (Math.abs(diff) > 0.6) target = Math.min(target, corner);
     if (passing) target = Math.min(target, 0.4 * v.spec.maxSpeed);
     // A traffic-hat warden holding this road (trafficDirectors.ts): ease to a stop at the line, then wait for the wave.
     const warden = directorAt(toNode.x, toNode.z);
     const held = warden !== null && directorSpeedCap(warden, nowSeconds(), dir.x, dir.z, remaining) < target;
     if (held) target = directorSpeedCap(warden, nowSeconds(), dir.x, dir.z, remaining);
 
-    let throttle = clamp((target - v.speed) * 0.8, -1, 1);
+    let throttle = throttleFor(v, target);
     if (held && target < 0.5) throttle = npcChassisOf(v) ? clamp(-v.speed * STOP_GAIN, -1, 0) : v.speed > 0 ? -1 : 0;
     if (blocker) {
       // On the sim chassis a full brake near a standstill rolls the car backwards, which un-blocks it and it drives on again
@@ -506,11 +756,11 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
       return { recycle: true };
     }
 
-    return finish(v, { throttle, steer, lift: 0 }, dt);
+    return finish(v, { throttle, steer, lift: 0, exact: true }, dt);
   }
 
   /** Step the vehicle with the controls and tick its rider. */
-  function finish(v: Vehicle, c: { throttle: number; steer: number; lift: number }, dt: number): { recycle: boolean } {
+  function finish(v: Vehicle, c: NpcCommand, dt: number): { recycle: boolean } {
     stepNpcCar(v, c, dt, world);
     syncVehicleMesh(v, dt);
     if (v.rider) {
@@ -623,6 +873,9 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
       scene.add(v.object);
     }
     v.driver = 'npc';
+    // A car coming back from off-screen starts on the arcade step at the ghost's pose: a chassis kept from when it was last
+    // near still held its old heading and velocity, so it popped back facing the way it went before and drove a loop (HB3).
+    dropNpcChassis(v);
     v.x = g.x;
     v.z = g.z;
     const a = nodeOf(g.from), b = nodeOf(g.to);
@@ -657,6 +910,7 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
     g.x = p.x; g.z = p.z; g.yaw = p.yaw;
     g.rx = v.x; g.rz = v.z; g.ryaw = v.yaw;
     g.live = false;
+    dropNpcChassis(v);
     drivers.delete(v.id);
     const i = vehicles.indexOf(v);
     if (i >= 0) vehicles.splice(i, 1);
@@ -987,6 +1241,12 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
 
     debugGhosts() {
       return ghosts;
+    },
+
+    debugDriver(id: number) {
+      const d = drivers.get(id);
+      if (!d) return null;
+      return { from: d.from, to: d.to, next: d.next, passing: d.passT > 0, reversing: d.reverseT > 0, visiting: d.visiting, blocked: d.blockedT > 0 };
     },
   };
 }

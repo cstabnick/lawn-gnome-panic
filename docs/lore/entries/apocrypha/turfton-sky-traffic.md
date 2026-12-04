@@ -5,7 +5,7 @@ kind: concept
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Sky Traffic, Turfton Air Traffic]
 sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/skyTraffic/behaviours.ts, games/gnome-theft-auto/src/skyTraffic/ads.ts]

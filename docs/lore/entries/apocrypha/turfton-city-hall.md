@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [City Hall]
 sources: [docs/design/gnome-theft-auto/society.md, docs/design/gnome-theft-auto/story.md, docs/roadmaps/gta-environments.md, games/gnome-theft-auto/src/quests/stages.ts]
@@ -24,7 +24,9 @@ Etched onto the front podium: *"THIS RIBBON CUT BY MAYOR MULCH (THIRD COAT)."*
 
 ## In the games
 
-Stage `city-hall-steps` (day). The forecourt on the z = -60 road, in front of the building, has a press podium, two flagpoles and a CITY HALL plaque. Councilwoman Juniper Vance gives her noon statement at the podium, and Mayor Mulch's candy-red Ride-On is parked on the forecourt.
+City Hall stands on the north-east block, built centred about (30, -91), about 25 m wide and 18.7 m tall: an upside-down terracotta planter of 2 to 3 tiers with astroturf steps, a CITY HALL plaque, two flagpoles and the Zoning Board's bench on the top step, its door and steps facing south (R-261). It replaced the Buck-Iron tower that stood there; Buck-Iron keeps its billboards.
+
+Stage `city-hall-steps` (day). The forecourt, centred (14, -69) on the north pavement of the z = -60 road, in front of the building, has a press podium, two flagpoles and a CITY HALL plaque. Councilwoman Juniper Vance gives her noon statement at the podium, and Mayor Mulch's candy-red Ride-On is parked on the forecourt.
 
 ## Loose threads
 

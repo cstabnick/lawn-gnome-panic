@@ -9,7 +9,8 @@ import { SITES, siteRect } from '../sites';
 import { heightAt, naturalHeightAt, resetTerrainOptions, setTerrainOptions, waterAt } from '../terrain';
 import type { Vehicle } from '../types';
 import { WATERLOG, stepWaterlog } from '../waterlog';
-import { nearTrack, TRACKS } from './tracks';
+import { regionAt } from '../levels';
+import { GROUND_TRACKS, nearTrack, TRACKS } from './tracks';
 
 vi.mock('../audio', () => ({ play: () => undefined }));
 
@@ -30,8 +31,8 @@ function car(x: number, z: number, y: number, speed: number): Vehicle {
 }
 
 describe('the Capwood Run route', () => {
-  it('is 2.6-4 km, passes the summit, finishes at the Capwood clearing, and keeps clear of everything', () => {
-    expect(T.length()).toBeGreaterThan(2600);
+  it('is 2.5-4 km, passes the summit, finishes at the Capwood clearing, and keeps clear of everything', () => {
+    expect(T.length()).toBeGreaterThan(2500);
     expect(T.length()).toBeLessThan(4000);
     const S = T.samples();
     const dist = (x: number, z: number): number => Math.min(...S.map((p) => Math.hypot(p.x - x, p.z - z)));
@@ -71,6 +72,103 @@ describe('the Capwood Run route', () => {
       }
       expect(Math.abs(T.roadTopAt(b, 0) - naturalHeightAt(b.x, b.z)), `cut/fill at s=${b.s.toFixed(0)}`).toBeLessThan(8);
     }
+  });
+
+  describe('the climb (paddock to the summit junction)', () => {
+    const S = T.samples();
+    // The junction is control point (238, -872): where the summit traverse starts.
+    const J = S.reduce((best, p) => (p.s > 600 && Math.hypot(p.x - 238, p.z + 872) < Math.hypot(best.x - 238, best.z + 872) ? p : best), S[S.length - 1]);
+    const climb = S.filter((p) => p.s <= J.s);
+    // Curvature peaks above 0.05 (radius under 20 m) a few metres apart are one corner.
+    const hairpins: number[] = [];
+    for (let i = 1; i < climb.length - 1; i++) {
+      const c = Math.abs(climb[i].curv);
+      if (c > 0.05 && c >= Math.abs(climb[i - 1].curv) && c >= Math.abs(climb[i + 1].curv)) {
+        if (hairpins.length && climb[i].s - hairpins[hairpins.length - 1] < 40) continue;
+        hairpins.push(climb[i].s);
+      }
+    }
+
+    it('is long enough to leave the whole route 2.5 km or more, with the climb well before the descent', () => {
+      expect(J.s).toBeGreaterThan(1450);
+      expect(Math.hypot(J.x - 238, J.z + 872)).toBeLessThan(2);
+    });
+
+    it('has at most two hairpins, and sweepers (radius 35 m or more) elsewhere', () => {
+      expect(hairpins.length).toBeLessThanOrEqual(2);
+      for (const p of climb) {
+        if (hairpins.some((h) => Math.abs(p.s - h) < 40)) continue;
+        expect(Math.abs(p.curv), `curvature at s=${p.s.toFixed(0)}`).toBeLessThan(1 / 35);
+      }
+    });
+
+    it('has at most two U-turns (heading turns over 150 degrees within 150 m)', () => {
+      const turns: number[] = [];
+      for (let i = 0; i < climb.length; i += 2) {
+        for (let k = i + 10; k < Math.min(climb.length, i + 150); k += 5) {
+          const dot = climb[i].tx * climb[k].tx + climb[i].tz * climb[k].tz;
+          if (Math.acos(Math.max(-1, Math.min(1, dot))) > (150 * Math.PI) / 180) {
+            if (!turns.length || climb[i].s - turns[turns.length - 1] > 150) turns.push(climb[i].s);
+            break;
+          }
+        }
+      }
+      expect(turns.length, `U-turns at s=${turns.map((t) => t.toFixed(0)).join(',')}`).toBeLessThanOrEqual(2);
+    });
+
+    it('has no straight run longer than 120 m', () => {
+      let run = 0;
+      for (const p of climb) {
+        run = Math.abs(p.curv) < 0.004 ? run + 1 : 0;
+        expect(run, `straight ending at s=${p.s.toFixed(0)}`).toBeLessThanOrEqual(120);
+      }
+    });
+
+    it('never doubles back within 45 m of itself, except round a hairpin', () => {
+      for (let i = 0; i < climb.length; i += 3) {
+        for (let k = i + 150; k < climb.length; k += 3) {
+          if (hairpins.some((h) => Math.abs(climb[i].s - h) < 70 || Math.abs(climb[k].s - h) < 70)) continue;
+          const d = Math.hypot(climb[i].x - climb[k].x, climb[i].z - climb[k].z);
+          expect(d, `s=${climb[i].s.toFixed(0)} and s=${climb[k].s.toFixed(0)}`).toBeGreaterThanOrEqual(45);
+        }
+      }
+    });
+
+    it('keeps 30 m from the descent, and cuts or fills at most 3 m', () => {
+      const descent = S.filter((p) => p.s > J.s + 10);
+      for (const p of climb) {
+        if (J.s - p.s > 60) {
+          for (let k = 0; k < descent.length; k += 4) expect(Math.hypot(p.x - descent[k].x, p.z - descent[k].z), `s=${p.s.toFixed(0)}`).toBeGreaterThanOrEqual(30);
+        }
+        expect(Math.abs(T.roadTopAt(p, 0) - naturalHeightAt(p.x, p.z)), `cut/fill at s=${p.s.toFixed(0)}`).toBeLessThanOrEqual(3);
+      }
+    });
+
+    it('stays in the Frostbite Fells and 45 m from every other track and route', () => {
+      for (const p of climb) expect(regionAt(p.x, p.z), `region at s=${p.s.toFixed(0)}`).toBe('frostbite-fells');
+      for (const o of GROUND_TRACKS) {
+        if (o.id === T.id) continue;
+        const os = o.samples();
+        let near = Infinity;
+        for (let i = 0; i < climb.length; i += 3) {
+          for (let k = 0; k < os.length; k += 3) near = Math.min(near, Math.hypot(climb[i].x - os[k].x, climb[i].z - os[k].z));
+        }
+        expect(near, o.id).toBeGreaterThanOrEqual(45);
+      }
+    });
+
+    it('leaves the descent where it was', () => {
+      for (const [x, z] of [[302, -870], [356, -896], [316, -1010], [262, -1150], [140, -1288]]) {
+        const near = S.filter((p) => p.s >= J.s).reduce((m, p) => Math.min(m, Math.hypot(p.x - x, p.z - z)), Infinity);
+        expect(near, `${x},${z}`).toBeLessThan(3);
+      }
+      // The jump and the fords stand where they always did.
+      const at = (s: number) => T.sampleAt(s);
+      expect(Math.hypot(at(T.def.jumps[0].s).x - 357.9, at(T.def.jumps[0].s).z + 940.7)).toBeLessThan(2);
+      const f = T.def.fords ?? [];
+      expect(Math.hypot(at(f[0].s).x - 290.2, at(f[0].s).z + 1151.1)).toBeLessThan(2);
+      expect(Math.hypot(at(f[1].s).x - 261.7, at(f[1].s).z + 1197.1)).toBeLessThan(2);
+    });
   });
 
   it('puts Cap-water in both fords, shallow everywhere', () => {

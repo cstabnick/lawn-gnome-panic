@@ -180,7 +180,7 @@ export const M68_MID: SceneScript = {
     { do: 'spawn', id: 'player', at: B_YOU.at, yaw: B_YOU.yaw },
     cut(DB.single('bodega', 'ms', { height: 'low' })),
     { do: 'sfx', id: 'bell', at: 'bodega', gain: 0.3, async: true },
-    { do: 'say', who: 'bodega', text: 'Broom. Four acorns. Not for sale.' },
+    { do: 'say', who: 'bodega', text: 'Broom. Priced. Not for sale.' },
     cut(DB.single('bodega', 'mcu')),
     { do: 'say', who: 'bodega', text: 'Sign is on. Go.' },
     { do: 'despawn', id: 'bodega' },
@@ -235,8 +235,9 @@ export const M68_OUTRO: SceneScript = {
   radio: 0,
   direction: { notes: `${NOTES}m68-lights-out-outro.md`, kind: 'outro' },
   actors: [
-    { id: 'pip', preset: 'pip', held: 'cocoa-mug', at: deck(R_PIP.at[0], R_PIP.at[1]), yaw: Math.PI },
-    { id: 'player', player: true, held: 'cocoa-mug', at: deck(R_YOU.at[0], R_YOU.at[1]), yaw: Math.PI },
+    // Both face the city, each turned toward the other, a lean in over the rail, so a close shot still finds the face (GR6).
+    { id: 'pip', preset: 'pip', held: 'cocoa-mug', at: deck(R_PIP.at[0], R_PIP.at[1]), yaw: Math.PI - 0.9 },
+    { id: 'player', player: true, held: 'cocoa-mug', at: deck(R_YOU.at[0], R_YOU.at[1]), yaw: Math.PI + 0.9 },
   ],
   props: [
     { id: 'toolbox', prefab: 'glaze-extra-toolbox', at: deck(27.3, 73.4), yaw: 0.6, size: 0.7, by: 'w' },
@@ -256,7 +257,7 @@ export const M68_OUTRO: SceneScript = {
     // Turn: what he will have to say tomorrow.
     cut(pushIn('pip', 'mcu', 5.0, { to: 'cu', toward: 'player', side: 25 })),
     { do: 'say', who: 'pip', text: 'Tomorrow somebody says go. Tansy says it is me.' },
-    cut(ROOF_TALK.single('player', 'mcu', { height: 'low' })),
+    cut(ROOF_TALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'You will say it right.' },
     cut(ROOF_TALK.single('pip', 'mcu')),
     { do: 'sfx', id: 'cloth', at: 'pip', gain: 0.3, async: true },

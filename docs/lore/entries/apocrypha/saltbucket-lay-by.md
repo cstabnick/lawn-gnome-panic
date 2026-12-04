@@ -5,15 +5,21 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Saltbucket Dash]
-sources: [docs/roadmaps/gta-batch-3/E26-street-racing.md, docs/lore/rulings.md#r-216]
+sources: [docs/roadmaps/gta-batch-3/E26-street-racing.md, docs/lore/rulings.md#r-216, docs/lore/rulings.md#r-266]
 related: [turfton-street-racing, saltbucket-shore, dune-gritstone, pardonlin-boucle]
 ---
 
 A roadside meet on the band road out to the coast: sand on the tarmac, gulls on the roof and a snack van that does
 chips for racers who have not yet finished. The Saltbucket Dash runs from here to the sea.
+
+## Where
+
+East of the band road, south of the anthill roundabout, about (975, 140), on a tarmac pull-in (centre (969, 140)) with sand
+drift blown across it. The Dash starts here, runs down the East Band and west along the South Band, turns down the coast
+spur and finishes at the boardwalk entrance sign at Saltbucket, (0, 1072).
 
 ## Inside & Stories
 

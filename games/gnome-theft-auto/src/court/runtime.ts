@@ -5,6 +5,7 @@ import { getMyGnome, type GnomeLook } from '@lawn/gnome';
 import { DEFAULT_LOOK } from '../config';
 import type { JobsDeps } from '../jobs/types';
 import { PLACE_STYLE } from '../mapIcons';
+import { greenName } from '../parks/greenOpen';
 import { playAt } from '../sound/bus';
 import { registerFoundersApp } from '../sports/app';
 import { sportsStore } from '../sports/save';
@@ -99,7 +100,7 @@ export function installCourt(deps: CourtDeps, opts?: CourtOpts): Court {
     if (why) return why;
     const p = deps.player;
     if (p.vehicle) return 'Get out first.';
-    if (Math.hypot(p.x - COURT.x, p.z - COURT.z) > FAR_FROM_COURT) return "Drainpipe Court is in Founders' Green, Downtown Turfton.";
+    if (Math.hypot(p.x - COURT.x, p.z - COURT.z) > FAR_FROM_COURT) return `Drainpipe Court is in ${greenName()}, Downtown Turfton.`;
     return null;
   }
 

@@ -26,6 +26,12 @@ export function repairQuote(hp: number, damage: number, kind: VehicleKind): numb
   return Math.round(REPAIR.base + REPAIR.perHp * (1 - h) * tier + REPAIR.perLevel * Math.max(0, damage));
 }
 
+/** Quick Respray's price for a vehicle in this state: never below 90, never below a plain repair + 40 (G7#13). */
+export const RESPRAY = { min: 90, overRepair: 40 } as const;
+export function resprayQuote(hp: number, damage: number, kind: VehicleKind): number {
+  return Math.max(RESPRAY.min, repairQuote(hp, damage, kind) + RESPRAY.overRepair);
+}
+
 /** Set by the game: called after every repair from the tab (achievements). */
 let onRepair: ((kind: VehicleKind, paid: number) => void) | null = null;
 export function setRepairHook(cb: ((kind: VehicleKind, paid: number) => void) | null): void {
@@ -67,7 +73,9 @@ function paint(): void {
 
   const q = repairQuote(v.hp, v.damage, v.kind);
   const free = q > 0 && perkActive('glaze-on-the-house');
-  button.textContent = q <= 0 ? 'Nothing to fix' : free ? "Repair · Free (Cass's tab)" : `Repair · ${q} 🌰`;
+  button.textContent = q <= 0
+    ? 'Nothing to fix'
+    : free ? "Repair, keep the paint · Free (Cass's tab)" : `Repair, keep the paint · ${q} 🌰`;
   button.disabled = q <= 0 || (!free && ctxRef.acorns() < q);
 }
 

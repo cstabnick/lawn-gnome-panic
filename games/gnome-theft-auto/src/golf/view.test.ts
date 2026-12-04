@@ -40,4 +40,28 @@ describe('golf view', () => {
     expect(view.applyCamera(null, 1)).toBe(false);
     view.dispose();
   });
+
+  it('pointer(): a ball ahead projects near the centre, one behind the camera is off screen', () => {
+    const { camera, view } = setup();
+    const s = newRound(1, 0);
+    s.phase = 'walk';
+    const b = ballWorld(s);
+    camera.position.set(b.x, b.y + 1, b.z - 10);
+    camera.lookAt(b.x, b.y + 0.3, b.z);
+    camera.updateMatrixWorld(true);
+    const p = view.pointer(s, { x: b.x, z: b.z - 10 }, 800, 600)!;
+    expect(p.onScreen).toBe(true);
+    expect(Math.abs(p.x - 400)).toBeLessThan(40);
+    expect(Math.abs(p.y - 300)).toBeLessThan(60);
+    expect(p.metres).toBeCloseTo(10, 3);
+    camera.position.set(b.x, b.y + 1, b.z + 10);
+    camera.lookAt(b.x, b.y + 1, b.z + 20);
+    camera.updateMatrixWorld(true);
+    const q = view.pointer(s, { x: b.x, z: b.z + 10 }, 800, 600)!;
+    expect(q.onScreen).toBe(false);
+    s.phase = 'holed';
+    expect(view.pointer(s, { x: 0, z: 0 }, 800, 600)).toBeNull();
+    expect(view.pointer(null, { x: 0, z: 0 }, 800, 600)).toBeNull();
+    view.dispose();
+  });
 });

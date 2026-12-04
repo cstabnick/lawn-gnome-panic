@@ -49,7 +49,7 @@ defineInterior({
     // Prep counter with the chopping board.
     kit.block(2.4, 0.9, 0.8, 2.2, -4.5, { color: 0xcfd8dc });
     putIf(kit, 'diner-chopping-board', 2.2, -4.5, 0, { y: 0.9, solid: false });
-    putIf(kit, 'diner-dish-rack', 3.8, -4.6, 0, { y: 0.9, solid: false });
+    putIf(kit, 'diner-dish-rack', 3.0, -4.6, 0, { y: 0.9, solid: false });
 
     // --- The pass: a counter across the middle with a walkway gap at the west end ---------------------------------
     kit.block(9, PASS_Y, 0.7, 2.0, 0.5, { color: 0xb3262e });
@@ -124,6 +124,6 @@ defineInterior({
     kit.sign('TODAY: SOUP.\nTOMORROW: ALSO SOUP.', -3.6, 2.2, -4.95, 0, { w: 2.0, h: 0.8, bg: 0x263238, fg: 0xf5f5dc });
     kit.sign('GRUB-FREE KITCHEN\n(DO NOT ASK)', 4.4, 2.5, -4.95, 0, { w: 1.9, h: 0.6, ...PAPER });
     kit.sign('ROTA\nMON SAGE  TUE SAGE\nWED SAGE  THU SAGE\nFRI SAGE  SAT SAGE', -1.6, 2.3, -4.95, 0, { w: 2.0, h: 1.0, ...PAPER });
-    kit.put('lamp', -6.2, 1.0, 0, { solid: false });
+    kit.put('lamp', -6.2, 1.0, 0);
   },
 });

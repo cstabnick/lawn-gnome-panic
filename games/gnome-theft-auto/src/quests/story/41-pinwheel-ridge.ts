@@ -2,8 +2,9 @@
 // of her ten pinwheels (Old Spin, Sulks, Whirly Bob) now feed a fat black cable down the hill. The player cuts the first
 // cable, cracks the linemen who guard the second and third, then hand-cranks the last pinwheel until it spins loose. Part one
 // of four (power) is cut, and Turfton's neon comes back at dusk (W10). Intro: Lulu's car drops the player at the hut (dawn).
-// Mid: Old Spin turns for the first time in eleven years. Outro: dusk on the crest, the lights far below.
-// Previously: Lulu has the Carburettors clear of the HOA and drives the player to the next edge of the map.
+// Mid: Old Spin turns for the first time in nine years. Outro: dusk on the crest, the lights far below.
+// Lead-in: Lulu has the Carburettors clear of the HOA and drives the player to the next edge of the map. One cable on three
+// and the governor stops all ten: that is why the whole ridge stood still.
 import { WIND_FARM } from '../../campus/types';
 import type { InspectPoint, QuestDef, TargetDef } from '../types';
 import { brief, call, type StoryFile } from './kit';
@@ -35,7 +36,7 @@ const CABLE_CUT: InspectPoint = {
   label: 'Old Spin: the HOA cable',
   prop: 'hoa-cable-reel',
   radius: 4,
-  note: 'The cable parts with a crack. Old Spin shivers on its pole: eleven years stalled, and it is already turning.',
+  note: 'The cable parts with a crack. Old Spin shivers on its pole: nine years stalled, and it is already turning.',
 };
 
 /** The hand crank at the foot of the last pinwheel (south side of the plinth, the sunny one). */
@@ -106,19 +107,19 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['lugnut lulu', 'Carburettors are clear of the HOA. Now the Combine: it charges its cells up here.'],
-        ['ragwort', 'HOA re-cabled three of my pinwheels to feed it. Naturally the hard ones. Free them.'],
-        ['ragwort', 'Cut the cable at the second, Old Spin. I will pay four hundred fifty acorns.'],
+        ['lugnut lulu', "The Carburettors are with us. Now the Combine: it charges its cells up on the ridge."],
+        ['ragwort', "The HOA re-cabled three of my pinwheels to feed it. I have names for all three."],
+        ['ragwort', "Start at Old Spin, second on the ridge. Cut the cable. They won't like it."],
       ),
       1: call(
-        ['ragwort', 'First cable cut. Hear that? Old Spin has not turned in eleven years.'],
-        ['ragwort', 'Now Sulks, the fifth. Two linemen up there. They have clipboards. Mind the clipboards.'],
+        ['ragwort', "First cable cut. Hear that? Old Spin hasn't turned in nine years."],
+        ['ragwort', "Now Sulks, the fifth. Two linemen up there, with clipboards. Don't let them file anything."],
       ),
       2: call(
-        ['ragwort', 'Sulks is free. Two more linemen at Whirly Bob, the eighth. Go on.'],
+        ['ragwort', "Sulks is free. Two more linemen at Whirly Bob, the eighth. Same clipboards, probably."],
       ),
       3: call(
-        ['ragwort', 'Last one. Whirly Bob has a hand crank. Three seconds of torque, steady. Mind the mood.'],
+        ['ragwort', "Last one. Whirly Bob has a hand crank. Three seconds of steady torque. Don't stop early."],
       ),
     },
   },

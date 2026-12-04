@@ -52,6 +52,19 @@ describe('createDirectorViews', () => {
     views.dispose();
   });
 
+  it('the Pardonlin warden is gloved in navy; Turfton wardens stay HOA green', () => {
+    const scene = new THREE.Scene();
+    const views = createDirectorViews(scene);
+    const gloves = (id: string): number => {
+      let n = 0;
+      scene.getObjectByName(`director:${id}`)!.traverse((o) => { if (o.name === 'warden-glove') n++; });
+      return n;
+    };
+    expect(gloves('pardonlin-haute-cross')).toBe(2);
+    for (const d of DIRECTORS.filter((x) => x.id !== 'pardonlin-haute-cross')) expect(gloves(d.id), d.id).toBe(0);
+    views.dispose();
+  });
+
   it('dispose removes every warden from the scene', () => {
     const scene = new THREE.Scene();
     const views = createDirectorViews(scene);

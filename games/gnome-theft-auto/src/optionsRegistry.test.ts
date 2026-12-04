@@ -33,7 +33,7 @@ describe('Options registry', () => {
       get: () => v, set: (x) => { v = x; },
     };
     const s: OptionDef = { section: 'audio', id: 's', label: 'S', kind: 'slider', get: () => 0.35, set: () => {}, desc: () => 'live' };
-    expect(optionValueText(t)).toBe('off');
+    expect(optionValueText(t)).toBe('Off');
     activateOption(t);
     expect(on).toBe(true);
     activateOption(c);

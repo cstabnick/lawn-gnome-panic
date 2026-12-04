@@ -49,15 +49,36 @@ const CSS = `
 #gta-lift-ui .gl-hint{min-height:18px;font-size:14px;font-weight:700;text-align:center;color:#dcedc8}
 #gta-lift-ui .gl-leave{min-width:96px;height:44px;border-radius:12px;border:2px solid #bbb;background:rgba(0,0,0,.35);
   color:#eee;font:700 14px system-ui,sans-serif;cursor:pointer;touch-action:none}
+#gta-lift-ui .gl-bar{position:relative;width:100%;height:22px;border-radius:11px;background:#37474f;border:2px solid #cfd8dc;
+  box-sizing:border-box;overflow:hidden}
+#gta-lift-ui .gl-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#7cb342}
+#gta-lift-ui .gl-zone{position:absolute;top:0;bottom:0;background:rgba(67,160,71,.95);border-left:2px solid #c5e1a5;border-right:2px solid #c5e1a5;box-sizing:border-box}
+#gta-lift-ui .gl-mid{position:absolute;top:0;bottom:0;left:50%;width:0;border-left:3px dashed #ffeb3b}
+#gta-lift-ui .gl-spill{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#e53935}
+#gta-lift-ui .gl-dot{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#ffb300;
+  border:2px solid #6d4c00;box-sizing:border-box}
+#gta-lift-ui .gl-bar.shake{animation:gl-shake .28s}
+#gta-lift-ui .gl-bar.flash{animation:gl-flash .4s}
+/* Desktop and landscape phones: a lower-third strip, the real 3D arm carries the action above it. */
+#gta-lift-ui{left:calc(env(safe-area-inset-left,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);transform:none;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:auto;max-width:720px;margin:0 auto;flex-direction:row;
+  align-items:center;gap:14px;padding:8px 14px}
+#gta-lift-ui .gl-gauge{display:none}
+#gta-lift-ui .gl-mid2{display:flex;flex-direction:column;flex:1;min-width:0;gap:4px}
+#gta-lift-ui .gl-btn{order:-1;flex:none}
+#gta-lift-ui .gl-leave{flex:none}
 @media (max-height:520px) and (orientation:landscape){
-  #gta-lift-ui{bottom:calc(env(safe-area-inset-bottom,0px) + 6px);width:auto;max-width:calc(100vw - 24px);
-    flex-direction:row;align-items:center;gap:10px;padding:6px 10px}
-  #gta-lift-ui .gl-gauge{width:200px}
-  #gta-lift-ui .gl-btn{width:88px;height:88px;font-size:18px}
+  #gta-lift-ui{bottom:calc(env(safe-area-inset-bottom,0px) + 4px);padding:4px 10px;gap:10px}
+  #gta-lift-ui .gl-btn{width:68px;height:68px;font-size:16px}
 }
-/* Wide screens: the panel moves to the right edge so the lorry and the bin stay visible in the middle. */
-@media (min-width:900px) and (min-height:521px){
-  #gta-lift-ui{left:auto;right:calc(env(safe-area-inset-right,0px) + 16px);transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+/* Portrait phones: the strip would be cramped, so keep the small 2D diagram above the controls. */
+@media (orientation:portrait) and (max-width:600px){
+  #gta-lift-ui{left:50%;right:auto;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+    width:min(230px,calc(100vw - 24px));flex-wrap:wrap;justify-content:center;gap:4px 10px;padding:6px 8px 8px}
+  #gta-lift-ui .gl-gauge{display:block;width:180px}
+  #gta-lift-ui .gl-bar{display:none}
+  #gta-lift-ui .gl-mid2{order:-1;flex-basis:100%;flex-direction:row;justify-content:center}
+  #gta-lift-ui .gl-btn{order:0;width:80px;height:80px;font-size:18px}
 }
 `;
 
@@ -133,8 +154,6 @@ export function openLiftUi(ui: HTMLElement, opts: LiftUiOpts): LiftUi {
   root.appendChild(gauge);
 
   // Button, hint, leave.
-  const main = document.createElement('div');
-  main.className = 'gl-main';
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'gl-btn';
@@ -146,8 +165,27 @@ export function openLiftUi(ui: HTMLElement, opts: LiftUiOpts): LiftUi {
   leave.className = 'gl-leave';
   leave.textContent = 'Leave it';
   leave.dataset.gnlTouch = 'none';
-  main.append(btn, hint, leave);
-  root.appendChild(main);
+  // Compact swing / tilt bar (strip layout): swing marker in grab and lower, tilt fill with the tip zone in lift.
+  const mid = document.createElement('div');
+  mid.className = 'gl-mid2';
+  const bar = document.createElement('div');
+  bar.className = 'gl-bar';
+  const fill = document.createElement('div');
+  fill.className = 'gl-fill';
+  const barZone = document.createElement('div');
+  barZone.className = 'gl-zone';
+  barZone.style.left = `${LIFT.tipMin * 100}%`;
+  barZone.style.width = `${(LIFT.tipMax - LIFT.tipMin) * 100}%`;
+  const barSpill = document.createElement('div');
+  barSpill.className = 'gl-spill';
+  barSpill.style.left = `${Math.min(LIFT.spillAt, 1) * 100}%`;
+  const barMid = document.createElement('div');
+  barMid.className = 'gl-mid';
+  const dot = document.createElement('div');
+  dot.className = 'gl-dot';
+  bar.append(fill, barZone, barSpill, barMid, dot);
+  mid.append(hint, bar);
+  root.append(btn, mid, leave);
   ui.appendChild(root);
 
   // Input.
@@ -225,6 +263,12 @@ export function openLiftUi(ui: HTMLElement, opts: LiftUiOpts): LiftUi {
     zone.style.display = spill.style.display = phase === 'lift' ? '' : 'none';
     tick.style.display = phase === 'grab' ? '' : 'none';
     kerb.style.display = phase === 'lower' ? '' : 'none';
+    const inLift = phase === 'lift';
+    barZone.style.display = barSpill.style.display = inLift ? '' : 'none';
+    barMid.style.display = inLift ? 'none' : '';
+    fill.style.display = inLift ? '' : 'none';
+    fill.style.width = `${Math.min(1, s.tilt) * 100}%`;
+    dot.style.left = `${(inLift ? Math.min(1, s.tilt) : 0.5 + s.swing * 0.45) * 100}%`;
     btn.classList.toggle('down', held);
     btn.classList.toggle('zone', phase === 'lift' && held && s.tilt >= LIFT.tipMin && s.tilt <= LIFT.tipMax);
     // Arm and bin: the claw hangs at the arm's tip, swinging sideways near the ground.
@@ -247,8 +291,8 @@ export function openLiftUi(ui: HTMLElement, opts: LiftUiOpts): LiftUi {
       const e = stepLift(s, dt, { press: held && !prevHeld, hold: held });
       prevHeld = held;
       if (e) {
-        if (e === 'grab-miss' || e === 'spill') bump(gauge, 'shake');
-        else if (e === 'tipped') bump(gauge, 'flash');
+        if (e === 'grab-miss' || e === 'spill') { bump(gauge, 'shake'); bump(bar, 'shake'); }
+        else if (e === 'tipped') { bump(gauge, 'flash'); bump(bar, 'flash'); }
         opts.onEvent(e);
       }
       render(held);

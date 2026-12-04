@@ -56,10 +56,10 @@ export const STORY: StoryFile = {
           heatOnEnter: 1,
           maxDamage: 0.35,
           banter: [
-            'Chicory: "Mind the roots. They have opinions about potholes."',
-            'Chicory: "Slow past the lookouts. They count whatever moves faster than a snail."',
-            'Chicory: "She has never paid for a thing without being told its price. Today she did."',
-            'Chicory: "The Unmown road is long. The vine will not mind. It is older than roads."',
+            'Chicory, by phone: "Mind the roots. They have opinions about potholes."',
+            'Chicory, by phone: "Slow past the lookouts. They count whatever moves faster than a snail."',
+            'Chicory, by phone: "She has never paid for a thing without being told its price. Today she did."',
+            'Chicory, by phone: "The Unmown road is long. The vine will not mind. It is older than roads."',
           ],
         },
         {
@@ -93,11 +93,11 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['wisteria', 'Previously: at the overlook, one learned what the Even Line is. One has drawn it.'],
-        ['wisteria', 'It crosses my first vine, by the press-house. Chicory will dig. You will carry.'],
-        ['wisteria', 'North to the Unmown. Five hundred acorns, and a key. One merely observes.'],
+        ['wisteria', 'Your coalition sat down without me. One has since looked at the Even Line.'],
+        ['wisteria', 'One has drawn it. It crosses my first vine, by the press-house.'],
+        ['wisteria', 'Chicory digs. You carry it north to the Unmown. The key is yours. One merely observes.'],
       ),
-      1: call(['chicory', 'Loaded. Mind the roots. West road north, the Unmown at the end. Slowly.']),
+      1: call(['chicory', 'Loaded. Mind the roots. West road north, the Unmown at the end. I shall walk.']),
       2: call(['wisteria', 'You have arrived. Chicory carries the key. He is walking. He left at noon.']),
       3: call(
         ['burdock haybright', 'Plant it by the east wall. Hats off to the herons.'],
@@ -124,7 +124,7 @@ export const STORY: StoryFile = {
   },
   bulletins: {
     [ID]: [
-      'Trellisdown reports a barrow buggy leaving the vineyard at walking pace with a crate on board, a head gardener walking behind, and the Countess watching from the terrace with her glasses lowered.',
+      'Trellisdown reports a barrow buggy leaving the vineyard at walking pace with a crate on board, a head gardener setting out on foot across the fields, and the Countess watching from the terrace with her glasses lowered.',
       'The Unmown Ranger Station has recorded a new entry in its book: one grape vine, of great age, planted by the east wall. The Head Ranger says it may stay as long as it likes.',
     ],
   },

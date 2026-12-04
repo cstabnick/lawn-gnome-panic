@@ -10,6 +10,7 @@ import { CEILING_CLEARANCE, interiorCeiling } from './interiors/ceiling';
 import { deckCeilingAbove } from './highways/deck';
 import { AIM } from './gunMods';
 import { SHAKE_FACTOR, getShakeLevel } from './viewPrefs';
+import { touchClusterTop } from './input';
 
 interface View {
   /** Base distance from the look point. */
@@ -56,6 +57,19 @@ export function sizedView(mode: 'drive' | 'fly', size: { radius: number; height:
     pitch: VIEW.drive.pitch + clamp((size.height - SIZE_VIEW.tallFrom) * SIZE_VIEW.pitchPerMetre, 0, SIZE_VIEW.pitchMax - VIEW.drive.pitch),
   };
 }
+
+/** Portrait touch drive framing (R2-FX03, G7 N2): the vehicle's base sits this far above the touch cluster's top. */
+// 64 px, not 40: the vehicle name pill and boost bar sit just above the cluster (hud.ts placeBottom), and the car should clear them too.
+export const PORTRAIT_FRAME = { clearPx: 64, maxFrac: 0.32, ease: 4 };
+
+/** View-offset y (px, >= 0) that lifts a point projected at `baseY` px to `clusterTop - clearPx`; capped at maxFrac * h. */
+export function portraitLift(baseY: number, clusterTop: number, h: number): number {
+  const want = baseY - (clusterTop - PORTRAIT_FRAME.clearPx);
+  return clamp(want, 0, PORTRAIT_FRAME.maxFrac * h);
+}
+
+/** Portrait interiors (G1 N7): extra pitch down (radians) so the floor, not the ceiling, fills the frame. */
+export const PORTRAIT_ROOM_PITCH = 0.18; // 0.12 still left a quarter of a 390x844 screen on the ceiling (re-shot i-bodega-phone)
 
 const frameCache = new WeakMap<THREE.Object3D, { radius: number; height: number }>();
 
@@ -122,6 +136,13 @@ export const CAM_STEADY = {
   feelerDepth: 4,
   feelerSlope: 10,
 };
+/**
+ * Vertical follow (L123): the chase camera follows an eased copy of the target's height, not the raw one. Walking over
+ * terrain facets (a slope's height is piecewise linear) kinked the look point every grid edge, and the far view
+ * shook. `rate` per second, never more than `lag` metres behind, and a jump over `snap` metres (a teleport) cuts.
+ * `clear`: the wanted camera spot keeps this much over the ground under it (on top of MIN_Y).
+ */
+export const FOLLOW_Y = { rate: 7, lag: 0.45, snap: 4, clear: 0.5 };
 /** First person: field of view, near plane, pitch limit (radians). */
 export const FP_FOV = 75;
 const FP_NEAR = 0.05;
@@ -164,12 +185,16 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
       // Entering or leaving the showroom may move the camera across the map (the shop warps the player to its stage): cut, do not glide.
       if ((target === null) !== (room === null)) {
         smoothed = null;
+        followY = null;
         clippedDist = -1;
         sized = false;
       }
       room = target;
-      if (target) roomSinceDrag = Infinity;
-      else clearShowroomOffset();
+      if (target) {
+        roomSinceDrag = Infinity;
+        lift = 0;
+        appliedLift = 0;
+      } else clearShowroomOffset();
     },
     get showroomActive(): boolean {
       return room !== null;
@@ -219,6 +244,7 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
         camera.near = savedNear;
         camera.updateProjectionMatrix();
         smoothed = null;
+        followY = null;
         clippedDist = -1;
         shoulderClip = -1;
         clipHist.length = 0;
@@ -273,6 +299,7 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
           camera.updateProjectionMatrix();
           appliedFov = camera.fov;
         }
+        stepPortraitLift(dt, target, 'foot'); // first person: ease any portrait lift back to 0
         return;
       }
 
@@ -303,8 +330,11 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
 
       // Desired position: behind the look point along the view direction. Recoil lifts the view, so the
       // placement uses the pitch minus the kick.
-      const pivot = new THREE.Vector3(target.x, target.y + view.lookHeight, target.z);
-      const rawLook = new THREE.Vector3(target.x + rightX * shoulder, target.y + view.lookHeight, target.z + rightZ * shoulder);
+      if (followY === null || Math.abs(target.y - followY) > FOLLOW_Y.snap) followY = target.y;
+      else followY += (target.y - followY) * (1 - Math.exp(-FOLLOW_Y.rate * dt));
+      followY = clamp(followY, target.y - FOLLOW_Y.lag, target.y + FOLLOW_Y.lag);
+      const pivot = new THREE.Vector3(target.x, followY + view.lookHeight, target.z);
+      const rawLook = new THREE.Vector3(target.x + rightX * shoulder, followY + view.lookHeight, target.z + rightZ * shoulder);
       // Ground under the player: the clip march treats rising ground as a wall (see isBlocked).
       const baseGround = heightAt(target.x, target.z);
       let look = pivot;
@@ -319,7 +349,9 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
       } else {
         shoulderClip = -1;
       }
-      const effPitch = chase.pitch - recoil;
+      const portrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
+      const roomPitch = mode === 'foot' && portrait && isInteriorPoint(target.x, target.z) ? PORTRAIT_ROOM_PITCH : 0;
+      const effPitch = chase.pitch - recoil + roomPitch;
       const cp = Math.cos(effPitch);
       const fx = Math.sin(chase.yaw) * cp;
       const fy = -Math.sin(effPitch);
@@ -328,6 +360,10 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
       const baseDist = mode === 'foot' ? lerp(view.dist, AIM.cameraDist, a) : view.dist;
       const distance = baseDist + v.distPerSpeed * speed + stuntPull;
       const desired = new THREE.Vector3(look.x - fx * distance, look.y - fy * distance, look.z - fz * distance);
+      // Rising ground behind (walking downhill, L123): lift the wanted spot over it here, before the smoothing, so the
+      // camera rises with the slope instead of being clamped (or pulled in) frame by frame further down.
+      const desiredFloor = groundAt(desired.x, desired.z, target.y + 1) + MIN_Y + FOLLOW_Y.clear;
+      if (desired.y < desiredFloor) desired.y = desiredFloor;
 
       if (!smoothed) smoothed = desired.clone();
       else smoothed.lerp(desired, 1 - Math.exp(-v.smoothing * dt));
@@ -390,6 +426,7 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
         camera.updateProjectionMatrix();
         appliedFov = camera.fov;
       }
+      stepPortraitLift(dt, target, mode);
     },
     kick(pitch: number) {
       recoil = clamp(recoil + pitch, 0, RECOIL_MAX);
@@ -486,11 +523,41 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
     camera.updateProjectionMatrix();
   };
 
+  /**
+   * Portrait touch drive/fly (R2-FX03): slide the picture up with a view offset so the vehicle's base clears the touch
+   * cluster. The lift is eased (not the projection), and the projection is only rebuilt when the rounded lift changes.
+   */
+  let lift = 0;
+  let appliedLift = 0;
+  const stepPortraitLift = (dt: number, target: { x: number; y: number; z: number }, mode: CameraMode): void => {
+    if (typeof window === 'undefined') return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const top = (mode === 'drive' || mode === 'fly') && h > w ? touchClusterTop() : null;
+    let want = 0;
+    if (top !== null) {
+      camera.updateMatrixWorld(true);
+      const p = new THREE.Vector3(target.x, target.y, target.z).project(camera);
+      // Undo the lift already in the projection to get the unlifted screen y.
+      const baseY = (1 - p.y) * 0.5 * h + appliedLift;
+      want = portraitLift(baseY, top, h);
+    }
+    lift += (want - lift) * (1 - Math.exp(-PORTRAIT_FRAME.ease * dt));
+    const rounded = want === 0 && lift < 0.5 ? 0 : Math.round(lift);
+    if (rounded === appliedLift) return;
+    appliedLift = rounded;
+    if (rounded === 0) camera.clearViewOffset();
+    else camera.setViewOffset(w, h, 0, rounded, w, h);
+    camera.updateProjectionMatrix();
+  };
+
   let room: ShowroomTarget | null = null;
   let roomSinceDrag = 1e9;
   let time = 0;
   let sinceDrag = 1e9;
   let smoothed: THREE.Vector3 | null = null;
+  /** The eased target height the chase view follows (FOLLOW_Y); null = cut to the target. */
+  let followY: number | null = null;
   let lastTarget: { x: number; y: number; z: number } | null = null;
   let appliedFov = camera.fov;
   let recoil = 0;

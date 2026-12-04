@@ -9,7 +9,7 @@
 // - m52-the-test-cut-p2-outro (p2's outro, dusk): the HOA survey flags go one by one; the Flock stand across the line on
 //   one leg, then part on the same leg and the deck goes through; the gala flag snaps; Peony turns round at last.
 // - m52-the-test-cut-p3-intro (p3, dusk): the deck rolls toward the ninth green; Tansy and Pip on the radio; the escort
-//   mowers come round in front of it. "One does not concede a hole."
+//   mowers come round in front of it. "One finishes the hole."
 // - m52-the-test-cut-p3-outro (p3's outro, dusk): Peony hands the player her driver; the player's best shot rings off
 //   the porcelain hood, the blades pass over the ball and keep turning. The camera stays with the deck. No gag.
 // - m52-the-test-cut-intro (final, dusk): Vesper on every loudspeaker, alone in his deck's wake; "Nothing works. Go."
@@ -132,7 +132,7 @@ export const P1_INTRO: SceneScript = {
     { do: 'wait', s: 2.2 },
     { do: 'face', who: 'peony', at: 'player', s: 0.4 },
     cut(BIB.single('peony', 'mcu')),
-    { do: 'say', who: 'peony', text: 'They are bolting loudspeakers to my terrace, my dear. For a gala.' },
+    { do: 'say', who: 'peony', text: 'They are bolting loudspeakers to my terrace. For a gala.' },
     cut(BIB.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Whose gala?' },
     cut(BIB.single('peony', 'mcu', { height: 'low' })),
@@ -141,7 +141,7 @@ export const P1_INTRO: SceneScript = {
     { do: 'face', who: 'basil', at: 'player', s: 0.4, async: true },
     cut(shot('basil', 'ms', { toward: 'player', side: 30 })),
     { do: 'gesture', who: 'basil', name: 'idle-sulk', s: 1.4, async: true },
-    { do: 'say', who: 'basil', text: "Champ. They've made me caddy master. For backers." },
+    { do: 'say', who: 'basil', text: "They've made me caddy master. For backers, as they say." },
     cut(BIB.single('peony', 'mcu')),
     { do: 'say', who: 'peony', text: 'And our new caddy wears the nine. Put it on, my dear.' },
     { do: 'give', from: 'peony', to: 'player', s: 1.0 },
@@ -197,16 +197,18 @@ export const P1_MID: SceneScript = {
     // 1. Hook: a glass set down on a planter; the Countess looking out at the course, which has little flags in it.
     { do: 'sfx', id: 'clink', at: 'wisteria', gain: 0.6 },
     cut(shot('wisteria', 'mcu', { side: 20 })),
-    { do: 'say', who: 'wisteria', text: "Little flags, Vesper. All the way across Peony's lawn." },
+    // G11#5: she has heard about the ridge and the lens; she observes, she does not ask.
+    { do: 'say', who: 'wisteria', text: 'Little flags, Vesper. With your ridge dark and your lens gone.' },
     // Her view: the survey flags in a dead-straight row across the ninth, in the last of the light.
     cut({ kind: 'cut', pos: up(-1040, 652, 1.3), look: up(-1110, 680.6, 0.7), fov: 30 }),
     { do: 'sfx', id: 'flutter', at: 'stake-136', gain: 0.4 },
-    { do: 'wait', s: 2.0 },
-    // 2. Vesper: low, alone, still, looking out at the course and not at her. His stinger, once.
+    { do: 'wait', s: 1.1 },
+    // 2. Vesper: low, alone, still, looking out at the course and not at her. His stinger, once. How the deck runs anyway.
     { do: 'stinger', id: 'villain' },
     cut(pushIn('vesper', 'mcu', 4.2, { height: 'low', side: -15 })),
-    { do: 'say', who: 'vesper', text: 'Survey flags, Countess. Tonight the deck is tested.' },
-    { do: 'say', who: 'vesper', text: 'It will cut a straight line through the ninth.' },
+    { do: 'say', who: 'vesper', text: 'The deck needs no ridge and no lens for one night. Little flags will do.' },
+    cut(shot('vesper', 'mcu', { height: 'low', side: 20 })),
+    { do: 'say', who: 'vesper', text: 'Tonight it cuts a straight line through the ninth.' },
     cut(shot('wisteria', 'mcu', { side: -20 })),
     { do: 'say', who: 'wisteria', text: 'Round the green, one presumes.' },
     // 3. The turn: what a straight line means. The Countess flinches at the last word.
@@ -220,7 +222,7 @@ export const P1_MID: SceneScript = {
     // 4. Vesper speaks to the parasol without turning round. He knew the caddy was there.
     { do: 'sfx', id: 'cloth', at: 'player', gain: 0.4, async: true },
     cut(shot('player', 'mcu', { toward: 'vesper', side: 25, height: 'high' })),
-    { do: 'wait', s: 1.0 },
+    { do: 'wait', s: 0.8 },
     cut(pushIn('vesper', 'mcu', 3.6, { height: 'low', side: -10 })),
     { do: 'say', who: 'vesper', text: 'Thank you, caddy. That will be all.' },
     // 5. Button: the Countess looks round at the caddy. Only she does.
@@ -278,7 +280,7 @@ export const P2_INTRO: SceneScript = {
     { do: 'wait', s: 0.6 },
     { do: 'face', who: 'thrift', at: 'tumblesoil', s: 0.4 },
     cut(GREEN.single('thrift', 'mcu', { height: 'low' })),
-    { do: 'say', who: 'thrift', text: 'Hush now. It is only the gala.' },
+    { do: 'say', who: 'thrift', text: "Hush now. It's only the gala." },
     cut(GREEN.single('tumblesoil', 'mcu')),
     { do: 'say', who: 'tumblesoil', text: 'That is not the gala, dear one.' },
     // 2. The second tremor, harder: everyone on the green turns west.
@@ -315,7 +317,10 @@ export const P2_INTRO: SceneScript = {
     cut(pushIn('peony', 'mcu', 2.8, { toward: 'thrift', side: -25 })),
     { do: 'say', who: 'peony', text: 'Basil. Thrift. Off my green.' },
     cut(WHOSE.single('thrift', 'mcu')),
-    { do: 'say', who: 'thrift', text: 'It is not your green, ma\'am. It is theirs.' },
+    { do: 'say', who: 'thrift', text: "It's not your green, ma'am. It's theirs." },
+    // G11#4: #48 moved the family to his shed; this is why they are back under the ninth tonight. Basil, who made it, nods.
+    { do: 'say', who: 'thrift', text: 'They went home to the green when Basil made his peace.' },
+    ...reaction('basil', { toward: 'thrift', gesture: 'nod', size: 'mcu', side: 25, hold: 'pause' }),
     ...reaction('tumblesoil', { toward: 'thrift', size: 'mcu', side: 25, hold: 'tiny' }),
     { do: 'say', who: 'tumblesoil', text: 'Moles first, if it pleases the Hall. Then the rest.' },
     cut(WHOSE.single('peony', 'cu')),
@@ -473,12 +478,16 @@ export const P3_INTRO: SceneScript = {
     cut(insert('player', { toward: 'peony', side: 30 })),
     { do: 'say', who: 'tansy', text: "Tansy. Pip's with me. We're through the board." },
     cut(FACE.two('ms')),
-    { do: 'say', who: 'pip', text: 'Is it as big as it sounds? It sounds very big.' },
+    { do: 'say', who: 'pip', text: "Is it as big as it sounds? Don't tell me. ...Tell me." },
     { do: 'face', who: 'peony', at: 'player', s: 0.4 },
     cut(FACE.single('peony', 'mcu')),
     { do: 'say', who: 'peony', text: 'Bigger, Mr Potsworth.' },
-    { do: 'sfx', id: 'static', at: 'player', gain: 0.5, async: true },
+    { do: 'sfx', id: 'static', at: 'player', gain: 0.4, async: true },
+    cut(insert('player', { toward: 'peony', side: -30 })),
+    { do: 'say', who: 'pip', text: "Great! Good. I'm not hiding behind Tansy! ...I'm a bit behind Tansy." },
     cut(FACE.single('player', 'mcu')),
+    beat('tiny'),
+    { do: 'sfx', id: 'static', at: 'player', gain: 0.5, async: true },
     { do: 'say', who: 'tansy', text: 'Then we hit it with everything. Sixty seconds. Then we see.' },
     // 3. The turn: the escort mowers peel out from behind the deck and come round in front of it, lamps on.
     { do: 'drive', vehicle: 'escort-a', path: ESCORT_A, speed: 8, async: true },
@@ -489,7 +498,7 @@ export const P3_INTRO: SceneScript = {
     // 4. Peony, to the player, and means it.
     { do: 'face', who: 'peony', at: 'player', s: 0.3 },
     cut(pushIn('peony', 'mcu', 3, { toward: 'player', side: -20, height: 'low' })),
-    { do: 'say', who: 'peony', text: 'One does not concede a hole, my dear.' },
+    { do: 'say', who: 'peony', text: 'One finishes the hole, my dear. Whatever is on the green.' },
     ...reaction('player', { toward: 'peony', gesture: 'nod', size: 'mcu', side: 20, hold: 'pause' }),
     // 5. Button: the machine, low, alone, its escort in front of it.
     { do: 'music', track: 'chase', fade: 0.4 },
@@ -627,7 +636,7 @@ export const FINAL_INTRO: SceneScript = {
     { do: 'gesture', who: 'tansy', name: 'crossArms', s: 1.4, async: true },
     { do: 'say', who: 'tansy', text: 'Nothing works. Go.' },
     ...reaction('pip', { toward: 'tansy', size: 'mcu', side: -20, hold: 'tiny' }),
-    { do: 'say', who: 'pip', text: 'Go where? He has the gate, the path, the...' },
+    { do: 'say', who: 'pip', text: "Go where? He's got the gate, the path, the..." },
     // 4. The turn: Peony answers for her course, and Thrift knows the way.
     cut(DECIDE.single('peony', 'mcu')),
     { do: 'say', who: 'peony', text: 'Through the hedge. The arches.' },
@@ -735,7 +744,7 @@ export const FINAL_OUTRO: SceneScript = {
     cut(shot('tansy', 'mcu', { toward: 'player', side: 25 })),
     { do: 'say', who: 'tansy', text: "Four parts. We've seen them all now." },
     cut(shot('player', 'mcu', { toward: 'tansy', side: -20 })),
-    { do: 'say', who: 'player', text: 'And stopped three.' },
+    { do: 'say', who: 'player', text: 'And cost him three.' },
     // Pip steps up beside the player, says nothing, and stays there.
     { do: 'walk', who: 'pip', path: [[-985.4, 638.6]], speed: 1.1, async: true },
     cut(shot('pip', 'mcu', { toward: 'player', side: 30 })),

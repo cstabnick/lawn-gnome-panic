@@ -10,8 +10,9 @@ import {
   GNOMA_TRUCK, GNOMECINO, GREENHOUSE_STRIP, HIGHWAYS, HOSPITAL, LANE_OFFSET, MULCH_CLUB, PATIO_HEIGHTS,
   PAY_N_GLAZE, ROAD_LINES, ROAD_WIDTH, SIDEWALK_WIDTH, SIDE_VALVE, SPAWN, THORNE_TOWER, VIEW, WORLD_HALF, biomeAt,
 } from './config';
-import { insideBox, roundOf } from './collide';
+import { insideBox, roundBox, roundOf } from './collide';
 import { glazeShopColliders } from './glazeBay';
+import { deckContactsAt, deckSamples, skywayDefs } from './highways/deck';
 import { type GroundKind, TILE, groundTexture, planarUv } from './textures';
 import { buildBiomes } from './biomes';
 import { REGIONS, REGION_IDS } from './levels';
@@ -30,7 +31,7 @@ import { buildSettlements } from './settlements';
 import { stageKeepOut } from './stageClear';
 import { introScript } from './cutscene/intro';
 import type { BiomeId, Box, ParkedSpot, RoadNode, VehicleKind, VendingSpot, World } from './types';
-import { applyRoundabouts } from './roundabouts';
+import { ROUNDABOUT_PREFIX, applyRoundabouts } from './roundabouts';
 import { buildRoundaboutIslands } from './roundaboutIslands';
 import { buildWickets } from './pardonlin/wickets';
 import { buildPardonlinTown } from './pardonlin/town';
@@ -40,7 +41,12 @@ import { buildCountryside } from './country';
 import { buildSocieties } from './societies';
 import { buildUnmownGate } from './unmownGate';
 import { buildLivingWorld } from './living/build';
+import { createGnomeModel, type GnomeLook } from '@lawn/gnome';
+import { textPlate } from './homes/pieces';
+import { coastSign, signPostBoxes } from './coast/sign';
 import { livingParked } from './living/parked';
+import { CAMPUS_PARKED } from './campus/carPark';
+import { beginPropSolids, endPropSolids, notePropSolids, placementOf, rectColliders } from './solidProps';
 
 // Phones: a lighter render keeps the frame rate up (fewer pixels, a smaller shadow map).
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -387,12 +393,119 @@ function windowTexture(rnd: () => number, wall: string, lit: string, dark: strin
   return tex;
 }
 
+/** Put a prefab on the ground at (x, y, z) facing yaw (0 faces +z); shadows on. */
+function dropProp(scene: THREE.Scene, id: string, x: number, y: number, z: number, yaw = 0, scale = 1): THREE.Group | null {
+  if (!getPrefab(id)) return null;
+  const g = buildPrefab(id, { lights: false });
+  g.scale.setScalar(scale);
+  g.position.set(x, y, z);
+  g.rotation.y = yaw;
+  g.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(g);
+  return g;
+}
+
+/** A static ambient gnome (a doorman, a bouncer): built, posed once and left standing. */
+function standGnome(scene: THREE.Scene, look: GnomeLook, x: number, y: number, z: number, yaw: number, size = 1): void {
+  // createGnomeModel directly (not gnomes.ts makeGnome): tests that mock ./gnomes build the world too.
+  const model = createGnomeModel(look);
+  model.object.scale.setScalar(size);
+  model.object.position.set(x, y, z);
+  model.object.rotation.y = yaw;
+  model.object.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+  scene.add(model.object);
+}
+
+const DOORMAN_LOOK: GnomeLook = {
+  hat: 0xd9c9a0, shirt: 0xd9c9a0, pants: 0xb9a878, skin: 0xf1c27d, boots: 0x3a2e22, beard: 0xf4f4f4,
+  hair: null, freckles: false, dress: false, glasses: false, bowlCut: null,
+};
+const BIG_LOU_LOOK: GnomeLook = {
+  hat: 0x2a2a34, shirt: 0x2a2a34, pants: 0x22222a, skin: 0xd9a066, boots: 0x0e0e10, beard: null,
+  hair: null, freckles: false, dress: false, glasses: true, bowlCut: null,
+};
+
+/**
+ * Thorne Tower's ground-floor lobby on its south (+z) face: a lit glass band with gold mullions, the gold revolving
+ * door, THORNE LAWN & ORDER over it, two beige doormen and topiary cubes clipped to exactly 1 m with a measuring stick.
+ * `faceHalf` is half the main block's depth; `baseY` the top of the astroturf plinth the lobby stands on.
+ */
+function buildThorneLobby(scene: THREE.Scene, cx: number, cz: number, faceHalf: number, baseY: number, goldMat: THREE.Material): void {
+  const faceZ = cz + faceHalf;
+  const bandH = 4.6;
+  // The lobby glass: warm, lit from inside, a little proud of the tower's face.
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x3b4a58, emissive: 0xc08a40, emissiveIntensity: 0.45, roughness: 0.2, metalness: 0.3 });
+  const glassGeo = new THREE.BoxGeometry(12.6, bandH, 0.16).translate(cx, baseY + bandH / 2, faceZ + 0.08);
+  const glass = new THREE.Mesh(glassGeo, glassMat);
+  glass.receiveShadow = true;
+  scene.add(glass);
+  // Gold mullions and a header bar (clear of the door, which stands in the middle).
+  const frame: THREE.BufferGeometry[] = [new THREE.BoxGeometry(12.9, 0.3, 0.3).translate(cx, baseY + bandH + 0.15, faceZ + 0.15)];
+  for (const x of [-6.3, -4.2, 4.2, 6.3]) frame.push(new THREE.BoxGeometry(0.14, bandH, 0.28).translate(cx + x, baseY + bandH / 2, faceZ + 0.14));
+  addMerged(scene, frame, goldMat);
+  dropProp(scene, 'gold-revolving-door', cx, baseY, faceZ + 0.9, 0);
+  // THORNE LAWN & ORDER over the door, on a charcoal plate.
+  scene.add(textPlate('THORNE LAWN & ORDER', cx, baseY + 3.75, faceZ + 0.2, 0, { w: 8.4, h: 0.9, bg: 0x15151b, fg: 0xe8c14a }));
+  // Two beige-uniformed doormen, one each side of the door, looking out at the street.
+  for (const sx of [-1, 1]) standGnome(scene, DOORMAN_LOOK, cx + sx * 2.7, baseY, faceZ + 2.1, 0, 1.5);
+  // Topiary cubes (1 m a side, to the stick) either side, and the inspector's measuring stick beside the left one.
+  for (const x of [-4.6, -5.9, 4.6, 5.9]) dropProp(scene, 'topiary-cube', cx + x, baseY, faceZ + 2.6);
+  dropProp(scene, 'measuring-stick', cx - 3.7, baseY, faceZ + 2.6, 0.25);
+}
+
+/**
+ * The Mulch Club's front: its black lifted to charcoal, the door's handle covered (lore: a door with no handle) and
+ * said so on a plate, a velvet rope across the approach and Big Lou at the door. `club` is the built prefab (door on
+ * its local +z, which the game turns to face east).
+ */
+function dressMulchClub(scene: THREE.Scene, club: THREE.Group): void {
+  // Charcoal, not black. Clone each dark material first: prefab materials may be shared with other prefabs.
+  const charcoal = new THREE.Color(0x5c5f6c);
+  club.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    // Prefabs bake part colours into a vertex-colour attribute: lift the near-black vertices on a private copy.
+    const col = o.geometry.getAttribute('color');
+    if (!col) return;
+    const geo = o.geometry.clone();
+    const attr = geo.getAttribute('color') as THREE.BufferAttribute;
+    for (let i = 0; i < attr.count; i++) {
+      if (Math.max(attr.getX(i), attr.getY(i), attr.getZ(i)) < 0.03) attr.setXYZ(i, charcoal.r, charcoal.g, charcoal.b);
+    }
+    o.geometry = geo;
+  });
+  // The door's brass handle sits at local (0.35, 0.55, 1.58): a slab a little proud of the door hides it.
+  const slab = new THREE.Mesh(
+    new THREE.BoxGeometry(1.04, 1.12, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0x4a2a16, roughness: 0.8 }),
+  );
+  slab.position.set(0, 0.57, 1.62);
+  slab.castShadow = true;
+  club.add(slab);
+  const plate = textPlate('NO HANDLE.\nKNOCK TWICE.', 0.8, 0.5, 1.56, 0, { w: 0.44, h: 0.42, bg: 0xc9a227, fg: 0x2b2116 });
+  club.add(plate);
+
+  club.updateMatrixWorld(true);
+  const door = club.localToWorld(new THREE.Vector3(0, 0, 1.56));
+  const yaw = club.rotation.y;
+  const out = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)); // away from the door
+  const side = new THREE.Vector3(out.z, 0, -out.x);
+  const at = (d: number, t = 0): THREE.Vector3 => door.clone().addScaledVector(out, d).addScaledVector(side, t).setY(0);
+  const rope = at(5.2);
+  const ropePost = dropProp(scene, 'velvet-rope-post', rope.x, 0, rope.z, yaw, 1.6);
+  if (ropePost) notePropSolids([placementOf(ropePost)!]);
+  const lou = at(3.0);
+  standGnome(scene, BIG_LOU_LOOK, lou.x, 0, lou.z, yaw, 1.9);
+}
+
 /** Thorne Lawn & Order HQ: obsidian-and-gold monolithic skyscraper rising to THORNE_TOWER.height (86). */
 function buildThorneTower(scene: THREE.Scene, boxes: Box[], rnd: () => number): void {
   const { x: cx, z: cz, footprint, height } = THORNE_TOWER;
   const baseGroup = tryInstantiate(scene, 'gta-thorne-tower', { footprint }, cx, cz, 0);
-  const obsidianTex = windowTexture(rnd, '#12131a', '#ffd25a', '#1b1f2b', '#c9a227');
-  const obsidianMat = new THREE.MeshStandardMaterial({ map: obsidianTex, roughness: 0.35, metalness: 0.25 });
+  // Deep charcoal (not black: the old #12131a read as a void from the pavement), with a faint warm glow.
+  const obsidianTex = windowTexture(rnd, '#2b2f3c', '#ffd25a', '#3a4152', '#c9a227');
+  const obsidianMat = new THREE.MeshStandardMaterial({
+    map: obsidianTex, roughness: 0.35, metalness: 0.25, emissive: 0x3a2a14, emissiveIntensity: 0.45,
+  });
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.3, metalness: 0.7 });
   const glowMat = new THREE.MeshStandardMaterial({ color: 0xffe07a, emissive: 0xc99622 });
 
@@ -424,6 +537,17 @@ function buildThorneTower(scene: THREE.Scene, boxes: Box[], rnd: () => number): 
   addMerged(scene, goldGeos, goldMat);
   addMerged(scene, [new THREE.SphereGeometry(0.75, 10, 8).translate(cx, height - 0.4, cz)], glowMat);
 
+  // A faint warm rim along the top edge of the main block.
+  const rimY = mainH - 0.35;
+  addMerged(scene, [
+    new THREE.BoxGeometry(mainW + 0.4, 0.14, 0.14).translate(cx, rimY, cz + mainD / 2 + 0.2),
+    new THREE.BoxGeometry(mainW + 0.4, 0.14, 0.14).translate(cx, rimY, cz - mainD / 2 - 0.2),
+    new THREE.BoxGeometry(0.14, 0.14, mainD + 0.4).translate(cx + mainW / 2 + 0.2, rimY, cz),
+    new THREE.BoxGeometry(0.14, 0.14, mainD + 0.4).translate(cx - mainW / 2 - 0.2, rimY, cz),
+  ], glowMat);
+
+  buildThorneLobby(scene, cx, cz, mainD / 2, baseGroup ? 0.18 * baseGroup.scale.x : 0, goldMat);
+
   const hw = footprint / 2;
   const box: Box = baseGroup
     ? { ...boxOf(baseGroup), h: height }
@@ -434,6 +558,8 @@ function buildThorneTower(scene: THREE.Scene, boxes: Box[], rnd: () => number): 
   box.maxZ = Math.max(box.maxZ, cz + mainD / 2);
   boxes.push(box);
 }
+
+const AMPH_OPEN: [number, number][] = [[-81.3, -82.5], [-87.3, -78.5]];
 
 /** Turfton Amphitheater: sunken plaza, raised covered stage, and 4 stepped seating tiers inside (-90, -90). */
 function buildAmphitheater(scene: THREE.Scene, boxes: Box[]): void {
@@ -465,8 +591,18 @@ function buildAmphitheater(scene: THREE.Scene, boxes: Box[]): void {
           .rotateY(-a + Math.PI / 2)
           .translate(sx, h / 2, sz),
       );
-      if (t === tierRadii.length - 1) {
-        boxes.push({ minX: sx - 1.4, maxX: sx + 1.4, minZ: sz - 1.4, maxZ: sz + 1.4, h });
+      // CX1: the two upper tiers are seat walls: a chain of round colliders along the segment, each as wide as the tier is
+      // deep. The two low front tiers (0.65 and 1.3 m) stay open: the stage marks (stages.ts amphitheater) stand on them,
+      // and the stage test counts any box under a mark as "inside a collider" (tried; failed on 6 marks).
+      if (t < 2) continue;
+      const TIER_R = 0.75;
+      const n = Math.max(2, Math.ceil((segW - 2 * TIER_R) / 1.2) + 1);
+      for (let i = 0; i < n; i++) {
+        const u = n === 1 ? 0 : -(segW / 2 - TIER_R) + ((segW - 2 * TIER_R) * i) / (n - 1);
+        const bx = sx - Math.sin(a) * u, bz = sz + Math.cos(a) * u;
+        // founders-boot-intro puts cameras at (-81.3, -82.5) and (-87.3, -78.5) on tier 3: leave those seats walk-through.
+        if (AMPH_OPEN.some(([ox, oz]) => Math.hypot(ox - bx, oz - bz) < TIER_R + 0.6)) continue;
+        boxes.push(roundBox(bx, bz, TIER_R, h));
       }
     }
   }
@@ -622,11 +758,20 @@ function buildCulvertPortals(scene: THREE.Scene, boxes: Box[]): void {
     bollardGeos.push(place(new THREE.CylinderGeometry(0.16, 0.18, 0.9, 8), -1.8, 0.45, 1.5));
     bollardGeos.push(place(new THREE.CylinderGeometry(0.16, 0.18, 0.9, 8), 1.8, 0.45, 1.5));
 
-    // Wing-wall boxes only so the central culvert portal mouth remains passable.
-    for (const side of [-1, 1]) {
-      const wx = cx + Math.cos(yaw) * side * 1.65;
-      const wz = cz - Math.sin(yaw) * side * 1.65;
-      boxes.push({ minX: wx - 0.5, maxX: wx + 0.5, minZ: wz - 0.8, maxZ: wz + 0.8, h: 3.0 });
+    // Wing walls (0.7 x 2.8 m, local z -1.7..1.1, here to 0.85); the mouth between the wings
+    // stays open so the portal is still walked up to. CX1: turned with the portal (the old boxes ignored the yaw).
+    boxes.push(...rectColliders([
+      { u0: -2.0, u1: -1.3, v0: -1.7, v1: 0.85, top: 3.0 },
+      { u0: 1.3, u1: 2.0, v0: -1.7, v1: 0.85, top: 3.0 },
+    ], cx, 0, cz, yaw));
+    // Downtown only left open: the two yellow bollards (local (+-1.8, 1.5); the culvert stages put Sal and the centre mark
+    // on them) and the dark end panel (the portal-low cutscene camera sits inside it). The canal portal has both solid.
+    if (yaw !== 0) {
+      boxes.push(...rectColliders([
+        { u0: -1.2, u1: 1.2, v0: -1.55, v1: -1.25, top: 2.3 },
+        { u0: -1.98, u1: -1.62, v0: 1.32, v1: 1.68, top: 0.9, round: true },
+        { u0: 1.62, u1: 1.98, v0: 1.32, v1: 1.68, top: 0.9, round: true },
+      ], cx, 0, cz, yaw));
     }
   }
 
@@ -667,9 +812,33 @@ function scatterVendingMachines(scene: THREE.Scene, boxes: Box[]): VendingSpot[]
   return out;
 }
 
-export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): World {
+/** Build the whole world at once (tests, tools). */
+export function buildWorld(scene: THREE.Scene, renderer: THREE.WebGLRenderer): World {
+  const steps = buildWorldSteps(scene, renderer);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+  }
+}
+
+/**
+ * Build the world in steps, awaiting `pause()` between them (HB1, L122): the page's loading screen stays responsive
+ * (its postcards flip on a tap) instead of freezing for the whole build. Same result as buildWorld.
+ */
+export async function buildWorldAsync(scene: THREE.Scene, renderer: THREE.WebGLRenderer, pause: () => Promise<void>): Promise<World> {
+  const steps = buildWorldSteps(scene, renderer);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+    await pause();
+  }
+}
+
+/** buildWorld's body as a generator: it yields between its sections. */
+function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): Generator<void, World, void> {
   const rnd = mulberry32(REGIONS.turfton.base.seed ?? 7);
   const boxes: Box[] = [];
+  beginPropSolids(); // CX1: solid-looking static props get colliders (endPropSolids below)
   const walkPoints: { x: number; z: number }[] = [];
 
   // ---- Sky, fog and light -------------------------------------------------------------------------------------------
@@ -689,6 +858,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   scene.add(sun);
   scene.add(sun.target);
 
+  yield;
   // ---- Ground: the city colour everywhere, then one polygon per region (data.border), then the city square on top ------
   // Draw layers (@lawn/depth LAYER, a polygon offset that holds at any distance) and small lifts in the same order:
   // base ground -0.12; region polygons tint 0.004; city square area 0.008; roads 0.02; sidewalks edge 0.03;
@@ -721,6 +891,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   if (citySquare) scene.add(citySquare);
   }
 
+  yield;
   // ---- Roads: city grid, highways (merged per colour) -------------------------------------------------------------
   const roadGeos: THREE.BufferGeometry[] = [];
   const sidewalkGeos: THREE.BufferGeometry[] = [];
@@ -747,7 +918,8 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
     if (terrain) {
       // Hills: one ribbon draped on the ground per highway (mitred joins instead of round caps), dashes lifted onto it.
       roadGeos.push(drapedRibbon(hw.points, hw.width, 0.02));
-      for (let k = 0; k + 1 < hw.points.length; k++) {
+      // A roundabout ring gets a round dashed line of its own (roundaboutIslands.ts), not dashes along its chords.
+      for (let k = 0; !hw.id.startsWith(ROUNDABOUT_PREFIX) && k + 1 < hw.points.length; k++) {
         const [ax, az] = hw.points[k];
         const [bx, bz] = hw.points[k + 1];
         const len = Math.hypot(bx - ax, bz - az);
@@ -768,6 +940,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
       const [ax, az] = hw.points[k];
       const [bx, bz] = hw.points[k + 1];
       bar(roadGeos, ax, az, bx, bz, hw.width, 0.02);
+      if (hw.id.startsWith(ROUNDABOUT_PREFIX)) continue;
       const len = Math.hypot(bx - ax, bz - az);
       const ux = (bx - ax) / len, uz = (bz - az) / len;
       for (let t = 0; t + 3 <= len; t += 6) {
@@ -784,6 +957,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
     if (mesh) scene.add(mesh);
   }
 
+  yield;
   // ---- Road graph ---------------------------------------------------------------------------------------------------
   const nodes: RoadNode[] = [];
   const nodeAt = new Map<string, number>();
@@ -829,6 +1003,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   // Roundabouts (roundabouts.ts): ring nodes marked, ring links one-way.
   applyRoundabouts(nodes);
 
+  yield;
   // ---- Blocks: towers downtown, garden-object buildings elsewhere, and the park --------------------------------------
 
   /** The park: fountain, picnic tables and bushes (the old layout shifted to the park block). */
@@ -839,7 +1014,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
       boxes.push(boxOf(instantiate(scene, measure('picnic-table', { scale: 1.6 }, 0), x, z)));
     }
     for (const [x, z] of [[-40, 31], [-19, 31]]) {
-      instantiate(scene, measure('round-bush', { footprint: 4 }, 0), x, z);
+      boxes.push(roundOf(boxOf(instantiate(scene, measure('round-bush', { footprint: 4 }, 0), x, z))));
     }
   };
   const parkWalkPoints = (): void => {
@@ -915,6 +1090,46 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
     }
   };
 
+  /**
+   * Turfton City Hall: `gta-city-hall` (an upside-down flower pot, door and astroturf steps on +z) centred on (cx, cz),
+   * its plaque lettered, the Zoning Board's bench on the top step, the ribbon podium and a district sign on the forecourt.
+   * Colliders: the pot's rim tier and its upper tiers; the steps stay walkable.
+   */
+  const buildCityHall = (cx: number, cz: number): void => {
+    const g = tryInstantiate(scene, 'gta-city-hall', { footprint: 30 }, cx, cz, 0);
+    if (!g) return;
+    g.name = 'turfton-city-hall';
+    const s = g.scale.x;
+    const at = (x: number, y: number, z: number): THREE.Vector3 => g.localToWorld(new THREE.Vector3(x, y, z));
+    // The pot is centred on prefab x = 0, z = 0 (its steps run to z = +12): its tiers as world squares.
+    const c = at(0, 0, 0);
+    const sq = (r: number, h: number): Box => ({ minX: c.x - r * s, maxX: c.x + r * s, minZ: c.z - r * s, maxZ: c.z + r * s, h: h * s });
+    boxes.push(sq(8.55, 4.7), sq(5.65, 12.8));
+    // CITY HALL on the stone plaque (prefab face at z = 7.0, y = 5.6, 5.0 x 1.1).
+    const pp = at(0, 5.6, 7.0 + 0.03 / s);
+    scene.add(textPlate('CITY HALL', pp.x, pp.y, pp.z, 0, { w: 5.0 * s * 0.92, h: 1.1 * s * 0.8, bg: 0xcfc9b8, fg: 0x3a352c }));
+    // The Zoning Board's bench on the top step, beside the door.
+    const top = 1.8 * s;
+    const bench = buildPrefab('zoning-board-bench', { lights: false });
+    bench.scale.setScalar(1.3);
+    bench.position.copy(at(3.15, 0, 8.2)).setY(top);
+    bench.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(bench);
+    // The press podium with its cut ribbon (a stage mark stands behind it), lettered on its plate panel.
+    const podium = buildPrefab('ribbon-podium', { lights: false });
+    podium.scale.setScalar(1.5);
+    podium.position.set(12, 0, -70.5);
+    podium.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(podium);
+    scene.add(textPlate('THIS RIBBON CUT BY\nMAYOR MULCH\n(THIRD COAT)', 12, 0.45 * 1.5, -70.5 + 0.27 * 1.5 + 0.03, 0, { w: 0.7 * 1.5 * 0.94, h: 0.4 * 1.5 * 0.9, bg: 0xf2ead8, fg: 0x7a1c1c }));
+    // The district sign at the forecourt's east corner.
+    const sign = coastSign('TURFTON CITY HALL\nTHE COUNCIL IS IN (THE POT)', { w: 5, h: 1.6, post: 1.2, bg: 0xe8d8b0, fg: 0x6b2f14 });
+    sign.position.set(44, 0, -75.5);
+    sign.rotation.y = 0;
+    scene.add(sign);
+    signPostBoxes(boxes, sign);
+  };
+
   for (let i = 0; i < EDGES.length - 1; i++) {
     for (let j = 0; j < EDGES.length - 1; j++) {
       const block: Rect = {
@@ -925,7 +1140,9 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
       const cz = (EDGES[j] + EDGES[j + 1]) / 2;
       if (cx === PARK_CENTRE.x && cz === PARK_CENTRE.z) { buildPark(); continue; }
       if (cx === MULCH_CLUB.x && cz === MULCH_CLUB.z) {
-        boxes.push(boxOf(instantiate(scene, measure('gta-mulch-club', { footprint: MULCH_CLUB.footprint }, Math.PI / 2), cx, cz)));
+        const club = instantiate(scene, measure('gta-mulch-club', { footprint: MULCH_CLUB.footprint }, Math.PI / 2), cx, cz);
+        dressMulchClub(scene, club);
+        boxes.push(boxOf(club));
         continue;
       }
       if (cx === HOSPITAL.x && cz === HOSPITAL.z) {
@@ -986,6 +1203,9 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
       // Saucer Court (E10, site 'saucer-court'): the player's low block of flats round the saucer courtyard, built by
       // homes/saucerCourt.ts. No tower here, but draw the numbers placeTowers would have, so later blocks stay the same.
       if (cx === 30 && cz === 90) { placeTowers(block, true); continue; }
+      // Turfton City Hall (FX07, D8): an upside-down terracotta planter on block (30, -90) instead of the Buck-Iron tower.
+      // No tower here, but draw the numbers placeTowers would have, so later blocks stay the same.
+      if (cx === 30 && cz === -90) { placeTowers(block, true); buildCityHall(cx, -91); continue; }
       if (Math.hypot(cx, cz) <= BUILDINGS.downtownRadius) { placeTowers(block); continue; }
       // Park blocks (parks/blocks.ts) are laid out later by src/parks/; the garden is still planned (and thrown away) so
       // every later block draws the same random numbers as before.
@@ -999,6 +1219,28 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
 
   // Street lamps: every 25 units along the outer edge of each sidewalk, one instanced mesh per lamp part.
   const lampTemplate = buildPrefab('mushroom-lamp', { scale: 1.4, lights: false });
+  const LAMP_POLE_TOP = 1.5;
+  const LAMP_POLE_GONE = -1000; // a box whose top is below every floor stops nobody
+  // Where a skyway crack drops a car or a body: no pole stands there (highways/deck.test.ts keeps the landing strip clear).
+  const landings: { x: number; z: number }[] = [];
+  for (const def of skywayDefs()) {
+    for (const c of def.cracks ?? []) {
+      const ss = deckSamples(def.id, 1);
+      for (let a = c.along - c.length / 2 - 1; a <= c.along + c.length / 2 + 1; a += 1) {
+        const q = ss.reduce((p, r) => (Math.abs(r.along - a) < Math.abs(p.along - a) ? r : p));
+        for (let out = 0; out <= 9; out += 1) {
+          landings.push({ x: q.x + c.side * q.dirZ * (def.width / 2 + out), z: q.z - c.side * q.dirX * (def.width / 2 + out) });
+        }
+      }
+    }
+  }
+  // Lamps that stage walks and marks pass through (bus-stop commuter, brenda-throne approach and getaway): left walk-through.
+  const STAGE_LAMPS: [number, number][] = [[-7.5, 12.5], [-7.5, 162.5], [-7.5, 212.5],
+    [-12.5, -7.5], [7.5, -12.5], [-87.5, 67.5], [7.5, 187.5], [12.5, -67.5], [-87.5, 7.5], [7.5, -87.5], [-37.5, -127.5], [-67.5, -112.5]];
+  const inLanding = (x: number, z: number): boolean => STAGE_LAMPS.some(([lx, lz]) => Math.hypot(lx - x, lz - z) < 0.5)
+    || landings.some((l) => Math.hypot(l.x - x, l.z - z) < 0.9)
+    // ...nor inside a ramp's embankment or under the low part of a deck (the skyway's own walls and columns stand there).
+    || [0, 1.5, -1.5].some((dx) => [0, 1.5, -1.5].some((dz) => deckContactsAt(x + dx, z + dz).some((c) => c.solid || c.surfaceY - c.land < 5.8)));
   const lampPlacements: THREE.Matrix4[] = [];
   const lampSpots: {
     x: number;
@@ -1007,6 +1249,8 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
     intact: boolean;
     resetT: number;
     baseMatrix: THREE.Matrix4;
+    /** The pole's round collider (CX1): stands while the lamp does, parked below the floor while it is knocked down. */
+    box: Box;
   }[] = [];
   for (const axis of ['vert', 'horz'] as Axis[]) {
     for (const v of ROAD_LINES) {
@@ -1019,6 +1263,8 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
           const x = axis === 'vert' ? off : t;
           const z = axis === 'vert' ? t : off;
           const baseMatrix = new THREE.Matrix4().makeTranslation(x, 0, z);
+          const box = roundBox(x, z, 0.12, LAMP_POLE_TOP);
+          if (!inLanding(x, z)) boxes.push(box);
           lampSpots.push({
             x,
             z,
@@ -1026,6 +1272,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
             intact: true,
             resetT: 0,
             baseMatrix,
+            box,
           });
           lampPlacements.push(baseMatrix);
         }
@@ -1056,6 +1303,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   ): void {
     lamp.intact = false;
     lamp.resetT = 35;
+    lamp.box.h = LAMP_POLE_GONE;
     for (const inst of lampMeshes) {
       inst.setMatrixAt(lamp.index, LAMP_HIDDEN);
       inst.instanceMatrix.needsUpdate = true;
@@ -1081,6 +1329,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
     });
   }
 
+  yield;
   // ---- District props, food truck, vending machines, Under-Deck portals, and billboards -----------------------------
   const gnomaTruck = tryInstantiate(scene, 'gta-gnoma-truck', { footprint: 5.5 }, GNOMA_TRUCK.x, GNOMA_TRUCK.z, GNOMA_TRUCK.yaw);
   if (gnomaTruck) boxes.push(boxOf(gnomaTruck));
@@ -1089,34 +1338,45 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   const vending = scatterVendingMachines(scene, boxes);
   const dressing = buildDistrictDressing(scene, boxes);
 
+  yield;
   // ---- The biomes: everything that stands on the biome ground (Fort Sandpit, the airfield, villages, farms) ----------
   const biomes = buildBiomes(scene);
   for (const b of biomes.boxes) boxes.push(b);
+  yield;
   // ---- Countryside landscaping (scenery.ts): tree belts on the hills, hedgerows and walls along the country roads --------
   // ---- Outer-region settlements (settlements.ts): house clusters along the outer roads, in each region's theme -------
   buildSettlements(scene, boxes);
   buildScenery(scene, boxes);
+  yield;
   // ---- Water (Epic 4): river, canal, loch and sea surfaces; bridges, docks, locks and their moored boats -------------
   const water = buildWaterMeshes(scene);
   const waterworks = buildWaterworks(scene, boxes);
   placeBillboards(scene, boxes);
+  yield;
   // ---- E28: the Wickets into Pardonlin, the roundabout islands, the Unmown's gate ----------------------------------------
   buildWickets(scene, boxes);
   buildRoundaboutIslands(scene, boxes);
   buildUnmownGate(scene, boxes);
+  yield;
   // ---- E30: Pardonlin's town (pardonlin/town.ts): terraces, squares, quays, signs, colliders; the European traffic zone ----
   buildPardonlinTown(scene, boxes);
+  yield;
   // ---- E11: Saltbucket Shore's coast (coast/): the boardwalk, Long Spoon Pier, the Bathtub Queen ------------------------
   buildCoast(scene, boxes);
+  yield;
   // ---- E13: Rootwell (campus/): the university, the Anthill Observatory, Rootwell Field, Pinwheel Ridge ------------------
   buildRootwell(scene, boxes);
+  yield;
   // ---- E17: the underground societies (societies/): the Underspan, Wader's Rest, the Burrow Door -----------------------
   buildSocieties(scene, boxes);
+  yield;
   // ---- E31: the living world (living/build.ts): the Unmown preserve, the band hamlets, the High Tarn, roadside life ----
   buildLivingWorld(scene, boxes);
+  yield;
   // ---- E16: the countryside (country/): Even-Estates sites, Trellisdown Vineyard, Brassknock Manor, Windfall Croft, camps --
   buildCountryside(scene, boxes);
 
+  yield;
   // ---- Walk points on sidewalks (every 8 units, the middle of the strip) --------------------------------------------
   for (const axis of ['vert', 'horz'] as Axis[]) {
     for (const v of ROAD_LINES) {
@@ -1136,6 +1396,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   parkWalkPoints();
   for (const p of biomes.walkPoints) walkPoints.push(p);
 
+  yield;
   // ---- Parked mowers (kerb side, not in a box, not on a highway, 6+ apart) -----------------------------------------
   const parked: ParkedSpot[] = [
     { x: -3.8, z: 22, yaw: 0, kind: 'ride-on' },
@@ -1178,7 +1439,14 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
   }
   // E31: parked vehicles in the outer bands and the Unmown (living/parked.ts).
   for (const p of livingParked(boxes)) parked.push(p);
+  for (const p of CAMPUS_PARKED) parked.push(p); // FX14 G5#16: the campus car park
 
+  // CX1 (L126): every solid-looking static prop the builders left without a collider gets one from its geometry.
+  // `?solids=0` skips it (perf comparisons only).
+  if (!(typeof location !== 'undefined' && new URLSearchParams(location.search).get('solids') === '0')) endPropSolids(boxes);
+  else endPropSolids([]);
+
+  yield;
   // ---- Road graph output and the World ------------------------------------------------------------------------------
   const world: World = {
     boxes,
@@ -1239,6 +1507,7 @@ export function buildWorld(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): 
           lamp.resetT -= dt;
           if (lamp.resetT <= 0 && Math.hypot(playerX - lamp.x, playerZ - lamp.z) > 80) {
             lamp.intact = true;
+            lamp.box.h = LAMP_POLE_TOP;
             for (let p = 0; p < lampMeshes.length; p++) {
               lampRestoreMat.multiplyMatrices(lamp.baseMatrix, lampPartMatrices[p]);
               lampMeshes[p].setMatrixAt(lamp.index, lampRestoreMat);

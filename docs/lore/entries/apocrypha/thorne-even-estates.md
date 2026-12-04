@@ -28,6 +28,8 @@ The estates are built mainly to be seen: rows of houses with nobody inside, a wa
 
 Built by epic E16 (R-210): Plot 1 at (-295, -120), Plot 2 at (195, 325), Plot 3 at (1050, 250). Each has pale-blue-and-beige hoardings with the gate facing the nearest road, identical empty beige show-homes (three, four at Plot 3), a half-built house of mushroom-stem girders in scaffolding, a bucket crane painted "Level Is Kind", a materials yard, a site caravan and crews in acorn-cap hard hats walking a loop. The night-shift side quest starts at Plot 1's gate. #7 `m07-even-estates` (permits, night watch), #15 `ch1-founders-boot` p2 "Dress Rehearsal" (the float drives through a site), #28 `m28-sibling-rivalry`, #69 `m69-the-combine-wakes` (evacuation). World change W02 (hoardings, cranes, show-homes) after #7; W17 tears the hoardings down.
 
+The sites have three stages (R-262). Until #7 starts they are surveyed plots: pegs, string, a Levelright tripod and a PLOT ACQUIRED board. From #7 the Levelright build goes up. After the finale ending A the hoardings come down and wildflowers grow through the cones, the gate board reads SAMENESS: CANCELLED, and the empty show-homes stay. In ending B everything is painted beige, with one lit window.
+
 ## Everyday
 
 - Hoardings: pale blue with a beige border, reading "EVEN-ESTATES: A PLACE FOR EVERYTHING. YOU ARE EVERYTHING." Under the show-home door, a card: "Please remove shoes, personality and hat."

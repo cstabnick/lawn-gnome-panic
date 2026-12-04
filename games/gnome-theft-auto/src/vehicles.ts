@@ -23,6 +23,7 @@ import {
   attachLoadout, buildGlazeBody, defaultLoadout, normalizeLoadout, resolveBodyPrefab, setWheelPose, type GlazeRig, type Loadout,
 } from '@lawn/glaze';
 import type { DriveControls, Vehicle, VehicleKind, World } from './types';
+import type { SimDrive } from './simdrive';
 
 // The Pay 'n' Glaze mounts and every vehicle's driving control (driveGrips.ts): body variants must exist before the first build.
 registerDriveControls();
@@ -712,8 +713,23 @@ const SPIN_MAX = 4;
 const REBOUND_MAX = 10;
 
 /** A vehicle's ground velocity: the sim chassis's own, or heading * speed plus any bump slide (a parked one only slides). */
+/**
+ * NPC cars on the sim chassis keep their chassis outside the vehicle (npcChassis.ts registers the lookup, so this module
+ * does not import it): bumps must push that body, as they push the player's v.sim (HB3: they only set v.speed and
+ * v.knock, which the chassis ignored from a standstill and sideways, so a car shunted by the player barely moved).
+ */
+let npcChassisLookup: (v: Vehicle) => SimDrive | undefined = () => undefined;
+export function setNpcChassisLookup(fn: (v: Vehicle) => SimDrive | undefined): void {
+  npcChassisLookup = fn;
+}
+/** The sim chassis driving v: the player's (v.sim) or an NPC's, or undefined on the arcade model. */
+export function chassisOf(v: Vehicle): SimDrive | undefined {
+  return v.sim ?? npcChassisLookup(v);
+}
+
 function groundVel(v: Vehicle): { x: number; z: number } {
-  if (v.sim) return { x: v.sim.ctrl.body.vel.x, z: v.sim.ctrl.body.vel.z };
+  const sd = chassisOf(v);
+  if (sd) return { x: sd.ctrl.body.vel.x, z: sd.ctrl.body.vel.z };
   const k = v.knock;
   // Nobody is driving it, so it only moves when something shoves it.
   if (v.driver === 'none') return { x: k ? k.x : 0, z: k ? k.z : 0 };
@@ -723,8 +739,9 @@ function groundVel(v: Vehicle): { x: number; z: number } {
 /** Change a vehicle's velocity by (dx, dz) and kick its spin: the part along its heading changes its speed, the rest slides it. */
 function kick(v: Vehicle, dx: number, dz: number, spinKick: number): void {
   if (v.driver === 'remote') return;
-  if (v.sim) {
-    const b = v.sim.ctrl.body;
+  const sd = chassisOf(v);
+  if (sd) {
+    const b = sd.ctrl.body;
     b.vel.x += dx;
     b.vel.z += dz;
     b.angVel.y = Math.max(-SPIN_MAX, Math.min(SPIN_MAX, b.angVel.y + spinKick));
@@ -948,8 +965,9 @@ export function updateMulchSlicks(dt: number, vehicles: Vehicle[]): void {
       if (v.id === s.ownerId || v.spec.flies || aboveGround(v.x, v.y, v.z) > 0.5 || v.exploded) continue;
       if (Math.hypot(v.x - s.x, v.z - s.z) <= 2.2) {
         const sign = (v.id % 2 === 0 ? 1 : -1) * 3.5;
-        if (v.sim) {
-          v.sim.ctrl.body.angVel.y = Math.max(-4, Math.min(4, v.sim.ctrl.body.angVel.y + sign * dt * 8));
+        const sd = chassisOf(v);
+        if (sd) {
+          sd.ctrl.body.angVel.y = Math.max(-4, Math.min(4, sd.ctrl.body.angVel.y + sign * dt * 8));
         } else {
           const k = v.knock ?? (v.knock = { x: 0, z: 0, spin: 0 });
           k.spin = sign;

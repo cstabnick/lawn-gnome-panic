@@ -15,6 +15,12 @@ export const GARBAGE = {
   /** Stopped (|speed| < stopSpeed) with the bin within stopRadius of the lorry centre: "Lift bin". */
   stopRadius: 5,
   stopSpeed: 1.2,
+  /** The lift arm's mount on the lorry (prefab pivot x -0.52, z -0.45 times the 1.8 vehicle scale): metres from the centre line (-x side) and along z. */
+  armSide: 0.94,
+  armZ: -0.81,
+  /** "Lift bin" needs the bin on the arm side, within armReach of the lorry's side and within armAlong of the arm's mount along the lorry. */
+  armReach: 3.5,
+  armAlong: 1.5,
   /** Out of the lorry and this far from it for abandonS seconds: the round is abandoned (paid for what was done). */
   abandonDist: 60,
   abandonS: 45,

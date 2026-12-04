@@ -8,7 +8,7 @@ era: now
 status: draft
 games: [gnome-theft-auto]
 aliases: [the Links]
-sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-161, docs/lore/rulings.md#r-189, docs/lore/rulings.md#r-190, docs/lore/rulings.md#r-191, docs/lore/rulings.md#r-218, games/gnome-theft-auto/src/golf/types.ts]
+sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-161, docs/lore/rulings.md#r-189, docs/lore/rulings.md#r-190, docs/lore/rulings.md#r-191, docs/lore/rulings.md#r-218, games/gnome-theft-auto/src/golf/types.ts, docs/lore/rulings.md#r-258]
 related: [hedgeworth, hedgeworth-clubhouse, peony-gravelrake, basil-divot, thrift-hosepipe, hosepipe-pond, gnome-yard, patio-country-club, the-grand-combine-parts, the-bottom-garden, the-turn-gate, the-drip]
 ---
 
@@ -38,6 +38,7 @@ Nine holes, in card order, course par 34. For years the card said nine and the c
 
 Built (batch 3, E15), in the E01 site `golf-yard` (coordinates from `golf/types.ts`):
 
+- R1 review (FX16, R-258): striped tee mats with each hole's own markers (blue balls, acorns, thimble helms, snail shells on the Drip), ball washers and benches, tall grass in the rough with low mounds and giant-plant stands, and reeds only beside the water, so the Drip shows from its tee.
 - Tees and greens: hole 1 tees at (-1080, 482) and putts to (-1250, 472); hole 2 (-1285, 503) to (-1295, 585); hole 3 (-1320, 622) to (-1170, 785); hole 9 (-1140, 760) to (-1065, 640).
 - Holes 4 to 8 (batch 3, E32), in the Bottom Garden (`the-bottom-garden`) through the Turn Gate (`the-turn-gate`): hole 4 tees at (-1150, 850) and putts to (-1272, 862); hole 5, the maze, (-1318, 845) to (-1322, 950) by an S-bend of five hedge walls 2.6 m high; hole 6 (-1282, 932) to (-1212, 936) over the Drip (`the-drip`); hole 7 tees on the potting shed roof at (-1178, 953), 2.6 m up, to (-1092, 938); hole 8 (-1030, 960) round a corner at (-1026, 886) to (-1108, 860).
 - Side quest `sq-hedgeworth-peonys-promise` has the player cut the opening ribbon on hole 4. Achievements: `gta-hedgeworth-full-nine`, `gta-nine-under-par`, `gta-out-of-the-maze`.

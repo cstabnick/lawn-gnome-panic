@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Top Hat]
 sources: [docs/lore/rulings.md#r-225, games/gnome-theft-auto/src/mountainRoutes/brimGap.ts]
@@ -25,7 +25,7 @@ Velma Crown keeps the Top Hat and counts every car. The count is the only honest
 
 ## In the games
 
-Gnome Theft Auto (E33): the café sits in Brim Gap (near (705, -1585)), beside the Brim Gap Road. Its tally and counter are built in `games/gnome-theft-auto/src/mountainRoutes/brimGap.ts`.
+Gnome Theft Auto (E33): the café sits in Brim Gap (near (705, -1585)), beside the Brim Gap Road. Its lookout terrace is gravel with a timber rail on the drop side, the telescope and the bench at the rail (R-264). Its tally and counter are built in `games/gnome-theft-auto/src/mountainRoutes/brimGap.ts`.
 
 ## Everyday
 

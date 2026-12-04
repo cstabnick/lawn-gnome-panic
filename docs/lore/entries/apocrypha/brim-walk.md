@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Pate's Bothy]
 sources: [docs/lore/rulings.md#r-224, games/gnome-theft-auto/src/mountainRoutes/defs/brimWalk.ts]
@@ -25,7 +25,7 @@ Signing the Summit Register is a rite. Nobody agrees on who started it, and the 
 
 ## In the games
 
-Gnome Theft Auto (E33): `mountainRoutes/defs/brimWalk.ts`, a footpath with its cairns and spots (Pate's Bothy and the Summit Register). Near the Bobble (700, -1700) and Old Pate (750, -1500). It links to the High Tarn path to the east.
+Gnome Theft Auto (E33): `mountainRoutes/defs/brimWalk.ts`, a footpath with its cairns and spots (Pate's Bothy and the Summit Register): a narrow line of trodden snow, about a stride wide, that follows the ground; the Bobble's top is a small round trodden patch with the cairn and the register on the natural ground beside it (R-264). Near the Bobble (700, -1700) and Old Pate (750, -1500). It links to the High Tarn path to the east.
 
 ## Loose threads
 

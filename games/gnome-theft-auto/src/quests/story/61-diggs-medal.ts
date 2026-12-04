@@ -89,9 +89,9 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['diggs', 'Previously: the Guard stands with you. The moles opened the armory.'],
+        ['diggs', 'The Guard stands with you. The moles opened the armory. Now, a private matter.'],
         ['diggs', 'Report to my bungalow, south edge of Pebblewick, behind the tin fence.'],
-        ['diggs', 'Not the fort. Three hundred acorns, and tea. Effective immediately.'],
+        ['diggs', 'Not the fort. Tea provided. Effective immediately.'],
       ),
       1: call(
         ['diggs', 'The medal is in HOA lost property, the shed outside the fort gate.'],

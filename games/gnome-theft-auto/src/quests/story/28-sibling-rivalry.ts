@@ -32,7 +32,7 @@ const SIBLING_RIVALRY: QuestDef = {
       kind: 'crack',
       text: 'Crack the two HOA watchers outside Thorne Tower before they can tail the ride',
       targets: [
-        { id: 'sibling-watcher-1', name: 'HOA Watcher Plumb', near: [12, -46], hint: 'Foot of Thorne Tower', look: HOA_LOOK },
+        { id: 'sibling-watcher-1', name: 'HOA Watcher Gimlet', near: [12, -46], hint: 'Foot of Thorne Tower', look: HOA_LOOK },
         { id: 'sibling-watcher-2', name: 'HOA Watcher Level', near: [44, -46], hint: 'Foot of Thorne Tower', look: HOA_LOOK },
       ],
     },
@@ -71,17 +71,17 @@ export const STORY: StoryFile = {
   comms: {
     'm28-sibling-rivalry': {
       0: brief(
-        ['juniper', 'Juniper Vance. Eleven permits, ten signatures. Hedda prints once my brother confirms.'],
+        ['juniper', 'Juniper Vance. Three permits, three signatures. Hedda prints once my brother confirms.'],
         ['juniper', 'He audits at Thorne Tower. HOA watchers loiter there: clear them first.'],
-        ['juniper', 'Bring him, unscratched. Four hundred Acorns. Do not say I sent you.'],
+        ['juniper', 'Bring him, unscratched. Do not say I sent you.'],
       ),
       1: call(['reginald', 'I will be at the kerb. Four-oh-four dash B: the pace of a brisk walk.']),
-      2: call(['hedda', "Permits. Eleven. Reginald's word. Desk, Founders' Green gate. Now."]),
+      2: call(['hedda', "Permits. Three. Reginald's word. Desk, Founders' Green gate. Now."]),
     },
   },
   bulletins: {
     'm28-sibling-rivalry': [
-      "The Turfton Tattler will print eleven Even-Estates permits tomorrow, \"spelled correctly\". A staff source says one councilwoman's name was fixed by hand.",
+      "The Turfton Tattler will print three Even-Estates permits tomorrow, \"spelled correctly\". A staff source says one councilwoman's name was fixed by hand.",
       'An HOA audit officer was seen riding a municipal mower very slowly through downtown. A councilwoman was heard laughing at a news desk. City Hall denies both.',
     ],
   },

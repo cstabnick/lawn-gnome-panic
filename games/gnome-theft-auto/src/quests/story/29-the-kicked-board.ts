@@ -86,8 +86,8 @@ export const STORY: StoryFile = {
     'm29-the-kicked-board': {
       0: brief(
         ['frank', 'Frank. Golf balls keep landing in my road, from over the fence.'],
-        ['frank', 'Previously: one gap in the Fence. This is another: a board past Tallgrass Commons.'],
-        ['frank', 'Drive the fence road at speed. Hit the board, or kick it. Three hundred Acorns.'],
+        ['frank', "There's a board loose past Tallgrass Commons. Fences are my business."],
+        ['frank', 'Drive the fence road at speed. Hit the board, or kick it.'],
       ),
       1: call(['frank', 'Board ahead. There is a sign that says no. It has been wrong for years.']),
       2: call(['frank', 'Whoever keeps that fairway will shout. Let him. Look, do not touch the damp bits.']),

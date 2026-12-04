@@ -40,6 +40,7 @@ export const M33_INTRO: SceneScript = {
     { do: 'sfx', id: 'clatter', at: 'tansy', gain: 0.55, async: true },
     { do: 'walk', who: 'cam', path: [[-152.4, 69.6]], speed: 0.8, async: true },
     { do: 'wait', s: 2.8 },
+    { do: 'face', who: 'tansy', at: 'player', s: 0.3, async: true },
     cut(BENCH_TALK.single('tansy', 'mcu')),
     { do: 'say', who: 'tansy', text: 'Spoon opens this lock. Any spoon.' },
     cut(BENCH_TALK.single('player', 'mcu')),
@@ -129,6 +130,8 @@ export const M33_MID: SceneScript = {
     { do: 'say', who: 'hogweed', text: 'He can stop it. He cannot choose when.' },
     { do: 'despawn', id: 'dewdrop' },
     { do: 'despawn', id: 'tester' },
+    cut(HOG_TALK.single('hogweed', 'mcu')),
+    { do: 'say', who: 'hogweed', text: 'Trailer is hitched. Lock on the back, Cam on the lock. Tow it gently.' },
     // Button: Cam has not moved. He is still looking at the lock.
     cut(shot('cam', 'ms', { toward: 'hogweed', side: -35 })),
     { do: 'wait', s: 1.8 },
@@ -140,7 +143,7 @@ const O_TANSY = markOf(BENCH, 'tansy');
 const O_CAM = markOf(BENCH, 'turncoat-cam');
 const O_YOU = markOf(BENCH, 'player');
 const FACE_AWAY: Vec2 = [-141, 73.6];
-const CODE_TALK = coverage('tansy', 'player', 1);
+const CODE_TALK = coverage('tansy', 'player', -1);
 
 /** Dusk at the bench. Tansy hangs the lock, sends the player to face the yard and sets the code; Cam stands at her elbow. */
 export const M33_OUTRO: SceneScript = {
@@ -155,8 +158,11 @@ export const M33_OUTRO: SceneScript = {
     { id: 'tansy', preset: 'tansy', held: 'bench-lock', at: O_TANSY.at, yaw: O_TANSY.yaw },
     { id: 'cam', preset: 'turncoat cam', name: 'Cam', at: O_CAM.at, yaw: O_CAM.yaw },
   ],
+  // The bay's lamp, on the apron beside the bench: the one warm light at the end of the day.
+  keyLights: [{ at: 'bench-lamp', color: 0xffb066, intensity: 9, range: 10 }],
   props: [
     { id: 'lock', prefab: 'bench-lock', at: up(BENCH_TOP[0], BENCH_TOP[1], 1.08), yaw: 0, size: 0.4, by: 'h', hidden: true },
+    { id: 'bench-lamp', prefab: 'lamp', at: [-153.4, 76.4], yaw: 0 },
   ],
   steps: [
     // Hook: the lock on the bench, from the apron side, at the end of the light.
@@ -166,6 +172,7 @@ export const M33_OUTRO: SceneScript = {
     { do: 'sfx', id: 'clatter', at: 'tansy', gain: 0.5, async: true },
     { do: 'wait', s: 1.6 },
     // The check on the player, in her three clauses.
+    { do: 'face', who: 'tansy', at: 'player', s: 0.3, async: true },
     cut(CODE_TALK.single('tansy', 'mcu')),
     { do: 'say', who: 'tansy', text: 'Four wheels. Ten numbers each. I only need one set.' },
     cut(CODE_TALK.single('player', 'mcu')),
@@ -174,6 +181,7 @@ export const M33_OUTRO: SceneScript = {
     { do: 'say', who: 'tansy', text: 'Turn round.' },
     // The player turns to the yard; the scene stays on the bench.
     { do: 'face', who: 'player', at: FACE_AWAY, s: 0.5 },
+    { do: 'face', who: 'tansy', at: 'cam', s: 0.3, async: true },
     cut(shot('tansy', 'ms', { toward: 'cam', side: 40 })),
     { do: 'say', who: 'tansy', text: 'The code is mine. Not yours, not Pip\'s. Not the broom\'s.' },
     // The wheels, one at a time, in lamplight, and the face at her elbow.
@@ -185,6 +193,7 @@ export const M33_OUTRO: SceneScript = {
     { do: 'wait', s: 0.8 },
     cut(shot('cam', 'cu', { toward: 'tansy', side: 30 })),
     { do: 'wait', s: 1.4 },
+    { do: 'face', who: 'tansy', at: 'player', s: 0.3, async: true },
     cut(CODE_TALK.single('tansy', 'mcu')),
     { do: 'say', who: 'tansy', text: 'Done. Now it sleeps.' },
     cut(shot('cam', 'mcu', { toward: 'tansy', side: 30 })),

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Bobble, Old Pate, Brim Gap]
 sources: [docs/lore/rulings.md#r-223, docs/lore/rulings.md#r-224, games/gnome-theft-auto/src/data/landscape.json, games/gnome-theft-auto/src/mountainRoutes/hatbrim.ts]

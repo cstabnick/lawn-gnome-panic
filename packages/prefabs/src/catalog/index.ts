@@ -245,6 +245,7 @@ import { GTA_SAUCER_COURT_KIT } from './gta-saucer-court-kit';
 import { GTA_BODEGA_SHOP } from './gta-bodega-shop';
 import { GTA_UNDERSPAN_STRUNG } from './gta-underspan-strung';
 import { GTA_GUTTER_BOWLS_WALL } from './gta-gutter-bowls-wall';
+import { GNOME_CINEMA } from './gnome-cinema';
 
 export const CATALOG: readonly PrefabDef[] = [
   ...WEAPONS, ...ARMOR, ...CONSUMABLES, ...MATERIALS, ...TRINKETS, ...DOCUMENTS, ...TOOLS, ...FURNITURE, ...PROPS, ...BOWLING, ...CASINO, ...GNOMEOKEMON,
@@ -300,4 +301,5 @@ export const CATALOG: readonly PrefabDef[] = [
   ...HEDGE_PROTOCOL,
   ...GTA_CITY_HALL, ...GTA_DOUBLE_POT, ...GTA_CONDEMNED, ...GTA_SURVEY_KIT,
   ...GTA_TURFTON_HOMES, ...GTA_SAUCER_COURT_KIT, ...GTA_BODEGA_SHOP, ...GTA_UNDERSPAN_STRUNG, ...GTA_GUTTER_BOWLS_WALL,
+  ...GNOME_CINEMA,
 ];

@@ -2578,6 +2578,21 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     description: 'Finish a race to the gate in under 2:20.',
     reward: { slot: 'neck', prefabId: 'aether-gate-medal', label: 'Gate Medal', exclusive: true },
   },
+  {
+    id: 'cinema-opening-night', game: 'gnome-cinema', gameTitle: 'Gnomeplex Cinema',
+    title: 'Opening Night', description: 'Watch the Gnome Theft Auto trailer all the way to the end.',
+    reward: { slot: 'head', prefabId: 'usher-cap', label: 'Usher Cap' },
+  },
+  {
+    id: 'cinema-encore', game: 'gnome-cinema', gameTitle: 'Gnomeplex Cinema',
+    title: 'Encore!', description: 'Watch the trailer to the end three times.', target: 3,
+    reward: { slot: 'hand', prefabId: 'popcorn-bucket', label: 'Popcorn Bucket' },
+  },
+  {
+    id: 'cinema-walkout', game: 'gnome-cinema', gameTitle: 'Gnomeplex Cinema',
+    title: 'Walked Out', description: "Skip the trailer. Everyone's a critic.",
+    reward: { slot: 'back', prefabId: 'film-reel-pack', label: 'Film Reel Pack' },
+  },
 ];
 
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));

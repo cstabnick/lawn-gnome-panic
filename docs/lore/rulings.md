@@ -1617,3 +1617,10 @@ Mabel sends newcomers to them.
 **Ruling:** Elder Bracken's Stopping Stone is a Kiln stone kept in Mossy Wood. It is not the stone in Fescue's Mower and not Vesper's replica doorstop. The last machine that came for the Unmowed met it and turned round, and nothing has met it since. Row 53 is titled "The Stopping Stone" (its id stays ch3-tundra-drift-run).
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
 **Why:** R1 editorial review FX23: the old title named a volatile cargo the row no longer carries, and nobody said what the Stone had stopped.
+
+## R-279
+
+**Question:** What is the Gnomeplex, what is its trailer, and what are "gnomeAI" and the reviewers quoted in it?
+**Ruling:** The Gnomeplex is the Yard's picture house, a neon-fronted hall on the north-west side of Links Park in Club Gnome. Its one showing is the trailer for Gnome Theft Auto, played in the game's own engine and starring whichever gnome walks in (the viewer's own). Inside the trailer the apocrypha tone holds: planes explode and the Hat Watch gets shot at, but rounds only ever hit cars, and no gnome is shown worse than dusty. The quoted reviewers are Yard and Turfton papers and stations: The Turfton Trowel, Hedgerow Weekly, Gnomes & Gardens Monthly, Mulch Magazine, The Daily Dibber and Fescue Public Radio (the GTA station). "gnomeAI" is the studio credit on the end card ("Powered by gnomeAI"): a running joke, never a character, never explained.
+**Applies to:** the-yard, gnome-cinema.  **Date:** 2026-12-02.
+**Why:** The cinema (docs/roadmaps/gnome-cinema.md) names outlets and a studio credit in on-screen text; recorded so later games reuse them consistently.

@@ -151,13 +151,29 @@ interface HudHooks {
   again(): void;
 }
 
+/** A portrait phone: the run pill goes full width under the top row and its text takes two rows (R2-FX03, G4 N6). */
+const PORTRAIT_PHONE = '(max-width:600px) and (min-height:501px)';
+const portraitPhone = (): boolean => typeof matchMedia === 'function' && matchMedia(PORTRAIT_PHONE).matches;
+
 function buildHud(ui: HTMLElement, hooks: HudHooks): WinterHud {
   const root = document.createElement('div');
   root.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;pointer-events:none;display:none;z-index:20;';
   const pill = document.createElement('div');
-  pill.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 52px);'
-    + 'max-width:92vw;padding:6px 12px;border-radius:999px;background:rgba(10,16,24,.72);color:#e8f4ff;font:600 14px/1.3 system-ui,sans-serif;'
-    + 'text-align:center;pointer-events:none;white-space:normal;';
+  const portraitMq = typeof matchMedia === 'function' ? matchMedia(PORTRAIT_PHONE) : null;
+  const pillCss = (portrait: boolean): string => 'position:absolute;'
+    + (portrait
+      // Under the top row (minimap, stats), like the activity slot.
+      ? 'top:calc(env(safe-area-inset-top,0px) + 172px);left:calc(env(safe-area-inset-left,0px) + 10px);'
+        + 'right:calc(env(safe-area-inset-right,0px) + 64px);transform:none;max-width:none;border-radius:14px;'
+      : 'left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 52px);max-width:92vw;border-radius:999px;')
+    + 'padding:6px 12px;background:rgba(10,16,24,.72);color:#e8f4ff;font:600 14px/1.3 system-ui,sans-serif;'
+    + 'text-align:center;pointer-events:none;white-space:pre-line;';
+  pill.style.cssText = pillCss(!!portraitMq?.matches);
+  portraitMq?.addEventListener?.('change', () => {
+    const shown = pill.style.display;
+    pill.style.cssText = pillCss(!!portraitMq.matches);
+    pill.style.display = shown;
+  });
   const col = document.createElement('div');
   // Above the activity cluster's Exit button (bottom-right) and the move stick. Lower on a short landscape phone.
   const short = typeof matchMedia === 'function' ? matchMedia('(max-height:500px)') : null;
@@ -605,7 +621,8 @@ export function installWinter(deps: WinterDeps, opts?: WinterOpts): Winter {
       const run = ride?.runs.find((r) => r.phase === 'running');
       if (run) {
         const n = run.run.gates.length;
-        parts.push(n > 0 ? `${formatTime(run.t)} gates ${run.passed + run.missed}/${n}` : formatTime(run.t));
+        parts.push(formatTime(run.t));
+        if (n > 0) parts.push(`${run.passed + run.missed}/${n}`);
       }
       const shown = run ?? ride?.runs[0];
       const best = shown ? store.data().best[shown.run.id] : undefined;
@@ -615,7 +632,11 @@ export function installWinter(deps: WinterDeps, opts?: WinterOpts): Winter {
     const atBase = !!v && !towing && canGrab(v.x, v.z, Math.abs(v.speed));
     if (atBase) parts.push('Push forward to grab the Bootlace Tow');
     else if (towing) parts.push('On the Bootlace Tow');
-    hud.setLine(parts.join(' | '));
+    // Portrait phone: speed on row 1, the rest on row 2. Elsewhere one row.
+    const [speed, ...rest] = parts;
+    hud.setLine(portraitPhone() && speed !== undefined && rest.length > 0
+      ? `${speed}\n${rest.join(' · ')}`
+      : parts.join(' · '));
     hud.setButtons({ hop: !!v && !towing, letGo: towing, grab: atBase, again: againT > 0 });
   }
 

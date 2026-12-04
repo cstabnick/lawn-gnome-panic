@@ -10,6 +10,7 @@ import { CEILING_CLEARANCE, interiorCeiling } from './interiors/ceiling';
 import { deckCeilingAbove } from './highways/deck';
 import { AIM } from './gunMods';
 import { SHAKE_FACTOR, getShakeLevel } from './viewPrefs';
+import { touchClusterTop } from './input';
 
 interface View {
   /** Base distance from the look point. */
@@ -56,6 +57,19 @@ export function sizedView(mode: 'drive' | 'fly', size: { radius: number; height:
     pitch: VIEW.drive.pitch + clamp((size.height - SIZE_VIEW.tallFrom) * SIZE_VIEW.pitchPerMetre, 0, SIZE_VIEW.pitchMax - VIEW.drive.pitch),
   };
 }
+
+/** Portrait touch drive framing (R2-FX03, G7 N2): the vehicle's base sits this far above the touch cluster's top. */
+// 64 px, not 40: the vehicle name pill and boost bar sit just above the cluster (hud.ts placeBottom), and the car should clear them too.
+export const PORTRAIT_FRAME = { clearPx: 64, maxFrac: 0.32, ease: 4 };
+
+/** View-offset y (px, >= 0) that lifts a point projected at `baseY` px to `clusterTop - clearPx`; capped at maxFrac * h. */
+export function portraitLift(baseY: number, clusterTop: number, h: number): number {
+  const want = baseY - (clusterTop - PORTRAIT_FRAME.clearPx);
+  return clamp(want, 0, PORTRAIT_FRAME.maxFrac * h);
+}
+
+/** Portrait interiors (G1 N7): extra pitch down (radians) so the floor, not the ceiling, fills the frame. */
+export const PORTRAIT_ROOM_PITCH = 0.18; // 0.12 still left a quarter of a 390x844 screen on the ceiling (re-shot i-bodega-phone)
 
 const frameCache = new WeakMap<THREE.Object3D, { radius: number; height: number }>();
 
@@ -176,8 +190,11 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
         sized = false;
       }
       room = target;
-      if (target) roomSinceDrag = Infinity;
-      else clearShowroomOffset();
+      if (target) {
+        roomSinceDrag = Infinity;
+        lift = 0;
+        appliedLift = 0;
+      } else clearShowroomOffset();
     },
     get showroomActive(): boolean {
       return room !== null;
@@ -282,6 +299,7 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
           camera.updateProjectionMatrix();
           appliedFov = camera.fov;
         }
+        stepPortraitLift(dt, target, 'foot'); // first person: ease any portrait lift back to 0
         return;
       }
 
@@ -331,7 +349,9 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
       } else {
         shoulderClip = -1;
       }
-      const effPitch = chase.pitch - recoil;
+      const portrait = typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
+      const roomPitch = mode === 'foot' && portrait && isInteriorPoint(target.x, target.z) ? PORTRAIT_ROOM_PITCH : 0;
+      const effPitch = chase.pitch - recoil + roomPitch;
       const cp = Math.cos(effPitch);
       const fx = Math.sin(chase.yaw) * cp;
       const fy = -Math.sin(effPitch);
@@ -406,6 +426,7 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
         camera.updateProjectionMatrix();
         appliedFov = camera.fov;
       }
+      stepPortraitLift(dt, target, mode);
     },
     kick(pitch: number) {
       recoil = clamp(recoil + pitch, 0, RECOIL_MAX);
@@ -499,6 +520,34 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
     if (!offsetKey) return;
     offsetKey = '';
     camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  };
+
+  /**
+   * Portrait touch drive/fly (R2-FX03): slide the picture up with a view offset so the vehicle's base clears the touch
+   * cluster. The lift is eased (not the projection), and the projection is only rebuilt when the rounded lift changes.
+   */
+  let lift = 0;
+  let appliedLift = 0;
+  const stepPortraitLift = (dt: number, target: { x: number; y: number; z: number }, mode: CameraMode): void => {
+    if (typeof window === 'undefined') return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const top = (mode === 'drive' || mode === 'fly') && h > w ? touchClusterTop() : null;
+    let want = 0;
+    if (top !== null) {
+      camera.updateMatrixWorld(true);
+      const p = new THREE.Vector3(target.x, target.y, target.z).project(camera);
+      // Undo the lift already in the projection to get the unlifted screen y.
+      const baseY = (1 - p.y) * 0.5 * h + appliedLift;
+      want = portraitLift(baseY, top, h);
+    }
+    lift += (want - lift) * (1 - Math.exp(-PORTRAIT_FRAME.ease * dt));
+    const rounded = want === 0 && lift < 0.5 ? 0 : Math.round(lift);
+    if (rounded === appliedLift) return;
+    appliedLift = rounded;
+    if (rounded === 0) camera.clearViewOffset();
+    else camera.setViewOffset(w, h, 0, rounded, w, h);
     camera.updateProjectionMatrix();
   };
 

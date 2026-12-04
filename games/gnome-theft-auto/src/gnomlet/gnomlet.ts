@@ -2,8 +2,8 @@
 // keyboard, View on a pad, P for the phone) opens a home screen of apps from the registry (registry.ts): every former
 // More tile (bridged from ui/actions.ts, so keyboard and pad shortcuts still work), every phone app (phone.addApp is a
 // shim onto the registry), Options and the toys. Up to three apps can be pinned (long-press, or X on a pad); pins show
-// in the tablet's dock and as one-tap buttons beside ☰ (not in the minimal touch layout). A "Here" row on the home
-// screen lists the contextual dock actions on screen when it opened.
+// as 📌 tiles on the home screen and as one-tap buttons beside ☰ (not in the minimal touch layout). A "Here" row on the
+// home screen lists the contextual dock actions on screen when it opened.
 //
 // Apps with `open(root)` run inside the tablet screen; menu-like panels add theirs with `mountGnomletApp` (D37), so only
 // actions (the map, the taxi, Sling-Lift) still `run()` and close the tablet first. In-tablet apps build with the kit
@@ -89,6 +89,9 @@ background:rgba(255,255,255,.08);color:#fff;font:700 18px system-ui,sans-serif;c
 #gta-gnomlet .gnl-screen canvas, #gta-gnomlet .gnl-screen [data-gnl-touch="none"]{touch-action:none;}
 #gta-gnomlet .gnl-h{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin:10px 4px 6px;}
 #gta-gnomlet .gnl-h:first-child{margin-top:2px;}
+#gta-gnomlet .gnl-grp:first-child .gnl-h{margin-top:2px;}
+#gta-gnomlet .gnl-grp + .gnl-grp .gnl-h{margin-top:10px;}
+@media (max-height:500px), (min-width:900px){#gta-gnomlet .gnl-home{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:16px;align-items:start;}#gta-gnomlet .gnl-home .gnl-grp .gnl-h{margin-top:2px;}}
 #gta-gnomlet .gnl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;}
 #gta-gnomlet .gnl-app{position:relative;min-height:88px;border-radius:14px;border:2px solid transparent;background:none;color:#fff;
 font:600 12px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;
@@ -103,14 +106,10 @@ line-height:1;background:linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,2
 #gta-gnomlet .gnl-badge{position:absolute;top:2px;left:calc(50% + 14px);min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;
 border-radius:9px;background:#e8453c;font:800 11px/18px system-ui,sans-serif;text-align:center;}
 #gta-gnomlet .gnl-pin{position:absolute;top:2px;right:6px;font-size:11px;}
-#gta-gnomlet .gnl-dock{display:flex;justify-content:center;gap:12px;padding:6px;background:rgba(0,0,0,.25);flex:0 0 auto;}
-#gta-gnomlet .gnl-dock:empty{display:none;}
-#gta-gnomlet .gnl-dock .gnl-app{min-height:0;width:64px;padding:4px 0;}
-#gta-gnomlet .gnl-dock .gnl-lbl,#gta-gnomlet .gnl-dock .gnl-detail,#gta-gnomlet .gnl-dock .gnl-hint{display:none;}
 #gta-gnomlet .gnl-ring{outline:3px solid #7cf0ff;outline-offset:1px;border-radius:10px;}
 #gta-gnomlet .gnl-tip{font-size:11px;font-weight:400;opacity:.6;text-align:center;margin-top:14px;}
-@media (max-height:500px){#gta-gnomlet .gnl-tab{height:100%;width:min(100%,900px);border-width:6px;border-radius:20px;}
-#gta-gnomlet .gnl-bar{min-height:44px;}#gta-gnomlet .gnl-app{min-height:76px;}#gta-gnomlet .gnl-ic{width:44px;height:44px;font-size:24px;}}
+@media (max-height:500px){#gta-gnomlet .gnl-tab{height:100%;width:min(100%,960px);border-width:6px;border-radius:20px;}
+#gta-gnomlet .gnl-bar{min-height:44px;}#gta-gnomlet .gnl-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));}#gta-gnomlet .gnl-app{min-height:76px;}#gta-gnomlet .gnl-ic{width:44px;height:44px;font-size:24px;}}
 ${KIT_CSS}`;
 
 let instance: Gnomlet | null = null;
@@ -259,8 +258,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
   closeX.setAttribute('aria-label', 'Close');
   bar.append(backBtn, title, clock, homeBtn, closeX);
   const screen = elm('div', 'gnl-screen');
-  const dock = elm('div', 'gnl-dock');
-  tab.append(bar, screen, dock);
+  tab.append(bar, screen);
   panel.append(tab);
   ui.append(btn, pinRow, panel);
 
@@ -371,40 +369,38 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
     homeBtn.hidden = true;
     const apps = listGnomletApps();
     const hereApps = here.filter((id) => isRegistered(id) && isAvailable(id));
-    if (hereApps.length) {
-      screen.append(elm('div', 'gnl-h', 'Here'));
+    // Each group is its own block, so a landscape or desktop tablet can set the groups side by side (G9 N2).
+    const home = elm('div', 'gnl-home');
+    const group = (head: string): HTMLElement => {
+      const box = elm('div', 'gnl-grp');
       const g = elm('div', 'gnl-grid');
+      box.append(elm('div', 'gnl-h', head), g);
+      home.append(box);
+      return g;
+    };
+    if (hereApps.length) {
+      const g = group('Here');
       for (const id of hereApps) {
         const def = actionDef(id);
         g.append(tile({ id, label: def.label, icon: def.icon }, () => { close(); runAction(id); }, false));
       }
-      screen.append(g);
     }
     for (const grp of GNOMLET_GROUPS) {
       const list = apps.filter((a) => groupOf(a) === grp.id);
       if (!list.length) continue;
-      screen.append(elm('div', 'gnl-h', grp.title));
-      const g = elm('div', 'gnl-grid');
+      const g = group(grp.title);
       for (const a of list) g.append(tile(a, () => launch(a.id), true));
-      screen.append(g);
     }
+    screen.append(home);
     screen.append(elm('div', 'gnl-tip', set === 'touch' ? 'Hold an app to pin it beside ☰.' : set === 'keyboard' ? 'Arrows move, Enter opens, Esc closes.' : 'A opens, X pins, B closes.'));
-    dock.replaceChildren();
-    for (const id of pins) {
-      const a = getGnomletApp(id);
-      if (a && (!a.available || a.available())) dock.append(tile(a, () => launch(id), true));
-    }
     screen.scrollTop = 0;
   }
 
   function focusables(): HTMLElement[] {
-    const scope = appId ? [screen] : [screen, dock];
     const out: HTMLElement[] = [];
-    for (const s of scope) {
-      for (const e of s.querySelectorAll<HTMLElement>('button, input, select, summary, [data-gnl-focus]')) {
-        if ((e as HTMLButtonElement).disabled || e.offsetParent === null) continue;
-        out.push(e);
-      }
+    for (const e of screen.querySelectorAll<HTMLElement>('button, input, select, summary, [data-gnl-focus]')) {
+      if ((e as HTMLButtonElement).disabled || e.offsetParent === null) continue;
+      out.push(e);
     }
     return out;
   }
@@ -457,7 +453,6 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
     closeApp();
     appId = id;
     screen.replaceChildren();
-    dock.replaceChildren();
     title.textContent = app.label;
     backBtn.hidden = false;
     homeBtn.hidden = false;

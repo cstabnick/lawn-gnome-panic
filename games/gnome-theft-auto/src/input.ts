@@ -33,6 +33,48 @@ body[data-touch-layout="minimal"] #gta-touch .gta-btn{transform:scale(.9);}
   document.head.appendChild(s);
 }
 
+// ---- The measured cluster top (R2-FX03) -------------------------------------------------------------------------
+// One exported getter for everything that must stay above the touch buttons (the portrait drive framing in camera.ts,
+// the boost bar in hud.ts, the chef's portrait camera). Measured on resize and whenever the cluster changes size, so
+// reading it every frame costs nothing.
+let clusterEl: HTMLElement | null = null;
+let clusterTopPx: number | null = null;
+let clusterDirty = true;
+
+function measureCluster(): void {
+  clusterDirty = false;
+  clusterTopPx = null;
+  if (!clusterEl || typeof window === 'undefined') return;
+  const r = clusterEl.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return; // touch hidden (desktop, cutscene): no cluster on screen
+  clusterTopPx = r.top;
+}
+
+/**
+ * The top edge (CSS px from the top of the viewport) of the visible touch cluster's buttons, or null when the touch
+ * controls are not on screen. Cheap: cached and re-measured only after a resize or a change of the cluster's size.
+ */
+export function touchClusterTop(): number | null {
+  if (clusterDirty) measureCluster();
+  return clusterTopPx;
+}
+
+function watchClusterTop(cluster: HTMLElement): void {
+  clusterEl = cluster;
+  clusterDirty = true;
+  const dirty = (): void => {
+    clusterDirty = true;
+  };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(dirty).observe(cluster);
+  window.addEventListener('resize', dirty);
+  window.addEventListener('orientationchange', dirty);
+}
+
+/** Marks the cached cluster top stale (the touch root was shown or hidden). */
+function clusterTopStale(): void {
+  clusterDirty = true;
+}
+
 /** `handbrake` says whether the driving model uses one (the Arcade mode does not); it is asked again on `refresh()`. */
 export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { handbrake?: () => boolean; hop?: () => boolean; canLock?: () => boolean } = {}): Input {
   const s: InputState = { moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false, radio: false, banger: false, camYaw: 0, camPitch: 0, boost: false, horn: false };
@@ -122,6 +164,7 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
   cluster.className = 'gta-cluster';
   cluster.style.cssText = 'gap:10px;pointer-events:none;';
   root.appendChild(cluster);
+  watchClusterTop(cluster);
   // Left-handed flips the stick zone (see pointerdown); the layout is re-read when Options changes it.
   let leftHanded = getTouchLayout() === 'left-handed';
   let minimal = getTouchLayout() === 'minimal';
@@ -318,6 +361,7 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
     if (touchOn) return;
     touchOn = true;
     root.style.display = touchHidden ? 'none' : '';
+    clusterTopStale();
   }
   if (window.matchMedia('(pointer: coarse)').matches) showTouch();
   window.addEventListener('touchstart', showTouch, { capture: true, passive: true });
@@ -448,6 +492,7 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
     setVisible(visible: boolean): void {
       touchHidden = !visible;
       root.style.display = visible && touchOn ? '' : 'none';
+      clusterTopStale();
     },
 
     setMode(mode: CameraMode): void {

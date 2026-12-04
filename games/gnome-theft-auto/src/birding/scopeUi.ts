@@ -69,8 +69,10 @@ const ARROW_SLOTS = 4;
 const FLASH_TIME = 0.25;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STYLE_ID = 'gta-birding-style';
-// The birding UI never shows above the big map, the Gnomlet tablet or a cutscene (D39, G9#11).
-const HIDE_CSS = 'body.gta-bigmap-open #gta-birding-ui, body[data-more="open"] #gta-birding-ui, body.gta-in-scene #gta-birding-ui{display:none !important;}';
+// The birding UI never shows above the big map, the Gnomlet tablet or a cutscene (D39, G9#11). Nor over an activity
+// (court, skate park) or a workplace panel, where a floating call arrow reads as a stray marker (R2-FX03, G9 N3).
+const HIDE_CSS = 'body.gta-bigmap-open #gta-birding-ui, body[data-more="open"] #gta-birding-ui, body.gta-in-scene #gta-birding-ui,'
+  + ' body[data-activity] #gta-birding-ui, body[data-workpanel] #gta-birding-ui{display:none !important;}';
 
 function injectStyle(): void {
   if (document.getElementById(STYLE_ID)) return;

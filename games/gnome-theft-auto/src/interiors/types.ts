@@ -25,6 +25,8 @@ export interface InteriorDef {
   exit: Pose;
   size: { w: number; d: number; h: number };
   theme: InteriorThemeId | InteriorTheme;
+  /** What footsteps sound like inside (sound/watchLife.ts stepSurface). Default 'wood'. */
+  floor?: 'wood' | 'stone' | 'earth' | 'concrete';
   /** The door prompt; default `Enter <name>`. */
   prompt?: string;
   /** Builds the room with the kit (local coordinates). Called on every entry: the room is built on entry, disposed on leaving. */

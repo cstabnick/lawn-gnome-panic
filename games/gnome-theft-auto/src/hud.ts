@@ -8,10 +8,13 @@ import { GRID_N, normalAt, terrainFlat } from './terrain';
 import type { Blip, GunKind, Hud, HudState, RoadNode, WatchSearch, World } from './types';
 import { isTyping, KEYS } from './keys';
 import {
-  drawPlaceIcon, isPlace, labelCase, layoutMapLabels, LEGEND_GROUP_NAME, PLACE_GROUP, PLACE_STYLE, RIM_PLACES,
+  drawPlaceIcon, isPlace, labelCase, layoutMapLabels, LEGEND_GROUP_NAME, type MapLabelObstacle, PLACE_GROUP, PLACE_STYLE, RIM_PLACES,
   type LegendGroup, type MapLabelWish, type PlaceKind,
 } from './mapIcons';
 import { Z } from './ui/layers';
+import { touchClusterTop } from './input';
+import { setToastRect } from './bubbleClamp';
+import { activityHidesGun, currentTouchActivity } from './activityMode';
 import { currentInterior } from './interiors/runtime';
 import { paintGridBytes } from './terrainPaint';
 import { GROUND_KIND } from './terrainMesh';
@@ -178,6 +181,10 @@ body.gta-bigmap-open #gta-more-pins{visibility:hidden;}
 @keyframes gta-scale-in{0%{transform:scale(2.2);opacity:0;}60%{transform:scale(.95);opacity:1;}100%{transform:scale(1);opacity:1;}}
 @keyframes gta-fade-out{from{opacity:1;}to{opacity:0;}}
 @keyframes gta-qline-in{from{opacity:0;transform:translateX(-6px);}to{opacity:1;transform:none;}}
+/* Desktop: the achievement toasts start below the Gnomlet button row (G6), not on top of it. */
+@media (min-width:601px) and (min-height:501px){
+  #la-toast-stack{top:calc(env(safe-area-inset-top) + max(18px,4vw) + var(--gta-map,128px) + 62px)!important;}
+}
 @media (max-width:600px){
   #gta-hud .gta-toasts{max-width:80vw;}
   #gta-hud .gta-qtitle{font-size:9px;}
@@ -679,6 +686,25 @@ export function minimapPlaces<B extends Blip>(blips: readonly B[], px: number, p
   return [...services.slice(0, MINIMAP_SERVICES), ...others.slice(0, MINIMAP_PLACES)].sort((a, c) => a.d - c.d);
 }
 
+/** How many quest-giver / living pins the minimap draws at full strength (G9#15). */
+export const MINIMAP_PINS = 3;
+
+/**
+ * The minimap's non-place pins that stay at full strength (G9#15): the nearest `max` that are neither an objective
+ * (`quest`) nor a player. Those two, and places, are never capped; the caller draws the rest dimmed.
+ */
+export function capMinimapPins<B extends { x: number; z: number; quest?: unknown; player?: unknown }>(
+  blips: readonly B[], px: number, pz: number, max = MINIMAP_PINS,
+): Set<B> {
+  const cand: { b: B; d: number }[] = [];
+  for (const b of blips) {
+    if (b.quest || b.player) continue;
+    cand.push({ b, d: Math.max(Math.abs(b.x - px), Math.abs(b.z - pz)) });
+  }
+  cand.sort((a, c) => a.d - c.d);
+  return new Set(cand.slice(0, max).map((c) => c.b));
+}
+
 /**
  * The region card's text (G9#31): the biome and the district, without the biome twice when the district already names
  * it ("Downtown Turfton", not "Turfton · Downtown Turfton").
@@ -845,9 +871,65 @@ function paintedGroundImage(H: number): HTMLCanvasElement | null {
     }
   }
   if (!any) return null;
+  // Despeckle (G9 N1): a lone painted cell (fewer than 3 of its 8 neighbours the same colour) is noise at map scale.
+  const keep = new Uint8Array(n * n);
+  for (let pv = 0; pv < n; pv++) {
+    for (let pu = 0; pu < n; pu++) {
+      const o = (pv * n + pu) * 4;
+      if (d[o + 3] === 0) continue;
+      let same = 0;
+      for (let dv = -1; dv <= 1; dv++) {
+        for (let du = -1; du <= 1; du++) {
+          if ((du === 0 && dv === 0) || pu + du < 0 || pu + du >= n || pv + dv < 0 || pv + dv >= n) continue;
+          const q = ((pv + dv) * n + pu + du) * 4;
+          if (d[q + 3] !== 0 && d[q] === d[o] && d[q + 1] === d[o + 1] && d[q + 2] === d[o + 2]) same++;
+        }
+      }
+      if (same >= 3) keep[pv * n + pu] = 1;
+    }
+  }
+  for (let p = 0; p < n * n; p++) if (!keep[p]) d[p * 4 + 3] = 0;
   og.putImageData(img, 0, 0);
   paintedCache.img = off;
   return off;
+}
+
+/** Region edges on the big map wander this far (world units) either way, in steps of WOBBLE_STEP, feathered over REGION_FEATHER. */
+const WOBBLE_AMP = 26;
+const WOBBLE_STEP = 22;
+const REGION_FEATHER = 18;
+const wobbleCache = new Map<readonly (readonly [number, number])[], [number, number][]>();
+
+/**
+ * A region border with its straight edges turned into a wandering hand-drawn line (G9 N1). The offset is a smooth
+ * function of the world point, not of the edge direction, so two regions sharing an edge get the same line and leave no
+ * gap. Points near the world's rim stay put. Cached per border.
+ */
+export function wobblyBorder(border: readonly (readonly [number, number])[], half: number): [number, number][] {
+  const hit = wobbleCache.get(border);
+  if (hit) return hit;
+  const off = (x: number, z: number): [number, number] => {
+    const rim = Math.min(1, Math.max(0, (half - Math.max(Math.abs(x), Math.abs(z))) / 60));
+    const a = WOBBLE_AMP * rim;
+    return [
+      a * (0.6 * Math.sin(x * 0.011 + z * 0.006 + 0.4) + 0.4 * Math.sin(x * 0.027 - z * 0.019 + 2.1)),
+      a * (0.6 * Math.sin(z * 0.012 - x * 0.005 + 1.3) + 0.4 * Math.sin(z * 0.029 + x * 0.017 + 4.2)),
+    ];
+  };
+  const out: [number, number][] = [];
+  for (let i = 0; i < border.length; i++) {
+    const [ax, az] = border[i];
+    const [bx, bz] = border[(i + 1) % border.length];
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / WOBBLE_STEP));
+    for (let k = 0; k < n; k++) {
+      const x = ax + ((bx - ax) * k) / n;
+      const z = az + ((bz - az) * k) / n;
+      const [dx, dz] = off(x, z);
+      out.push([x + dx, z + dz]);
+    }
+  }
+  wobbleCache.set(border, out);
+  return out;
 }
 
 /** A rectangle in the picture's own (mirrored) world units: u = H - x across, v = H - z down. */
@@ -911,11 +993,22 @@ function paintWorld(g: CanvasRenderingContext2D, world: World, s: number, ox: nu
 
   g.fillStyle = hexColor(MAP.city);
   g.fillRect(0, 0, W, W);
-  // Regions from their border polygons (data.border in the region documents).
+  // Regions from their border polygons (data.border in the region documents), drawn as a hand-drawn chart (G9 N1): the
+  // straight sector edges wander (wobblyBorder: the same wobble on both sides of a shared edge, so no gaps), and a
+  // feathered pass on top softens where two regions meet. The hard pass stays under it so the world's rim stays crisp.
   for (const id of REGION_IDS) {
     if (id === 'turfton') continue;
-    poly(REGIONS[id].border, MAP[REGIONS[id].data.region]);
+    poly(wobblyBorder(REGIONS[id].border, H), MAP[REGIONS[id].data.region]);
   }
+  g.save();
+  // The blur is in canvas px: about REGION_FEATHER world units at this zoom.
+  g.filter = `blur(${Math.max(1.5, Math.min(14, REGION_FEATHER * s)).toFixed(1)}px)`;
+  g.globalAlpha = 0.8;
+  for (const id of REGION_IDS) {
+    if (id === 'turfton') continue;
+    poly(wobblyBorder(REGIONS[id].border, H), MAP[REGIONS[id].data.region]);
+  }
+  g.restore();
   // Turfton on top.
   g.fillStyle = hexColor(MAP.city);
   g.fillRect(...rect(-CITY_HALF, CITY_HALF, -CITY_HALF, CITY_HALF));
@@ -924,8 +1017,12 @@ function paintWorld(g: CanvasRenderingContext2D, world: World, s: number, ox: nu
   // Rise and Snowdrop Slope, Pail Pond's ice, the lawn north of the Saltbucket sand), the map follows the paint.
   const painted = paintedGroundImage(H);
   if (painted) {
+    // Blurred about one paint cell so it reads as washed colour, not speckle (G9 N1).
+    g.save();
+    g.filter = `blur(${Math.max(1, Math.min(6, PAINT_CELL * s * 0.7)).toFixed(1)}px)`;
     g.imageSmoothingEnabled = true;
     g.drawImage(painted, 0, 0, W, W);
+    g.restore();
   }
   // Hills: a hillshade over the ground colours (flat terrain draws nothing, so the map is unchanged).
   if (!terrainFlat()) drawHillshade(g, H, W, cull ?? { u0: 0, v0: 0, u1: W, v1: W });
@@ -1372,6 +1469,7 @@ export function createHud(ui: HTMLElement): Hud {
           g.globalAlpha = 1;
         }
       }
+      const fullPins = capMinimapPins(s.blips.filter((b) => !isPlace(b)), px0, pz0);
       for (const b of s.blips) {
         if (isPlace(b)) continue;
         const dx = b.x - px0;
@@ -1397,7 +1495,8 @@ export function createHud(ui: HTMLElement): Hud {
           ez = dz / k3;
           far = true;
         }
-        g.globalAlpha = far ? 0.6 : 1;
+        // Beyond the nearest few, living pins sit back (a calm downtown).
+        g.globalAlpha = far ? 0.6 : b.player || fullPins.has(b) ? 1 : 0.35;
         g.beginPath();
         g.arc(half - ex * ks, half - ez * ks, far ? 1.5 : 1.8, 0, Math.PI * 2);
         g.fillStyle = b.color;
@@ -1803,6 +1902,7 @@ export function createHud(ui: HTMLElement): Hud {
     const zoomed = sc / vp.minScale;
     const allNames = zoomed >= BIG_NAMES_ZOOM;
     const wishes: MapLabelWish[] = [];
+    const badgeRects: MapLabelObstacle[] = []; // names keep off these (G9#2)
     const inView: Blip[] = [];
     const players: { text: string; x: number; y: number }[] = [];
     s.blips.forEach((b, i) => {
@@ -1813,6 +1913,7 @@ export function createHud(ui: HTMLElement): Hud {
       if (isPlace(b)) {
         if (b.kind === 'tower' && !allNames) return; // downtown's skyline waits for the zoom
         drawPlaceIcon(g, bx, by, 9, b.kind);
+        badgeRects.push({ x: bx - 9, y: by - 9, w: 18, h: 18 });
         const label = b.label ?? (b.kind === 'shop' ? PLACE_STYLE.shop.name : undefined);
         const service = RIM_PLACES.has(b.kind);
         if (label && (service || allNames)) {
@@ -1861,7 +1962,7 @@ export function createHud(ui: HTMLElement): Hud {
     const spots = layoutMapLabels(wishes, (text, size) => {
       g.font = `700 ${size}px system-ui,sans-serif`;
       return g.measureText(text).width;
-    }, pw, ph);
+    }, pw, ph, badgeRects);
     g.textAlign = 'center';
     g.lineWidth = 3;
     for (const sp of spots) {
@@ -1958,8 +2059,55 @@ export function createHud(ui: HTMLElement): Hud {
       toastShown.delete(text);
       pumpToasts();
     }, ms);
+    publishToastRect();
+  }
+  // The toast stack's rect goes to the speech-bubble clamp, only when it changes (G2 N5).
+  let toastRectKey = '';
+  function publishToastRect(): void {
+    let key = '';
+    let r: { x: number; y: number; w: number; h: number } | null = null;
+    if (toasts.childElementCount > 0) {
+      const b = toasts.getBoundingClientRect();
+      r = { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) };
+      key = `${r.x},${r.y},${r.w},${r.h}`;
+    }
+    if (key === toastRectKey) return;
+    toastRectKey = key;
+    setToastRect(r);
+  }
+  // The boost bar / prompt column sits just above the touch cluster in portrait (G7 N1); landscape lifts it only on overlap.
+  let crossHidden = false;
+  let bottomPx = 0;
+  let landFrame = 0;
+  let landLift = false;
+  function placeBottom(): void {
+    const top = touchClusterTop();
+    let want = 0;
+    if (top !== null) {
+      if (innerHeight > innerWidth) want = Math.round(innerHeight - top + 10);
+      else {
+        // Landscape: the cluster is in a side corner. Lift only when the column really overlaps it (both axes); the
+        // layout read is throttled to every 30th frame, so no forced layout each frame.
+        if ((landFrame++ % 30) === 0) {
+          const cl = document.querySelector<HTMLElement>('#gta-touch .gta-cluster');
+          const c = cl?.getBoundingClientRect();
+          // The column is wide; its pills are centred in it, so test each shown child, not the column. Once lifted, the
+          // vertical test no longer applies: stay lifted while a pill is still above the cluster's width.
+          const lifted = bottomPx > 0;
+          landLift = !!c && [...bottom.children].some((k) => {
+            const r = k.getBoundingClientRect();
+            return r.height > 0 && (lifted || r.bottom > c.top - 4) && r.right > c.left && r.left < c.right;
+          });
+        }
+        if (landLift) want = Math.round(innerHeight - top + 10);
+      }
+    } else landLift = false;
+    if (want === bottomPx) return;
+    bottomPx = want;
+    bottom.style.bottom = want > 0 ? `${want}px` : '';
   }
   function pumpToasts(): void {
+    publishToastRect();
     if (toastQueue.length === 0 || loading()) return;
     while (toastQueue.length > 0 && toastShown.size < toastMax()) {
       const next = toastQueue.shift()!;
@@ -2185,12 +2333,20 @@ export function createHud(ui: HTMLElement): Hud {
         buffEl.style.display = s.buff ? '' : 'none';
         buffEl.textContent = s.buff ? `⚡ ${s.buff}` : '';
       }
-      const boostVal = s.boost === undefined || s.boost === null ? null : Math.round(s.boost);
+      // Skates, skis and sleds have no boost bar (G8 N3).
+      const boostVal = s.boost === undefined || s.boost === null || currentTouchActivity() !== null || activityHidesGun() ? null : Math.round(s.boost);
       if (boostVal !== last.boost) {
         last.boost = boostVal;
         boostWrap.style.display = boostVal === null ? 'none' : 'block';
         if (boostVal !== null) boostFill.style.width = `${Math.max(0, Math.min(100, boostVal))}%`;
       }
+      // Crosshair: gone while the gun is put away (G8 N2).
+      const crossHide = activityHidesGun() || document.body.dataset.holster !== undefined;
+      if (crossHide !== crossHidden) {
+        crossHidden = crossHide;
+        cross.style.display = crossHide ? 'none' : '';
+      }
+      placeBottom();
       // A resize redraws at once, so the map never shows at the wrong size.
       const mapWant = minimapPx();
       if ((mapFrame++ & 1) === 0 || mapWant !== size) drawMap(s);

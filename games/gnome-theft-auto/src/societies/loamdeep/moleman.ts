@@ -45,6 +45,7 @@ defineInterior({
   exit: LOAMDEEP.exit,
   size,
   theme: THEME,
+  floor: 'earth',
   ambience: 'silent',
   hiddenDoor: true,
   onEnter() {

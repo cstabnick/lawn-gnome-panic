@@ -154,6 +154,14 @@ export function createOptions(
       const sec = el('section', 'gta-opt-sec');
       sec.dataset.section = s.id;
       sec.append(el('h3', '', s.title));
+      const drawCustom = (): void => {
+        if (!s.mount) return;
+        const box = el('div', 'gta-opt-custom');
+        const h = s.mount(box);
+        if (h) hooks.push(h);
+        sec.append(box);
+      };
+      if (s.mountFirst) drawCustom();
       if (rows.length) {
         const list = el('div', 'gta-opt-list');
         for (const r of rows) {
@@ -164,12 +172,7 @@ export function createOptions(
         }
         sec.append(list);
       }
-      if (s.mount) {
-        const box = el('div', 'gta-opt-custom');
-        const h = s.mount(box);
-        if (h) hooks.push(h);
-        sec.append(box);
-      }
+      if (!s.mountFirst) drawCustom();
       root.append(sec);
     }
     built = true;

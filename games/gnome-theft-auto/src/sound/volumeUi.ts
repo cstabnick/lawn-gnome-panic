@@ -10,7 +10,7 @@ import { onInputSourceChange } from '../ui/inputSource';
 import { registerOption, registerOptionsSection } from '../optionsRegistry';
 
 /** The one-line note under the sliders; {mute} is the mute key, a pad glyph or the touch words. */
-const NOTE = 'World: other vehicles, gunfire, animals, footsteps. Ambience: wind, birds, city hum, water. Voices: gnomes talking, in scenes, on the phone and in the street. Radio and music: the radio and scene music. {mute} mutes everything.';
+const NOTE = 'World: other vehicles, gunfire, animals, footsteps, the tablet and calls. Ambience: wind, birds, city hum, water. Voices: gnomes talking, in scenes, on the phone and in the street. Radio and music: the radio and scene music. {mute} mutes everything.';
 
 /** Registers the Sound section (mute, World / Ambience / Voices sliders and the note) with the Options registry, and
  *  the 'mute' action (the touch and pad way to mute, also the Gnomlet's Mute app). */
@@ -26,7 +26,7 @@ export function registerSoundOptions(): void {
     onInputSourceChange(paint);
     el.append(note);
     return { show: paint };
-  });
+  }, undefined, true);
   registerOption({
     section: 'audio', id: 'mute', label: 'Sound', kind: 'toggle', order: 10, watch: 'gta:muted', words: ['muted', 'on'],
     desc: () => `Everything, the radio too (${fillHint('{mute}')}).`,

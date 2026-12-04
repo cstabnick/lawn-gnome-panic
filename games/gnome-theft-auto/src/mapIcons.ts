@@ -92,6 +92,9 @@ export interface MapLabelWish { text: string; x: number; y: number; side: 'below
 /** Where a label was put: text centre x and baseline y, and its box [x0, y0, x1, y1]. */
 export interface MapLabelSpot { text: string; x: number; y: number; box: [number, number, number, number]; wish: MapLabelWish }
 
+/** A rectangle (px) a name must not print over, e.g. a drawn badge. */
+export interface MapLabelObstacle { x: number; y: number; w: number; h: number }
+
 /** Baseline gap from the badge centre: a place's name sits under its badge, a quest's over its marker. */
 const LABEL_BELOW = 20;
 const LABEL_ABOVE = 14;
@@ -105,6 +108,7 @@ const LABEL_MARGIN = 2;
  */
 export function layoutMapLabels(
   wishes: readonly MapLabelWish[], measure: (text: string, size: number) => number, w: number, h: number,
+  obstacles: readonly MapLabelObstacle[] = [],
 ): MapLabelSpot[] {
   const order = wishes.map((wish, i) => ({ wish, i })).sort((a, b) => a.wish.prio - b.wish.prio || a.i - b.i);
   const out: MapLabelSpot[] = [];
@@ -120,7 +124,17 @@ export function layoutMapLabels(
       y = fits(flipped) ? flipped : Math.min(h - LABEL_MARGIN - 3 - pad, Math.max(LABEL_MARGIN + asc + pad, y));
     }
     const x = Math.min(w - LABEL_MARGIN - half, Math.max(LABEL_MARGIN + half, wish.x));
-    const box: [number, number, number, number] = [x - half, y - asc - pad, x + half, y + 3 + pad];
+    let box: [number, number, number, number] = [x - half, y - asc - pad, x + half, y + 3 + pad];
+    const hitsObstacle = (b: readonly number[]): boolean =>
+      obstacles.some((o) => !(b[2] < o.x || b[0] > o.x + o.w || b[3] < o.y || b[1] > o.y + o.h));
+    if (hitsObstacle(box)) {
+      // The badge's other side, then give up (the legend still names it).
+      const alt = baseFor(wish.side === 'below' ? 'above' : 'below');
+      const altBox: [number, number, number, number] = [x - half, alt - asc - pad, x + half, alt + 3 + pad];
+      if (!fits(alt) || hitsObstacle(altBox)) continue;
+      y = alt;
+      box = altBox;
+    }
     if (out.some(({ box: [a0, b0, a1, b1] }) => !(box[2] < a0 || box[0] > a1 || box[3] < b0 || box[1] > b1))) continue;
     out.push({ text: wish.text, x, y, box, wish });
   }

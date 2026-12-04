@@ -8,7 +8,7 @@ Watch it at `http://localhost:5310/?no-intro&cutscene=under-the-span-intro`.
 | Played by | quest `m10-under-the-span` ("Under the Span") as its intro, given at Side-Valve Salvage |
 | Kind and length | `intro`, aim 30-60 s; 30.4 s at Normal text speed, no faults |
 | Where, when | stage `side-valve-bay` (the bay apron and the workbench); day |
-| Before / after | before: Bodega is happy and Asphalt is home (row 9). After: a search of three scrap bins downtown, then Hogweed's yard |
+| Before / after | before: Bodega is happy and Asphalt is home (row 9). After: a search of three scrap heaps in Hogweed's yard under the Span, then Hogweed |
 
 ## 1. Purpose in the story
 
@@ -20,7 +20,7 @@ row keeps asking and never gets answered.
 ## 2. The player's feeling
 
 - **In:** the bank and the debt are behind them; Pip is the crew's loud one, and this is a Tuesday.
-- **Out:** amused by Pip's obvious lie, sure of the job (three bins, then Hogweed), and a little curious about the jammer.
+- **Out:** amused by Pip's obvious lie, sure of the job (three heaps in his yard, then Hogweed), and a little curious about the jammer.
 
 ## 3. Characters: objective, obstacle, tactic
 
@@ -42,7 +42,7 @@ row keeps asking and never gets answered.
 | 1 | 0-5 | Hook | Pip laps the workbench at a walk, a radio hisses on the bench, "Radio jammer, radio jammer..." |
 | 2 | 5-11 | Setup | He stops dead; "What are you jamming?" "Nothing! Birds. It is totally legal. Do not tell Tansy." |
 | 3 | 11-14 | Reaction | The player's stillness |
-| 4 | 14-24 | Turn | The job: Hogweed under the Unfinished Span, three bins downtown: spring, bolt, panel |
+| 4 | 14-24 | Turn | The job: Hogweed under the Unfinished Span, three scrap heaps in his yard: spring, bolt, panel (FX22, G10#17) |
 | 5 | 24-30 | Button | "What is it really for?" "...Birds." and he laps the bench at a run; Cam stops sweeping |
 
 ## 6. Shot list
@@ -68,7 +68,7 @@ All singles of Pip and the player share `coverage('pip','player',1)`. No crossin
 | Player | What are you jamming? | the straight man |
 | Pip | Nothing! Birds. It is totally legal. Do not tell Tansy. | the lie that undoes itself (bible: Pip's second sentence) |
 | Pip | Hogweed Sprocket, under the Unfinished Span, builds anything for scrap! | the turn: who and where, one place |
-| Pip | Three scrap bins downtown. Spring, bolt, panel. Bring him those. | the objective |
+| Pip | Dig through his scrap heaps first. Spring, bolt, panel. Bring him those. | the objective |
 | Player | What is it really for? | the question the row never answers |
 | Pip | ...Birds. | the button |
 

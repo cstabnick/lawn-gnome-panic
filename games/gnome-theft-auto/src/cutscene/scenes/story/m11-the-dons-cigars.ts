@@ -124,7 +124,7 @@ export const DONS_CIGARS_MID: SceneScript = {
     { do: 'say', who: 'player', text: 'The Don sent me. For his crates.' },
     cut(BRENDA_TALK.single('brenda', 'mcu')),
     { do: 'sfx', id: 'cash', at: 'player', gain: 0.5, async: true },
-    { do: 'say', who: 'brenda', text: 'The Don is a friend. Friends pay fifty acorns. By decree.' },
+    { do: 'say', who: 'brenda', text: 'The Don is a friend. Friends pay fifty Acorns. By decree.' },
     ...reaction('player', { size: 'mcu', hold: 'pause' }),
     // The turn: an HOA van, slowly, up the road she cannot tax. She is the first to see it.
     { do: 'spawn', id: 'hoa-van' },

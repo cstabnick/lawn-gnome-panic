@@ -25,6 +25,9 @@ export interface CastPreset {
 /** Room scale of an ordinary gnome; world-stage actors are scaled by preset.scale / ROOM_SCALE so they match the map. */
 export const ROOM_SCALE = 1.45;
 
+/** G10#11: Cam in the HOA valet's beige vest (over his own olive cap): #21's Patio Gate, and every scene from #35 on. */
+export const CAM_VEST_LOOK: Partial<GnomeLook> = { hat: 0x6b7340, shirt: 0xc9b99b, pants: 0x3a3a34, beard: null };
+
 export const CAST: Record<string, CastPreset> = {
   pip: { look: { hat: 0xc82828, shirt: 0x2f6b3a, pants: 0x3b2f24, beard: 0x6b4423, freckles: true }, hz: 126, scale: 1.38 },
   tansy: { look: { hat: 0xf08a24, shirt: 0x2f353d, pants: 0x23384d, beard: null, glasses: true, hair: { color: 0x6b3a1e, style: 'pigtails' } }, hz: 118, held: 'leaf-blower-cannon', scale: 1.42 },
@@ -56,7 +59,9 @@ export const CAST: Record<string, CastPreset> = {
   'don compost': { look: { hat: 0x141418, shirt: 0xe8e8ea, pants: 0xdcdce0, beard: 0x9a9a9a }, hz: 72, scale: 1.56 },
   parsley: { look: { hat: 0x3a3d44, shirt: 0x8a8d94, pants: 0x4a4d54, beard: 0x9a9a9a, glasses: true }, hz: 98, held: 'ledger', scale: 1.52 },
   hyssop: { look: { hat: 0x8a8a8a, shirt: 0x6a4a7a, dress: true, beard: null, glasses: true }, hz: 130, held: 'stop-go-paddle', scale: 1.38 },
-  'turncoat cam': { look: { hat: 0xf4f4f8, shirt: 0xc9b99b }, hz: 112, held: 'broom', scale: 1.4 },
+  // G10#11: the bible's Cam: a drab olive cap, no beard, and a Side-Valve work apron. The HOA's beige vest (CAM_VEST_LOOK)
+  // is worn only at the Patio Gate in #21 and from #35 on.
+  'turncoat cam': { look: { hat: 0x6b7340, shirt: 0x7a4a2c, pants: 0x3a3a34, beard: null }, hz: 112, held: 'broom', scale: 1.4 },
   'mayor mulch': { look: { hat: 0x2c3e50, shirt: 0x8b1e24, beard: 0xeeeeee, glasses: true }, hz: 108, scale: 1.46 },
   'lugnut lulu': { look: { hat: 0xff6a00, shirt: 0x1a1a1a, beard: null, dress: true }, hz: 128, scale: 1.44 },
   chard: { look: { hat: 0xd9c8a5, shirt: 0xe07a1f, beard: 0x9a9a9a }, hz: 84, held: 'spirit-level', scale: 1.5 },

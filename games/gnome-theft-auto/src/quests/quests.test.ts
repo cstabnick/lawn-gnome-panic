@@ -255,7 +255,7 @@ describe('story campaign registry', () => {
     expect(chain.length).toBe(86); // E20: rows 1-35 (39 quests with the extended parts); E21: rows 36-53 (24 with the parts); E22: rows 54-70 (23 with the parts)
   });
 
-  it('preserves first-contract compatibility and includes John Bodega & Asphalt cameos in chapters 1, 3, and 5', () => {
+  it('preserves first-contract compatibility and includes John Bodega & Asphalt cameos in chapters 1, 2, and 5', () => {
     const fc = questById('first-contract');
     expect(fc).toBeDefined();
     expect(fc!.giver).toBe('mulch-club');
@@ -277,7 +277,8 @@ describe('story campaign registry', () => {
       }
     }
     expect(cameoChapters.has(1)).toBe(true);
-    expect(cameoChapters.has(3)).toBe(true);
+    // FX22 (G10#23): the Salvage Raid (#35, John at the raid) is act II's finale, so its cameo is in chapter 2 now.
+    expect(cameoChapters.has(2)).toBe(true);
     expect(cameoChapters.has(5)).toBe(true);
   });
 

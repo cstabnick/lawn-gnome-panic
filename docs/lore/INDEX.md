@@ -935,7 +935,7 @@
 | [Dandelion Fizz](entries/apocrypha/dandelion-fizz.md) | apocrypha | Fizz | Electric-yellow extreme citrus-pollen soda sponsoring illegal Zero-Turn street races and Frostbite Fells' Aether-Ramp jumps. |
 | [Dandelion Puff-Grenade](entries/apocrypha/dandelion-puff-grenade.md) | apocrypha | Puff-Grenade | Tactical seed-head grenade that detonates into a blinding white fluff-cloud, sending nearby Hat Watch officers into uncontrollable sneezing fits. |
 | [Deux-Pots](entries/apocrypha/deux-pots.md) | apocrypha | Two Pots | A corrugated tin car with a roll-back canvas roof that leans in corners as if listening to gossip. |
-| [Gnorwin's Boot Parade Float](entries/apocrypha/gnorwins-boot-float.md) | apocrypha (draft) | Boot Float | A thirty-foot papier-mâché parade float shaped like Gnorwin Clayfoot's mud-caked boot, built on a tractor chassis with a confetti-and-acorn horn cannon. |
+| [Gnorwin's Boot Parade Float](entries/apocrypha/gnorwins-boot-float.md) | apocrypha (draft) | Boot Float | A papier-mâché parade float the size of a shed, shaped like Gnorwin Clayfoot's mud-caked boot, built on a tractor chassis with a confetti-and-acorn horn cannon. |
 | [Gospel of Mulch](entries/apocrypha/gospel-of-mulch.md) | apocrypha |  | A holy book that counts as loot. It is not cursed. |
 | [grape-dew](entries/apocrypha/grape-dew.md) | apocrypha | Trellisdown dew | The sweet pressing of Trellisdown's vines, poured at weddings and tastings in thimble glasses. It is not Black Dew and runs no engine; a gnome who tries it... |
 | [Gravy Boat](entries/apocrypha/gravy-boat.md) | apocrypha | The Gravy Boat | A white porcelain speedboat with a spout at the bow, the fastest thing on Turfton's water. It is a gravy boat that somebody decided was a boat. |
@@ -1007,7 +1007,7 @@
 
 | Entry | Tier | Also called | Summary |
 |---|---|---|---|
-| [Founder's Trim Day Parade](entries/apocrypha/founders-trim-day.md) | apocrypha (draft) | Trim Day | Turfton's annual civic parade down `ROAD_LINES`, featuring marching bands, acorn-pretzel carts, and the thirty-foot Gnorwin Clayfoot Boot float. |
+| [Founder's Trim Day Parade](entries/apocrypha/founders-trim-day.md) | apocrypha (draft) | Trim Day | Turfton's annual civic parade down `ROAD_LINES`, featuring marching bands, acorn-pretzel carts, and the Gnorwin Clayfoot Boot float, a boot the size of a shed. |
 | [Project Even Cut](entries/apocrypha/the-even-cut-incident.md) | apocrypha (draft) | Even Cut | Vesper Thorne's secret master plan to level Turfton's messy grid and four surrounding biomes into a silent, regulation-height putting green. |
 | [Queueing for Nothing](entries/apocrypha/pardonlin-queueing.md) | apocrypha (draft) | the queue for nothing, the Platz queue | A Pardonlin pastime: joining the queue that forms on the Grand Platz for no reason that anyone will give. |
 | [Sitting for Odile](entries/apocrypha/pardonlin-portrait.md) | apocrypha (draft) | the portrait sitting | One of Pardonlin's town activities: a gnome sits still on a terrace while Odile Easelby paints them as a croissant. |

@@ -56,9 +56,7 @@ describe('mission comms', () => {
     }
     // Today's offenders (FX21). FX22 (acts I-II), FX23 (act III) and FX24 (act IV) remove their rows; FX24 leaves it empty.
     const PREVIOUSLY_ALLOW = new Set<string>([
-      'm07-even-estates', 'm09-where-asphalt-sleeps', 'm24-the-burrow-door', 'm25-one-leg-to-stand-on',
-      'm29-the-kicked-board', 'm32-driftwoods-chart', 'm33-the-bench-lock',
-      // FX24: act IV (m54-m69) is clean; FX23: act III is clean.
+      // FX22 emptied acts I-II, FX23 act III, FX24 act IV.
     ]);
     expect(
       sorted(offenders),
@@ -77,13 +75,25 @@ describe('mission comms', () => {
     }
     // Today's offenders (FX21). FX22-FX24 remove these.
     const FEE_ALLOW = new Set<string>([
-      // FX24: the finale (ch5-even-cut-*) is clean; FX23: m52 is clean.
-      'ch3-salvage-raid-p1#0', 'ch3-salvage-raid-p2#0',
-      'm26-the-knot-hole#0', 'm31-granny-cracks#0', 'm34-forty-seven-wrenches#0',
+      // FX22 emptied acts I-II, FX23 m52, FX24 the finale (ch5-even-cut-*).
     ]);
     expect(
       sorted(offenders),
       'a new offender: a sincere or crisis row must not name a fee; move the money out of the line',
     ).toEqual(sorted(FEE_ALLOW));
+  });
+
+  it('names a fee in acts I-II only where money is the story (GR5, FX22)', () => {
+    // #2 the loan, #3 the Don's debt, #11 Brenda's toll, #16 the Kiln-Debt, #21 Vesper's "for your time".
+    const MONEY_ROWS = new Set([2, 3, 11, 16, 21]);
+    const offenders: string[] = [];
+    for (const [id, steps] of Object.entries(COMMS)) {
+      const row = STORY_ROWS[id];
+      if (row === undefined || row > 35 || MONEY_ROWS.has(row)) continue;
+      for (const [step, call] of Object.entries(steps)) {
+        for (const l of call.lines) if (FEE.test(l.text)) offenders.push(`${id}#${step}: ${l.text}`);
+      }
+    }
+    expect(offenders, 'show the fee on the reward chip; say it only where money is the story').toEqual([]);
   });
 });

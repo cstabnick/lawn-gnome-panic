@@ -69,7 +69,7 @@ export const STORY: StoryFile = {
       0: brief(
         ['tansy', 'Sage Ladle owes me for a fryer. She runs the Acorn Diner.'],
         ['tansy', 'Collect it. She pays in meals, not acorns. Eat slowly.'],
-        ['tansy', 'You get two hundred Acorns for the drive. I get the fryer money.'],
+        ['tansy', 'You get the drive. I get the fryer money.'],
       ),
       1: call(['tansy', 'Frank will read your engine from the road. Let him. Then find Sage.']),
       2: call(['sage', 'Coach is in, love. Six tables. Carry the tray and mind the soup.']),

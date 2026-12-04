@@ -27,15 +27,15 @@ export const UNDER_THE_SPAN_INTRO: SceneScript = {
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/under-the-span-intro.md', kind: 'intro' },
   actors: [
     { id: 'player', player: true, at: SV_PLAYER.at, yaw: towards(SV_PLAYER.at, PIP_START) },
-    { id: 'pip', preset: 'pip', at: PIP_START, yaw: towards(PIP_START, BENCH_LAP[0]) },
+    { id: 'pip', preset: 'pip', at: PIP_START, yaw: towards(PIP_START, SV_PLAYER.at) },
     { id: 'cam', preset: 'turncoat cam', name: 'Cam', at: SV_CAM.at, yaw: SV_CAM.yaw },
   ],
   steps: [
     // Hook: Pip on his lap of the bench, the radio on the bench hissing at him.
     cut(SV_TALK.single('pip', 'ms')),
     { do: 'sfx', id: 'static', at: up(-158, 76, 1), gain: 0.6, async: true },
-    { do: 'walk', who: 'pip', path: BENCH_LAP.slice(0, 5), speed: 2.2, async: true },
     { do: 'say', who: 'pip', text: 'Radio jammer, radio jammer. Where does a gnome even get a radio jammer?' },
+    { do: 'walk', who: 'pip', path: BENCH_LAP.slice(0, 5), speed: 2.2, async: true },
     // The player's flat question; Pip stops dead on the answer.
     { do: 'walk', who: 'pip', path: [BENCH_LAP[5], BENCH_LAP[6], PIP_BY_BENCH], speed: 2.4 },
     { do: 'face', who: 'pip', at: 'player', s: 0.3, async: true },
@@ -50,7 +50,8 @@ export const UNDER_THE_SPAN_INTRO: SceneScript = {
     cut(SV_TALK.single('pip', 'ms')),
     { do: 'gesture', who: 'pip', name: 'point', s: 1.4, async: true },
     { do: 'say', who: 'pip', text: 'Hogweed Sprocket, under the Unfinished Span, builds anything for scrap!' },
-    { do: 'say', who: 'pip', text: 'Three scrap bins downtown. Spring, bolt, panel. Bring him those.' },
+    cut(SV_TALK.single('pip', 'mcu')),
+    { do: 'say', who: 'pip', text: 'Dig through his scrap heaps first. Spring, bolt, panel. Bring him those.' },
     cut(SV_TALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'What is it really for?' },
     // Button: he answers by lapping the bench faster; Cam stops sweeping to watch.
@@ -105,6 +106,8 @@ export const UNDER_THE_SPAN_MID: SceneScript = {
     { do: 'give', from: 'player', to: 'hogweed', prop: 'mower-scrap-spring', s: 1 },
     { do: 'give', from: 'hogweed', to: 'player', prop: 'radio-jammer', s: 1 },
     cut(HOG_TALK.single('hogweed', 'mcu')),
+    { do: 'say', who: 'hogweed', text: "Somebody's ordering blades by the thousand. Not me. I make jammers." },
+    cut(HOG_TALK.single('hogweed', 'cu')),
     { do: 'say', who: 'hogweed', text: 'It jams radios. Mostly. Ask Pip about Fescue for me. He changes subjects beautifully.' },
     ...reaction('player', { size: 'mcu', hold: 'pause' }),
     // The turn: something rolls through the yard, a gnome running flat out inside it.

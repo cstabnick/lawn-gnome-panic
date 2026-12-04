@@ -1624,3 +1624,10 @@ Mabel sends newcomers to them.
 **Ruling:** The Gnomeplex is the Yard's picture house, a neon-fronted hall on the north-west side of Links Park in Club Gnome. Its one showing is the trailer for Gnome Theft Auto, played in the game's own engine and starring whichever gnome walks in (the viewer's own). Inside the trailer the apocrypha tone holds: planes explode and the Hat Watch gets shot at, but rounds only ever hit cars, and no gnome is shown worse than dusty. The quoted reviewers are Yard and Turfton papers and stations: The Turfton Trowel, Hedgerow Weekly, Gnomes & Gardens Monthly, Mulch Magazine, The Daily Dibber and Fescue Public Radio (the GTA station). "gnomeAI" is the studio credit on the end card ("Powered by gnomeAI"): a running joke, never a character, never explained.
 **Applies to:** the-yard, gnome-cinema.  **Date:** 2026-12-02.
 **Why:** The cinema (docs/roadmaps/gnome-cinema.md) names outlets and a studio credit in on-screen text; recorded so later games reuse them consistently.
+
+## R-280
+
+**Question:** What does Turncoat Cam wear, and when does he wear the HOA's colours (G10#11)?
+**Ruling:** Cam wears the bible's look: a drab olive cap, no beard and a rust-brown Side-Valve work apron over his shirt, broom in hand. The HOA's beige valet vest is worn only at the Patio Gate in #21 and in every scene from #35 on. This replaces the earlier note that his preset was a pale cap and a tan shirt.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
+**Why:** R1 editorial review FX22 (G10#11): porcelain white and HOA beige from the prologue gave the act II betrayal away by costume, and made the vest at the Patio Gate no change at all.

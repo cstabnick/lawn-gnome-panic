@@ -68,7 +68,7 @@ export const STORY: StoryFile = {
       0: brief(
         ['pip', 'My bench is full, so you need a flat. Mabel will show you the way.'],
         ['mabel', 'Mower mud stays off my seats, dear. Follow my cab, at walking pace.'],
-        ['pip', 'Sign the loan at the First Kiln Bank. The errand pays 150 Acorns.'],
+        ['pip', 'Sign the loan at the First Kiln Bank. Read it first. Nobody does.'],
       ),
       1: call(
         ['mabel', 'Counter is just there, dear. Mind the ink. The meter stays on.'],

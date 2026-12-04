@@ -73,10 +73,10 @@ export const STORY: StoryFile = {
     [ID]: {
       0: brief(
         ['bodega', 'Asphalt has gone. So has her bottlecap. Three sightings, none of them mine.'],
-        ['bodega', 'Previously: you cracked a lot of hats. This job is gentler.'],
-        ['bodega', 'Alley, dumpster lid, my roofline. Look. Two hundred acorns.'],
+        ['bodega', 'She is small, stubborn, and hates a fuss. Nothing here needs cracking.'],
+        ['bodega', 'Alley, dumpster lid, my roofline. Look.'],
       ),
-      1: call(['pip', 'Paw prints heading east! Past the park rail! She knows where she is going.']),
+      1: call(['bodega', 'Paw prints, east, past the park rail. She knows where she is going.']),
       2: call(
         ['bodega', 'Fennel rang. He says the cap is on the far lip. Skate it.'],
         ['fennel', 'They want the bowls flat by Trim Day. Skate it while it is still a bowl.'],

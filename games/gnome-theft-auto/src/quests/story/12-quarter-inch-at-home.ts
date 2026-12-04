@@ -51,7 +51,7 @@ export const STORY: StoryFile = {
               label: 'The one photograph on the wall',
               prop: 'framed-photograph',
               radius: 2.2,
-              note: 'Two children on a stepladder. The taller holds a pencil, the other a ruler. "J. and R.", in pencil, on the frame.',
+              note: 'Two children on a stepladder. The taller holds the ruler, the other the pencil. "J. and R.", in pencil, on the frame.',
             },
           ],
         },
@@ -70,9 +70,9 @@ export const STORY: StoryFile = {
   comms: {
     'm12-quarter-inch-at-home': {
       0: brief(
-        ['juniper', 'My brother signed the Even-Estates permits. We speak only in notices.'],
+        ['juniper', 'My brother signed the Even-Estates permits. We speak mostly in notices.'],
         ['juniper', 'Swap his calipers for mine. Townhouse four-oh-four, in Patio Heights.'],
-        ['juniper', 'Yours is a pass with his handwriting on it, and two hundred fifty Acorns.'],
+        ['juniper', 'Yours is a pass with his handwriting on it. Do not smudge it.'],
       ),
       1: call(['juniper', 'Through the gate. The desk by the lamp. Then look at the wall.']),
       2: call(['juniper', 'He will not notice. He will measure it twice. Out by the back fence.']),

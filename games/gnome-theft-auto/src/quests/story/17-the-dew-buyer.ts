@@ -62,7 +62,7 @@ export const STORY: StoryFile = {
       0: brief(
         ['granny', 'Sugar, the Dew you won back keeps leaving. One tanker a night, always west.'],
         ['granny', 'Tail it from Route South and find who buys it. I pay in pie.'],
-        ['granny', 'Three hundred acorns, and a slice. Stay back; the tankers know your hat.'],
+        ['granny', 'Pie for the slice, sugar. Stay back; the tankers know your hat.'],
       ),
       1: call(['granny', 'Quiet now. Find the vine rows and bring your camera, sugar.']),
       2: call(['granny', 'Who burns good Dew in a vineyard? Take three pictures and come home.']),

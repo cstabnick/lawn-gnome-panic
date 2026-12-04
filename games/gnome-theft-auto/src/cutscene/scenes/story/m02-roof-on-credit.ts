@@ -34,7 +34,7 @@ export const ROOF_ON_CREDIT_INTRO: SceneScript = {
   actors: [
     { id: 'player', player: true, at: I_PLAYER, yaw: towards(I_PLAYER, I_PIP) },
     { id: 'pip', preset: 'pip', name: 'Pip Potsworth', at: I_PIP, yaw: towards(I_PIP, I_PLAYER) },
-    { id: 'turncoat', name: 'Turncoat Cam', look: { hat: 0xf4f4f8, shirt: 0xc9b99b }, held: 'broom', at: I_CAM_A, yaw: Math.PI / 2 },
+    { id: 'turncoat', preset: 'turncoat cam', name: 'Turncoat Cam', held: 'broom', at: I_CAM_A, yaw: Math.PI / 2 },
     { id: 'mabel', preset: 'mabel', name: 'Mabel Kerbstone', hidden: true, seatedIn: 'taxi', at: [0, 0] },
   ],
   vehicles: [

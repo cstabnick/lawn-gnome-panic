@@ -11,7 +11,6 @@ const PB = 'picnic-median';
 const GUARD_LOOK = { hat: 0x18181e, shirt: 0x23262e };
 const HOA_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 const DON_LOOK = { hat: 0x141414, shirt: 0xefe6d2, beard: 0xdddddd };
-const TURNCOAT_LOOK = { hat: 0xf4f4f8, shirt: 0xc9b99b };
 const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- Prologue intro ----------------------------------------------------------------------------------------------------
@@ -82,6 +81,7 @@ export const PROLOGUE_INTRO: SceneScript = {
     { do: 'face', who: 'player', at: 'pip', s: 0.3, async: true },
     { do: 'walk', who: 'pip', path: [PIP.at], run: true },
     { do: 'face', who: 'pip', at: 'player', s: 0.25 },
+    { do: 'face', who: 'player', at: 'pip', s: 0.2 },
     // 5. The exchange: Pip defends a crime nobody accused him of, then answers the wrong question.
     cut(STOP.single('pip', 'mcu')),
     { do: 'gesture', who: 'pip', name: 'handsUp', s: 1.2, async: true },
@@ -159,7 +159,7 @@ export const PROLOGUE_OUTRO: SceneScript = {
     { id: 'player', player: true, at: [-125, 57.5], yaw: -Math.PI / 2, seatedIn: 'ride' },
     { id: 'tansy', preset: 'tansy', name: 'Tansy Clayfoot', at: PO_TANSY, yaw: -Math.PI / 2, held: 'brass-wrench' },
     { id: 'pip', preset: 'pip', name: 'Pip Potsworth', at: [0, 0], seatedIn: 'pip-bike' },
-    { id: 'turncoat', preset: 'turncoat cam', name: 'Turncoat Cam', look: TURNCOAT_LOOK, held: 'broom', at: [-158, 68], yaw: Math.PI / 2 },
+    { id: 'turncoat', preset: 'turncoat cam', name: 'Turncoat Cam', held: 'broom', at: [-158, 68], yaw: Math.PI / 2 },
   ],
   vehicles: [
     { id: 'tansy-ride', ...rideOf('tansy'), ...carMark(SV, 'tansy-zero-turn') },
@@ -174,7 +174,7 @@ export const PROLOGUE_OUTRO: SceneScript = {
   ],
   steps: [
     // 1. Hook: Tansy at the wrench wall, counting. The forty-eighth is in her hand; the cigar box is open on the bench.
-    cut(shot('tansy', 'ms', { side: -75 })),
+    cut(shot('tansy', 'ms', { side: -35 })),
     { do: 'walk', who: 'turncoat', path: [[-146, 68]], speed: 0.6, async: true },
     { do: 'gesture', who: 'tansy', name: 'think', s: 1.0, async: true },
     { do: 'say', who: 'tansy', text: 'Forty-five. Forty-six. Forty-seven.' },
@@ -200,9 +200,10 @@ export const PROLOGUE_OUTRO: SceneScript = {
     cut(TP.single('pip', 'mcu')),
     { do: 'gesture', who: 'pip', name: 'cheer', s: 1.0, async: true },
     { do: 'say', who: 'pip', text: 'We got the Ride-On! Totally legal. The kerb said nothing.' },
-    cut(shot('tansy', 'mcu', { side: -105 })),
+    cut(shot('tansy', 'mcu', { side: -40 })),
     { do: 'say', who: 'tansy', text: 'I\'m Tansy. That\'s Cam on the broom. Keep it short.' },
-    // Cam, first framed with his broom.
+    // Cam, first framed with his broom: he stops and turns to the bay.
+    { do: 'face', who: 'turncoat', at: 'tansy', s: 0.3 },
     cut(shot('turncoat', 'mcu', { toward: 'tansy' })),
     { do: 'intro', who: 'turncoat' },
     // 4. The player's question is the one she turns round for.
@@ -465,7 +466,7 @@ export const MOWERS_KEEPERS_INTRO: SceneScript = {
     { id: 'player', player: true, at: MK_PLAYER, yaw: towards(MK_PLAYER, MK_TANSY) },
     { id: 'tansy', preset: 'tansy', name: 'Tansy Clayfoot', at: MK_TANSY, yaw: towards(MK_TANSY, MK_PLAYER), held: 'ticket-stub' },
     { id: 'pip', preset: 'pip', name: 'Pip Potsworth', at: MK_PIP_SEAT, yaw: -Math.PI / 2 },
-    { id: 'turncoat', name: 'Turncoat Cam', look: { hat: 0xf4f4f8, shirt: 0xc9b99b }, held: 'broom', ...markOf(SV, 'turncoat-cam') },
+    { id: 'turncoat', preset: 'turncoat cam', name: 'Turncoat Cam', held: 'broom', ...markOf(SV, 'turncoat-cam') },
     { id: 'enf-1', name: 'HOA Enforcer', look: HOA_LOOK, at: MK_ENF1, yaw: towards(MK_ENF1, MK_ENF2), held: 'ticket-stub' },
     { id: 'enf-2', name: 'HOA Enforcer', look: HOA_LOOK, at: MK_ENF2, yaw: towards(MK_ENF2, MK_ENF1) },
   ],
@@ -496,7 +497,7 @@ export const MOWERS_KEEPERS_INTRO: SceneScript = {
     { do: 'music', track: 'turfton', fade: 0.3 },
     { do: 'say', who: 'tansy', text: '"Code-enforced."' },
     beat('tiny'),
-    { do: 'say', who: 'tansy', text: 'Three Cloverfield farmers. Three bikes, clamped at the Picnic Median.' },
+    { do: 'say', who: 'tansy', text: 'Two Cloverfield farmers. Two bikes, clamped at the Picnic Median.' },
     cut(BRIEF.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Your bikes?' },
     cut(BRIEF.single('tansy', 'mcu')),
@@ -513,7 +514,7 @@ export const MOWERS_KEEPERS_INTRO: SceneScript = {
     { do: 'walk', who: 'pip', path: [MK_PIP_IN], run: true },
     { do: 'face', who: 'pip', at: 'player', s: 0.25 },
     { do: 'gesture', who: 'pip', name: 'cheer', s: 1.2, async: true },
-    { do: 'say', who: 'pip', text: 'Husky-Blade two-strokes! I\'ll ride one back. I\'ll ride all three!' },
+    { do: 'say', who: 'pip', text: 'Husky-Blade two-strokes! I\'ll ride one back. I\'ll ride both!' },
     // She answers him without turning from the player: the put-down is that she does not look.
     cut(BRIEF.single('tansy', 'cu')),
     { do: 'say', who: 'tansy', text: 'You\'ll ride one. Into a lamp-post.' },

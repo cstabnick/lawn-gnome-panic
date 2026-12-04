@@ -303,6 +303,7 @@ the European town and the nature preserve.
 - L123 walking down a sloped ledge makes camera in distance seem like its shaking
 - L124 the fairways seem to be offset wrong. they are just squares. I also see them clip through my club. my characters animation is wrong. I don't see a cursor trail for showing me where the ball will go. its hard to find my ball as well. include golf cart for driving. I also cannot tell what club I'm using and the ball is invisible. fix it all
 - L125 cant get out of crashed plane says too close to ground
+- L126 I also want you to make sure that collisison and such work in all the new areas. I don't want to walk through objects. (CX1, `review/fix/CX1-collision-audit.md`)
 
 ## Standing decisions (leads do not ask about these)
 

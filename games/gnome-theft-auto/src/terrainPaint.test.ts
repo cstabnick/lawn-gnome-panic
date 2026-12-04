@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TERRAIN, WORLD_HALF } from './config';
 import { PAINT_KINDS } from './landforms';
 import { GRID_N, heightAt, resetTerrainOptions, setTerrainOptions } from './terrain';
-import { DUST_SEAM_X, inRockSite, paintAt, paintGridBytes, paintRawBytes, ROCK_SITES, WIND_SITE } from './terrainPaint';
+import { DUST_SEAM_X, inRockSite, paintAt, paintGridBytes, paintRuledBytes, paintShadeBytes, ROCK_SITES, WIND_SITE } from './terrainPaint';
 
 const ROCK = PAINT_KINDS.indexOf('rock') + 1;
 const C = GRID_N - 1;
@@ -44,9 +44,10 @@ describe('terrain paint: rock sites and feathered borders', () => {
   });
 
   it('feathers only border cells, deterministically, in little time', () => {
-    const raw = paintRawBytes()!;
-    const a = paintGridBytes()!.slice();
-    const b = paintGridBytes()!;
+    // R2-FX01: compare the feathered base with the grid the JS paint rules left (the rules repaint whole areas).
+    const raw = paintRuledBytes()!;
+    const a = paintShadeBytes()!.base.slice();
+    const b = paintShadeBytes()!.base;
     expect(Array.from(a.subarray(0, 5000))).toEqual(Array.from(b.subarray(0, 5000)));
     // Cells that changed from the raw grid (other than rock re-painted by the rock rule) had a differing neighbour in the
     // finished grid's source; check the weaker, robust property: interior cells of a 3x3 uniform raw block never change

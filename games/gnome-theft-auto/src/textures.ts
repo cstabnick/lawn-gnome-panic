@@ -281,3 +281,167 @@ export function planarUv(geo: THREE.BufferGeometry, tile: number): void {
   }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
+
+// ---- R2-FX01: the soft-blended ground material ---------------------------------------------------------------------
+/** Layer order of the ground texture array (the paint texture's R and G channels hold these indices). */
+export const GROUND_LAYERS: readonly GroundKind[] = [
+  'grass', 'asphalt', 'pavement', 'sand', 'forest', 'snow', 'farm', 'moss', 'meadow', 'rock', 'dirt', 'gravel', 'mud', 'ice', 'straw',
+];
+
+let groundArray: THREE.DataArrayTexture | null = null;
+/** Every ground texture as one 256 x 256 x GROUND_LAYERS array texture (sRGB, mipmapped, repeating). Browser only. */
+export function groundTextureArray(): THREE.DataArrayTexture {
+  if (groundArray) return groundArray;
+  const L = GROUND_LAYERS.length;
+  const data = new Uint8Array(SIZE * SIZE * 4 * L);
+  GROUND_LAYERS.forEach((kind, k) => {
+    const cv = groundTexture(kind).image as HTMLCanvasElement;
+    const px = cv.getContext('2d')?.getImageData(0, 0, SIZE, SIZE).data;
+    if (px) data.set(px, k * SIZE * SIZE * 4);
+  });
+  const t = new THREE.DataArrayTexture(data, SIZE, SIZE, L);
+  t.format = THREE.RGBAFormat;
+  t.type = THREE.UnsignedByteType;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  groundArray = t;
+  return t;
+}
+
+/** The blend's tuning (metres); paintRules/types.ts GROUND_BLEND holds the values. */
+export interface GroundBlendTuning {
+  warp: number; warpScale: number; fineWarp: number; fineScale: number; jitter: number; detailScale: number; sharp: number;
+  overlayGrain: number;
+}
+
+/** The uniforms the ground material shares (one material for the whole terrain). */
+export interface GroundBlendUniforms {
+  /** 0..1: extra weight on snow overlays while it snows (settling snow). */
+  uSnowfall: { value: number };
+}
+
+const GROUND_GLSL_HEAD = /* glsl */ `
+uniform highp sampler2D uPaint;
+uniform mediump sampler2DArray uGround;
+uniform float uTile[${GROUND_LAYERS.length}];
+uniform highp float uHalf;
+uniform highp float uStep;
+uniform highp float uCells;
+uniform vec4 uWarp;      // warp, warpScale, fineWarp, fineScale
+uniform vec4 uBlend;     // jitter, detailScale, sharp, overlayGrain
+uniform float uSnowLayer;
+uniform float uSnowfall;
+varying highp vec2 vGroundXZ;
+float gHash(highp vec2 p) {
+  highp vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float gNoise(highp vec2 p) {
+  highp vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), u.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+vec3 gLayer(float k, highp vec2 xz, vec2 gx, vec2 gy) {
+  float tile = uTile[int(k)];
+  return textureGrad(uGround, vec3(xz.x / tile, -xz.y / tile, k), gx / tile, gy / tile).rgb;
+}
+`;
+
+const GROUND_GLSL_MAP = /* glsl */ `
+{
+  highp vec2 xz = vGroundXZ;
+  vec2 gx = vec2(dFdx(xz.x), -dFdx(xz.y)), gy = vec2(dFdy(xz.x), -dFdy(xz.y));
+  // Look the paint up at a position pushed about by smooth noise, so borders wander off the 2 m grid.
+  highp vec2 wp = xz / uWarp.y, fp = xz / uWarp.w;
+  vec2 warp = (vec2(gNoise(wp), gNoise(wp + 31.7)) - 0.5) * uWarp.x + (vec2(gNoise(fp + 7.3), gNoise(fp + 53.1)) - 0.5) * uWarp.z;
+  highp vec2 c = (xz + warp + uHalf) / uStep - 0.5;
+  highp vec2 c0 = floor(c);
+  vec2 f = c - c0;
+  ivec2 a = ivec2(clamp(c0, vec2(0.0), vec2(uCells - 1.0)));
+  ivec2 b = ivec2(clamp(c0 + 1.0, vec2(0.0), vec2(uCells - 1.0)));
+  vec4 p0 = texelFetch(uPaint, a, 0), p1 = texelFetch(uPaint, ivec2(b.x, a.y), 0);
+  vec4 p2 = texelFetch(uPaint, ivec2(a.x, b.y), 0), p3 = texelFetch(uPaint, b, 0);
+  vec2 t = f * f * (3.0 - 2.0 * f);
+  vec4 bw = vec4((1.0 - t.x) * (1.0 - t.y), t.x * (1.0 - t.y), (1.0 - t.x) * t.y, t.x * t.y);
+  float kk[4] = float[4](floor(p0.r * 255.0 + 0.5), floor(p1.r * 255.0 + 0.5), floor(p2.r * 255.0 + 0.5), floor(p3.r * 255.0 + 0.5));
+  float ww[4] = float[4](bw.x, bw.y, bw.z, bw.w);
+  vec3 ground;
+  if (kk[1] == kk[0] && kk[2] == kk[0] && kk[3] == kk[0]) {
+    ground = gLayer(kk[0], xz, gx, gy);
+  } else {
+    // Merge corners of one kind, give each kind a clumpy noise, keep the kinds near the top, and mix those.
+    for (int i = 1; i < 4; i++) {
+      for (int j = 0; j < 3; j++) {
+        if (j < i && ww[i] > 0.0 && kk[j] == kk[i]) { ww[j] += ww[i]; ww[i] = 0.0; }
+      }
+    }
+    float hh[4];
+    float top = -1.0;
+    for (int i = 0; i < 4; i++) {
+      hh[i] = ww[i] > 0.0 ? ww[i] + (gNoise(xz / uBlend.y + kk[i] * 17.31) - 0.5) * uBlend.x : -9.0;
+      top = max(top, hh[i]);
+    }
+    ground = vec3(0.0);
+    float sum = 0.0;
+    for (int i = 0; i < 4; i++) {
+      float s = max(hh[i] - top + uBlend.z, 0.0);
+      if (s > 0.0) { ground += s * gLayer(kk[i], xz, gx, gy); sum += s; }
+    }
+    ground /= max(sum, 1e-4);
+  }
+  // The overlay (frost, thin snow, damp patches): bilinear weight, kind of the strongest corner, grainy edge.
+  float ow = dot(vec4(p0.b, p1.b, p2.b, p3.b), bw);
+  if (ow > 0.002) {
+    vec4 pk = p0;
+    if (p1.b > pk.b) pk = p1;
+    if (p2.b > pk.b) pk = p2;
+    if (p3.b > pk.b) pk = p3;
+    float ok = floor(pk.g * 255.0 + 0.5);
+    if (abs(ok - uSnowLayer) < 0.5) ow = min(1.0, ow + uSnowfall * 0.35);
+    float grain = (gNoise(xz / uBlend.y + 91.7) - 0.5) * uBlend.w;
+    float o = smoothstep(0.08, 0.92, ow + grain * (1.0 - abs(2.0 * ow - 1.0)));
+    if (o > 0.0) ground = mix(ground, gLayer(ok, xz, gx, gy), o);
+  }
+  diffuseColor.rgb *= ground;
+}
+`;
+
+/**
+ * The one ground material for every terrain chunk (R2-FX01): a MeshStandardMaterial whose colour comes from the paint
+ * texture (one RGBA8 texel per paint cell: R base layer, G overlay layer, B overlay weight, A unused) blended softly
+ * across cells in the fragment shader, instead of one material per ground kind with hard 2 m cell edges.
+ */
+export function groundBlendMaterial(
+  paint: THREE.DataTexture, cells: number, half: number, step: number, tune: GroundBlendTuning,
+): { material: THREE.MeshStandardMaterial; uniforms: GroundBlendUniforms } {
+  const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+  const uniforms: GroundBlendUniforms = { uSnowfall: { value: 0 } };
+  material.onBeforeCompile = (sh) => {
+    sh.uniforms.uPaint = { value: paint };
+    sh.uniforms.uGround = { value: groundTextureArray() };
+    sh.uniforms.uTile = { value: GROUND_LAYERS.map((k) => TILE[k]) };
+    sh.uniforms.uHalf = { value: half };
+    sh.uniforms.uStep = { value: step };
+    sh.uniforms.uCells = { value: cells };
+    sh.uniforms.uWarp = { value: new THREE.Vector4(tune.warp, tune.warpScale, tune.fineWarp, tune.fineScale) };
+    sh.uniforms.uBlend = { value: new THREE.Vector4(tune.jitter, tune.detailScale, tune.sharp, tune.overlayGrain) };
+    sh.uniforms.uSnowLayer = { value: GROUND_LAYERS.indexOf('snow') };
+    sh.uniforms.uSnowfall = uniforms.uSnowfall;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying highp vec2 vGroundXZ;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGroundXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\n${GROUND_GLSL_HEAD}`)
+      .replace('#include <map_fragment>', GROUND_GLSL_MAP);
+  };
+  material.customProgramCacheKey = () => 'gta-ground-blend-v1';
+  return { material, uniforms };
+}

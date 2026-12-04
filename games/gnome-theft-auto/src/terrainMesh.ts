@@ -7,8 +7,9 @@ import { TERRAIN, WORLD_HALF } from './config';
 import { PAINT_KINDS } from './landforms';
 import { REGIONS, REGION_IDS, regionAt, uniformRegionAt, type RegionBiome, type RegionId } from './levels';
 import { GRID_N, heightAt, heightGrid, normalAt, terrainFlat } from './terrain';
-import { PAINT_GROUND, paintGridBytes } from './terrainPaint';
-import { TILE, groundTexture, planarUv, type GroundKind } from './textures';
+import { GROUND_BLEND } from './paintRules';
+import { PAINT_GROUND, paintShadeBytes } from './terrainPaint';
+import { GROUND_LAYERS, groundBlendMaterial, type GroundKind } from './textures';
 import { bridges } from './water';
 import { wasmBuildChunkPosNormals, wasmSyncChunkGridAndBridges } from './wasm/gtaWasm';
 
@@ -143,12 +144,51 @@ export interface TerrainChunks {
   group: THREE.Group;
   /** Show only the chunks near (x, z) (call each frame with the player or camera position). */
   update(x: number, z: number): void;
+  /** R2-FX01: 0..1, how much falling snow has settled (thickens snow overlays: frost, the scoured crest). */
+  setSnowfall(v: number): void;
 }
 
 /**
- * Build the ground as TERRAIN.chunk-metre chunks on the height grid (one mesh per chunk and ground kind; each triangle
- * takes its cell's paint, else the kind of the region at its centre), on LAYER.ground. Returns null while the terrain is flat (world.ts then
- * keeps its flat ground planes).
+ * The paint texture the ground shader reads (R2-FX01): one RGBA8 texel per paint cell, R = base ground layer
+ * (GROUND_LAYERS index: the cell's paint, else the region's own ground at its centre), G = overlay layer, B = overlay
+ * weight 0..255. Built once from terrainPaint's shade grids.
+ */
+export function buildGroundPaintTexture(): THREE.DataTexture {
+  const C = GRID_N - 1, S = TERRAIN.step, H = WORLD_HALF;
+  const shade = paintShadeBytes();
+  const layerOf = (k: GroundKind): number => GROUND_LAYERS.indexOf(k);
+  const paintLayer = [0, ...PAINT_KINDS.map((k) => layerOf(PAINT_GROUND[k]))];
+  const regionLayer = Object.fromEntries(REGION_IDS.map((id) => [id, layerOf(GROUND_KIND[REGIONS[id].data.region])])) as Record<RegionId, number>;
+  const data = new Uint8Array(C * C * 4);
+  for (let j = 0; j < C; j++) {
+    const z = -H + (j + 0.5) * S;
+    for (let i = 0; i < C; i++) {
+      const idx = j * C + i, o = idx * 4;
+      const pv = shade ? shade.base[idx] : 0;
+      if (pv !== 0) data[o] = paintLayer[pv];
+      else {
+        const x = -H + (i + 0.5) * S;
+        data[o] = regionLayer[uniformRegionAt(x, z) ?? regionAt(x, z)];
+      }
+      if (shade && shade.overlay[idx] !== 0 && shade.weight[idx] !== 0) {
+        data[o + 1] = paintLayer[shade.overlay[idx]];
+        data[o + 2] = shade.weight[idx];
+      }
+      data[o + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, C, C, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Build the ground as TERRAIN.chunk-metre chunks on the height grid, one mesh per chunk, all sharing one material that
+ * blends the paint softly across cells (R2-FX01: textures.ts groundBlendMaterial), on LAYER.ground. Returns null while
+ * the terrain is flat (world.ts then keeps its flat ground planes).
  */
 export function buildTerrainChunks(scene: THREE.Scene): TerrainChunks | null {
   const g = heightGrid();
@@ -160,21 +200,10 @@ export function buildTerrainChunks(scene: THREE.Scene): TerrainChunks | null {
   const chunksPerSide = Math.ceil((N - 1) / per);
   const group = new THREE.Group();
   group.name = 'terrain-chunks';
-  const materials = new Map<GroundKind, THREE.Material>();
-  const matOf = (kind: GroundKind): THREE.Material => {
-    let m = materials.get(kind);
-    if (!m) {
-      m = flatLayer(new THREE.MeshStandardMaterial({ color: 0xffffff, map: groundTexture(kind), roughness: 1 }), LAYER.ground);
-      materials.set(kind, m);
-    }
-    return m;
-  };
+  const blend = groundBlendMaterial(buildGroundPaintTexture(), N - 1, H, S, GROUND_BLEND);
+  const material = flatLayer(blend.material, LAYER.ground);
   const chunks: { mesh: THREE.Mesh; cx: number; cz: number }[] = [];
   const wasmRt = wasmSyncChunkGridAndBridges(g, bridges());
-  const paintBytes = paintGridBytes();
-  const C = N - 1;
-  const paintToGround: (GroundKind | undefined)[] = [undefined, ...PAINT_KINDS.map((k) => PAINT_GROUND[k])];
-  const regionGround = Object.fromEntries(REGION_IDS.map((id) => [id, GROUND_KIND[REGIONS[id].data.region]])) as Record<RegionId, GroundKind>;
 
   const n = new THREE.Vector3();
   for (let cj = 0; cj < chunksPerSide; cj++) {
@@ -183,7 +212,8 @@ export function buildTerrainChunks(scene: THREE.Scene): TerrainChunks | null {
       const i1 = Math.min(N - 1, i0 + per), j1 = Math.min(N - 1, j0 + per);
       const w = i1 - i0 + 1;
 
-      // Check flatness directly on g before building vertex/normal buffers so flat quad chunks skip 4,225 normalAt calls.
+      // A chunk that is dead level is one quad (the shader paints it, so its paint does not matter): same look, a
+      // thousandth of the triangles. Its border vertices all share that height, so the seams with its neighbours match.
       const baseY = g[j0 * N + i0];
       let level = true;
       outer: for (let j = j0; j <= j1; j++) {
@@ -196,58 +226,15 @@ export function buildTerrainChunks(scene: THREE.Scene): TerrainChunks | null {
         }
       }
 
-      // Two triangles per cell, split along (i, j)-(i+1, j+1) like heightAt, wound to face up; grouped by ground kind.
-      const byKind = new Map<GroundKind, number[]>();
-      let lastKind: GroundKind | null = null;
-      let lastList: number[] | null = null;
-      for (let j = j0; j < j1; j++) {
-        const z = -H + (j + 0.5) * S;
-        const pRow = j * C;
-        for (let i = i0; i < i1; i++) {
-          const a = (j - j0) * w + (i - i0), b = a + 1, d = a + w, c = d + 1;
-          const pv = paintBytes ? paintBytes[pRow + i] : 0;
-          let k1: GroundKind;
-          let k2: GroundKind;
-          if (pv !== 0) {
-            k1 = k2 = paintToGround[pv]!;
-          } else {
-            const x = -H + (i + 0.5) * S;
-            const uReg = uniformRegionAt(x, z);
-            if (uReg !== null) {
-              k1 = k2 = regionGround[uReg];
-            } else {
-              k1 = regionGround[regionAt(x + S / 6, z - S / 6)];
-              k2 = regionGround[regionAt(x - S / 6, z + S / 6)];
-            }
-          }
-          if (k1 === k2) {
-            let list: number[];
-            if (k1 === lastKind) {
-              list = lastList!;
-            } else {
-              let found = byKind.get(k1);
-              if (!found) byKind.set(k1, (found = []));
-              lastKind = k1;
-              lastList = list = found;
-            }
-            list.push(a, c, b, a, d, c);
-          } else {
-            let l1 = byKind.get(k1); if (!l1) byKind.set(k1, (l1 = []));
-            l1.push(a, c, b);
-            let l2 = byKind.get(k2); if (!l2) byKind.set(k2, (l2 = []));
-            l2.push(a, d, c);
-            lastKind = k2;
-            lastList = l2;
-          }
-        }
-      }
-      // A chunk that is dead level and one ground kind (Turfton, flat sites, land with no relief yet) is one quad: same
-      // look, a thousandth of the triangles. Its border vertices all share that height, so the seams with its neighbours
-      // still match.
-      const quad = level && byKind.size === 1;
-      let pos: Float32Array | null = null;
-      let nrm: Float32Array | null = null;
-      if (!quad) {
+      const geo = new THREE.BufferGeometry();
+      if (level) {
+        const x0 = -H + i0 * S, x1 = -H + i1 * S, z0 = -H + j0 * S, z1 = -H + j1 * S, y = baseY;
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1]), 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+        geo.setIndex([0, 2, 1, 0, 3, 2]);
+      } else {
+        let pos: Float32Array;
+        let nrm: Float32Array;
         if (wasmRt) {
           const bufs = wasmBuildChunkPosNormals(wasmRt, i0, i1, j0, j1);
           pos = bufs.pos;
@@ -266,29 +253,28 @@ export function buildTerrainChunks(scene: THREE.Scene): TerrainChunks | null {
             }
           }
         }
-      }
-      for (const [kind, index] of byKind) {
-        const geo = new THREE.BufferGeometry();
-        if (quad) {
-          const x0 = -H + i0 * S, x1 = -H + i1 * S, z0 = -H + j0 * S, z1 = -H + j1 * S, y = baseY;
-          geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1]), 3));
-          geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
-          geo.setIndex([0, 2, 1, 0, 3, 2]);
-        } else {
-          geo.setAttribute('position', new THREE.BufferAttribute(pos!, 3));
-          geo.setAttribute('normal', new THREE.BufferAttribute(nrm!, 3));
-          geo.setIndex(index);
+        // Two triangles per cell, split along (i, j)-(i+1, j+1) like heightAt, wound to face up.
+        const cells = (i1 - i0) * (j1 - j0);
+        const index = w * (j1 - j0 + 1) > 65535 ? new Uint32Array(cells * 6) : new Uint16Array(cells * 6);
+        let q = 0;
+        for (let j = j0; j < j1; j++) {
+          for (let i = i0; i < i1; i++) {
+            const a = (j - j0) * w + (i - i0), b = a + 1, d = a + w, c = d + 1;
+            index[q++] = a; index[q++] = c; index[q++] = b; index[q++] = a; index[q++] = d; index[q++] = c;
+          }
         }
-        planarUv(geo, TILE[kind]);
-        geo.computeBoundingSphere();
-        geo.computeBoundingBox();
-        const mesh = new THREE.Mesh(geo, matOf(kind));
-        mesh.receiveShadow = true;
-        mesh.matrixAutoUpdate = false;
-        mesh.updateMatrix();
-        group.add(mesh);
-        chunks.push({ mesh, cx: -H + (i0 + i1) / 2 * S, cz: -H + (j0 + j1) / 2 * S });
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+        geo.setIndex(new THREE.BufferAttribute(index, 1));
       }
+      geo.computeBoundingSphere();
+      geo.computeBoundingBox();
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.receiveShadow = true;
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
+      group.add(mesh);
+      chunks.push({ mesh, cx: -H + (i0 + i1) / 2 * S, cz: -H + (j0 + j1) / 2 * S });
     }
   }
   scene.add(group);
@@ -302,6 +288,9 @@ export function buildTerrainChunks(scene: THREE.Scene): TerrainChunks | null {
         const dx = c.cx - x, dz = c.cz - z;
         c.mesh.visible = dx * dx + dz * dz <= reachSq;
       }
+    },
+    setSnowfall(v) {
+      blend.uniforms.uSnowfall.value = Math.max(0, Math.min(1, v));
     },
   };
 }

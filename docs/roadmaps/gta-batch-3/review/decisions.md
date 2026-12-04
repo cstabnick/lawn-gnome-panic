@@ -837,3 +837,217 @@ By priority:
 - **no change:** 1 (D20).
 
 Every spirit finding of G1–G12 is covered by one of these entries.
+
+---
+
+# Round 2
+
+Decider's rulings on the questions the round-2 editors put up (`round2/G1`–`G12`), and on the round-2 findings marked
+*spirit* that no D-ruling above covers. Same rules as round 1: final for batch 3; a fix lead who finds a ruling
+impossible takes the named fallback and records it in `rounds.md`. GR1–GR10 still apply, GR9 (no new systems, the
+perf rule) above all.
+
+Sources weighed again: **L117** ("I want the world to feel hand crafted ... really polished and clean"), **L104**
+("don't lose all its charm"), L99 (Pardonlin: "closer buildings and ambling paths", "backyard styling"), L35 (the
+coast and its ferris wheel), L55 (jumps "feel floaty ... and when we land we bounce"), L93 ("we have been liking the
+casual mode a lot"), the lore entries named under each ruling, and canon 1.
+
+Round 2 found the batch past "rebuild" and into "finishing". So these rulings prefer **dressing what is there** over
+building more of it, and they prefer **one consistent scheme** over two half-right ones.
+
+## H. World
+
+### D60. Pardonlin's lawn-interior blocks: more lanes, or backyards — G2#2 (round-2 partly), G2 N2 · **should**
+- **Question:** D9 asked for 1–3 lanes per block in the Old Town and the Left Bank. FX09 built three per district,
+  and the editor rates them the best new thing in the game. The blocks no lane cuts are still open lawn (`block-lb`,
+  (-1757,-157)). Should those blocks get lanes, or be ruled backyards?
+- **Options:**
+  - (a) Cut 1–2 more lanes into every remaining block. Pro: the letter of D9 and of L99's "ambling paths". Con: each
+    lane needs two new built-up sides; triangles already rose 40–135% (G2#25) with no real phone tried; more lanes
+    of the same kind would dilute the eight good ones.
+  - (b) Rule them backyards and courtyards, and dress them so they read as private, lived-in ground and not as a
+    field. Pro: L99 asked for "backyard styling" by name; the lore already promises it (the Left Bank has "a great
+    many backyards"; behind the Rue Haute "the courtyards are shared: washing lines, benches, a laundry quarrel nobody
+    is winning"); cheap, instanced kit from E29. Con: the player walks fewer of them.
+  - (c) Leave them as lawn. Con: it is the last trace of "kit houses on a lawn" (G2's own words).
+- **Lore:** `pardonlin-left-bank.md`, `pardonlin-old-town.md`, D9 ("grass stays only in the Jardin, the gardens and
+  the backyards"), E29's 14 plants and backyard prefabs.
+- **Decision:** (b). D9's "1–3 lanes per block" is amended to "the eight lanes as built". The block interiors follow
+  the lore by district:
+  - **Old Town:** shared courtyards. Gravel or worn setts, not lawn. Washing lines strung across, benches, a pump or
+    a bird-bath, bicycles against the walls, pots on the steps, the laundry quarrel as a vignette (two lines, one
+    sock, two claimants).
+  - **Left Bank:** walled backyards. Each block is split into 3–5 yards by low stone walls or picket fences. Every
+    yard has a different owner's story: a vegetable plot in rows, an espaliered pear, a shed, a table laid for one, an
+    easel, a hammock, a compost heap with a sign. Grass stays, but broken by beds and gravel paths.
+  - **The street edge:** where the gap between two rows lets the street see in, close it with a garden wall (1.6–2 m,
+    bone stone, coping) and a gate or an arch. Leave one gate per block ajar so the player gets a glimpse of the yard
+    from the pavement. That glimpse is the "hand crafted" moment.
+- **Reason:** L99 asked for backyards as well as lanes, the lore already describes these yards, and dressing them is
+  cheaper and safer than more lanes.
+- **Fix round:**
+  - Use existing `euro-*` backyard prefabs. Add a prefab only for something with no fit (a wall-gate, a washing
+    line). No hand-built meshes.
+  - Remove or feather G2 N2's two-tone grass rectangle as part of this.
+  - At least one readable vignette per block (the storytelling AC).
+  - GR9 perf at the densest block, before and after. Instance the walls and the washing lines.
+  - Re-shoot `block-lb` and two more interiors per district.
+
+### D61. The Spokewheel faces the sea, edge-on to the boardwalk — G3 N10 · **should** (after G3 N1)
+- **Question:** the wheel turns in the x-y plane. Its face looks at the sea and the dunes, and from the boardwalk and
+  the spur road (where most players stand) it is a thin line. Should it turn?
+- **Options:**
+  - (a) Keep it facing the sea. Pro: no work; the gondola view is over the water. Con: the town's postcard reads as a
+    pole from the town; the night bulbs read as a vertical stripe.
+  - (b) Yaw it about 45° so it shows three-quarter to both the promenade and the sea. Pro: it reads from the
+    boardwalk, the road and the beach; the rider still looks out to sea from the top. Con: the stand, platform,
+    dressing and set-down move with it, and the lore coordinates change.
+  - (c) Turn it fully face-on to the boardwalk. Con: edge-on from the beach and the water instead, and the riders
+    look along the shore and not out to sea.
+- **Lore:** `the-spokewheel.md` ("the tallest thing for miles. From the top you can see the sea and everything on
+  it"; #43 rides it to spot HOA barges at sea), L35 ("ferris wheel as well"), canon 1 (the player must recognise the
+  object: a bicycle wheel reads only face-on).
+- **Decision:** (b), about 45°. Pick the sign of the yaw that turns the face towards the boardwalk entrance (0, 1072).
+- **Reason:** a wheel reads only when you see its face, and (b) is the one angle that keeps both the postcard from the
+  boardwalk and the sea view from the top.
+- **Fix round:**
+  - Do it **after** G3 N1 (the solid platform blocker), in the same epic, so the platform is fixed once in its new
+    place.
+  - Yaw the whole stand group: the stand, platform, bell, stool, fare tin, rope queue and Marram. Yaw `gondolaPos`
+    and the ride camera with them, and the set-down point.
+  - The angle stays a pure function of `waveTime`, so online sync does not change. Keep or add a test for it.
+  - Re-shoot `a04-bwwest` and `c03-night-wheel`.
+  - Update the bell and platform coordinates in `the-spokewheel.md` (GR1: positions follow the build) and run
+    `npm run lore`.
+
+### D62. The Thymes in the Jardin; the Opera forecourt's race stand — G2#4/#9 (round-2 partly), G2 N4, G2 N6 · **should**
+The editor asked two more spirit questions. Neither changes the D9 or D10 brief; these rulings say which way to read
+them.
+- **The Thymes in the Jardin.**
+  - Options: keep FX09's low mossy bank (it still reads as a painted strip at lawn level), or give the Jardin stretch
+    a formal stone edge.
+  - Decision: a **formal canal**: a stone coping kerb at lawn level, with a dark wall face down to the water (the
+    D9 fallback technique), clipped turf to the coping, and no railings. A low balustrade only where the parterre's
+    main axis meets the water. Add a line of stepping stones and a small sign ("THE STONES ARE FOR THE JARDIN").
+  - Reason: the Jardin is the formal garden ("every leaf is the same height"), so a raw bank is the one thing it
+    would never allow. The stepping stones are already a gnome saying in `the-thymes.md`.
+  - Update `the-thymes.md`'s "low mossy bank" line to match.
+- **The Opera forecourt (N4, N6).**
+  - Decision: D10's aim stands: the forecourt belongs to the Opera. Apply `crowdOnlyWhenRacing` to the meet's board,
+    vignettes and regulars as well. Commissaire Fonce stays, so the race can still be offered: she stands at the
+    Boulevard kerb at the forecourt's edge, off the portico axis, with a folding table and one small board.
+  - For N6, dress rather than narrow: café chairs facing the steps "for the interval", a short queue at the ticket
+    kiosk, a poster column, music stands. Re-laying the ground plan is not worth it for a finishing round.
+  - Reason: Radio Adagio is on the keep list (GR10), and its home should look like a slow, lovely place, not a
+    race paddock.
+
+### D63. How far to take the Saltbucket bucket — G3#5 (round-2 partly; under D14) · **must**
+- D14 stands: "the town's name is the object". Round 2 found the bucket still reads as a hoop over two kerbs.
+- **Decision:** build the editor's recommended spec:
+  - a continuous galvanised wall about 2–3 m proud of the sand, with a rolled lip all round;
+  - the road passes through a cut in the wall;
+  - the handle's feet sit in lugs on the rim;
+  - the spade shows its blade and D-grip.
+- **Reason:** canon 1. The player must recognise the object at a glance from the road, and this spec is the least
+  that gets there.
+- **Fix round:** one prefab change (`giant-bucket-rim` and the spade) plus placement. Re-shoot `a01-entr`, `h01`,
+  `h02-bucket-side`.
+
+## I. Story
+
+### D64. Title cards and the journal: "ACT", everywhere the player reads it — G11 N1, G12 N1 · **must**
+- **Question:** the act I–III opening cards say ACT (FX22). The act III closing card, the act IV card and the finale
+  card still say CHAPTER, and the journal chip says "★ Ch.N" (with the finale's parts as "Ch.5", a chapter the outline
+  does not have). Pick one scheme.
+- **Options:**
+  - (a) ACT everywhere the player sees it: cards and the journal chip. Pro: matches the four-act outline, the act-turn
+    rulings (D57, D59) and the cards already fixed. Con: the journal needs a mapping from `chapter` to act.
+  - (b) CHAPTER everywhere. Con: undoes FX22, and "Chapter 5" is not in the outline.
+  - (c) ACT on cards, "Ch." in the journal, accepted on purpose. Con: two numbering schemes for the same story, and one
+    of them counts to five in a four-act story. Not "clean".
+- **Lore and words:** the E04 outline and spine (four acts; the finale is "Sandpit Protocol / The Even Cut", part of
+  act IV); L117 "polished and clean".
+- **Decision:** (a).
+  - Cards: "END OF ACT III" (`ch3c.ts`); "ACT IV — SANDPIT PROTOCOL" (#54); the finale card is "THE EVEN CUT" with no
+    number.
+  - Journal chip: "★ Act I" to "★ Act IV" in Roman numerals. Map in `journal.ts`: `chapter` 1–4 → I–IV, and
+    `chapter` 5 (the finale's four parts) → IV.
+  - The internal `chapter` field, the `chapterN.ts` file names and the save keys do **not** change. They are not
+    player-facing, and renaming them risks saves for nothing.
+- **Reason:** one story, one count, and the count the outline and the fixed cards already use.
+- **Fix round:**
+  - Add a test that no story `title` step contains "CHAPTER".
+  - Add a test for the journal chip's mapping (chapter 5 → Act IV).
+  - Grep any other player-facing "Ch." or "Chapter" (the Gnomlet, toasts, the save slot label) and convert it the
+    same way.
+
+## J. Vehicles and activities
+
+### D65. Airtime gravity: arcade 30 vs sim/Casual 18.8 — G7#14 (carried) · **no change** (one test **should**)
+- **Question:** arcade airborne gravity is 30 m/s²; the sim chassis (Casual, the default, and every other sim mode)
+  pulls 9.81 + 9 = 18.8 m/s², with a landing settle. Unify them, or keep both, and on what values?
+- **Options:**
+  - (a) Move arcade to about 20 and retune `RAMP_LAUNCH.arcadeBoost`, the arcade test and Dean's Leap. Pro: one hang
+    time across modes. Con: retunes the legacy mode's whole jump feel for a mode most players do not use.
+  - (b) Move sim towards 30. Con: it changes the default mode the user said they like (L93), and the jump distances
+    FX04 tuned to answer L55.
+  - (c) Keep both. Arcade stays the original snap. Casual stays the reference feel.
+- **Words:** L55 asked for jumps that are not floaty and do not bounce on landing. Casual answers it (the sim settle;
+  `airtime.test.ts` passes). L93: "we have been liking the casual mode a lot". The handling list describes Arcade as
+  "the original flat model: no weight, no sliding". L104: keep what works.
+- **Decision:** (c). The values stay: `ARCADE_AIR.gravity` 30, `SIM_AIR.airGravity` 9 (18.8 total).
+- **Reason:** Arcade is the original model kept on purpose, and its snappy drop is part of what it is. Casual is the
+  game's feel and already fixed L55. Retuning a legacy mode to match is risk with no player-facing gain.
+- **Fix round:**
+  - No gravity change.
+  - **should:** extend `ramps.test.ts` so every stunt ramp, and Dean's Leap, still clears its designed gap in Arcade
+    as well as Casual. If one fails in Arcade, tune that ramp's arcade launch through `RAMP_LAUNCH.arcadeBoost`, never
+    the gravity.
+  - **could:** a landing squash for Arcade (feed the landing `vy` into the body heave).
+  - Close G7#14 as "by design".
+
+### D66. Cap the street-race wager — G8#8 (round-2 partly) · **should**
+- **Question:** after FX18 (a 1.8x payout, a 15-acorn purse, faster rivals at 100 and 250), a won 250 race still nets
+  +200 in 1–2 minutes, which is 4–8x a job's rate, with no cap. Cap it?
+- **Options:**
+  - (a) No cap. Pro: freedom; racing is fun. Con: it flattens E08's economy ("big buys take a few hours of job play"),
+    and with it the farm, the jobs and the property loans.
+  - (b) Lower the top stake (for example 150). Con: shrinks the thrill of the big envelope every time, to fix a
+    repetition problem.
+  - (c) Cap the **top stake only**: one 250 race per meet per in-game day (one 360 s cycle), said in the meet's own
+    voice. Stakes of 0, 25 and 100 stay unlimited.
+- **Lore:** `pardonlin-boucle.md` (the bookie calls a wager "a small envelope"), `sable-throttlewick.md`, the meets'
+  casts in `streetRace/cast.ts`; the G8 proposal "Sable does not race the same mug twice before supper".
+- **Decision:** (c). The cap is per meet, so the three meets and the drive between them are the limit.
+  - When the cap is hit, the bookie says no in character and offers the 100 stake. The Boucle's bookie:
+    "The big envelope is spoken for until tomorrow." Turfton's line takes the Sable form.
+  - The offer menu shows the 250 option greyed out with "Tomorrow" (shown, not hidden, in GR5's spirit).
+- **Reason:** the big race stays a thrill, and it stops being a job.
+- **Fix round:**
+  - The state lives in memory, keyed by meet and in-game day. No save key: a reload resetting it is an acceptable
+    leak.
+  - Online player races are exempt (no house money).
+  - Add a test for `pickupPayout` and the offer gate together.
+  - Leave `STAKE_FIELD` as FX18 set it.
+
+## K. Carried questions (not spirit, ruled so they stop circulating)
+
+### D67. Lock-up capacity, reacting interior NPCs, the two unwritten side quests — G7#16, G8#6/#29, G11 (open product question) · **deferred**
+- **G7#16, a second ground lock-up:** stays a **could** (D34). Not in round 3. List it as deferred in the PR.
+- **G8#6/#29, interior NPCs that react:** a react handle on static interior NPCs is a new system (GR9). The lines
+  carry it. Where a line says the crowd reacts, it says so in the speaker's words ("They're folding their arms. That's
+  a good sign, here."). Deferred.
+- **`sq-pinwheel-linemen`, `sq-trellisdown-pickers`:** formally deferred. Mark them "deferred (batch 4)" in
+  `gta-batch-3.md`'s tracking row and in `E18/contracts.md`, so no test or doc expects them.
+
+## Round 2 count
+
+8 entries (D60–D67):
+- **must:** 2 (D63, D64);
+- **should:** 4 (D60, D61, D62, D66);
+- **no change:** 1 (D65, with one **should** test and one **could**);
+- **deferred:** 1 (D67).
+
+Every round-2 spirit finding (G2#2, G2 N4, G3 N10, and the questions under G2, G3, G7, G8, G11 and G12) is covered by
+one of these entries. G1, G9 and G10 raised no spirit questions. G1#2 (a pad on the pot roof or dressing the slot) is a
+design choice the fix round picks, as G1 said.

@@ -226,6 +226,33 @@ function trackLane(track: Track, lat: number): Pt[] {
   return pts;
 }
 
+/** Opacity of a draped ribbon's five columns, from the road side out (R2-FX01: the run-off fades into the verge). */
+const RUNOFF_FADE = [0.95, 0.9, 0.62, 0.26, 0];
+
+/**
+ * Give a drapedRibbon (rows of 5 vertices across) a white RGBA vertex colour whose alpha falls from the road side to the
+ * outer edge (RUNOFF_FADE), wobbling along its length so the faded edge is ragged. `centre` is a point on the track's
+ * centre line: the ribbon's first-row end nearer to it is the road side.
+ */
+function fadeOuterEdge(g: THREE.BufferGeometry, centre: Pt): THREE.BufferGeometry {
+  const p = g.getAttribute('position');
+  const cols = RUNOFF_FADE.length;
+  const d0 = Math.hypot(p.getX(0) - centre[0], p.getZ(0) - centre[1]);
+  const d4 = Math.hypot(p.getX(cols - 1) - centre[0], p.getZ(cols - 1) - centre[1]);
+  const innerFirst = d0 < d4;
+  const rgba = new Float32Array(p.count * 4);
+  for (let v = 0; v < p.count; v++) {
+    const c = v % cols, row = Math.floor(v / cols);
+    const k = innerFirst ? c : cols - 1 - c;
+    // Along-track wobble: the inner columns stay put, the fading ones breathe in and out.
+    const wob = k === 0 || k === cols - 1 ? 0 : 0.22 * Math.sin(row * 0.9 + c * 1.7) + 0.14 * Math.sin(row * 2.3 + 0.5);
+    rgba[v * 4] = rgba[v * 4 + 1] = rgba[v * 4 + 2] = 1;
+    rgba[v * 4 + 3] = Math.max(0, Math.min(1, RUNOFF_FADE[k] + (k >= 2 ? wob : 0)));
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(rgba, 4));
+  return g;
+}
+
 /** Give every vertex of `g` one colour (so black and white squares can merge into one mesh). */
 function paint(g: THREE.BufferGeometry, color: number): THREE.BufferGeometry {
   const c = new THREE.Color(color);
@@ -247,8 +274,15 @@ export function buildDirtTrackSurface(scene: THREE.Scene, track: Track, opts: { 
   const half = width / 2;
   const runoffW = track.def.barrierOffset - half;
   // Banked dirt corners are steeper than the Speedway's, so the drape sits higher (0.06 / 0.08 m) to stay above the ground grid.
-  addMesh(scene, `${prefix}-runoff`, [1, -1].map((side) => drapedRibbon(trackLane(track, side * (half + runoffW / 2)), runoffW, 0.06)),
-    mat(LAYER.tint, opts.runoff ?? 0x6f5a3e));
+  // R2-FX01 (G4#22): the run-off fades out over its outer half into whatever verge the ground paint gives (snow, moss,
+  // grass), with a ragged edge along its length, instead of ending in a hard dark band.
+  const runoffMat = mat(LAYER.tint, opts.runoff ?? 0x6f5a3e);
+  runoffMat.vertexColors = true;
+  runoffMat.transparent = true;
+  runoffMat.depthWrite = false;
+  const centre = trackLane(track, 0)[0];
+  addMesh(scene, `${prefix}-runoff`, [1, -1].map((side) => fadeOuterEdge(
+    drapedRibbon(trackLane(track, side * (half + runoffW / 2)), runoffW, 0.06), centre)), runoffMat);
   addMesh(scene, `${prefix}-road`, [drapedRibbon(trackLane(track, 0), width, 0.08)], mat(LAYER.road, opts.road ?? 0x8a6a48));
 
   // Chequered line(s): a 2 m band across the road, 1 m squares, black and white in one vertex-coloured mesh.

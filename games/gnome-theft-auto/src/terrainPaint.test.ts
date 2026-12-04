@@ -1,11 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TERRAIN, WORLD_HALF } from './config';
 import { PAINT_KINDS } from './landforms';
+import { trails } from './levels';
+import { WIND_FARM } from './campus/types';
 import { GRID_N, heightAt, resetTerrainOptions, setTerrainOptions } from './terrain';
-import { DUST_SEAM_X, inRockSite, paintAt, paintGridBytes, paintRawBytes, ROCK_SITES, WIND_SITE } from './terrainPaint';
+import { DUST_SEAM_X, inRockSite, paintAt, paintGridBytes, paintRuledBytes, paintShadeBytes, ROCK_SITES, WIND_SITE } from './terrainPaint';
 
 const ROCK = PAINT_KINDS.indexOf('rock') + 1;
 const C = GRID_N - 1;
+const PINWHEEL_SCOUR_MIN = 60, PINWHEEL_SCOUR_MAX = 215;
 const cellOf = (x: number, z: number): number =>
   Math.floor((z + WORLD_HALF) / TERRAIN.step) * C + Math.floor((x + WORLD_HALF) / TERRAIN.step);
 
@@ -44,9 +47,10 @@ describe('terrain paint: rock sites and feathered borders', () => {
   });
 
   it('feathers only border cells, deterministically, in little time', () => {
-    const raw = paintRawBytes()!;
-    const a = paintGridBytes()!.slice();
-    const b = paintGridBytes()!;
+    // R2-FX01: compare the feathered base with the grid the JS paint rules left (the rules repaint whole areas).
+    const raw = paintRuledBytes()!;
+    const a = paintShadeBytes()!.base.slice();
+    const b = paintShadeBytes()!.base;
     expect(Array.from(a.subarray(0, 5000))).toEqual(Array.from(b.subarray(0, 5000)));
     // Cells that changed from the raw grid (other than rock re-painted by the rock rule) had a differing neighbour in the
     // finished grid's source; check the weaker, robust property: interior cells of a 3x3 uniform raw block never change
@@ -74,21 +78,41 @@ describe('terrain paint: the east ground (FX14 A7)', () => {
   beforeAll(() => setTerrainOptions({ amplitude: 1, testHill: false, landforms: true }));
   afterAll(() => resetTerrainOptions());
 
-  it('has no gravel, snow, ice or rock on the Pinwheel Ridge crest and flanks inside the wind-farm site', () => {
-    const paint = paintGridBytes()!;
-    const bad = new Set((['gravel', 'snow', 'ice', 'rock'] as const).map((k) => PAINT_KINDS.indexOf(k) + 1));
-    let cells = 0;
+  it('paints Pinwheel Ridge as wind-scoured snow: thin snow over grass, bare rings round the plinths (D68)', () => {
+    const { base, overlay, weight } = paintShadeBytes()!;
+    const bad = new Set((['gravel', 'ice', 'rock'] as const).map((k) => PAINT_KINDS.indexOf(k) + 1));
+    const SNOW = PAINT_KINDS.indexOf('snow') + 1;
+    const trailCells = new Set<number>();
+    for (const t of trails()) {
+      for (let k = 1; k < t.points.length; k++) {
+        const [a, b] = [t.points[k - 1], t.points[k]], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let d = 0; d <= len; d += 1) trailCells.add(cellOf(a[0] + ((b[0] - a[0]) * d) / len, a[1] + ((b[1] - a[1]) * d) / len));
+      }
+    }
+    let cells = 0, thin = 0;
     // The site is x 700..1000, z -1245..-1155; stay 8 m inside so the feathered border cannot pull a cell in from outside.
     for (let x = 708; x <= 992; x += TERRAIN.step) {
       for (let z = -1237; z <= -1163; z += TERRAIN.step) {
-        const v = paint[cellOf(x, z)];
-        if (v === ROCK && inRockSite(x, z)) continue;
-        expect(bad.has(v), `${PAINT_KINDS[v - 1]} at ${x},${z}`).toBe(false);
+        const idx = cellOf(x, z);
+        if (trailCells.has(idx) || (base[idx] === ROCK && inRockSite(x, z))) continue;
+        expect(bad.has(base[idx]), `${PAINT_KINDS[base[idx] - 1]} at ${x},${z}`).toBe(false);
         cells++;
+        if (overlay[idx] === SNOW && weight[idx] >= PINWHEEL_SCOUR_MIN && weight[idx] <= PINWHEEL_SCOUR_MAX) thin++;
       }
     }
     expect(cells).toBeGreaterThan(500);
-    expect(paintAt(850, -1200)).toMatch(/grass|meadow|dirt/);
+    expect(thin / cells, 'share of cells with thin snow').toBeGreaterThanOrEqual(0.6);
+    // No snow within 2 m of each plinth's edge (the plinth is a 4 m square).
+    for (const p of WIND_FARM.pinwheels) {
+      for (let dx = -4; dx <= 4; dx += 1) {
+        for (let dz = -4; dz <= 4; dz += 1) {
+          if (Math.hypot(Math.max(Math.abs(dx) - 2, 0), Math.max(Math.abs(dz) - 2, 0)) > 1.8) continue;
+          const idx = cellOf(p.x + dx, p.z + dz);
+          expect(weight[idx] > 0 && overlay[idx] === SNOW, `snow at plinth ${p.id} ${dx},${dz}`).toBe(false);
+        }
+      }
+    }
+    expect(paintAt(760, -1262)).toBe('snow');
   });
 
   it('breaks the Dust Flats seam into a ragged band, not a straight north-south line', () => {

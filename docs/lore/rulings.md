@@ -1631,3 +1631,10 @@ Mabel sends newcomers to them.
 **Ruling:** Cam wears the bible's look: a drab olive cap, no beard and a rust-brown Side-Valve work apron over his shirt, broom in hand. The HOA's beige valet vest is worn only at the Patio Gate in #21 and in every scene from #35 on. This replaces the earlier note that his preset was a pale cap and a tan shirt.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
 **Why:** R1 editorial review FX22 (G10#11): porcelain white and HOA beige from the prologue gave the act II betrayal away by costume, and made the vest at the Patio Gate no change at all.
+
+## R-281
+
+**Question:** What is the ground on Pinwheel Ridge's crest in Gnome Theft Auto: lawn, or snow (D68, G5#27)?
+**Ruling:** The crest is wind-scoured snow. The wind keeps it thin, so snow lies deep in the lee (north) and thin on top, with grass and earth showing through, fading into the Rise's full snow over about ten metres. Bare earth is only round each mast plinth, along the cable trench and on the service track. It is never grey scree and never a mown lawn.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-04.
+**Why:** R1 round 2 (D68): the wind-farm lawn sat as a green rectangle on a snowfield.

@@ -23,7 +23,7 @@ const NAMES = ['MARGARET', 'OLD SPIN', 'THE NEW ONE', 'BIG RED', 'SULKS', 'DOROT
 const TRENCH_HALF = 0.25;
 const TRENCH_Z = -3;
 /** Wind-bent grass: how many tufts, and the seed of their deterministic scatter. */
-const TUFTS = 150;
+const TUFTS = 180;
 const TUFT_SEED = 7;
 const TUFT_LEAN = -0.25; // radians, tops lean north, away from the southern prevailing wind
 /** Masts the HOA re-cabled. */
@@ -152,14 +152,16 @@ function distToSeg(x: number, z: number, a: [number, number], b: [number, number
   return Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t));
 }
 
-/** Tufts on the crest and its upper flanks inside the site, leaning north, kept clear of the plinths, hut, substation and track. */
+/** Tufts along the thin-snow crest (within 10 m of the crest line) inside the site, leaning north, kept clear of the plinths, hut, substation and track. */
 function windBentGrass(keepOut: { x: number; z: number; r: number }[], track: [number, number][][]): StaticPrefabPlacement[] {
   const s = WIND_FARM.site;
   const out: StaticPrefabPlacement[] = [];
   for (let n = 0; out.length < TUFTS && n < 8000; n++) {
     const x = s.minX + hash01(n * 4) * (s.maxX - s.minX);
     const z = s.minZ + hash01(n * 4 + 1) * (s.maxZ - s.minZ);
-    if (Math.abs(z - crestAt(x)) > 14) continue;
+    if (Math.abs(z - crestAt(x)) > 10) continue;
+    // Not in the bare cable trench (3 m north of the masts), where the paint is bare earth.
+    if (Math.abs(z - (crestAt(x) + TRENCH_Z)) < 2) continue;
     if (keepOut.some((c) => Math.hypot(x - c.x, z - c.z) < c.r)) continue;
     if (track.some((pts) => pts.some((p, i) => i > 0 && distToSeg(x, z, pts[i - 1], p) < 3.5))) continue;
     out.push({

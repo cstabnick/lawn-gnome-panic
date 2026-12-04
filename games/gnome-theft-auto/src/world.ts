@@ -45,6 +45,7 @@ import { textPlate } from './homes/pieces';
 import { coastSign } from './coast/sign';
 import { livingParked } from './living/parked';
 import { CAMPUS_PARKED } from './campus/carPark';
+import { beginPropSolids, endPropSolids } from './solidProps';
 
 // Phones: a lighter render keeps the frame rate up (fewer pixels, a smaller shadow map).
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -814,6 +815,7 @@ export async function buildWorldAsync(scene: THREE.Scene, renderer: THREE.WebGLR
 function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): Generator<void, World, void> {
   const rnd = mulberry32(REGIONS.turfton.base.seed ?? 7);
   const boxes: Box[] = [];
+  beginPropSolids(); // CX1: solid-looking static props get colliders (endPropSolids below)
   const walkPoints: { x: number; z: number }[] = [];
 
   // ---- Sky, fog and light -------------------------------------------------------------------------------------------
@@ -1386,6 +1388,9 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
   // E31: parked vehicles in the outer bands and the Unmown (living/parked.ts).
   for (const p of livingParked(boxes)) parked.push(p);
   for (const p of CAMPUS_PARKED) parked.push(p); // FX14 G5#16: the campus car park
+
+  // CX1 (L126): every solid-looking static prop the builders left without a collider gets one from its geometry.
+  endPropSolids(boxes);
 
   yield;
   // ---- Road graph output and the World ------------------------------------------------------------------------------

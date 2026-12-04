@@ -10,3 +10,34 @@
 - G4#28: the Bobble's summit pad is small and round (r 2.2); act IV's beacon mark (m64a / e70a) needed footing on the dome's flank, so a second small round pad `beacon-stance` is levelled at the natural ground there.
 - GR9 perf, `node tools/gta-perf.mjs --cpu 4` at 390x844, Capwood core, before -> after (avg / p50 / p95 ms, draw calls): 50.2 / 45.9 / 75.1, 150 -> runs 56.6 / 52.9 / 77.0, 176 and 50.6 / 45.5 / 89.0, 166 (mean +7 % avg; within the 15 % rule).
 - FX11/FX12 re-measure (same tool, no before numbers on this machine): Pail Pond 64.1 / 52.4 / 87.5 (321 calls), Snowdrop Slope 45.4 / 44.4 / 70.4 (167), Saltbucket coast 45.0 / 43.9 / 75.1 (218), coast west 33.2 / 30.4 / 45.7 (97).
+
+# Round 2: editorial review counts
+
+Twelve editors re-reviewed their groups against round 1 (`round2/G1`–`G12`); the decider ruled D60–D68. Fix plan:
+[`fix-plan-r2.md`](fix-plan-r2.md), epics R2-FX01–R2-FX09 in 4 waves (collision is CX1's). Round-1 findings by status,
+and new findings by severity:
+
+| Group | R1 findings | resolved | partly | open | regressed | new blocker | new polish | new nit | spirit (new) |
+|---|---|---|---|---|---|---|---|---|---|
+| G1 Turfton | 30 | 27 | 3 | 0 | 0 | 0 | 3 | 5 | 0 |
+| G2 Pardonlin | 30 | 23 | 7 | 0 | 0 | 0 | 4 | 3 | 1 (N4) |
+| G3 The coast | 32 | 24 | 8 | 0 | 0 | 1 | 4 | 6 | 1 (N10) |
+| G4 The north | 33 | 29 | 3 | 1 | 0 | 0 | 4 | 2 | 0 |
+| G5 The east | 35 | 30 | 5 | 0 | 0 | 0 | 2 | 1 | 1 (N1) |
+| G6 The west and wild | 30 | 25 | 3 | 1 | 0 | 0 | 1 | 3 | 0 |
+| G7 Vehicles | 26 | 24 | 0 | 2 | 0 | 0 | 2 | 2 | 0 |
+| G8 Activities and jobs | 34 | 29 | 5 | 0 | 0 | 0 | 1 | 4 | 0 |
+| G9 UI, audio and feel | 34 | 30 | 4 | 0 | 0 | 0 | 2 | 2 | 0 |
+| G10 Story I–II | 31 | 28 | 3 | 0 | 0 | 0 | 2 | 3 | 0 |
+| G11 Story III | 32 | 29 | 3 | 0 | 0 | 0 | 3 | 0 | 0 |
+| G12 Story IV and lore | 28 | 25 | 3 | 0 | 0 | 0 | 4 | 3 | 0 |
+| **total** | **375** | **323** | **47** | **4** | **0** | **1** | **32** | **34** | **3** |
+
+Notes:
+- G6: one round-1 finding (G6#28, giant deer) is closed by D20 and counted in neither column.
+- G7's summary line says 22 resolved; its table has 24 resolved rows of 26 (2 open). G10's header says 27 resolved; its
+  table has 28 of 31. The table counts are used here.
+- No editor marked a row regressed, but G1 and G2 both saw G9#26 (rain under a blue sky) again; the fix plan treats it
+  as regressed (R2-FX02). G5 N2 and G6 N2 are one finding, counted in G6. G5 N4 is a note, not counted.
+- The one new blocker (G3 N1, the Spokewheel platform) is a standing-height defect and goes to CX1.
+- Not a stop yet: round 2 still has a blocker and 32 polish findings. Round 3 re-reviews after R2-FX01–R2-FX09.

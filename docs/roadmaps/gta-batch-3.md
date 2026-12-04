@@ -17,11 +17,14 @@ Epic briefs: [gta-batch-3/](gta-batch-3/). Each workstream lead adds its own dec
 branch **`gta-batch-3b`**, **PR #404** (description in `gta-batch-3/pr-description-3b.md`). Merged on 3b: HB1–HB3
 (L119–L125) and every remaining fix epic (FX07, FX08, FX10, FX13–FX20, FX22–FX24), plus main's Gnomeplex Cinema (#403).
 **Round 2 reviewed** (`review/round2/`, rulings D60–D68, plan `review/fix-plan-r2.md`, epics R2-FX01..09 in four
-waves). **Running:** CX1 (collision audit, L126), R2-FX01, R2-FX03; R2-FX02 when CX1 merges. **Next:** waves 2–4, then
-round 3 (editors re-check) if any blockers or polish remain; a quiet-machine pass of
-gta-perf and zfight for FX07, FX08, FX14, FX15; R2 requirements audit of L01–L126; demos via the media-upload MCP;
-final PR text. Lore rulings are up to R-280. Known load flake: `race-fizz-cup-final` times out in the full suite
-(passes alone).
+waves). **Merged on 3b:** CX1 (collision audit, L126), R2-FX01 (ground paint), R2-FX03 (phone camera/HUD); checked
+together (build, tests, smoke, phone perf on the outer route: 8-9 ms avg, no OOM). **Running:** R2-FX02 (shared
+render) and R2-FX06 (vehicles, jobs, racing). **Next:** R2-FX04 and R2-FX05 once R2-FX02 merges (they use its soft
+points and night glow), then wave 3 (R2-FX07, R2-FX08), wave 4 (R2-FX09), then round 3 (editors re-check) if any
+blockers or polish remain; a quiet-machine pass of gta-perf and zfight for FX07, FX08, FX14, FX15, CX1, R2-FX01,
+R2-FX03 (plus the streaming hitches at Snowcap Rise and the Saltbucket hinterland); R2 requirements audit of
+L01-L126; demos via the media-upload MCP; final PR text. Lore rulings are up to R-281. Known load flake:
+`race-fizz-cup-final` times out in the full suite (passes alone).
 
 ## Tracking
 

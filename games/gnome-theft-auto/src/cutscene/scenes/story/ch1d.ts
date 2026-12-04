@@ -191,7 +191,7 @@ export const FOUNDERS_BOOT_OUTRO: SceneScript = {
     { do: 'say', who: 'vesper', text: 'Freeze the Black Dew. Cloverfield first.' },
     cut(shot('reginald', 'mcu', { toward: 'vesper', side: 20, height: 'high' })),
     { do: 'say', who: 'reginald', text: "Building needs the Council's permission now, sir." },
-    cut(pushIn('vesper', 'mcu', 5, { to: 'cu', toward: 'reginald', height: 'low', side: -15 })),
+    cut(pushIn('vesper', 'ms', 5, { to: 'mcu', toward: 'reginald', height: 'low', side: -15 })),
     { do: 'say', who: 'vesper', text: 'Then we stop asking.' },
     // The button: the threat, held. The title comes up over him.
     { do: 'music', track: null, fade: 1.2 },

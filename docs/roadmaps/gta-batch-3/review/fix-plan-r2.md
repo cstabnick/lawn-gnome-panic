@@ -255,3 +255,9 @@ The split items (G6#8, G6#22, G6#23) are counted once per epic that does a part.
 *regressed* row of the twelve findings files, every new blocker and polish finding, every nit, D60–D68 and every
 carried-over note in `fix-plan.md` is placed above, closed by a ruling, or listed as not checkable here. Nothing is
 unplaced.
+
+## Added after R2-FX03 (orchestrator)
+
+- At 844x390 near the spawn, the #401 lock-on talk buttons (Compliment / Taunt) overlap the pinned-app button beside the menu button: move them (whoever owns the talk UI; R2-FX09 if nobody else).
+- R2-FX03 exports `touchClusterTop()` (input.ts) and `portraitLift`: R2-FX06 uses them for the chef camera on a portrait phone.
+- Not re-shot after the last tweak: interior portrait pitch 0.18, desktop achievement toasts, the Exchange in landscape.

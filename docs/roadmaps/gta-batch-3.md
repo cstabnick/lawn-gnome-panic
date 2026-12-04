@@ -18,8 +18,14 @@ branch **`gta-batch-3b`**, **PR #404** (description in `gta-batch-3/pr-descripti
 (L119–L125) and every remaining fix epic (FX07, FX08, FX10, FX13–FX20, FX22–FX24), plus main's Gnomeplex Cinema (#403).
 **Round 2 reviewed** (`review/round2/`, rulings D60–D68, plan `review/fix-plan-r2.md`, epics R2-FX01..09 in four
 waves). **Merged on 3b:** CX1 (collision audit, L126), R2-FX01 (ground paint), R2-FX03 (phone camera/HUD); checked
-together (build, tests, smoke, phone perf on the outer route: 8-9 ms avg, no OOM). **Running:** R2-FX02 (shared
-render) and R2-FX06 (vehicles, jobs, racing). **Next:** R2-FX04 and R2-FX05 once R2-FX02 merges (they use its soft
+together (build, tests, smoke, phone perf on the outer route: 8-9 ms avg, no OOM). **Paused (checkpoint 2026-12-04):** R2-FX02 (shared render) and
+R2-FX06 (vehicles, jobs, racing) were stopped mid-run. Their partial work is committed **locally only, unverified**,
+on branches `fix/R2-FX02` (c9c449f3 foundation + 51b135a2 WIP; R2-FX02 had drafted its result.md and was re-shooting)
+and `fix/R2-FX06` (555ca0dd WIP; issue wave A done, wave B (I2-I4) not started), in worktrees
+`C:/Users/cpsai/cstabnick/lawn-gnome-panic/.claude/worktrees/agent-aac3ac770b8ddb5c4` and `.../agent-ac31eda2626e85ed0`.
+Resume: start a lead per epic in that worktree with the scratchpad-style prompt (`fxlead-r2.md` filled in), telling it
+to read its `review/fix/<ID>/` roadmap and issues, finish the remaining issues, re-shoot, check and squash the WIP into
+one commit. **Next:** R2-FX04 and R2-FX05 once R2-FX02 merges (they use its soft
 points and night glow), then wave 3 (R2-FX07, R2-FX08), wave 4 (R2-FX09), then round 3 (editors re-check) if any
 blockers or polish remain; a quiet-machine pass of gta-perf and zfight for FX07, FX08, FX14, FX15, CX1, R2-FX01,
 R2-FX03 (plus the streaming hitches at Snowcap Rise and the Saltbucket hinterland); R2 requirements audit of

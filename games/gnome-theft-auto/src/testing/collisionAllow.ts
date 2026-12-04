@@ -11,10 +11,12 @@ export const COVERED_AT = 0.6;
 interface Allow {
   /** Prefab ids (exact). */
   prefab?: readonly string[];
-  /** Matched against `${owner}/${path}/${id}`. */
+  /** Matched against `${owner}/${path}/${id}`. With `prefab` too, both must match. */
   path?: RegExp;
   /** Only allowed when its coverage is at least this (a partial collider on purpose); default 0 (no collider at all). */
   minCov?: number;
+  /** Only this placed one: [x, z, radius]. */
+  near?: readonly [number, number, number];
   why: string;
 }
 
@@ -24,6 +26,44 @@ export const ALLOW: readonly Allow[] = [
     minCov: 0.3,
     why: 'trees: the trunk is solid, the low skirt of branches and the root flare are brushed past',
   },
+  // The coast (W1).
+  {
+    prefab: ['giant-bucket-rim-arc'],
+    why: 'the giant bucket rim is sunk into the dune: the section and handle-lug boxes cover it where it stands 1 m above the sand; the rest is a low lip',
+  },
+  { path: /boardwalk-pierSkirt\|7/, why: 'skirt under the boardwalk deck edge, below walk level' },
+  { path: /boardwalk-step\|7/, why: 'boardwalk stair: climbed, must stay open' },
+  { path: /boardwalk-silverX\|8/, why: 'walk-on silver deck at the pier head' },
+  // Pardonlin (W2).
+  {
+    path: /pardonlin-town\/.*\/pl-quay-(wall-low|stairs)$/,
+    why: 'quay pieces have their own colliders (pardonlin/quay.ts); where the street sits within a step of their top the top is walk level, and a swimmer still meets the face',
+  },
+  {
+    prefab: ['lost-suitcase'], near: [-1564.1, -33.4, 2],
+    why: 'the Hatwheel island suitcase: the island is walked 0.35 m up, so the 0.5 m suitcase is a step there',
+  },
+  // The east, the Underspan and the west (W4): ground sheets, decals, ropes and a slide.
+  { path: /mound-dressing\/ant-paths/, why: 'flat ant-path ribbons draped on the mound, walked on' },
+  { path: /anthill-story\/skid-[ab]\//, why: 'tyre-skid decal strips on the ground' },
+  { path: /rootwell-field\/rootwell-tiedown-ropes/, why: 'thin tie-down ropes on the aircraft, walked through' },
+  { path: /pinwheel-ridge\/pinwheel-cable-trench/, why: 'a flat dark-earth strip draped down the slope, no ground cut' },
+  { path: /underspan-roost\/underspan-chute-/, why: 'the chute is a 0.08 m slide, ridden and walked on' },
+  { path: /vineyard-path(-verge)?\/|vineyard-apron\//, why: 'ground sheets (path, verge, apron) on the terraces, walked on' },
+  { path: /west-deer-pond\/west-pond-mud/, why: 'pond mud margin, waded through' },
+  // Turfton, the skyways and the waterworks (W3).
+  {
+    prefab: ['site-rubble', 'site-cone', 'site-hazard-tape'], path: /skyway-sites\/skyway-crack-/,
+    why: 'crack dressing on viaduct decks: a box has no floor, so a collider would be a pillar on the ground below',
+  },
+  { path: /skyways\/.*-(deck|rails|edges)-\d/, why: 'skyway decks, rails and lane edges are walked on (highways/deck.ts and the embankment walls handle them)' },
+  { path: /skyways\/skyway-barrier-(boards|posts)/, why: 'open-end barriers stand on elevated decks (y 3 to 6), not on the ground' },
+  { prefab: ['canal-road-bridge', 'arch-road-bridge'], why: 'bridges are driven over (deck at ground height, abutments buried); their parapets collide on land runs' },
+  { prefab: ['wharf'], why: 'the quay top is a 0.3 m step on the bank, walked on; its crates have boxes' },
+  { prefab: ['ribbon-podium'], why: 'a low podium the city-hall-steps stage walks Juniper over (11..12, -71)' },
+  { prefab: ['model-estate-display'], minCov: 0.5, why: 'stands against the Double Pot tunnel wall, whose box covers most of it' },
+  { prefab: ['hose-nozzle'], why: 'a hose nozzle lying in the grass; the birdbath-basin stage walks Pip over it (17.3, -341)' },
+  { path: /burrow-door-signs\//, minCov: 0.4, why: 'the Burrow Door earth skirt: a ring of round colliders; its bounding rectangles overshoot the real foot' },
 ];
 
 /** The reason a solid may be walked through (or left partly covered), or null. */
@@ -34,8 +74,11 @@ export function allowedThrough(s: Solid, cov: number): string | null {
   if (s.holdsPlant) return 'holds a mowable plant (flora THE GUARD: no collider over a plant)';
   for (const a of ALLOW) {
     if (cov < (a.minCov ?? 0)) continue;
-    if (a.prefab && s.kind === 'prefab' && a.prefab.includes(s.id)) return a.why;
-    if (a.path && a.path.test(`${s.owner}/${s.path}/${s.id}`)) return a.why;
+    if (a.near && Math.hypot(s.cx - a.near[0], s.cz - a.near[1]) > a.near[2]) continue;
+    // Every given condition must hold (prefab and path together: that prefab under that path only).
+    if (a.prefab && !(s.kind === 'prefab' && a.prefab.includes(s.id))) continue;
+    if (a.path && !a.path.test(`${s.owner}/${s.path}/${s.id}`)) continue;
+    if (a.prefab || a.path || a.near) return a.why;
   }
   return null;
 }

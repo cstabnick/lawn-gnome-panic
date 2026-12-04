@@ -78,6 +78,7 @@ function namePath(o: THREE.Object3D, scene: THREE.Object3D): string {
 
 /** The walk floor at (x, z) for a thing whose bottom is at y0: the land or a deck, never a box. */
 function floorAt(x: number, z: number, y0: number): number {
+  if (interiorMode) return 0; // an interior built in its own local frame: the floor is y = 0
   if (x >= INTERIOR_MIN_X) return y0;
   return groundAt(x, z, y0 + 0.3);
 }
@@ -93,11 +94,11 @@ function extent(pts: readonly [number, number][]): { cx: number; cz: number; w: 
 function finish(s: Solid, skipped: Skipped[]): Solid | null {
   const skip = (reason: string): null => { skipped.push({ reason, owner: s.owner, id: s.id, x: s.cx, z: s.cz }); return null; };
   s.floor = floorAt(s.cx, s.cz, s.y0);
-  s.region = s.cx >= INTERIOR_MIN_X ? 'interiors' : regionAt(s.cx, s.cz);
+  s.region = interiorMode ? interiorMode : s.cx >= INTERIOR_MIN_X ? 'interiors' : regionAt(s.cx, s.cz);
   if (s.y0 > s.floor + AUDIT.overhead) return skip('overhead');
   if (s.y1 < s.floor + 0.5) return skip('sunken');
   if (Math.min(s.w, s.d) > AUDIT.maxBase) return skip('ground-like');
-  const w = s.cx < INTERIOR_MIN_X ? waterAt(s.cx, s.cz) : null;
+  const w = !interiorMode && s.cx < INTERIOR_MIN_X ? waterAt(s.cx, s.cz) : null;
   if (w && w.surface > s.floor + 0.6) return skip('in-water');
   return s;
 }
@@ -221,7 +222,27 @@ export interface Collected { solids: Solid[]; skipped: Skipped[] }
  * Every solid-looking thing in the built scene. `batches` are the static prefab batches captured while the world was
  * built (their placements; the batch meshes themselves are merged and are not walked).
  */
-export function collectSolids(scene: THREE.Scene, batches: readonly CapturedBatch[]): Collected {
+export function collectSolids(scene: THREE.Scene, batches: readonly CapturedBatch[], opts: CollectOptions = {}): Collected {
+  interiorMode = opts.interior ?? null;
+  try {
+    return collect(scene, batches);
+  } finally {
+    interiorMode = null;
+  }
+}
+
+/** Options for collectSolids. */
+export interface CollectOptions {
+  /**
+   * Audit one interior built by its kit in local coordinates (interiors/kit.ts createKit + def.build): the floor is
+   * y = 0, the room shell (userData.shell) is skipped, and every solid's region is this name (e.g. the interior id).
+   */
+  interior?: string;
+}
+
+let interiorMode: string | null = null;
+
+function collect(scene: THREE.Object3D, batches: readonly CapturedBatch[]): Collected {
   scene.updateMatrixWorld(true);
   const solids: Solid[] = [];
   const skipped: Skipped[] = [];
@@ -280,6 +301,7 @@ export function collectSolids(scene: THREE.Scene, batches: readonly CapturedBatc
       }
       return; // a prefab's own meshes are its template
     }
+    if (interiorMode && o.userData.shell) return; // the room's floor, walls and ceiling (the kit's own wall colliders)
     const mesh = o as THREE.Mesh;
     if (mesh.isMesh) meshSolids(mesh, scene, solids, skipped);
     for (const c of o.children) walk(c);

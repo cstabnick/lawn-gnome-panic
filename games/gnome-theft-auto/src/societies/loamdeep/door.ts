@@ -5,6 +5,8 @@ import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { buildStaticCells } from '../../cull';
 import { textPlate } from '../../homes/pieces';
+import { placeRoundBox } from '../../collide';
+import { placementOf, propColliders, rectColliders } from '../../solidProps';
 import { heightAt } from '../../terrain';
 import type { Box } from '../../types';
 import { BURROW_DOOR } from '../config';
@@ -48,6 +50,9 @@ export function buildBurrowDoor(scene: THREE.Scene, boxes: Box[]): void {
   /** A sign on a post, the plate standing 0.08 m in front of it (the way yaw faces: E = east). */
   const sign = (text: string, x: number, z: number, yaw: number, y: number, w: number, h: number, bg = PAPER): THREE.Mesh => {
     post(x, z, y + h / 2);
+    // Solid: the stake, and along the plate when it hangs low enough for a gnome to walk into.
+    if (y - h / 2 >= 0.95) placeRoundBox(boxes, x, z, 0.1, ground(x, z) + y + h / 2);
+    else boxes.push(...rectColliders([{ u0: -w / 2, u1: w / 2, v0: -0.06, v1: 0.06, top: y + h / 2 }], x, ground(x, z), z, yaw));
     return plate(text, x + Math.sin(yaw) * 0.08, ground(x, z) + y, z + Math.cos(yaw) * 0.08, yaw, w, h, bg);
   };
   /** A flat decal on the ground (its own material, a draw layer, lifted clear of the grass). */
@@ -75,6 +80,16 @@ export function buildBurrowDoor(scene: THREE.Scene, boxes: Box[]): void {
   standing('burrow-mound', mx, mz, E, SINK);
   // Collider: a 8 x 8 m box round the mound centre. The door spot (x -993.5) stays outside it.
   boxes.push({ minX: mx - 4, maxX: mx + 4, minZ: mz - 4, maxZ: mz + 4, h: ground(mx, mz) + 2.4 });
+  // The earth skirt round its foot (radius up to 6.7, more than 1 m high inside 6), open at the door side (east, angle 0):
+  // a ring of round colliders, and one on each earth cheek of the porch. The doorway between them stays 2.3 m wide.
+  for (let a = 0.8; a < Math.PI * 2 - 0.79; a += 0.55) {
+    const rx = mx + Math.cos(a) * 5.0, rz = mz + Math.sin(a) * 5.0;
+    placeRoundBox(boxes, rx, rz, 1.6, ground(rx, rz) + 1.2);
+  }
+  for (const side of [-1, 1]) {
+    const cz = mz + side * CHEEK_Z;
+    boxes.push({ minX: CHEEK_X - 1.1, maxX: CHEEK_X + 0.9, minZ: cz - 0.9, maxZ: cz + 0.9, h: ground(CHEEK_X, cz) + 1.8 });
+  }
 
   // ---- The round door in the flat face, bottom at ground level, no collider. -----------------------------------------
   statics.push({ id: 'burrow-door-round', x: -994.6, y: ground(-994.6, mz), z: mz, yaw: E });
@@ -187,6 +202,7 @@ export function buildBurrowDoor(scene: THREE.Scene, boxes: Box[]): void {
   const lampX = -993.8, lampZ = 302.2;
   if (getPrefab('mole-lamp-lit')) statics.push({ id: 'mole-lamp-lit', x: lampX, y: ground(lampX, lampZ), z: lampZ, yaw: E });
   post(lampX, lampZ, 1.1);
+  placeRoundBox(boxes, lampX, lampZ, 0.1, ground(lampX, lampZ) + 1.1);
 
   // ---- Signs facing east to the road. ------------------------------------------------------------------------------
   sign('THE BURROW DOOR\nLoamdeep, below\nVisitors: knock low', -989.5, 295.5, E, 1.4, 1.3, 0.8);
@@ -201,6 +217,8 @@ export function buildBurrowDoor(scene: THREE.Scene, boxes: Box[]): void {
   if (spade) {
     spade.rotation.z = 0.2;
     spade.rotation.order = 'YXZ';
+    const sp = placementOf(spade);
+    if (sp) boxes.push(...propColliders(sp));
   }
   plate('Is this yours?\nWe found it in our ceiling.', spadeX + 0.2, ground(spadeX, spadeZ) + 1.0, spadeZ, E, 0.7, 0.36);
 

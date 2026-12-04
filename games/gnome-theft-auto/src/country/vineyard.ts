@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPieces, textPlate, type HomePiece } from '../homes/pieces';
+import { placeRoundBox } from '../collide';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
 import { VINEYARD, type Footprint, type Rect, type Spot } from './types';
@@ -146,14 +147,16 @@ export function buildVineyard(scene: THREE.Scene, boxes: Box[]): void {
   }
   const lodgeTop = heightAt(lodge.x, lodge.z) + 5;
   boxes.push({ minX: lodge.x - 4, maxX: lodge.x + 4, minZ: lodge.z - 3, maxZ: lodge.z + 3, h: lodgeTop });
-  // Press-house: back and side walls, not the arch on +z.
+  // Press-house: back and side walls, and the two front wall pieces either side of the 3.5 m arch on +z (the arch stays open).
   const pressTop = heightAt(px, pz) + 4.5;
   boxes.push({ minX: px - 6, maxX: px + 6, minZ: pz - 4.5, maxZ: pz - 4.0, h: pressTop });
   boxes.push({ minX: px - 6, maxX: px - 5.5, minZ: pz - 4.0, maxZ: pz + 4.0, h: pressTop });
   boxes.push({ minX: px + 5.5, maxX: px + 6, minZ: pz - 4.0, maxZ: pz + 4.0, h: pressTop });
+  boxes.push({ minX: px - 6, maxX: px - 1.75, minZ: pz + 4.0, maxZ: pz + 4.5, h: pressTop });
+  boxes.push({ minX: px + 1.75, maxX: px + 6, minZ: pz + 4.0, maxZ: pz + 4.5, h: pressTop });
   boxes.push(...buildPieces(scene, gatePieces, 'vineyard-buildings'));
 
-  // Signs and the gate post (plain architecture; no collider).
+  // Signs and the gate post (the post is a small round collider; its plate hangs above head height).
   const postX = gate.x + 5.8, postZ = gate.z + 0.6;
   const post = new THREE.Mesh(
     new THREE.BoxGeometry(0.12, 1.4, 0.12),
@@ -161,6 +164,7 @@ export function buildVineyard(scene: THREE.Scene, boxes: Box[]): void {
   );
   post.position.set(postX, heightAt(postX, postZ) + 0.7, postZ);
   post.name = 'vineyard-sign-post';
+  placeRoundBox(boxes, postX, postZ, 0.1, heightAt(postX, postZ) + 1.4);
   scene.add(post);
   scene.add(textPlate('TRELLISDOWN VINEYARD\nKEEP OFF THE ROWS\nBY ORDER OF THE GARDENER',
     postX, heightAt(postX, postZ) + 1.25, postZ + 0.1, 0, { w: 1.4, h: 0.4 }));

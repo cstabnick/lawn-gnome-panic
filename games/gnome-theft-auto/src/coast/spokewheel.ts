@@ -13,7 +13,7 @@ import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicles';
 import { waveTime } from '../waves';
 import { COAST, COAST_ACH } from './config';
 import { nightGlowMat, onCoastNight } from './nightLights';
-import { coastSign } from './sign';
+import { coastSign, signPostBoxes } from './sign';
 import type { CoastPart } from './types';
 
 /** The wheel's angle (radians, 0..2pi) at wave-clock time t (waves.ts waveTime()): pure, the same on every client. */
@@ -60,6 +60,34 @@ export function spokewheelSetDown(): { x: number; z: number; yaw: number } {
   const w = COAST.spokewheel;
   const x = w.board.x + 1.5, z = w.board.z + 2;
   return { x, z, yaw: Math.atan2(-195 - x, 1115 - z) };
+}
+
+/** The boarding platform (stand prefab part at local z 0.25..0.85, x +-0.35, 0.02 tall): its top above the ground, m. */
+export const SPOKEWHEEL_DECK_TOP = 0.02;
+
+/** World y of the boarding platform's top (where Marram and set-down riders stand). */
+export function spokewheelDeckY(): number {
+  const w = COAST.spokewheel;
+  return heightAt(w.x, w.z) + SPOKEWHEEL_DECK_TOP * (w.radius / 1.25);
+}
+
+/**
+ * The boarding platform as a floor (G3 N1): one low box the gnome steps up onto (its top is under the 0.35 m step), plus
+ * the two tall posts standing on it and the two front rail posts. Riders are set down on top of it.
+ */
+export function spokewheelDeckBoxes(groundY: number): Box[] {
+  const w = COAST.spokewheel;
+  const S = w.radius / 1.25;
+  const out: Box[] = [{
+    minX: w.x - 0.35 * S, maxX: w.x + 0.35 * S, minZ: w.z + 0.25 * S, maxZ: w.z + 0.85 * S, h: groundY + SPOKEWHEEL_DECK_TOP * S,
+  }];
+  const post = (lx: number, lz: number, top: number): void => {
+    const cx = w.x + lx * S, cz = w.z + lz * S, r = 0.02 * S;
+    out.push({ minX: cx - r, maxX: cx + r, minZ: cz - r, maxZ: cz + r, h: groundY + top * S, shape: 'round' });
+  };
+  post(-0.25, 0.55, 0.795); post(0.25, 0.55, 0.795);
+  post(-0.3, 0.85, 0.55); post(0.3, 0.85, 0.55);
+  return out;
 }
 
 /** The colliders this module adds: four stand feet and the bell post. */
@@ -126,11 +154,15 @@ export function installSpokewheel(deps: JobsDeps): CoastPart {
     obj.rotation.y = yaw;
     root.add(obj);
   };
-  at(coastSign('THE SPOKEWHEEL\nHat on, hands in,\nwait for the bell', { w: 4, h: 1.6, post: 2 }), w.board.x - 5, w.board.z + 2);
-  at(coastSign(`${w.fare} ACORNS\nChildren free. Gulls not.`, { w: 2.6, h: 1, post: 1 }), w.board.x + 4, w.board.z + 2);
-  at(coastSign("MARRAM'S WHEEL\nMARRAM'S RULES", { w: 2.2, h: 0.9, post: 1 }), w.board.x - 3, w.board.z - 1.8);
-  at(coastSign('THE TOP IS FOR LOOKING.\nTHE BOTTOM IS FOR PAYING.', { w: 2.8, h: 1, post: 0.8 }), w.board.x + 5.5, w.board.z - 2.6);
-  at(coastSign('DO NOT RISE\nFROM YOUR TEACUP', { w: 2.2, h: 0.9, post: 0.8 }), w.board.x + 9, w.board.z - 2.6);
+  const signAtPost = (s: THREE.Object3D, x: number, z: number): void => {
+    at(s, x, z);
+    signPostBoxes(deps.world.boxes, s);
+  };
+  signAtPost(coastSign('THE SPOKEWHEEL\nHat on, hands in,\nwait for the bell', { w: 4, h: 1.6, post: 2 }), w.board.x - 5, w.board.z + 2);
+  signAtPost(coastSign(`${w.fare} ACORNS\nChildren free. Gulls not.`, { w: 2.6, h: 1, post: 1 }), w.board.x + 4, w.board.z + 2);
+  signAtPost(coastSign("MARRAM'S WHEEL\nMARRAM'S RULES", { w: 2.2, h: 0.9, post: 1 }), w.board.x - 3, w.board.z - 1.8);
+  signAtPost(coastSign('THE TOP IS FOR LOOKING.\nTHE BOTTOM IS FOR PAYING.', { w: 2.8, h: 1, post: 0.8 }), w.board.x + 5.5, w.board.z - 2.6);
+  signAtPost(coastSign('DO NOT RISE\nFROM YOUR TEACUP', { w: 2.2, h: 0.9, post: 0.8 }), w.board.x + 9, w.board.z - 2.6);
 
   // Platform dressing: a rope queue from the east towards the boarding spot (2.4 m clear lane), the bell, Marram's stool, the fare tin.
   const prop = (id: string, x: number, z: number, scale: number, yaw = 0): void => {
@@ -170,7 +202,7 @@ export function installSpokewheel(deps: JobsDeps): CoastPart {
     matB.emissiveIntensity = 3.2 * night * (0.55 - 0.45 * Math.sin(clock * 3));
   });
 
-  deps.world.boxes.push(...spokewheelLegBoxes());
+  deps.world.boxes.push(...spokewheelLegBoxes(), ...spokewheelDeckBoxes(groundY));
 
   deps.scene.add(root);
   registerCull(root, 'landmark');
@@ -272,6 +304,7 @@ export function installSpokewheel(deps: JobsDeps): CoastPart {
         const sd = spokewheelSetDown();
         deps.throwPlayer(v, 0, 0, 0);
         deps.player.respawn(sd.x, sd.z, sd.yaw);
+        deps.player.y = spokewheelDeckY(); // on the platform, not in it
         deps.player.health = hp;
         deps.hud.toast('The bell. You may get out now.');
         ringSpokewheelBell();

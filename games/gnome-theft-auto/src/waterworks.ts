@@ -7,7 +7,9 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { bedAt, heightAt } from './terrain';
+import { roundBox } from './collide';
 import { BODIES, bodyLevel, bodyRadius, bridges, canalLocks, courseProfile, shorePoint, waterLevelAt } from './water';
+import { propColliders } from './solidProps';
 import type { Box, ParkedSpot } from './types';
 
 /** One prefab to place. `solid` are its colliders; `spin` names a child to turn at 0.8 rad/s about its local x axis. */
@@ -73,6 +75,51 @@ function footprint(x: number, z: number, yaw: number, halfX: number, halfZ: numb
   return { minX, maxX, minZ, maxZ };
 }
 
+/** Prefabs whose colliders come from their own geometry (solidProps.ts) when they are built. */
+const GEOMETRY_SOLID = new Set(['stone-heron', 'waterwheel-mill']);
+/** A bridge's rail or parapet stands this far above its deck top. */
+const PARAPET_HEIGHT = 0.9;
+
+/**
+ * Colliders along both sides of a road bridge's deck: its rails and parapets stop a walker or a car falling off. Only the
+ * stretches over land get one (a box has no floor: over the water it would be a wall across the canal that boats sail
+ * under, and boats pass under the deck's sides). Each is axis aligned for a road along x or z, else a chain of round posts.
+ */
+export function bridgeParapets(b: { x: number; z: number; yaw: number; length: number; width: number; deck: number }, offset: number): Box[] {
+  const out: Box[] = [];
+  const s = Math.sin(b.yaw), c = Math.cos(b.yaw);
+  const top = b.deck + PARAPET_HEIGHT;
+  const half = 0.2;
+  const along = (u: number, side: number): { x: number; z: number } => ({
+    x: b.x + s * u + c * side * offset, z: b.z + c * u - s * side * offset,
+  });
+  const wet = (p: { x: number; z: number }): boolean => waterLevelAt(p.x, p.z) !== null;
+  const axisAligned = Math.abs(s) < 1e-3 || Math.abs(c) < 1e-3;
+  const step = axisAligned ? 1 : 0.4;
+  for (const side of [-1, 1]) {
+    let runStart: number | null = null;
+    const close = (u1: number): void => {
+      if (runStart === null) return;
+      const a = along(runStart, side), z = along(u1, side);
+      if (axisAligned) {
+        out.push({
+          minX: Math.min(a.x, z.x) - half, maxX: Math.max(a.x, z.x) + half,
+          minZ: Math.min(a.z, z.z) - half, maxZ: Math.max(a.z, z.z) + half, h: top,
+        });
+      }
+      runStart = null;
+    };
+    for (let u = -b.length / 2; u <= b.length / 2 + 1e-6; u += step) {
+      const p = along(u, side);
+      const dry = !wet(p) && !wet(along(u - 1, side)) && !wet(along(u + 1, side));
+      if (!dry) { close(u - step); continue; }
+      if (axisAligned) { if (runStart === null) runStart = u; } else out.push(roundBox(p.x, p.z, 0.3, top));
+    }
+    close(b.length / 2);
+  }
+  return out;
+}
+
 /** Ground at (x, z), or the water's bank: never below `level + 0.4`. */
 function bank(x: number, z: number, level: number): number {
   return Math.max(heightAt(x, z), level + 0.4);
@@ -96,13 +143,16 @@ export function waterworksPlan(): WaterworksPlan {
   // squash would be heavy, so no pier sinks through the bed. Deck tops always land on `b.deck`.
   for (const b of roads) {
     const need = b.deck - lowestBed(b);
+    // Rails/parapets stand at the deck's sides (canal bridge rails 5.85 from the centre line, arch parapets 5.75).
     const common = { x: b.x, z: b.z, yaw: b.yaw, scaleX: b.width / 12, scaleZ: b.length / 24 };
+    const offset = (b.width / 12) * (need >= LOW_BRIDGE_BELOW ? 5.75 : 5.85);
+    const solid = bridgeParapets(b, offset);
     if (need >= ARCH_DECK) {
-      works.push({ prefab: 'arch-road-bridge', y: b.deck - ARCH_DECK, ...common });
+      works.push({ prefab: 'arch-road-bridge', y: b.deck - ARCH_DECK, solid, ...common });
     } else if (need < LOW_BRIDGE_BELOW) {
-      works.push({ prefab: 'canal-road-bridge', y: b.deck - CANAL_DECK, ...common });
+      works.push({ prefab: 'canal-road-bridge', y: b.deck - CANAL_DECK, solid, ...common });
     } else {
-      works.push({ prefab: 'arch-road-bridge', y: b.deck - need, scaleY: need / ARCH_DECK, ...common });
+      works.push({ prefab: 'arch-road-bridge', y: b.deck - need, scaleY: need / ARCH_DECK, solid, ...common });
     }
   }
 
@@ -172,7 +222,13 @@ export function waterworksPlan(): WaterworksPlan {
     const y = bank(x, 241, level) + 0.3 - 1.8;
     works.push({
       prefab: 'wharf', x, y, z: 238, yaw: Math.PI,
-      solid: [{ minX: x - 6, maxX: x + 6, minZ: 235, maxZ: 241, h: y + 1.8 }],
+      // The quay (top 0.3 above the bank, a step) and, turned half a circle, its crate (local (2, -1), 0.9 square, top at
+      // 2.6) and small crate (local (2.9, -1.1), 0.6 square, top at 2.3), which stand on it.
+      solid: [
+        { minX: x - 6, maxX: x + 6, minZ: 235, maxZ: 241, h: y + 1.8 },
+        { minX: x - 2.45, maxX: x - 1.55, minZ: 238.55, maxZ: 239.45, h: y + 2.6 },
+        { minX: x - 3.2, maxX: x - 2.6, minZ: 238.8, maxZ: 239.4, h: y + 2.3 },
+      ],
     });
   }
   boats.push({ x: -140, z: 231, yaw: Math.PI / 2, kind: 'walnut-dinghy' });
@@ -213,7 +269,6 @@ export function waterworksPlan(): WaterworksPlan {
     const y = ravine.surface[k] - 0.4;
     works.push({
       prefab: 'waterwheel-mill', x: ox, y, z: oz, yaw: Math.atan2(nz, -nx), spin: 'wheel',
-      solid: [{ minX: ox - 2.5, maxX: ox + 2.5, minZ: oz - 2.5, maxZ: oz + 2.5, h: y + 4.6 }],
     });
   }
 
@@ -254,6 +309,7 @@ export function buildWaterworks(scene: THREE.Scene, boxes: Box[]): Waterworks {
     });
     group.add(obj);
     for (const b of w.solid ?? []) boxes.push(b);
+    if (GEOMETRY_SOLID.has(w.prefab)) boxes.push(...propColliders({ id: w.prefab, x: w.x, y: w.y, z: w.z, yaw: w.yaw, scale: 1 }));
     if (w.spin) {
       const part = obj.getObjectByName(w.spin);
       if (part) spinners.push(part);

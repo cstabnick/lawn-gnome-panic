@@ -10,8 +10,9 @@ import {
   GNOMA_TRUCK, GNOMECINO, GREENHOUSE_STRIP, HIGHWAYS, HOSPITAL, LANE_OFFSET, MULCH_CLUB, PATIO_HEIGHTS,
   PAY_N_GLAZE, ROAD_LINES, ROAD_WIDTH, SIDEWALK_WIDTH, SIDE_VALVE, SPAWN, THORNE_TOWER, VIEW, WORLD_HALF, biomeAt,
 } from './config';
-import { insideBox, roundOf } from './collide';
+import { insideBox, roundBox, roundOf } from './collide';
 import { glazeShopColliders } from './glazeBay';
+import { deckContactsAt, deckSamples, skywayDefs } from './highways/deck';
 import { type GroundKind, TILE, groundTexture, planarUv } from './textures';
 import { buildBiomes } from './biomes';
 import { REGIONS, REGION_IDS } from './levels';
@@ -42,10 +43,10 @@ import { buildUnmownGate } from './unmownGate';
 import { buildLivingWorld } from './living/build';
 import { createGnomeModel, type GnomeLook } from '@lawn/gnome';
 import { textPlate } from './homes/pieces';
-import { coastSign } from './coast/sign';
+import { coastSign, signPostBoxes } from './coast/sign';
 import { livingParked } from './living/parked';
 import { CAMPUS_PARKED } from './campus/carPark';
-import { beginPropSolids, endPropSolids } from './solidProps';
+import { beginPropSolids, endPropSolids, notePropSolids, placementOf } from './solidProps';
 
 // Phones: a lighter render keeps the frame rate up (fewer pixels, a smaller shadow map).
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -490,7 +491,8 @@ function dressMulchClub(scene: THREE.Scene, club: THREE.Group): void {
   const side = new THREE.Vector3(out.z, 0, -out.x);
   const at = (d: number, t = 0): THREE.Vector3 => door.clone().addScaledVector(out, d).addScaledVector(side, t).setY(0);
   const rope = at(5.2);
-  dropProp(scene, 'velvet-rope-post', rope.x, 0, rope.z, yaw, 1.6);
+  const ropePost = dropProp(scene, 'velvet-rope-post', rope.x, 0, rope.z, yaw, 1.6);
+  if (ropePost) notePropSolids([placementOf(ropePost)!]);
   const lou = at(3.0);
   standGnome(scene, BIG_LOU_LOOK, lou.x, 0, lou.z, yaw, 1.9);
 }
@@ -587,8 +589,14 @@ function buildAmphitheater(scene: THREE.Scene, boxes: Box[]): void {
           .rotateY(-a + Math.PI / 2)
           .translate(sx, h / 2, sz),
       );
-      if (t === tierRadii.length - 1) {
-        boxes.push({ minX: sx - 1.4, maxX: sx + 1.4, minZ: sz - 1.4, maxZ: sz + 1.4, h });
+      // CX1: the two upper tiers are seat walls: a chain of round colliders along the segment, each as wide as the tier is
+      // deep. The two low front tiers (0.65 and 1.3 m) stay open: the stage marks (stages.ts amphitheater) stand on them.
+      if (t < 2) continue;
+      const TIER_R = 0.75;
+      const n = Math.max(2, Math.ceil((segW - 2 * TIER_R) / 1.2) + 1);
+      for (let i = 0; i < n; i++) {
+        const u = n === 1 ? 0 : -(segW / 2 - TIER_R) + ((segW - 2 * TIER_R) * i) / (n - 1);
+        boxes.push(roundBox(sx - Math.sin(a) * u, sz + Math.cos(a) * u, TIER_R, h));
       }
     }
   }
@@ -991,7 +999,7 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
       boxes.push(boxOf(instantiate(scene, measure('picnic-table', { scale: 1.6 }, 0), x, z)));
     }
     for (const [x, z] of [[-40, 31], [-19, 31]]) {
-      instantiate(scene, measure('round-bush', { footprint: 4 }, 0), x, z);
+      boxes.push(roundOf(boxOf(instantiate(scene, measure('round-bush', { footprint: 4 }, 0), x, z))));
     }
   };
   const parkWalkPoints = (): void => {
@@ -1104,6 +1112,7 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
     sign.position.set(44, 0, -75.5);
     sign.rotation.y = 0;
     scene.add(sign);
+    signPostBoxes(boxes, sign);
   };
 
   for (let i = 0; i < EDGES.length - 1; i++) {
@@ -1195,6 +1204,27 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
 
   // Street lamps: every 25 units along the outer edge of each sidewalk, one instanced mesh per lamp part.
   const lampTemplate = buildPrefab('mushroom-lamp', { scale: 1.4, lights: false });
+  const LAMP_POLE_TOP = 1.5;
+  const LAMP_POLE_GONE = -1000; // a box whose top is below every floor stops nobody
+  // Where a skyway crack drops a car or a body: no pole stands there (highways/deck.test.ts keeps the landing strip clear).
+  const landings: { x: number; z: number }[] = [];
+  for (const def of skywayDefs()) {
+    for (const c of def.cracks ?? []) {
+      const ss = deckSamples(def.id, 1);
+      for (let a = c.along - c.length / 2 - 1; a <= c.along + c.length / 2 + 1; a += 1) {
+        const q = ss.reduce((p, r) => (Math.abs(r.along - a) < Math.abs(p.along - a) ? r : p));
+        for (let out = 0; out <= 9; out += 1) {
+          landings.push({ x: q.x + c.side * q.dirZ * (def.width / 2 + out), z: q.z - c.side * q.dirX * (def.width / 2 + out) });
+        }
+      }
+    }
+  }
+  // Lamps that stage walks and marks pass through (bus-stop commuter, brenda-throne approach and getaway): left walk-through.
+  const STAGE_LAMPS: [number, number][] = [[-7.5, 12.5], [-7.5, 162.5], [-7.5, 212.5]];
+  const inLanding = (x: number, z: number): boolean => STAGE_LAMPS.some(([lx, lz]) => Math.hypot(lx - x, lz - z) < 0.5)
+    || landings.some((l) => Math.hypot(l.x - x, l.z - z) < 0.9)
+    // ...nor inside a ramp's embankment or under the low part of a deck (the skyway's own walls and columns stand there).
+    || [0, 1.5, -1.5].some((dx) => [0, 1.5, -1.5].some((dz) => deckContactsAt(x + dx, z + dz).some((c) => c.solid || c.surfaceY - c.land < 5.8)));
   const lampPlacements: THREE.Matrix4[] = [];
   const lampSpots: {
     x: number;
@@ -1203,6 +1233,8 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
     intact: boolean;
     resetT: number;
     baseMatrix: THREE.Matrix4;
+    /** The pole's round collider (CX1): stands while the lamp does, parked below the floor while it is knocked down. */
+    box: Box;
   }[] = [];
   for (const axis of ['vert', 'horz'] as Axis[]) {
     for (const v of ROAD_LINES) {
@@ -1215,6 +1247,8 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
           const x = axis === 'vert' ? off : t;
           const z = axis === 'vert' ? t : off;
           const baseMatrix = new THREE.Matrix4().makeTranslation(x, 0, z);
+          const box = roundBox(x, z, 0.12, LAMP_POLE_TOP);
+          if (!inLanding(x, z)) boxes.push(box);
           lampSpots.push({
             x,
             z,
@@ -1222,6 +1256,7 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
             intact: true,
             resetT: 0,
             baseMatrix,
+            box,
           });
           lampPlacements.push(baseMatrix);
         }
@@ -1252,6 +1287,7 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
   ): void {
     lamp.intact = false;
     lamp.resetT = 35;
+    lamp.box.h = LAMP_POLE_GONE;
     for (const inst of lampMeshes) {
       inst.setMatrixAt(lamp.index, LAMP_HIDDEN);
       inst.instanceMatrix.needsUpdate = true;
@@ -1390,7 +1426,9 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
   for (const p of CAMPUS_PARKED) parked.push(p); // FX14 G5#16: the campus car park
 
   // CX1 (L126): every solid-looking static prop the builders left without a collider gets one from its geometry.
-  endPropSolids(boxes);
+  // `?solids=0` skips it (perf comparisons only).
+  if (!(typeof location !== 'undefined' && new URLSearchParams(location.search).get('solids') === '0')) endPropSolids(boxes);
+  else endPropSolids([]);
 
   yield;
   // ---- Road graph output and the World ------------------------------------------------------------------------------
@@ -1453,6 +1491,7 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
           lamp.resetT -= dt;
           if (lamp.resetT <= 0 && Math.hypot(playerX - lamp.x, playerZ - lamp.z) > 80) {
             lamp.intact = true;
+            lamp.box.h = LAMP_POLE_TOP;
             for (let p = 0; p < lampMeshes.length; p++) {
               lampRestoreMat.multiplyMatrices(lamp.baseMatrix, lampPartMatrices[p]);
               lampMeshes[p].setMatrixAt(lamp.index, lampRestoreMat);

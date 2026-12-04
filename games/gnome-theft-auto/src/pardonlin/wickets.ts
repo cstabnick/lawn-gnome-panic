@@ -8,7 +8,10 @@ import { buildPrefab, buildStaticPrefabs, getPrefab, type StaticPrefabPlacement 
 import type { Box } from '../types';
 import { heightAt } from '../terrain';
 import { addGroundToGeometry, placeOnGround } from '../terrainMesh';
+import { placeRoundBox } from '../collide';
+import { placementOf } from '../solidProps';
 import { bakeGnomeCrowd } from './crowd';
+import { fullHeightColliders } from './fullHeight';
 import type { PlanSign } from './plan';
 import { buildSignText } from './town';
 import { GRAND_HUT, WICKET_CARS, WICKET_QUEUE, WICKET_SUITCASES } from './wicketFolk';
@@ -54,6 +57,12 @@ function place(scene: THREE.Scene, id: string, x: number, z: number, yaw: number
   placeOnGround(obj, x, z);
   scene.add(shadowed(obj));
   return obj;
+}
+
+/** The collider of a placed prefab from its footprint at full height (CX1): a sign post, a suitcase, a crate. */
+function solidProp(boxes: Box[], obj: THREE.Object3D | null): void {
+  const p = obj ? placementOf(obj) : null;
+  if (p) boxes.push(...fullHeightColliders(p));
 }
 
 /** A solid collider for a placed object: its world footprint and its top. */
@@ -125,15 +134,15 @@ export function buildWickets(scene: THREE.Scene, boxes: Box[]): void {
     if (hut) solid(boxes, hut);
 
     // The sign: east of the fence, facing east toward arriving traffic (local +z turned to +x).
-    place(scene, 'wicket-sign', SIGN_X, rz + SIGN_DZ, Math.PI / 2);
+    solidProp(boxes, place(scene, 'wicket-sign', SIGN_X, rz + SIGN_DZ, Math.PI / 2));
   }
 
   // ---- The Grand Wicket vignette (z -30): the queue of luggage at the south side of the gap, the cone at the line -----
   const gz = GAPS[1] + HUT_DZ;
-  place(scene, 'lost-suitcase', -1368, gz + 0.5, 0.4);
-  place(scene, 'lost-suitcase', -1364, gz - 0.3, -0.2);
-  place(scene, 'crate', -1358, gz + 0.2, 0.1);
-  place(scene, 'traffic-cone', -1376, gz - 1.5, 0);
+  solidProp(boxes, place(scene, 'lost-suitcase', -1368, gz + 0.5, 0.4));
+  solidProp(boxes, place(scene, 'lost-suitcase', -1364, gz - 0.3, -0.2));
+  solidProp(boxes, place(scene, 'crate', -1358, gz + 0.2, 0.1));
+  solidProp(boxes, place(scene, 'traffic-cone', -1376, gz - 1.5, 0));
 
   // ---- The customs counter: a ledge under the hut's window, a hat and the stamp on it ----------------------------------
   // The hut is yawed PI, so its window faces north (the road); the window's sill is 1.2 m up and the ledge top is at 0.155
@@ -157,7 +166,11 @@ export function buildWickets(scene: THREE.Scene, boxes: Box[]): void {
     // Nose west, so the car is long in x; fully off the 7 m road (its far side is 2.6 m from the verge line).
     boxes.push({ minX: c.x - 1.05, maxX: c.x + 1.05, minZ: c.z - 0.65, maxZ: c.z + 0.65, h: heightAt(c.x, c.z) + 1.3 });
   }
-  for (const [x, z, yaw] of WICKET_SUITCASES) still.push({ id: 'lost-suitcase', x, y: heightAt(x, z), z, yaw });
+  for (const [x, z, yaw] of WICKET_SUITCASES) {
+    const suitcase = { id: 'lost-suitcase', x, y: heightAt(x, z), z, yaw };
+    still.push(suitcase);
+    boxes.push(...fullHeightColliders(suitcase));
+  }
   scene.add(buildStaticPrefabs(still.filter((p) => getPrefab(p.id)), { lights: false, name: 'wicket-props' }));
 
   const plates: PlanSign[] = [
@@ -168,6 +181,8 @@ export function buildWickets(scene: THREE.Scene, boxes: Box[]): void {
   ];
   scene.add(buildSignText(plates));
 
+  // The baked travellers stand still in the queue: a round collider each, gnome height.
+  for (const t of WICKET_QUEUE) placeRoundBox(boxes, t.x, t.z, 0.3, heightAt(t.x, t.z) + 1.5);
   const travellers = bakeGnomeCrowd(WICKET_QUEUE, 'wicket-travellers');
   if (travellers) scene.add(travellers);
 }

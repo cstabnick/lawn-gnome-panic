@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
 import { buildStaticCells } from './cull';
+import { roundBox } from './collide';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { mulberry32 } from '@lawn/level';
 import { AIRFIELD, BASE, CITY_HALF, COLORS, HIGHWAYS, ROAD_WIDTH, WORLD_HALF, biomeAt, type Highway } from './config';
@@ -494,6 +495,8 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
       b.rotation.y = p.rot ?? 0;
       scene.add(b);
       banners.push(b as THREE.Group);
+      // The pole is solid (the flag is not): a small round collider on it, the pole's own width.
+      addBox(roundBox(p.x, p.z, 0.1, new THREE.Box3().setFromObject(b).max.y));
       return;
     }
     if (p.prefab === 'windsock') {

@@ -11,6 +11,7 @@ import { homeOf, registerHome } from '../homes/data';
 import { buildPieces, planPieces, prefabBox, signBoard, textPlate, type HomePiece } from '../homes/pieces';
 import type { JobsDeps } from '../jobs/types';
 import { playAt } from '../sound/bus';
+import { propColliders } from '../solidProps';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
 import { setTelescopeClock } from './observatoryInterior';
@@ -228,9 +229,11 @@ export function buildObservatory(scene: THREE.Scene, boxes: Box[]): void {
     paid.name = 'anthill-north-paid';
     const put = (g: THREE.Group, p: HomePiece): void => { const o = stand(p); if (o) g.add(o); };
     put(unpaid, doorPiece);
-    const bx = north.x + cs * 2.2 + sn * 0.6, bz = north.z - sn * 2.2 + cs * 0.6;
+    const bx = north.x + cs * 4.0 + sn * 0.6, bz = north.z - sn * 4.0 + cs * 0.6;
     const invoice = signBoard({ front: 'SUGAR RENT\nOVERDUE\n(AGAIN)', back: 'SEE OTHER SIDE', x: bx, z: bz, yaw: north.yaw, scale: 0.8 });
     invoice.piece.solid = false;
+    // The rent board stands solid where it is (its piece is not, so the paid/unpaid swap leaves one collider).
+    boxes.push(...propColliders({ id: 'garden-sign', x: bx, y: heightAt(bx, bz), z: bz, yaw: north.yaw, scale: 0.8 }));
     put(unpaid, invoice.piece);
     unpaid.add(invoice.plates);
     for (let i = 0; i < 6; i++) {

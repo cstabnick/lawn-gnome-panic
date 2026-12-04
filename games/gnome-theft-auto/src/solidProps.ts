@@ -16,6 +16,7 @@ import { buildPrefab, getPrefab, type StaticPrefabPlacement } from '@lawn/prefab
 import type { Box } from './types';
 import { mowableAt } from './flora/kinds';
 import { seedOf } from './flora/harvest';
+import { KEEP_CLEAR, type KeepClear } from './solidClear';
 
 /** Heights (m above the placement's base) of the body band: what a walking gnome (1 m tall) bumps into. */
 export const BAND = { low: 0.15, high: 1.0 } as const;
@@ -58,16 +59,8 @@ export const WALK_THROUGH: ReadonlyMap<string, string> = new Map<string, string>
   ['giant-fern', 'ferns are brushed aside (L113, flora/types.ts)'],
 ]);
 
-/** A spot no new collider from endPropSolids may touch: a stage mark, a cutscene walk, a quest spot, a doorway. */
-export interface KeepClear { x: number; z: number; r: number; why: string }
-
-/**
- * Spots kept clear of automatic colliders (world metres, radius r). A collider that would overlap one is not added, so
- * the prop there stays walk-through. Each entry names what needs the space; prefer moving the prop when its builder is
- * not a quest or cutscene file. Checked by the coverage test like WALK_THROUGH.
- */
-export const KEEP_CLEAR: readonly KeepClear[] = [
-];
+// KEEP_CLEAR (spots no automatic collider may touch: stage marks, cutscene walks, quest spots) lives in solidClear.ts.
+export { KEEP_CLEAR, type KeepClear } from './solidClear';
 
 /** The first KEEP_CLEAR spot a box overlaps (round boxes as their square), or null. */
 export function keepClearHit(b: Box): KeepClear | null {
@@ -385,13 +378,22 @@ export function rectColliders(rects: readonly FootRect[], x: number, y: number, 
   return out;
 }
 
+/** A placement's heading, and whether it leans more than 20 degrees (from `rot` when set, else upright at `yaw`). */
+export function orientOf(p: StaticPrefabPlacement): { yaw: number; tipped: boolean } {
+  if (!p.rot) return { yaw: p.yaw ?? 0, tipped: false };
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rot[0], p.rot[1], p.rot[2], 'XYZ'));
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+  return { yaw: new THREE.Euler().setFromQuaternion(q, 'YXZ').y, tipped: up.y < Math.cos(0.35) };
+}
+
 /** The colliders a static placement should have (empty when it is not solid-looking). */
 export function propColliders(p: StaticPrefabPlacement): Box[] {
   const s = p.scale ?? 1;
   if (!looksSolid(p.id, s)) return [];
-  if (p.rot && (Math.abs(p.rot[0]) > 0.35 || Math.abs(p.rot[2]) > 0.35)) return []; // tipped over: lying, not standing
+  const o = orientOf(p);
+  if (o.tipped) return []; // tipped over: lying, not standing
   const fp = prefabFootprint(p.id, s)!;
-  const yaw = p.rot ? p.rot[1] : (p.yaw ?? 0);
+  const yaw = o.yaw;
   return rectColliders(solidRects(fp), p.x, p.y ?? 0, p.z, yaw);
 }
 
@@ -406,12 +408,12 @@ export function placementOf(obj: THREE.Object3D): StaticPrefabPlacement | null {
   obj.updateWorldMatrix(true, false);
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
   obj.matrixWorld.decompose(p, q, sc);
-  const e = new THREE.Euler().setFromQuaternion(q, 'XYZ');
-  const tilted = Math.abs(e.x) > 1e-3 || Math.abs(e.z) > 1e-3;
+  // Tilted when its up axis leans (any yaw alone keeps it upright; an XYZ Euler of a half turn reads x = z = pi).
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
   const yaw = new THREE.Euler().setFromQuaternion(q, 'YXZ').y;
-  return tilted
-    ? { id, x: p.x, y: p.y, z: p.z, rot: [e.x, e.y, e.z], scale: sc.y }
-    : { id, x: p.x, y: p.y, z: p.z, yaw, scale: sc.y };
+  if (up.y > 0.9995) return { id, x: p.x, y: p.y, z: p.z, yaw, scale: sc.y };
+  const e = new THREE.Euler().setFromQuaternion(q, 'XYZ');
+  return { id, x: p.x, y: p.y, z: p.z, rot: [e.x, e.y, e.z], scale: sc.y };
 }
 
 /** Sample points of footprint rectangles placed at (x, z, yaw): a 3 x 3 grid per rectangle (inset 15%). */
@@ -517,7 +519,7 @@ export function endPropSolids(boxes: Box[]): number {
     const bs = propColliders(p);
     if (!bs.length) continue;
     const fp = prefabFootprint(p.id, p.scale ?? 1)!;
-    const yaw = p.rot ? p.rot[1] : (p.yaw ?? 0);
+    const yaw = orientOf(p).yaw;
     const pts = footprintSamples(solidRects(fp), p.x, p.z, yaw);
     if (idx.coverage(pts, (p.y ?? 0) + 0.35) >= SOLID.coveredAt) continue;
     let any = false;

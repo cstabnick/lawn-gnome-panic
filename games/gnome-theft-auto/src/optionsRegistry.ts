@@ -74,6 +74,8 @@ export interface OptionsSection {
   order: number;
   /** Custom content (pickers, status lines, notes), drawn after the rows registered for this section. */
   mount?: (el: HTMLElement) => OptionsSectionHooks | void;
+  /** Draw `mount` before the rows (a note right under the heading) rather than after them. */
+  mountFirst?: boolean;
 }
 
 /** Built-in sections and their order. Other epics: reuse one of these ids, or register your own section. */
@@ -101,9 +103,10 @@ export function registerOptionsSection(
   title: string,
   mount?: OptionsSection['mount'],
   order?: number,
+  mountFirst?: boolean,
 ): void {
   const builtIn = (SECTIONS as Record<string, { title: string; order: number }>)[id];
-  sections.set(id, { id, title, mount, order: order ?? builtIn?.order ?? 50 });
+  sections.set(id, { id, title, mount, mountFirst, order: order ?? builtIn?.order ?? 50 });
   changed();
 }
 
@@ -122,6 +125,7 @@ export interface ResolvedSection {
   title: string;
   order: number;
   mount?: OptionsSection['mount'];
+  mountFirst?: boolean;
   rows: OptionDef[];
 }
 
@@ -138,6 +142,7 @@ export function listOptionSections(): ResolvedSection[] {
         title: reg?.title ?? builtIn?.title ?? id,
         order: reg?.order ?? builtIn?.order ?? 50,
         mount: reg?.mount,
+        mountFirst: reg?.mountFirst,
         rows: [],
       };
       out.set(id, s);

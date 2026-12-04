@@ -457,6 +457,23 @@ function storeSaves(s: Record<string, QuestSave>): void {
   }
 }
 
+/** The id of the last contract the waiting-hint toast announced, so a new one is toasted once, not on every load. */
+const HINT_KEY = 'gta-hinted-contract';
+function hintedId(): string | null {
+  try {
+    return localStorage.getItem(HINT_KEY);
+  } catch {
+    return null;
+  }
+}
+function rememberHint(id: string): void {
+  try {
+    localStorage.setItem(HINT_KEY, id);
+  } catch {
+    /* blocked storage: the hint may repeat, which is harmless */
+  }
+}
+
 export function createQuests(
   deps: QuestDeps,
   questList: readonly QuestDef[] = QUESTS,
@@ -919,10 +936,18 @@ export function createQuests(
     },
 
     hint() {
+      // Toast only a contract that is new since the last announcement (the one stored id covers both lines).
+      const announce = (g: GiverDef, text: string): string | null => {
+        const qd = questList.find((q) => q.giver === g.id && isMarked(q));
+        if (!qd) return text;
+        if (qd.id === hintedId()) return null;
+        rememberHint(qd.id);
+        return text;
+      };
       const waiting = Object.values(giversMap).filter((g) => markedAt(g.id));
       const main = waiting.find((g) => giverKind(g.id) === 'main');
-      if (main) return `A contract is waiting at ${main.name}.`;
-      if (waiting.length > 0) return `A side job is waiting at ${waiting[0].name}.`;
+      if (main) return announce(main, `A contract is waiting at ${main.name}.`);
+      if (waiting.length > 0) return announce(waiting[0], `A side job is waiting at ${waiting[0].name}.`);
       return null;
     },
 

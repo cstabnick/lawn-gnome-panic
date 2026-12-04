@@ -124,6 +124,7 @@ defineInterior({
   exit: { x: door.x + 2, z: door.z, yaw: Math.PI / 2 },
   size: { w: 36, d: 24, h: 8 },
   theme: WAREHOUSE_THEME,
+  floor: 'concrete',
   ambience: 'silent',
   build(kit) {
     kit.room();

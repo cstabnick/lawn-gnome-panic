@@ -22,6 +22,7 @@ defineInterior({
   exit: LOAMDEEP.exit,
   size: LOAMDEEP.size,
   theme: 'burrow',
+  floor: 'earth',
   prompt: 'Go down to Loamdeep',
   build(kit) {
     kit.room({ theme: 'burrow' });

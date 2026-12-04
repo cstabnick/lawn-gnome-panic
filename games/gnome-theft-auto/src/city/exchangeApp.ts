@@ -10,7 +10,7 @@ import type { GiverDef, QuestDef, QuestSave } from '../quests/types';
 import { unlockMet, unlockRule } from '../quests/unlocks';
 import { closeGnomlet, isGnomletOpen, openGnomlet } from '../gnomlet/gnomlet';
 import { mountGnomletApp, type GnomletCtx } from '../gnomlet/registry';
-import { formatAcorns, kitBtn, kitCard, kitChip, kitEl, kitSection } from '../gnomlet/kit';
+import { formatAcorns, kitBtn, kitCard, kitChip, kitEl, kitEmpty, kitSection } from '../gnomlet/kit';
 import { clientOf } from './cityCast';
 import { placeName } from './places';
 
@@ -151,8 +151,15 @@ export function installKerbsideExchange(deps: ExchangeDeps): Exchange {
     });
   }
 
-  function cardList(rows: readonly ExchangeRow[], tappable: boolean): HTMLElement {
-    if (rows.length === 0) return kitEl('div', 'gnl-note', 'None right now.');
+  /** An empty Active or Open tab: say so, and offer the Jobs app where the work is (G9#7). */
+  const noJobs = (): HTMLElement => kitEmpty({
+    icon: '📋',
+    text: 'No jobs here right now.',
+    action: { label: 'Ask Pip for work', run: () => openGnomlet('jobs') },
+  });
+
+  function cardList(rows: readonly ExchangeRow[], tappable: boolean, empty?: () => HTMLElement): HTMLElement {
+    if (rows.length === 0) return empty ? empty() : kitEl('div', 'gnl-note', 'None right now.');
     const list = kitEl('div', 'gnl-list');
     for (const r of rows) list.append(rowCard(r, tappable));
     return list;
@@ -169,8 +176,8 @@ export function installKerbsideExchange(deps: ExchangeDeps): Exchange {
 
     root.replaceChildren();
     root.append(kitEl('div', 'gnl-note', "Dot Pennywort's board · Central Bus Stop"));
-    root.append(kitSection('Active'), cardList(of('active'), true));
-    root.append(kitSection('Open'), cardList(of('open'), true));
+    root.append(kitSection('Active'), cardList(of('active'), true, noJobs));
+    root.append(kitSection('Open'), cardList(of('open'), true, noJobs));
     root.append(kitSection('Locked'), cardList(locked.shown, false));
     if (locked.more > 0) root.append(kitEl('div', 'gnl-note', `and ${locked.more} more`));
     root.append(kitSection('Done'), kitEl('div', 'gnl-note', `${of('done').length} of ${current.length} jobs done`));

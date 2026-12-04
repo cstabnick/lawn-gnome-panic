@@ -88,6 +88,20 @@ describe('big-map label layout', () => {
     for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) expect(overlaps(spots[i].box, spots[j].box)).toBe(false);
   });
 
+  it('keeps names off obstacles: the other side, else skipped', () => {
+    const wish: MapLabelWish = { text: 'Double Pot', x: 100, y: 100, side: 'below', size: 11, prio: 1 };
+    // A badge row where the name would print (below the point).
+    const below = { x: 60, y: 112, w: 80, h: 14 };
+    const flipped = layoutMapLabels([wish], measure, 300, 300, [below]);
+    expect(flipped).toHaveLength(1);
+    expect(flipped[0].y).toBeLessThan(100);
+    // Obstacles on both sides: the name is dropped.
+    const above = { x: 60, y: 76, w: 80, h: 14 };
+    expect(layoutMapLabels([wish], measure, 300, 300, [below, above])).toHaveLength(0);
+    // No obstacles: unchanged.
+    expect(layoutMapLabels([wish], measure, 300, 300)[0].y).toBe(120);
+  });
+
   it('keeps a name by the edge inside the map: slides in from the sides, flips at the top and bottom', () => {
     const W = 366; // a 390 px wide phone's big map
     const left = layoutMapLabels([{ text: 'Lost & Found Speedway', x: 6, y: 150, side: 'below', size: 11, prio: 1 }], measure, W, W)[0];

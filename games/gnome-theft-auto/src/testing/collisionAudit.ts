@@ -134,6 +134,24 @@ function islands(geo: THREE.BufferGeometry): { id: Int32Array; count: number } {
   return { id, count: ids.size };
 }
 
+/**
+ * A sheet draped over the ground (a road or path ribbon, a decal strip, an ice disc): nearly all of its area faces up
+ * and it is thin everywhere, so its height range is only the slope it lies on. Walked on, never a wall.
+ */
+function drapedSheet(tris: Float32Array, n: number): boolean {
+  let up = 0, all = 0;
+  for (let t = 0; t < n; t++) {
+    const o = t * 9;
+    const ax = tris[o + 3] - tris[o], ay = tris[o + 4] - tris[o + 1], az = tris[o + 5] - tris[o + 2];
+    const bx = tris[o + 6] - tris[o], by = tris[o + 7] - tris[o + 1], bz = tris[o + 8] - tris[o + 2];
+    const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
+    const a = Math.hypot(cx, cy, cz);
+    all += a;
+    if (Math.abs(cy) > 0.8 * a) up += a;
+  }
+  return all > 0 && up / all > 0.92;
+}
+
 /** Owners never audited as meshes: the ground itself. */
 const GROUND_OWNERS = new Set(['terrain-chunks']);
 
@@ -193,6 +211,7 @@ function meshSolids(mesh: THREE.Mesh, scene: THREE.Object3D, out: Solid[], skipp
     for (let k = 0; k < isl.count; k++) {
       const s = soups[k];
       if (s.n === 0 || s.y1 - s.y0 < 0.5) continue;
+      if (drapedSheet(s.tris, s.n / 9)) { skipped.push({ reason: 'draped', owner, id: mesh.name, x: s.tris[0], z: s.tris[2] }); continue; }
       // Quick size reject before rasterising: islands spread wider than maxBase both ways are ground.
       const rects = footprintOfTriangles(s.tris, s.y0);
       const solid = solidOnly(rects);

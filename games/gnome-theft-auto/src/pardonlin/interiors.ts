@@ -224,7 +224,7 @@ defineInterior({
     const postXs = [-8, -6, -4, -2];
     for (const zs of [-1.95, 1.95]) {
       postXs.forEach((x, i) => {
-        kit.block(0.1, 0.95, 0.1, x, zs, { color: GOLD, solid: false });
+        kit.block(0.1, 0.95, 0.1, x, zs, { color: GOLD });
         kit.block(0.2, 0.05, 0.2, x, zs, { color: GOLD, solid: false });
         if (i < postXs.length - 1) kit.block(2.05, 0.04, 0.04, x + 1, zs, { y: 0.72, color: 0x7b1f2b, solid: false });
       });
@@ -284,7 +284,7 @@ defineInterior({
     putIf(kit, 'pl-music-stand', 2.8, 3.2, Math.PI * 0.6);
     putIf(kit, 'pl-music-stand', 4.0, 4.4, Math.PI * 0.75);
     putIf(kit, 'pl-music-stand', 5.2, 3.0, Math.PI * 0.5);
-    putIf(kit, 'pl-cello', 3.0, 5.0, Math.PI * 0.8, { solid: false });
+    putIf(kit, 'pl-cello', 3.0, 5.0, Math.PI * 0.8);
     const accStool = kit.put('stool', 2.2, 1.6, 0);
     putIf(kit, 'pl-accordion', 2.2, 1.6, 0.6, { y: topOf(accStool), solid: false, size: 0.5 });
     kit.put('gsr-upright-piano', 6.5, 6.35, Math.PI);

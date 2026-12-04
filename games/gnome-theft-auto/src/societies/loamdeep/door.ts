@@ -88,7 +88,7 @@ export function buildBurrowDoor(scene: THREE.Scene, boxes: Box[]): void {
   }
   for (const side of [-1, 1]) {
     const cz = mz + side * CHEEK_Z;
-    boxes.push({ minX: CHEEK_X - 1.1, maxX: CHEEK_X + 0.9, minZ: cz - 0.9, maxZ: cz + 0.9, h: ground(CHEEK_X, cz) + 1.8 });
+    boxes.push({ minX: CHEEK_X - 1.1, maxX: CHEEK_X + 0.9, minZ: cz - 1.15, maxZ: cz + 1.15, h: ground(CHEEK_X, cz) + 1.8 }); // the lump is 1.15 deep
   }
 
   // ---- The round door in the flat face, bottom at ground level, no collider. -----------------------------------------
@@ -207,9 +207,9 @@ export function buildBurrowDoor(scene: THREE.Scene, boxes: Box[]): void {
   // ---- Signs facing east to the road. ------------------------------------------------------------------------------
   sign('THE BURROW DOOR\nLoamdeep, below\nVisitors: knock low', -989.5, 295.5, E, 1.4, 1.3, 0.8);
   // The gnome sign is crooked, with the mole plate tidily right under it.
-  const warn = sign('WARNING: MOLES.\nROOT-EATERS.\nKEEP SPADES HANDY.\n(HOA Pest Notice 12)', -987.5, 309, E, 1.5, 1.3, 0.9, 0xfff2a8);
+  const warn = sign('WARNING: MOLES.\nROOT-EATERS.\nKEEP SPADES HANDY.\n(HOA Pest Notice 12)', -987.5, 310.4, E, 1.5, 1.3, 0.9, 0xfff2a8);
   warn.rotation.z = 0.06;
-  plate('We eat grubs.\nThe grubs eat the roots.\nKind regards.', -987.5 + 0.08, ground(-987.5, 309) + 0.8, 309, E, 0.7, 0.36, 0xfffdf5);
+  plate('We eat grubs.\nThe grubs eat the roots.\nKind regards.', -987.5 + 0.08, ground(-987.5, 310.4) + 0.8, 310.4, E, 0.7, 0.36, 0xfffdf5);
 
   // ---- Vignette 1: a gnome's spade stuck in a molehill, with a polite note tied to the handle. ---------------------
   const spadeX = -1006, spadeZ = 309;

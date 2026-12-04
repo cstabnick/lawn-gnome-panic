@@ -6,8 +6,7 @@ import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Box } from './types';
 import { placeRoundBox } from './collide';
-import { placementOf } from './solidProps';
-import { fullHeightColliders } from './pardonlin/fullHeight';
+import { placementOf, propColliders } from './solidProps';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { COLORS } from './config';
 import { ROUNDABOUTS, islandRadius, spokeMouths, type Roundabout, type SpokeMouth } from './roundabouts';
@@ -44,7 +43,7 @@ function place(scene: THREE.Scene, id: string, x: number, z: number, yaw: number
 /** The collider of a placed prefab, from its footprint at full height (CX1): what the island's dressing looks like it is. */
 function solidOf(obj: THREE.Object3D, boxes: Box[]): void {
   const p = placementOf(obj);
-  if (p) boxes.push(...fullHeightColliders(p));
+  if (p) boxes.push(...propColliders(p));
 }
 
 /** The planter in the middle of the island, scaled so its footprint radius is a third of the island radius. */

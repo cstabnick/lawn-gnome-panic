@@ -126,8 +126,8 @@ defineInterior({
     kit.put('scribbled-note', -0.9, 4.45, -0.6, { solid: false, size: 0.18, y: 0.03 });
 
     // A vignette without text: Hyssop's welcome plant, left on a parcel by the window and never watered.
-    const parcel = kit.put('parcel-box', 4.9, -4.2, 0, { solid: false });
-    kit.put('plant', 4.9, -4.2, 0, { y: topOf(parcel, 0.4), solid: false });
+    const parcel = kit.put('parcel-box', 4.9, -4.2, 0);
+    kit.put('plant', 4.9, -4.2, 0, { y: topOf(parcel, 0.4) });
 
     // Moving day: boxes by the east wall, until the player has placed six pieces ("not unpacked yet").
     if (placedCount(l) < 6) {

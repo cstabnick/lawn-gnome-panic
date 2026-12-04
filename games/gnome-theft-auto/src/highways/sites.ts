@@ -220,10 +220,13 @@ function dressSite(site: SkywaySite, root: THREE.Group, boxes: Box[]): void {
 
   // The badge stays where skyways.ts puts it. Its post is clear of the deck (checked by the test), but its board is
   // allowed to sit closer than DECK_CLEAR: the site's position is fixed data.
-  const occupied: Rect[] = [{ minX: site.x - 0.85, maxX: site.x + 0.85, minZ: site.z - 0.15, maxZ: site.z + 0.15 }];
-  const signY = heightAt(site.x, site.z);
-  g.add(spawn({ id: 'site-sign-local-404', x: site.x, y: signY, z: site.z, yaw: 0 }));
-  boxes.push(...propColliders({ id: 'site-sign-local-404', x: site.x, y: signY, z: site.z, yaw: 0, scale: SITE_SCALE }));
+  // CX1: the sign stands SIGN_SET m off the badge point, so the point itself (a quest visit spot) is clear of its two posts.
+  const SIGN_SET = 2.5;
+  const signZ = site.z + SIGN_SET;
+  const occupied: Rect[] = [{ minX: site.x - 0.85, maxX: site.x + 0.85, minZ: signZ - 0.15, maxZ: signZ + 0.15 }];
+  const signY = heightAt(site.x, signZ);
+  g.add(spawn({ id: 'site-sign-local-404', x: site.x, y: signY, z: signZ, yaw: 0 }));
+  boxes.push(...propColliders({ id: 'site-sign-local-404', x: site.x, y: signY, z: signZ, yaw: 0, scale: SITE_SCALE }));
 
   const grid = gridCands(yard, [0, HALF_PI]);
   const big = ['site-tower-crane', 'site-office', 'site-cement-mixer', 'site-portaloo', 'site-plank-stack'];

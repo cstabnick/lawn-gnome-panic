@@ -46,7 +46,7 @@ import { textPlate } from './homes/pieces';
 import { coastSign, signPostBoxes } from './coast/sign';
 import { livingParked } from './living/parked';
 import { CAMPUS_PARKED } from './campus/carPark';
-import { beginPropSolids, endPropSolids, notePropSolids, placementOf } from './solidProps';
+import { beginPropSolids, endPropSolids, notePropSolids, placementOf, rectColliders } from './solidProps';
 
 // Phones: a lighter render keeps the frame rate up (fewer pixels, a smaller shadow map).
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -559,6 +559,8 @@ function buildThorneTower(scene: THREE.Scene, boxes: Box[], rnd: () => number): 
   boxes.push(box);
 }
 
+const AMPH_OPEN: [number, number][] = [[-81.3, -82.5], [-87.3, -78.5]];
+
 /** Turfton Amphitheater: sunken plaza, raised covered stage, and 4 stepped seating tiers inside (-90, -90). */
 function buildAmphitheater(scene: THREE.Scene, boxes: Box[]): void {
   const { x: cx, z: cz } = AMPHITHEATER;
@@ -590,13 +592,17 @@ function buildAmphitheater(scene: THREE.Scene, boxes: Box[]): void {
           .translate(sx, h / 2, sz),
       );
       // CX1: the two upper tiers are seat walls: a chain of round colliders along the segment, each as wide as the tier is
-      // deep. The two low front tiers (0.65 and 1.3 m) stay open: the stage marks (stages.ts amphitheater) stand on them.
+      // deep. The two low front tiers (0.65 and 1.3 m) stay open: the stage marks (stages.ts amphitheater) stand on them,
+      // and the stage test counts any box under a mark as "inside a collider" (tried; failed on 6 marks).
       if (t < 2) continue;
       const TIER_R = 0.75;
       const n = Math.max(2, Math.ceil((segW - 2 * TIER_R) / 1.2) + 1);
       for (let i = 0; i < n; i++) {
         const u = n === 1 ? 0 : -(segW / 2 - TIER_R) + ((segW - 2 * TIER_R) * i) / (n - 1);
-        boxes.push(roundBox(sx - Math.sin(a) * u, sz + Math.cos(a) * u, TIER_R, h));
+        const bx = sx - Math.sin(a) * u, bz = sz + Math.cos(a) * u;
+        // founders-boot-intro puts cameras at (-81.3, -82.5) and (-87.3, -78.5) on tier 3: leave those seats walk-through.
+        if (AMPH_OPEN.some(([ox, oz]) => Math.hypot(ox - bx, oz - bz) < TIER_R + 0.6)) continue;
+        boxes.push(roundBox(bx, bz, TIER_R, h));
       }
     }
   }
@@ -752,11 +758,20 @@ function buildCulvertPortals(scene: THREE.Scene, boxes: Box[]): void {
     bollardGeos.push(place(new THREE.CylinderGeometry(0.16, 0.18, 0.9, 8), -1.8, 0.45, 1.5));
     bollardGeos.push(place(new THREE.CylinderGeometry(0.16, 0.18, 0.9, 8), 1.8, 0.45, 1.5));
 
-    // Wing-wall boxes only so the central culvert portal mouth remains passable.
-    for (const side of [-1, 1]) {
-      const wx = cx + Math.cos(yaw) * side * 1.65;
-      const wz = cz - Math.sin(yaw) * side * 1.65;
-      boxes.push({ minX: wx - 0.5, maxX: wx + 0.5, minZ: wz - 0.8, maxZ: wz + 0.8, h: 3.0 });
+    // Wing walls (0.7 x 2.8 m, local z -1.7..1.1, here to 0.85); the mouth between the wings
+    // stays open so the portal is still walked up to. CX1: turned with the portal (the old boxes ignored the yaw).
+    boxes.push(...rectColliders([
+      { u0: -2.0, u1: -1.3, v0: -1.7, v1: 0.85, top: 3.0 },
+      { u0: 1.3, u1: 2.0, v0: -1.7, v1: 0.85, top: 3.0 },
+    ], cx, 0, cz, yaw));
+    // Downtown only left open: the two yellow bollards (local (+-1.8, 1.5); the culvert stages put Sal and the centre mark
+    // on them) and the dark end panel (the portal-low cutscene camera sits inside it). The canal portal has both solid.
+    if (yaw !== 0) {
+      boxes.push(...rectColliders([
+        { u0: -1.2, u1: 1.2, v0: -1.55, v1: -1.25, top: 2.3 },
+        { u0: -1.98, u1: -1.62, v0: 1.32, v1: 1.68, top: 0.9, round: true },
+        { u0: 1.62, u1: 1.98, v0: 1.32, v1: 1.68, top: 0.9, round: true },
+      ], cx, 0, cz, yaw));
     }
   }
 
@@ -1220,7 +1235,8 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
     }
   }
   // Lamps that stage walks and marks pass through (bus-stop commuter, brenda-throne approach and getaway): left walk-through.
-  const STAGE_LAMPS: [number, number][] = [[-7.5, 12.5], [-7.5, 162.5], [-7.5, 212.5]];
+  const STAGE_LAMPS: [number, number][] = [[-7.5, 12.5], [-7.5, 162.5], [-7.5, 212.5],
+    [-12.5, -7.5], [7.5, -12.5], [-87.5, 67.5], [7.5, 187.5], [12.5, -67.5], [-87.5, 7.5], [7.5, -87.5], [-37.5, -127.5], [-67.5, -112.5]];
   const inLanding = (x: number, z: number): boolean => STAGE_LAMPS.some(([lx, lz]) => Math.hypot(lx - x, lz - z) < 0.5)
     || landings.some((l) => Math.hypot(l.x - x, l.z - z) < 0.9)
     // ...nor inside a ramp's embankment or under the low part of a deck (the skyway's own walls and columns stand there).

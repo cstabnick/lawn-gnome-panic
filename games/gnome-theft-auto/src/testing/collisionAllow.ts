@@ -33,7 +33,6 @@ export const ALLOW: readonly Allow[] = [
   },
   { path: /boardwalk-pierSkirt\|7/, why: 'skirt under the boardwalk deck edge, below walk level' },
   { path: /boardwalk-step\|7/, why: 'boardwalk stair: climbed, must stay open' },
-  { path: /boardwalk-silverX\|8/, why: 'walk-on silver deck at the pier head' },
   // Pardonlin (W2).
   {
     path: /pardonlin-town\/.*\/pl-quay-(wall-low|stairs)$/,
@@ -49,8 +48,6 @@ export const ALLOW: readonly Allow[] = [
   { path: /rootwell-field\/rootwell-tiedown-ropes/, why: 'thin tie-down ropes on the aircraft, walked through' },
   { path: /pinwheel-ridge\/pinwheel-cable-trench/, why: 'a flat dark-earth strip draped down the slope, no ground cut' },
   { path: /underspan-roost\/underspan-chute-/, why: 'the chute is a 0.08 m slide, ridden and walked on' },
-  { path: /vineyard-path(-verge)?\/|vineyard-apron\//, why: 'ground sheets (path, verge, apron) on the terraces, walked on' },
-  { path: /west-deer-pond\/west-pond-mud/, why: 'pond mud margin, waded through' },
   // Turfton, the skyways and the waterworks (W3).
   {
     prefab: ['site-rubble', 'site-cone', 'site-hazard-tape'], path: /skyway-sites\/skyway-crack-/,
@@ -63,7 +60,23 @@ export const ALLOW: readonly Allow[] = [
   { prefab: ['ribbon-podium'], why: 'a low podium the city-hall-steps stage walks Juniper over (11..12, -71)' },
   { prefab: ['model-estate-display'], minCov: 0.5, why: 'stands against the Double Pot tunnel wall, whose box covers most of it' },
   { prefab: ['hose-nozzle'], why: 'a hose nozzle lying in the grass; the birdbath-basin stage walks Pip over it (17.3, -341)' },
-  { path: /burrow-door-signs\//, minCov: 0.4, why: 'the Burrow Door earth skirt: a ring of round colliders; its bounding rectangles overshoot the real foot' },
+  // The last hand-built meshes (W7).
+  {
+    near: [-90, -84, 12],
+    why: 'amphitheatre seat tiers 0 and 1 (0.65 and 1.3 m): the amphitheater stage marks stand on them (tiers 2 and 3 are solid)',
+  },
+  { near: [-10, -10, 3], why: 'downtown culvert portal: Sal and the centre mark stand on its bollards, the portal-low camera sits in its end panel' },
+  { near: [-7.5, 12.5, 0.5], why: 'a stage lamp left walk-through for a stage walk (STAGE_LAMPS in world.ts)' },
+  { near: [-7.5, 162.5, 0.5], why: 'a stage lamp left walk-through for a stage walk (STAGE_LAMPS in world.ts)' },
+  { near: [-7.5, 212.5, 0.5], why: 'a stage lamp left walk-through for a stage walk (STAGE_LAMPS in world.ts)' },
+  { near: [66.8, -41.8, 1], why: 'sq-big-lou-embargo-intro: the mayor walks past this greenhouse planter bollard' },
+  { near: [-160, 75.3, 1], why: 'm30-cams-big-night-outro: the camera and a gnome stand at this warm-light pole' },
+  { near: [9.1, -340.9, 2.5], why: 'tundra-intro: a camera gap in the Frozen Birdbath rim' },
+  { near: [5.0, -338.1, 2.5], why: 'kiln-resin-intro and tundra-intro: a walk gap in the Frozen Birdbath rim' },
+  { near: [-212.5, -52.5, 0.5], why: 'a street lamp on a skyway landing (STAGE_LAMPS in world.ts)' },
+  { near: [0, 230, 200], path: /^Mesh\/#[0-3]\// , why: 'the drainage canal concrete lips (0.9 m on the carved bank slope): wadeable; walls would trap a swimmer' },
+  { near: [40, -538, 6], why: 'the Frostbite ley launch ramp and its rails: driven up, rails flush on its slope' },
+  { path: /home-plate$/, why: 'a name plate fixed to something already solid (a podium, a signpost, a sign stake)' },
 ];
 
 /** The reason a solid may be walked through (or left partly covered), or null. */

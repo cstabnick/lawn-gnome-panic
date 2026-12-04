@@ -27,6 +27,7 @@ describe('collision walk probe', () => {
     const { createPlayer } = await import('./player');
     const { pushOutOfBoxes, sweepCapsuleBoxes, vehicleCapsule } = await import('./collide');
     const { PLAYER, VEHICLES } = await import('./config');
+    const { groundAt } = await import('./terrain');
     const { scene, world, batches } = await buildAuditWorld();
     const { solids } = collectSolids(scene, batches);
     const idx = new BoxIndex(world.boxes);
@@ -55,7 +56,8 @@ describe('collision walk probe', () => {
     for (const s of picked) {
       const half = Math.hypot(s.w, s.d) / 2;
       // Only the covered part of its footprint must be unreachable (gaps are the coverage test's business: an open tent
-      // door, a tree's low skirt). A body stopped by a collider stays >= 0.4 - SOLID.reach = 0.15 m from these points.
+      // door, a tree's low skirt). A body stopped by a collider stays >= 0.4 - SOLID.reach = 0.15 m from these points
+      // (less for a frame in an inside corner, see below).
       const minH = Math.max(s.floor, s.y0) + 0.35;
       const covered = s.samples.filter(([x, z]) => idx.blocks(x, z, minH));
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
@@ -69,11 +71,14 @@ describe('collision walk probe', () => {
         let closest = Infinity;
         for (let i = 0; i < steps; i++) {
           player.updateFoot(input, Math.atan2(dx, dz), DT, world);
-          if (player.y > s.floor + 0.6) break; // climbed onto it (a low step): not walking through
+          // Stepped up onto it (a low heap on a slope), or climbed a mound it is built into: not walking through it.
+          if (player.y > groundAt(player.x, player.z, player.y) + 0.15 || player.y > s.floor + 0.6) break;
           closest = Math.min(closest, minDist(player.x, player.z, covered));
         }
         walks++;
-        if (closest < 0.1) fails.push(`walk from ${dx},${dz}: reached ${closest.toFixed(2)} m from its footprint: ${line(s)} (${s.region}/${s.owner})`);
+        // A body squeezed into an inside corner between two colliders can sit up to ~0.15 m into one of them for a
+        // frame (player.ts pushes out once per frame); walking THROUGH puts it on top of the sample (< 0.05 m).
+        if (closest < 0.05) fails.push(`walk from ${dx},${dz}: reached ${closest.toFixed(2)} m from its footprint: ${line(s)} (${s.region}/${s.owner})`);
 
         // The mower, on the first two sides only (it is wide: many starts are blocked).
         if (dz !== 0) continue;
@@ -89,7 +94,7 @@ describe('collision walk probe', () => {
           vClosest = Math.min(vClosest, minDist(px, pz, covered));
         }
         drives++;
-        if (vClosest < 0.1) fails.push(`drive from ${dx},${dz}: reached ${vClosest.toFixed(2)} m from its footprint: ${line(s)} (${s.region}/${s.owner})`);
+        if (vClosest < 0.05) fails.push(`drive from ${dx},${dz}: reached ${vClosest.toFixed(2)} m from its footprint: ${line(s)} (${s.region}/${s.owner})`);
       }
     }
     if (ENV.WALK_REPORT) {

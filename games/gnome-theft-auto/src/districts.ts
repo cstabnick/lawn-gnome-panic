@@ -8,6 +8,7 @@ import {
   ROAD_WIDTH,
   SIDE_VALVE,
 } from './config';
+import { roundBox } from './collide';
 import type { Box } from './types';
 
 export type DistrictId =
@@ -228,6 +229,10 @@ export function buildDistrictDressing(
       ghPostGeos.push(cylGeo(0.12, 0.14, 6.4, 8, 60 + s * 6.8, 3.2, z));
       // Glowing planter bollard at sidewalk edge
       ghPostGeos.push(boxGeo(0.7, 0.6, 0.7, 60 + s * 6.8, 0.3, z + 3.2));
+      // CX1: the neon pole and its planter bollard stop the gnome.
+      boxes.push(roundBox(60 + s * 6.8, z, 0.2, 6.4));
+      // (sq-big-lou-embargo-intro walks the mayor through the one at (66.8, -41.8): that one stays walk-through.)
+      if (!(s === 1 && z === -45)) pushCollider(boxes, 60 + s * 6.8, z + 3.2, 0.35, 0.35, 0.6);
       ghCyanGeos.push(boxGeo(0.56, 0.18, 0.56, 60 + s * 6.8, 0.69, z + 3.2));
     }
     // Overhead neon arch beam at y = 6.3m
@@ -286,6 +291,8 @@ export function buildDistrictDressing(
   ]) {
     warmPoleGeos.push(cylGeo(0.08, 0.1, 4.2, 8, px, 2.1, pz));
     warmBulbGeos.push(boxGeo(0.32, 0.32, 0.32, px, 4.35, pz));
+    // CX1 (m30-cams-big-night-outro puts a camera and the vest at (-160, 75.3): that pole stays walk-through)
+    if (Math.hypot(px + 160, pz - 75.3) > 0.8) boxes.push(roundBox(px, pz, 0.15, 4.2));
   }
   addMerged(scene, awningRedGeos, new THREE.MeshStandardMaterial({ color: 0xb5342b, roughness: 0.85 }), true);
   addMerged(scene, awningCreamGeos, new THREE.MeshStandardMaterial({ color: 0xf0e4c8, roughness: 0.85 }), true);

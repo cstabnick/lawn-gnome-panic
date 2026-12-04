@@ -205,7 +205,7 @@ export function buildWindFarm(scene: THREE.Scene, boxes: Box[]): void {
   // The masts: solid is the plinth (the 4 x 4 m footprint at scale 2, its name plate on the front face), whatever the prefab's own bounds.
   for (const p of WIND_FARM.pinwheels) {
     add({ prefab: 'giant-pinwheel-mast', x: p.x, z: p.z, yaw: p.yaw, scale: MAST_SCALE, solid: false });
-    boxes.push({ minX: p.x - 2, maxX: p.x + 2, minZ: p.z - 2, maxZ: p.z + 2, h: g(p.x, p.z) + PINWHEEL_SIZE.hub });
+    boxes.push({ minX: p.x - 1.6, maxX: p.x + 1.6, minZ: p.z - 1.6, maxZ: p.z + 1.6, h: g(p.x, p.z) + PINWHEEL_SIZE.hub });
   }
 
   // The hut and the substation (the track meets the hut's door side, north).

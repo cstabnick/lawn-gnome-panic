@@ -394,7 +394,10 @@ export function propColliders(p: StaticPrefabPlacement): Box[] {
   if (o.tipped) return []; // tipped over: lying, not standing
   const fp = prefabFootprint(p.id, s)!;
   const yaw = o.yaw;
-  return rectColliders(solidRects(fp), p.x, p.y ?? 0, p.z, yaw);
+  // A rectangle that fills the whole body band is as tall as the prop (a monument, a crate stack): no gnome stands on a
+  // 1 m "top" halfway up a statue.
+  const rects = solidRects(fp).map((r) => (r.top >= BAND.high - 1e-6 ? { ...r, top: Math.max(r.top, fp.height) } : r));
+  return rectColliders(rects, p.x, p.y ?? 0, p.z, yaw);
 }
 
 /**

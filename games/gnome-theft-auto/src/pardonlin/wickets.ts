@@ -9,9 +9,8 @@ import type { Box } from '../types';
 import { heightAt } from '../terrain';
 import { addGroundToGeometry, placeOnGround } from '../terrainMesh';
 import { placeRoundBox } from '../collide';
-import { placementOf } from '../solidProps';
+import { placementOf, propColliders } from '../solidProps';
 import { bakeGnomeCrowd } from './crowd';
-import { fullHeightColliders } from './fullHeight';
 import type { PlanSign } from './plan';
 import { buildSignText } from './town';
 import { GRAND_HUT, WICKET_CARS, WICKET_QUEUE, WICKET_SUITCASES } from './wicketFolk';
@@ -62,7 +61,7 @@ function place(scene: THREE.Scene, id: string, x: number, z: number, yaw: number
 /** The collider of a placed prefab from its footprint at full height (CX1): a sign post, a suitcase, a crate. */
 function solidProp(boxes: Box[], obj: THREE.Object3D | null): void {
   const p = obj ? placementOf(obj) : null;
-  if (p) boxes.push(...fullHeightColliders(p));
+  if (p) boxes.push(...propColliders(p));
 }
 
 /** A solid collider for a placed object: its world footprint and its top. */
@@ -169,7 +168,7 @@ export function buildWickets(scene: THREE.Scene, boxes: Box[]): void {
   for (const [x, z, yaw] of WICKET_SUITCASES) {
     const suitcase = { id: 'lost-suitcase', x, y: heightAt(x, z), z, yaw };
     still.push(suitcase);
-    boxes.push(...fullHeightColliders(suitcase));
+    boxes.push(...propColliders(suitcase));
   }
   scene.add(buildStaticPrefabs(still.filter((p) => getPrefab(p.id)), { lights: false, name: 'wicket-props' }));
 

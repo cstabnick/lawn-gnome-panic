@@ -64,7 +64,7 @@ defineInterior({
       const z = Math.sin(a) * R;
       if (z > 3.3 && Math.abs(x) < 1.3) continue; // the gap at the south
       // The south arc stays low (a cut-away) so the camera behind the player sees over it into the room.
-      const m = kit.block(1.2, z > 2.0 ? 1.0 - (i % 2) * 0.03 : 3.38 - (i % 2) * 0.02, 0.4, x, z, { solid: false, color: SEG_COLORS[i % SEG_COLORS.length] });
+      const m = kit.block(1.2, z > 2.0 ? 1.0 - (i % 2) * 0.03 : 3.38 - (i % 2) * 0.02, 0.4, x, z, { solid: z > 2.0, color: SEG_COLORS[i % SEG_COLORS.length] });
       m.rotation.y = -a + Math.PI / 2;
     }
     // Invisible colliders: the corners outside the ring, and the arc of the ring itself in eight chords.
@@ -83,7 +83,7 @@ defineInterior({
       const x = Math.cos(a) * (R - 0.25);
       const z = Math.sin(a) * (R - 0.25);
       if (z > 2) continue;
-      kit.block(0.16, 3.32, 0.16, x, z, { solid: false, color: i % 2 ? 0x4a3020 : 0xd8c8a0 });
+      kit.block(0.16, 3.32, 0.16, x, z, { color: i % 2 ? 0x4a3020 : 0xd8c8a0 });
     }
     for (const [x, z, y, len] of [[-3.5, -1.6, 1.9, 0.9], [3.6, 1.2, 2.3, 0.7], [-3.2, 2.4, 1.2, 0.8], [2.2, -3.3, 2.5, 0.8]] as const) {
       const m = kit.block(0.07, len, 0.07, x, z, { solid: false, color: 0xd8c8a0, y });
@@ -93,7 +93,7 @@ defineInterior({
 
     // His decks at the middle of the north wall, him behind them facing south (raised a little so his head clears the decks).
     kit.block(1.8, 0.25, 1.0, moleman[0], moleman[1], { solid: false, color: 0x4a3020 });
-    putIf(kit, 'dj-moleman', moleman[0], moleman[1], 0, { solid: false, y: 0.25 });
+    putIf(kit, 'dj-moleman', moleman[0], moleman[1], 0, { y: 0.25 });
     putIf(kit, 'moleman-decks', decks[0], decks[1], 0);
 
     // Speakers dug into the wall either side of the decks.

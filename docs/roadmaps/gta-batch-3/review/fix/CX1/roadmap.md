@@ -24,7 +24,8 @@ First run after the foundation: 14.4k -> 46.3k colliders; uncovered went from 7,
 | Epic | Done when | Issues |
 |---|---|---|
 | 1 Regions | coverage report shows 0 uncovered in each worker's regions (or a requested allow entry with a reason) | 4 (Sonnet) |
-| 2 Clearances + interiors | stages, scenes, quests, checks.sim, easter eggs, races, flora pass; interiors audited | 2 (Sonnet) |
+| 2 Clearances, interiors, leftovers | stages, scenes, quests, checks.sim, easter eggs, races, flora pass; interiors audited; 0 uncovered | 3 (Sonnet) |
+| 3 Stage fixes | the last stage/scene failures from new hand-made colliders | 1 (Sonnet) |
 | Lead | golden regenerated, walk probe, full tests, quest sim/fuzz, smoke, zfight, perf, result.md | - |
 
 Rules for every worker: do not edit `src/solidProps.ts`, `src/testing/collisionAllow.ts`, `src/testing/collisionAudit.ts`,
@@ -34,8 +35,7 @@ are requested in the final report and added by the lead.
 
 ## Issues
 
-The issue texts are the prompts given to the workers (below, verbatim).
-
-~~~~text
-(see CX1-W1 .. CX1-W6 in the lead's launch messages; copied here after the run)
-~~~~
+Each issue is its own file in this folder, given to its worker by path, with `_common.md` shared by all:
+`W1-coast.md`, `W2-pardonlin.md`, `W3-turfton-skyways-waterworks.md`, `W4-east-north-west.md` (epic 1),
+`W5-clearances.md`, `W6-interiors.md`, `W7-leftovers.md` (epic 2), `W8-stage-fixes.md` (epic 3). The lead also fixed
+the Spokewheel platform (G3 N1, added mid-run). Outcome: `result.md`.

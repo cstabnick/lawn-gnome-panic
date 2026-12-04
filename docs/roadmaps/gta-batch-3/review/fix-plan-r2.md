@@ -261,3 +261,5 @@ unplaced.
 - At 844x390 near the spawn, the #401 lock-on talk buttons (Compliment / Taunt) overlap the pinned-app button beside the menu button: move them (whoever owns the talk UI; R2-FX09 if nobody else).
 - R2-FX03 exports `touchClusterTop()` (input.ts) and `portraitLift`: R2-FX06 uses them for the chef camera on a portrait phone.
 - Not re-shot after the last tweak: interior portrait pitch 0.18, desktop achievement toasts, the Exchange in landscape.
+
+- R2-FX01: golden layout taken from R2-FX01 at merge; regenerate it with the combined checks (CX1 also changed it). Owed on a quiet machine: smoke (an out-of-memory banner showed in worker shots while four ran at once), zfight at the brief's six spots, gta-perf at Beetle Market, Capwood core and the spawn, settling snow and the Capwood Run edge band by eye.

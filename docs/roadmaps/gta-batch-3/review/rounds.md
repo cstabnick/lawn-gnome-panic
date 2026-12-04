@@ -41,3 +41,8 @@ Notes:
   as regressed (R2-FX02). G5 N2 and G6 N2 are one finding, counted in G6. G5 N4 is a note, not counted.
 - The one new blocker (G3 N1, the Spokewheel platform) is a standing-height defect and goes to CX1.
 - Not a stop yet: round 2 still has a blocker and 32 polish findings. Round 3 re-reviews after R2-FX01–R2-FX09.
+
+## R2-FX01 Ground paint soft edges
+- D68: option (a) taken in full except its could (lee drifts on the plinths' north side): the cable trench runs 3 m north of every plinth, so a drift there would bury it.
+- G4 N2 tarn shore: no levelled pad found; the ledge was the hard paint cells. Fixed with paint (shingle band), `water.ts` and the lay-by pad untouched.
+- GR9 perf: not measured. The session's low-memory reaper stopped the dev server, the full test run and the re-shoot while four workers were shooting; smoke, zfight and `gta-perf --cpu 4` (Beetle Market, Capwood core, spawn) are owed on a quiet machine. Draw calls for the ground fall (one mesh per chunk instead of one per kind per chunk); fragment cost rises at paint borders only.

@@ -11,6 +11,8 @@ You are planning work that smaller models will carry out. The quality of the res
 
 ## Who does the work
 
+Models by role: Haiku (`haiku-worker`) implements issues; a Sonnet agent takes any issue that needs taste (dressing, writing, staging, tuning); a Sonnet lead runs the decomposition; new issues are triaged on Opus (see `docs/process/big-batch-orchestration.md`, "Triage new issues"). Opus is not used elsewhere unless the user asks.
+
 Each issue is worked by Claude Haiku in one run that starts with an empty context. The worker has not seen this conversation, the roadmap or any other issue. It knows what the issue says and what it reads from the repository, and nothing else. It does careful work on a well-bounded change. It will not reliably infer intent, find its own way around a large codebase, notice that a neighbouring issue is changing the same file, or know a library's newest API. Phaser 4 and other recent versions differ from what a small model remembers, so name the exact API calls you want used.
 
 ## The structure

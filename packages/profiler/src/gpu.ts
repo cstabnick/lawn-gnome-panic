@@ -61,3 +61,13 @@ export function createGpuTimer(gl: WebGLRenderingContext | WebGL2RenderingContex
     },
   };
 }
+
+export const GPU_NA_TEXT = 'GPU n/a (no GPU timer in this browser)';
+
+/** One line for an overlay or a report: "GPU 3.2 ms", "GPU n/a (...)" when the browser has no timer, or "GPU ..." while
+ *  the first query is still in flight. `render` is a RenderStats-like object (gpuMs, gpuAvailable). */
+export function formatGpu(render: { gpuMs: number; gpuAvailable?: boolean } | null | undefined): string {
+  if (!render) return 'GPU ...';
+  if (render.gpuAvailable === false) return GPU_NA_TEXT;
+  return render.gpuMs > 0 ? `GPU ${render.gpuMs.toFixed(1)} ms` : 'GPU ...';
+}

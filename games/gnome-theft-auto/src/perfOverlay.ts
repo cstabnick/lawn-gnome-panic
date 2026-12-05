@@ -1,6 +1,6 @@
 // The ?perf overlay: frame rate, CPU and GPU time, render counts, the slowest systems. Mounted by perf.ts into the
 // shared #ui element as its own #gta-perf container. Tap it to fold it down to the first line.
-import type { LiveStats } from '@lawn/profiler';
+import { formatGpu, type LiveStats } from '@lawn/profiler';
 
 export interface PerfOverlay {
   destroy(): void;
@@ -35,7 +35,7 @@ export function mountPerfOverlay(
 ): PerfOverlay {
   const box = el('div', {
     position: 'fixed',
-    top: 'calc(env(safe-area-inset-top, 0px) + 64px)',
+    top: 'calc(env(safe-area-inset-top, 0px) + 116px)',
     left: 'calc(env(safe-area-inset-left, 0px) + 8px)',
     zIndex: '50',
     fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
@@ -53,14 +53,13 @@ export function mountPerfOverlay(
     fontVariantNumeric: 'tabular-nums',
   });
   box.id = 'gta-perf';
-  box.textContent = 'perf: measuring...';
 
   const head = el('div', { fontWeight: '700' });
   const body = el('div', {});
-  const cpuLine = el('div', {});
+  const cpuLine = el('div', { overflowWrap: 'anywhere' });
   const drawLine = el('div', {});
   const geoLine = el('div', {});
-  const profLine = el('div', { color: '#7FD3FF', display: 'none' });
+  const profLine = el('div', { color: '#7FD3FF', display: 'none', overflowWrap: 'anywhere' });
   const extraBox = el('div', {});
   const systemBox = el('div', { marginTop: '4px' });
   body.append(cpuLine, drawLine, geoLine, profLine, extraBox, systemBox);

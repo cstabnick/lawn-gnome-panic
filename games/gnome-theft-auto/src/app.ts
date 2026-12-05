@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createGnomeModel, getMyGnome } from '@lawn/gnome';
 import { createAchievementTracker } from '@lawn/achievements';
-import { play, playHorn, setEngine, setSkid, unlockAudio } from './audio';
+import { isAudioRunning, play, playHorn, setEngine, setSkid, unlockAudio } from './audio';
 import { createWorldSound, playAt, soundStats } from './sound';
 import { createAtmosphere, TIME_LAPSE } from './atmosphere';
 import { forceWeather, forcedWeather, getWeather, isWeatherEnabled, onWeather, updateWeather, weatherAt, weatherRegion } from './weather';
@@ -1308,9 +1308,18 @@ const visitedBiomes = new Set<BiomeId>([biome]);
 void achievements.increment('gta-explorer');
 
 // ---- Input that needs a user gesture -----------------------------------------------------------------------------
-const unlock = (): void => unlockAudio();
-window.addEventListener('pointerdown', unlock, { once: true });
-window.addEventListener('keydown', unlock, { once: true });
+// iOS Safari only lets an AudioContext start from touchend / click (pointerdown and touchstart do not count), and it
+// can suspend the context again later (a call, the tab in the background). So listen on the gestures that count and
+// keep listening until the context is really running; resume it when the tab comes back.
+const UNLOCK_EVENTS = ['touchend', 'pointerup', 'click', 'keydown'] as const;
+const unlock = (): void => {
+  unlockAudio();
+  if (isAudioRunning()) for (const t of UNLOCK_EVENTS) window.removeEventListener(t, unlock);
+};
+for (const t of UNLOCK_EVENTS) window.addEventListener(t, unlock);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !isAudioRunning()) for (const t of UNLOCK_EVENTS) window.addEventListener(t, unlock);
+});
 
 npcs.onRunOver = (n, v) => {
   if (v.driver !== 'player') return;

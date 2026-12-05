@@ -473,9 +473,17 @@ export async function initGtaWasm(): Promise<void> {
   }
   if (!initPromise) {
     initPromise = (async () => {
-      const bytes = base64ToBytes(KERNEL_WASM_BASE64);
-      const { instance } = await WebAssembly.instantiate(bytes as BufferSource, {});
-      setupRuntime(instance);
+      // The kernel is built with Wasm SIMD, which iOS Safari before 16.4 lacks: instantiate rejects there. Never let
+      // that stop the game from booting: fall back to the plain TypeScript path (getGtaKernelRuntime() gives null).
+      try {
+        if (typeof WebAssembly === 'undefined') throw new Error('no WebAssembly');
+        const bytes = base64ToBytes(KERNEL_WASM_BASE64);
+        const { instance } = await WebAssembly.instantiate(bytes as BufferSource, {});
+        setupRuntime(instance);
+      } catch (e) {
+        console.warn('[wasm] kernel unavailable, using the TypeScript path:', e instanceof Error ? e.message : e);
+        disableKernel();
+      }
     })();
   }
   await initPromise;

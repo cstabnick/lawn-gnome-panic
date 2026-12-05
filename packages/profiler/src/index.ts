@@ -7,7 +7,7 @@ import type { UploadHandle, UploadStatus } from './upload';
 
 export { Profiler } from './core';
 export type { Ctx, FrameStats, HitchKind, HitchReport, LiveStats, ProfilerOptions, RenderStats } from './core';
-export { createGpuTimer, type GpuTimer } from './gpu';
+export { createGpuTimer, formatGpu, GPU_NA_TEXT, type GpuTimer } from './gpu';
 export { parseProfileValue, readProfileConfig, DEFAULT_THRESHOLD_MS, STORAGE_KEY } from './config';
 export type { ProfileConfig } from './config';
 export type { UploadStatus } from './upload';

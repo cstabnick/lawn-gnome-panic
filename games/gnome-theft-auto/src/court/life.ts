@@ -167,6 +167,7 @@ export function buildCourtLife(scene: THREE.Scene): CourtLife {
     const b = buildPrefab(ballId, { lights: false });
     b.name = name;
     b.traverse((m) => { if ((m as THREE.Mesh).isMesh) m.castShadow = true; });
+    b.visible = false; // W4-1: shown by setPeople on the first update near the court, not left at (0, 0)
     life.add(b);
     return b;
   };

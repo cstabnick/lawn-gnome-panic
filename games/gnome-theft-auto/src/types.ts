@@ -96,7 +96,11 @@ export type BiomeId = 'city' | 'desert' | 'forest' | 'tundra' | 'farmland' | 'lo
  * round prefabs (trunks, silos, towers, fountains) then do not snag a vehicle on a square corner padded to the diagonal.
  * Code that reads the min/max fields directly still sees the bounding square, which is the conservative answer.
  */
-export interface Box { minX: number; maxX: number; minZ: number; maxZ: number; h: number; shape?: 'round' }
+export interface Box {
+  minX: number; maxX: number; minZ: number; maxZ: number; h: number; shape?: 'round';
+  /** A box that hangs: its bottom, metres. A body whose feet are at least BODY_CLEARANCE below it passes under (a parapet on the Double Pot slab, over the road). Unset: solid from the ground. */
+  y0?: number;
+}
 
 /** One placed vending machine. `object` is the prefab group (origin on the ground, rotation.y = yaw, front/chute on its local +z); `box` is its collider in world.boxes. */
 export interface VendingSpot {

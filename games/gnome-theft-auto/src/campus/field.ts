@@ -420,12 +420,16 @@ export function installFieldLife(deps: JobsDeps): RootwellPart {
   pusher.object.name = 'rootwell-pusher';
   pusher.object.rotation.order = 'YXZ';
   const py = heightAt(PUSHER.x, PUSHER.z);
+  pusher.object.position.set(PUSHER.x, py, PUSHER.z); // W4-1: placed at once, not left at (0, 0) until the player is near
+  pusher.object.rotation.y = PUSHER.yaw;
   const ctl = makeGnome(life, look(0xd8d2c0, 0x2f3b4a));
   ctl.object.name = 'rootwell-controller';
   const cabBase = (planPieces([{ prefab: 'rootwell-control-tower', x: F.tower.x, z: F.tower.z, yaw: F.tower.yaw }]).placements[0]?.y
     ?? heightAt(F.tower.x, F.tower.z)) + CAB.floor;
   // The tower's local +z faces east (yaw PI/2): the runway.
   const ctlX = F.tower.x + CAB.localZ, ctlZ = F.tower.z;
+  ctl.object.position.set(ctlX, cabBase, ctlZ);
+  ctl.object.rotation.y = HALF_PI;
 
   // The edge lights, the tower panes and the beacon are driven by coast/nightLights (nightGlowMat, lightPool).
   return {

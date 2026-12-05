@@ -18,6 +18,11 @@ const MARINA = 'm64a-marina';
 const LINE = 'm64a-airfield-line';
 const GAP = 'm64a-brim-gap';
 const SUMMIT = 'm64a-bobble-summit';
+/** The summit's wide, lifted: the smoothed dome swells between the south-east camera spot and the beacon, so the camera rises 9 m and looks a little higher. */
+const summitWide = (): ReturnType<typeof spot> => {
+  const s = spot(SUMMIT, 'wide');
+  return { ...s, pos: [s.pos[0], s.pos[1] + 9, s.pos[2]], look: [(s.look as Vec3)[0], (s.look as Vec3)[1] + 2, (s.look as Vec3)[2]] };
+};
 
 const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
@@ -581,7 +586,7 @@ export const P2_GAP: SceneScript = {
     { do: 'say', who: 'wally', text: 'Over the summit, kid. Kit away. Do not look, it only worries it.' },
     { do: 'sfx', id: 'latch', at: 'duster', gain: 0.5, async: true },
     // The Bobble: Hogweed, the sky, and a striped parachute coming down onto the top of the yard.
-    cut(spot(SUMMIT, 'wide')),
+    cut(summitWide()),
     { do: 'gesture', who: 'hogweed', name: 'shade-sun', s: 1.2, async: true },
     { do: 'wait', s: 1.0 },
     { do: 'spawn', id: 'canopy' },

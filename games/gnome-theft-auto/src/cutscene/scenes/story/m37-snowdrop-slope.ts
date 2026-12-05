@@ -139,7 +139,7 @@ export const M37_MID: SceneScript = {
     { do: 'horn', vehicle: 'plow-1' },
     { do: 'wait', s: 1.0 },
     // The driver, low, through a loudhailer: the one joke the HOA is allowed.
-    cut(shot('grit', 'ms', { height: 'low', toward: 'player', side: 30 })),
+    cut(shot('grit', 'ms', { height: 'eye', toward: 'player', side: 30 })),
     { do: 'say', who: 'grit', text: 'This slope has no salt permit. Please hold still.', hz: 96 },
     ...reaction('pip', { toward: 'player', gesture: 'flinch', size: 'mcu', hold: 'pause' }),
     // The plan, said fast, and the one thing Pip is right about.

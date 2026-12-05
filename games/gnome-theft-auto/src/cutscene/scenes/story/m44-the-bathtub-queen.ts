@@ -11,8 +11,8 @@ import { carMark, markOf } from './kit';
 const DECK = 'm44-queen-deck';
 const BARGE = 'm44-barge-night';
 
-/** The Queen's deck is a rooftop at y -3.0 (E11 coast/config.ts COAST.ship.deckY): a deck point is [x, -3, z]. */
-const DECK_Y = -3.0;
+/** The Queen's deck is a rooftop at y -2.25 (E11 coast/config.ts COAST.ship.deckY): a deck point is [x, -2.25, z]. */
+const DECK_Y = -2.25;
 const deck = (p: Vec2, dy = 0): Vec3 => [p[0], DECK_Y + dy, p[1]];
 /** The main mast stands at about x 301.6, z 1268 (pirateShip.ts); flags fly on a halyard just east of it. */
 const MAST_X = 303.2;

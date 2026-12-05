@@ -1,0 +1,14 @@
+{
+  "worldHalf": 1800,
+  "stepM": 8,
+  "n": 451,
+  "samples": 203401,
+  "roughnessM": 0.19323241228061022,
+  "creases": 7266,
+  "creaseThresholdM": 0.5,
+  "steepShare": 0.002429169746242917,
+  "steepThresholdDeg": 35,
+  "slopeP99Deg": 22.411175354138834,
+  "maxHeight": 110.09432220458984,
+  "minHeight": -15.917235374450684
+}

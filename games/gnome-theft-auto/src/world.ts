@@ -1346,7 +1346,7 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
   yield;
   // ---- Countryside landscaping (scenery.ts): tree belts on the hills, hedgerows and walls along the country roads --------
   // ---- Outer-region settlements (settlements.ts): house clusters along the outer roads, in each region's theme -------
-  buildSettlements(scene, boxes);
+  buildSettlements(scene, boxes, biomes.softPlants);
   buildScenery(scene, boxes);
   yield;
   // ---- Water (Epic 4): river, canal, loch and sea surfaces; bridges, docks, locks and their moored boats -------------

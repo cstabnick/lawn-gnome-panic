@@ -19,6 +19,7 @@ import { heightAt, waterAt, withGround } from './terrain';
 import { nearTrack } from './raceTrack/tracks';
 import { addGroundToGeometry, placeOnGround } from './terrainMesh';
 import { onWaterCourse } from './water';
+import { plantKindIndex } from './flora/kinds';
 import { deckContactsAt } from './highways/deck';
 
 export interface BiomeBuild {
@@ -30,6 +31,8 @@ export interface BiomeBuild {
   parked: ParkedSpot[];
   /** Shootable Black Dew barrels placed in biomes. */
   dewBarrels: DewBarrel[];
+  /** Footprints of the mowable plants placed without a collider (flora takes them): later builders keep colliders off them. */
+  softPlants: Rect[];
   /** Animate scenery (banners, windsock). Called every frame by world.update. */
   update(dt: number): void;
 }
@@ -172,6 +175,7 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
   const noRandom = (): number => { throw new Error('biomes: random numbers are only drawn inside a scatter generator'); };
   let rnd: () => number = noRandom;
   const boxes: Box[] = [];
+  const softPlants: Rect[] = [];
   const walkPoints: Pt[] = [];
   const parked: ParkedSpot[] = [];
   const banners: THREE.Group[] = [];
@@ -264,6 +268,7 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
   const drop = (batch: Batch, m: Measure, p: Pt, solid: boolean): void => {
     if (onWaterCourse(p.x, p.z, Math.max(m.hw, m.hd) + 3)) return;
     batch.push(withGround({ id: m.id, x: p.x + m.ox, z: p.z + m.oz, yaw: m.yaw, scale: m.s }));
+    if (!solid && plantKindIndex(m.id) >= 0) softPlants.push({ minX: p.x - m.hw, maxX: p.x + m.hw, minZ: p.z - m.hd, maxZ: p.z + m.hd });
     if (solid) addBox(boxAt({ minX: p.x - m.hw, maxX: p.x + m.hw, minZ: p.z - m.hd, maxZ: p.z + m.hd }, m.h));
   };
 
@@ -1417,6 +1422,7 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
   let time = 0;
   return {
     boxes,
+    softPlants,
     walkPoints,
     parked,
     dewBarrels,

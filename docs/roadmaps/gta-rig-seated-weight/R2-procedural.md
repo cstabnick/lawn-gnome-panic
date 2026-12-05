@@ -20,3 +20,10 @@ User request: "make sure this is generic and can be adopted for other games as w
 | R2-T5 | "generic and can be adopted for other games" | Sonnet lead, Haiku workers | new `packages/procedural/` (`@lawn/procedural`), `src/anim/procedural/*` in GTA becomes a thin adapter | (a) `packages/procedural` has no imports from `games/` and no game names; it depends on nothing but `three` types if needed; (b) its own README with the contract and a 20-line adoption example; (c) `npm test -w packages/procedural` passes; (d) GTA imports `@lawn/procedural` and its existing `anim/procedural` tests pass unchanged; (e) a second tiny consumer check: a test that uses the package with a fake rig and no GTA code | partial: done and checked; GTA keeps its own typed `ProceduralSignals` (a `target` object) and casts to the package `Signals` at the seam, and GTA `stepSeatWeight` keeps its own decel smoothing instead of calling `seatLean` |
 
 Rules for R2-T5: the package takes plain numbers and a generic pose shape (`{ [part]: [x, y, z] }`), not GTA types; signals are an open record of numbers and vectors; no `config.ts` imports; keep the keyframe `AnimPose` type compatible by structure, not by import.
+
+## R2-T5b: finish the generic package (follow-up to R2-T5, which is partial)
+Gaps left by R2-T5 (reported by its lead): (1) GTA's `ProceduralSignals` still has a typed `target: {x,y,z}` and casts to the package's signals at the seam; the package signals must be the only signal type, with GTA adapting its own object to plain numbers before the call; (2) `stepSeatWeight` in `anim/seatWeight.ts` does its own smoothing and must call the package `seatLean`; (3) the arm-clamp part of `applyPose` is GTA-specific and stays, but the blend and pose math must come from the package.
+
+| Task | Owner | Files | Done when | Status |
+|---|---|---|---|---|
+| R2-T5b | Sonnet lead | `packages/procedural/src/*`, `games/gnome-theft-auto/src/anim/procedural/*`, `src/anim/seatWeight.ts` | no cast at the GTA seam; `seatWeight` uses `seatLean`; `npm test -w packages/procedural` and `npx vitest run src/anim src/mount` pass; the package still has no `games/` import | not started |

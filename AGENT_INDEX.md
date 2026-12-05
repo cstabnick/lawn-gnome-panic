@@ -67,7 +67,7 @@ Each is its own workspace: `index.html`, `vite.config.ts`, `src/main.ts`, `READM
 | `lawn-prix` | Lawn Prix | three | 5193 | | `prix-race` | Mower kart racing vs CPUs, plus ghost Time Trial (`src/ghost.ts`, `GhostStore`). Experimental `?drive=sim` / garage SIM toggle: every kart on `@lawn/vehicle` (`src/simDrive.ts`), races only |
 | `mower-chain` | Mower Chain | Phaser | 5190 | yes | | Snake.io with mowers |
 | `gnome-cinema` | Gnomeplex Cinema | three | 5211 | no (solo viewing) | | In-engine ~62 s Gnome Theft Auto trailer starring the player's gnome: skydive and exploding plane, Hat Watch gun chase, calm sunset, montage, fake reviews, "Powered by gnomeAI" end card; scored with GTA radio songs (imported from `games/gnome-theft-auto/src/radio/music`). Timeline/reviews/cues in `src/config.ts`, shots in `src/shots/`, `?shot=<id>&variant=n` previews one shot, `?autoplay=1`; `snap.mjs` screenshots. Opened from the GNOMEPLEX in Club Gnome's Links Park. Plan: `docs/roadmaps/gnome-cinema.md` |
-| `music-room` | Music Room | DOM/Web Audio | 5192* | yes | | Multiplayer jam room, plus a jukebox that plays or downloads (WAV, offline render) any song from any game (`src/jukebox/`: catalogs, `render.ts`, `panel.ts`) |
+| `music-room` | Music Room | DOM/Web Audio | 5192* | yes | | Multiplayer jam room, plus a jukebox that plays or downloads (WAV, offline render) any song from any game (`src/jukebox/`: catalogs, `render.ts`, `panel.ts`), and a soundboard of every game's sound effects plus campy ones (`src/soundboard/`) |
 | `paragnormal` | Paragnormal | three | 5185* | | | First-person gnome horror |
 | `peak-climb` | Mt. Gnome | three | 5175* | | | Co-op procedural climbing |
 | `prefab-gallery` | Prefab Gallery | three | 5391 | | | Browse every `@lawn/prefabs` item |
@@ -170,6 +170,7 @@ Online game IDs are the keys of `GAMES` in `packages/mp/src/protocol.ts`; a new 
 | `docs/roadmaps/gta-environments.md` | Gnome Theft Auto story environments: stage spots data, set dressing, environment write-up (1 epic of 5 region-data issues + lore) |
 | `docs/roadmaps/gta-world-sounds.md` | Gnome Theft Auto world sounds: bus, recipes, loops, ambience beds, watchers, volume sliders (1 epic of 9 worker issues) |
 | `docs/roadmaps/gnome-cinema.md` | Gnomeplex Cinema: the in-engine Gnome Theft Auto trailer (1 epic of 8 worker issues in `docs/roadmaps/gnome-cinema/`) |
+| `docs/roadmaps/music-room-soundboard.md` | Music Room soundboard: every game's sound effects plus a campy set, shared with the room (1 epic of 7 worker issues in `docs/roadmaps/music-room-soundboard/`) |
 | `docs/roadmaps/music-room-jukebox.md` | Music Room jukebox: play or download (WAV) any song from any game (1 epic of 4 worker issues in `docs/roadmaps/music-room-jukebox/`) |
 | `docs/roadmaps/gnome-theft-auto-story-world.md` | Gnome Theft Auto 6-epic story, world, brands & side-quests build plan (31 parallel worker issues) |
 | `docs/roadmaps/gta-gun-store.md` | Ammu-Gnation: gun store, gun mods, aiming for Gnome Theft Auto (issues in `gta-gun-store/epic-2/`) |

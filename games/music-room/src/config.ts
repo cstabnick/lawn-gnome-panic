@@ -86,6 +86,11 @@ export function isValidNote(i: InstrumentId, n: unknown): n is number {
   return n >= 0 && n < PADS[i].length;
 }
 
+/** Plausible soundboard sound id from the network ('<group>:<name>', at most 80 chars). Unknown ids are ignored later. */
+export function isSoundId(v: unknown): v is string {
+  return typeof v === 'string' && v.length > 0 && v.length <= 80;
+}
+
 export function isInstrument(v: unknown): v is InstrumentId {
   return v === 'drums' || v === 'keys' || v === 'cowbell';
 }
@@ -101,7 +106,9 @@ export type RoomMsg =
   | { k: 'note'; i: InstrumentId; n: number }
   /** I am here, holding instrument i. Sent on join, on every instrument change and every HEARTBEAT_MS
    *  (the server drops a player who relays nothing for 8 s). */
-  | { k: 'here'; i: InstrumentId };
+  | { k: 'here'; i: InstrumentId }
+  /** I pressed soundboard sound id (a SoundboardSound.id); everyone plays it too. */
+  | { k: 'sfx'; id: string };
 
 export const HEARTBEAT_MS = 2000;
 

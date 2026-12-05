@@ -11,6 +11,10 @@ import { createStage } from './stage';
 import { createLobby } from './lobby';
 import { createJukebox } from './jukebox/panel';
 import { SONGS } from './jukebox/catalog';
+import { createSoundboard } from './soundboard/panel';
+import { SOUNDS } from './soundboard/catalog';
+import { CAMPY_GROUP, HEARD_KEY } from './soundboard/types';
+import { createAchievementTracker } from '@lawn/achievements';
 
 const ui = document.getElementById('ui');
 if (!ui) throw new Error('#ui missing');
@@ -18,7 +22,42 @@ if (!ui) throw new Error('#ui missing');
 const lobby = createLobby(ui);
 const stage = createStage(ui);
 const net = createRoomNet();
+const soundboard = createSoundboard(ui, SOUNDS);
 createJukebox(ui, SONGS);
+const achievements = createAchievementTracker({ ui });
+
+// ---------------------------------------------------------------- soundboard achievements
+
+function loadHeard(): Set<string> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(HEARD_KEY) ?? '[]');
+    if (Array.isArray(v)) return new Set(v.filter((x): x is string => typeof x === 'string'));
+  } catch {
+    // storage blocked or bad JSON
+  }
+  return new Set();
+}
+const heard = loadHeard();
+const campyIds = SOUNDS.filter((s) => s.group === CAMPY_GROUP).map((s) => s.id);
+const award = (p: Promise<unknown>): void => void p.catch(() => {});
+
+soundboard.onPlay((sound, shared) => {
+  award(achievements.unlock('music-room-first-honk'));
+  if (!heard.has(sound.id)) {
+    heard.add(sound.id);
+    try {
+      localStorage.setItem(HEARD_KEY, JSON.stringify([...heard]));
+    } catch {
+      // storage blocked
+    }
+    award(achievements.increment('music-room-sound-collector'));
+  }
+  if (campyIds.length > 0 && campyIds.every((id) => heard.has(id))) award(achievements.unlock('music-room-camp-counselor'));
+  if (shared && net.state.status === 'in-room') {
+    net.sendSfx(sound.id);
+    award(achievements.increment('music-room-heckler'));
+  }
+});
 
 function loadInstrument(): InstrumentId {
   try {
@@ -104,6 +143,10 @@ net.onNote((from, i, n) => {
   playNote(i, n, 0.8);
   const m = net.state.players.find((p) => p.id === from);
   stage.flash(i, n, m ? m.color : 0xffffff, m ? m.name : '?');
+});
+net.onSfx((from, id) => {
+  const m = net.state.players.find((p) => p.id === from);
+  soundboard.playRemote(id, m ? m.name : '?', m ? m.color : 0xffffff);
 });
 net.onChange(() => {
   lobby.update(net.state, net.available);

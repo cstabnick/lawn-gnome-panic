@@ -29,7 +29,7 @@ const CSS = `
 #${ID} button.on{background:#f28a1e;color:#1d1d1d}
 #${ID} .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));
-  background:rgba(32,34,38,.62);border-bottom:3px solid #f28a1e;backdrop-filter:blur(3px)}
+  background:rgba(32,34,38,.62);border-bottom:3px solid #f28a1e;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #${ID} .ttl{font-weight:800;font-size:16px}
 #${ID} .clock{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;color:#f9b45b}
 #${ID} .quota{flex:1 1 120px;min-width:100px;height:22px;background:#1c1e21;border-radius:11px;position:relative;overflow:hidden}
@@ -47,7 +47,7 @@ const CSS = `
   padding:0 calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
 #${ID} .side{display:flex;flex-direction:column;gap:6px;width:min(310px,32vw);max-height:100%;min-height:0}
 #${ID} .work{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:100%;padding:6px;border-radius:12px;
-  background:rgba(28,30,34,.55);backdrop-filter:blur(3px)}
+  background:rgba(28,30,34,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #${ID} .belt{flex:none;min-height:70px;border-radius:8px;border:2px solid rgba(17,17,17,.8);overflow:hidden;padding:4px;
   background-image:repeating-linear-gradient(90deg,rgba(45,48,51,.7) 0 24px,rgba(38,40,43,.7) 24px 28px)}
 #${ID} .slip{background:#fffdf4;color:#2c2f33;border-radius:4px 4px 8px 8px;padding:6px 8px;font-size:13px;
@@ -74,7 +74,7 @@ const CSS = `
 #${ID} .ctl button.send{min-height:56px;font-size:20px;background:#4caf50;border-color:#2e7d32;color:#fff;flex:1 1 100%}
 #${ID} .verdict{flex:none;text-align:center;font-size:22px;min-height:28px;color:#f9b45b}
 #${ID} .shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:auto;max-height:100%;padding:6px;border-radius:12px;
-  background:rgba(28,30,34,.55);backdrop-filter:blur(3px)}
+  background:rgba(28,30,34,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #${ID} .tile{min-height:76px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   font-size:11px;line-height:1.1;text-align:center;background:rgba(232,232,228,.93)}
 #${ID} .tile em{font-style:normal;font-size:10px;opacity:.6}
@@ -82,9 +82,9 @@ const CSS = `
 /* Phone portrait: the order slip and the shelf are one bottom sheet (max ~55% of the height) under the station. */
 @media (max-width:600px) and (orientation:portrait){
   #${ID} .body{top:auto;max-height:55%;flex-direction:column;align-items:stretch;overflow:auto;gap:6px;padding-top:6px;
-    background:rgba(24,26,30,.7);backdrop-filter:blur(4px);border-radius:14px 14px 0 0;pointer-events:auto}
+    background:rgba(24,26,30,.7);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);border-radius:14px 14px 0 0;pointer-events:auto}
   #${ID} .side{width:auto;max-height:none;display:contents}
-  #${ID} .work,#${ID} .shelf{max-height:none;overflow:visible;background:none;backdrop-filter:none;padding:0}
+  #${ID} .work,#${ID} .shelf{max-height:none;overflow:visible;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
   #${ID} .shelf{grid-template-columns:repeat(4,1fr)}
   #${ID} .tile{min-height:68px}
   #${ID} .kippy{font-size:12px;padding:3px 8px;min-height:22px}

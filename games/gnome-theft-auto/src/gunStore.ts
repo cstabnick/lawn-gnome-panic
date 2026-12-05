@@ -252,7 +252,7 @@ export function createGunStore(deps: GunStoreDeps): GunStore {
         if (stage) stage.group.visible = false;
         deps.showroom(null);
       },
-    });
+    }, { quipShop: 'ammu-gnation' });
     return shop;
   }
 

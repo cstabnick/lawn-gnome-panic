@@ -6,6 +6,8 @@ import { offers } from './glaze/tags';
 import { clientOrderFor, type ClientOrder } from './glazeClient';
 import { ownedLoadout, saveOwnedLoadout } from './glazeStore';
 import { resprayQuote } from './glazePanelRepair';
+import { glazePurchase, quipFor, quipToast } from './shops/quips';
+import { staffOf } from './shops/staff';
 import type { Hud, Sfx, Vehicle, VehicleKind } from './types';
 
 export interface GlazeShopDeps {
@@ -388,7 +390,7 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
       return;
     }
     if (!deps.spend(cost, "Pay 'n' Glaze")) {
-      hud.toast("Pay 'n' Glaze: not enough Acorns.");
+      hud.toast(quipToast(staffOf('pay-n-glaze').name, quipFor('pay-n-glaze', null)));
       deps.play('alarm');
       return;
     }
@@ -397,7 +399,9 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
     if (!deps.keepOwnLook?.(st.v, st.draft)) saveOwnedLoadout(st.v.kind, st.draft);
     st.owned = normalizeLoadout(st.draft);
     deps.play('door');
-    hud.toast(changed ? "PAY 'N' GLAZE: New coat. Who dis?" : 'Nothing to change.');
+    const bought = changed ? glazePurchase(before, st.owned) : null;
+    hud.toast(bought ? quipToast(staffOf('pay-n-glaze').name, quipFor('pay-n-glaze', bought))
+      : changed ? "PAY 'N' GLAZE: New coat. Who dis?" : 'Nothing to change.');
     refreshAll();
     deps.onPurchase({ kind: st.v.kind, before, after: st.owned, spent: cost });
   });

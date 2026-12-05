@@ -9,6 +9,9 @@ import {
   type GunLoadout, type ModdedGun, type ModSlot,
 } from './gunMods';
 import { buyMods, fitLoadout, fittedLoadout, ownedMods } from './gunModStore';
+import { ammuPurchase, quipFor, quipToast } from './shops/quips';
+import { staffOf } from './shops/staff';
+import type { ShopId } from './shops/types';
 import type { GunKind, Hud, Sfx } from './types';
 
 export interface GunFit {
@@ -48,6 +51,8 @@ export interface GunShopOptions {
   orderFee?: number;
   /** The price-line name of that fee, e.g. 'Pigeon-Drop delivery'. */
   feeLabel?: string;
+  /** The shop whose staff quip on a purchase or a declined one (W4-8). Absent = the plain toasts (the Pocket Kit). */
+  quipShop?: ShopId;
 }
 
 export interface GunShop {
@@ -376,7 +381,7 @@ export function createGunShop(ui: HTMLElement, hud: Hud, deps: GunShopDeps, opts
     const owned = ownedMods(gun);
     const cost = orderCost(owned, draft);
     if (cost > 0 && !deps.spend(cost, shopName)) {
-      hud.toast(`${shopName}: not enough Acorns.`);
+      hud.toast(opts.quipShop ? quipToast(staffOf(opts.quipShop).name, quipFor(opts.quipShop, null)) : `${shopName}: not enough Acorns.`);
       deps.play('alarm');
       return;
     }
@@ -385,7 +390,9 @@ export function createGunShop(ui: HTMLElement, hud: Hud, deps: GunShopDeps, opts
     buyMods(gun, bought);
     fitLoadout(gun, draft);
     deps.play('reload');
-    hud.toast(bought.length > 0 ? 'AMMU-GNATION: Bolted on.' : 'Fitted.');
+    const quip = opts.quipShop ? ammuPurchase(bought) : null;
+    if (opts.quipShop && quip) hud.toast(quipToast(staffOf(opts.quipShop).name, quipFor(opts.quipShop, quip)));
+    else hud.toast(bought.length > 0 ? 'AMMU-GNATION: Bolted on.' : 'Fitted.');
     buildBody();
     refreshPrice();
     deps.onFit({ gun, bought, spent: cost, loadout: fittedLoadout(gun) });

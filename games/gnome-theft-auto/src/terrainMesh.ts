@@ -5,11 +5,10 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { TERRAIN, WORLD_HALF } from './config';
 import { PAINT_KINDS } from './landforms';
-import { blendedRegionAt, nearBorder } from './regionBlend';
-import { REGIONS, REGION_IDS, regionAt, uniformRegionAt, type RegionBiome, type RegionId } from './levels';
+import { REGIONS, REGION_IDS, uniformRegionAt, type RegionBiome, type RegionId } from './levels';
 import { GRID_N, heightAt, heightGrid, normalAt, terrainFlat } from './terrain';
 import { GROUND_BLEND } from './paintRules';
-import { PAINT_GROUND, paintShadeBytes } from './terrainPaint';
+import { PAINT_GROUND, blendedBaseRegion, paintShadeBytes } from './terrainPaint';
 import { GROUND_LAYERS, groundBlendMaterial, type GroundKind } from './textures';
 import { bridges } from './water';
 import { getWeather } from './weather';
@@ -170,14 +169,11 @@ export function buildGroundPaintTexture(): THREE.DataTexture {
     for (let i = 0; i < C; i++) {
       const idx = j * C + i, o = idx * 4;
       const pv = shade ? shade.base[idx] : 0;
-      if (pv !== 0) data[o] = paintLayer[pv];
-      else {
-        const x = -H + (i + 0.5) * S;
-        // Soft border: near a region edge the texel takes a hash-ragged pick of the neighbouring regions.
-        const uReg = uniformRegionAt(x, z);
-        const id = nearBorder(x, z) ? blendedRegionAt(x, z, 11) : (uReg ?? regionAt(x, z));
-        data[o] = regionLayer[id];
-      }
+      const x = -H + (i + 0.5) * S;
+      // Soft border: near a region edge an unpainted or blanket-painted (ambient) texel takes a hash-ragged pick of the
+      // neighbouring regions' ground; real paint (rock, trail, mud, ...) keeps its own layer.
+      const id = blendedBaseRegion(pv, x, z, uniformRegionAt(x, z) ?? undefined);
+      data[o] = id ? regionLayer[id] : paintLayer[pv];
       if (shade && shade.overlay[idx] !== 0 && shade.weight[idx] !== 0) {
         data[o + 1] = paintLayer[shade.overlay[idx]];
         data[o + 2] = shade.weight[idx];

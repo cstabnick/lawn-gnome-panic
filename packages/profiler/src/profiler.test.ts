@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Profiler } from './core';
+import { createGpuTimer, formatGpu, GPU_NA_TEXT } from './gpu';
 import { parseProfileValue, readProfileConfig, STORAGE_KEY } from './config';
 
 function clock() {
@@ -200,5 +201,36 @@ describe('config', () => {
     expect(p.reports).toHaveLength(1);
     p.setEnabled(false);
     expect(p.on).toBe(false);
+  });
+});
+
+describe('GPU timer without a browser extension (Safari)', () => {
+  it('a null context is not available and stays at 0 ms', () => {
+    const t = createGpuTimer(null);
+    expect(t.available).toBe(false);
+    t.begin();
+    t.end();
+    expect(t.lastMs).toBe(0);
+  });
+
+  it('formatGpu says n/a with the reason, never a 0 or a blank', () => {
+    expect(formatGpu({ gpuMs: 0, gpuAvailable: false })).toBe(GPU_NA_TEXT);
+    expect(GPU_NA_TEXT).toContain('no GPU timer');
+    expect(formatGpu({ gpuMs: 3.24, gpuAvailable: true })).toBe('GPU 3.2 ms');
+    expect(formatGpu({ gpuMs: 0, gpuAvailable: true })).toBe('GPU ...');
+    expect(formatGpu(null)).toBe('GPU ...');
+  });
+
+  it('a hitch log line and the window mean carry the n/a flag', () => {
+    const c = clock();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const p = new Profiler({ on: true, thresholdMs: 10, now: c.now, log: true });
+    p.setRenderStats(() => ({ drawCalls: 1, triangles: 1, geometries: 1, textures: 1, programs: 1, gpuMs: 0, gpuAvailable: false, pixelRatio: 1 }));
+    p.beginFrame();
+    p.timed('world', () => c.advance(40));
+    p.endFrame();
+    expect(warn.mock.calls.some((a) => String(a[0]).includes('GPU n/a'))).toBe(true);
+    expect(p.reports[0].render?.gpuAvailable).toBe(false);
+    warn.mockRestore();
   });
 });

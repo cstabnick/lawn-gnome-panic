@@ -62,7 +62,12 @@ export function unlockAudio(): void {
     master.gain.value = muted ? 0 : MASTER_LEVEL;
     master.connect(ctx.destination);
   }
-  void ctx.resume();
+  void ctx.resume().catch(() => {});
+}
+
+/** True once the AudioContext exists and is running (iOS Safari keeps it 'suspended' until a gesture that counts). */
+export function isAudioRunning(): boolean {
+  return !!ctx && ctx.state === 'running';
 }
 
 export function setMuted(m: boolean): void {

@@ -479,13 +479,15 @@ export async function initGtaWasm(): Promise<void> {
   }
   if (!initPromise) {
     initPromise = (async () => {
+      // Never let a failed instantiate stop the game from booting: fall back to the TypeScript path
+      // (getGtaKernelRuntime() gives null).
       try {
         const bytes = base64ToBytes(KERNEL_WASM_BASE64);
         const { instance } = await WebAssembly.instantiate(bytes as BufferSource, {});
         setupRuntime(instance);
       } catch (e) {
-        console.warn('gta wasm: kernel unavailable, using the JS path', e);
-        wasmDisabled = true;
+        console.warn('[wasm] kernel unavailable, using the TypeScript path:', e instanceof Error ? e.message : e);
+        disableKernel();
       }
     })();
   }

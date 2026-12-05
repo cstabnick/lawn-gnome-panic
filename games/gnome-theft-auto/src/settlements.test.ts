@@ -83,9 +83,9 @@ describe('outer-region settlements plan', () => {
   });
 
   it('leaves the default plan unchanged by the band options', () => {
-    expect(a.houses.length).toBe(54);
-    expect(a.placements.length).toBe(611);
-    expect(a.boxes.length).toBe(485);
+    expect(a.houses.length).toBe(55);
+    expect(a.placements.length).toBe(634);
+    expect(a.boxes.length).toBe(502);
     expect(JSON.stringify(a.houses.slice(0, 5))).toBe(JSON.stringify([
       { x: 418.0179933349856, z: 91, region: 'dust-flats' },
       { x: 418.0179933349856, z: 49, region: 'dust-flats' },

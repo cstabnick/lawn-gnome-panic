@@ -9,7 +9,7 @@ status: canon
 games: [gnome-theft-auto]
 aliases: [The Loch]
 sources: [games/gnome-theft-auto/src/data/levels/loch-moss.level.json, docs/lore/rulings.md#r-038]
-related: [the-everspring, frostbite-fells, mossy-wood, turfton, walnut-dinghy, watering-can-steamer, gravy-boat, turfton-waterworks, tessie]
+related: [the-everspring, frostbite-fells, mossy-wood, turfton, walnut-dinghy, watering-can-steamer, gravy-boat, turfton-waterworks, tessie, eelwick]
 ---
 
 A still highland loch in a glen at the north-west corner of Turfton's map, where the Everspring's upper river runs out of the Fells and the water lies quiet under the hills.
@@ -25,6 +25,8 @@ The loch is the overgrown ornamental pond in the back corner of the garden, neve
 ## In the games
 
 Reached by a spur road north from the far end of the west highway. A small dock sits on the shore, where the Watering-Can Steamer calls and where Driftwood camps on his raft. Out on the water, a low island with a nest in its reeds is where Tessie's eggs are kept, and an HOA dredger comes to drain the loch for a golf course. The Tessie side quest (`sq-tessie`) starts at the dock: follow the sightings by boat at dusk, drop the sonar buoys, escort the egg raft and ride Tessie back to the dock. See [tessie](tessie.md).
+
+On the south shore, at the end of a coiling road off the spur, stands the village of [Eelwick](eelwick.md): five houses, a jetty, a goose and two small scenes that happen nowhere else.
 
 Rock glen walls close the loch on the north and west, a moor rises above it, and the shore is gravel. Tessie's island is at (-760, -720) and the dock at (-715, -564). A weir at the ravine outlet holds the loch level, so boats stay in the loch.
 

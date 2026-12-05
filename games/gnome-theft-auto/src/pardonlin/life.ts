@@ -7,6 +7,7 @@ import { gnomeState, makeGnome } from '../gnomes';
 import { heightAt, waterAt } from '../terrain';
 import { animStride, newAnimClock, stepAnimClock, type AnimClock } from '../animStride';
 import { ROUNDABOUTS } from '../roundabouts';
+import { BRIDGE_KEEP, thymesDist, townRoads } from './groundPlan';
 import { pathPoints } from './layout';
 import { createQueueCrowds } from './queues';
 import { stepPardonlinNight } from './nightGlow';
@@ -281,6 +282,47 @@ export function ringSpokes(roads: readonly (readonly [number, number][])[], ring
   return { inbound, outbound };
 }
 
+/** Cyclists that ride the town's streets (not only the Hatwheel) on top of the ring riders. */
+export const STREET_CYCLISTS = 40;
+/** Cyclists that go in along a street, round the Hatwheel and out again. */
+export const RING_CYCLISTS = 7;
+/** Shortest piece of street (m) worth a ride. */
+const MIN_ROUTE = 40;
+
+/**
+ * Where street cyclists ride: every Pardonlin road (not the roundabouts), both ways, on the right of travel at
+ * CYCLE_OFFSET (the cycle lane at the pavement edge), cut where it would cross the Thymes (bridges are for cars) and
+ * dropped when shorter than MIN_ROUTE.
+ */
+export function streetCycleRoutes(): Pt[][] {
+  const out: Pt[][] = [];
+  for (const road of townRoads()) {
+    if (road.ring) continue;
+    const base = road.points.map(([x, z]) => ({ x, z }));
+    for (const pts of [base, base.slice().reverse()]) {
+      const lane = offsetPolyline(pts, CYCLE_OFFSET);
+      // Densify so the river cut falls close to the river, then split there.
+      const dense: Pt[] = [];
+      for (let i = 0; i + 1 < lane.length; i++) {
+        const a = lane[i], b = lane[i + 1];
+        const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 4));
+        for (let k = 0; k < n; k++) dense.push({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n });
+      }
+      dense.push(lane[lane.length - 1]);
+      let run: Pt[] = [];
+      const flush = (): void => {
+        if (run.length >= 2 && Math.hypot(run[run.length - 1].x - run[0].x, run[run.length - 1].z - run[0].z) >= MIN_ROUTE) out.push(run);
+        run = [];
+      };
+      for (const p of dense) {
+        if (thymesDist(p.x, p.z) < BRIDGE_KEEP) flush(); else run.push(p);
+      }
+      flush();
+    }
+  }
+  return out;
+}
+
 /** A one-way rider: runs its route once; `done` when it has reached the end. */
 interface Rider { poly: Poly; s: number; speed: number }
 
@@ -462,6 +504,8 @@ interface Cyclist {
   bike: THREE.Group;
   rand: () => number;
   rider: Rider | null;
+  /** Rides the streets (streetCycleRoutes) instead of the Hatwheel. */
+  street: boolean;
   /** Seconds before the next ride starts. */
   wait: number;
   laps: number;
@@ -542,15 +586,21 @@ export function createPardonlinLife(scene: THREE.Scene, opts: PardonlinLifeOptio
     const ride = buildRide(spokes.inbound[ins], spokes.outbound[outs], ring, c.laps);
     c.rider = { poly: makePoly(ride.pts), s: 0, speed: CYCLE_SPEED * (0.9 + c.rand() * 0.25) };
   };
+  const routes = streetCycleRoutes();
+  const startStreet = (c: Cyclist): void => {
+    if (routes.length === 0) return;
+    const route = routes[Math.floor(c.rand() * routes.length)];
+    c.rider = { poly: makePoly(route), s: 0, speed: CYCLE_SPEED * (0.85 + c.rand() * 0.35) };
+  };
   const cyclists: Cyclist[] = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < RING_CYCLISTS + STREET_CYCLISTS; i++) {
     const bike = bikeBake.clone();
     scene.add(bike);
     const c: Cyclist = {
       gnome: makeGnome(scene, lookOf(i + 3)), clock: newAnimClock(100 + i), bike, rand: seededRandom(7000 + i),
-      rider: null, wait: 0, laps: 1,
+      rider: null, wait: 0, laps: 1, street: i >= RING_CYCLISTS,
     };
-    startRide(c);
+    if (c.street) startStreet(c); else startRide(c);
     // Stagger the first rides along the street so the ring is busy from the start.
     if (c.rider) c.rider.s = c.rider.poly.len * (0.1 + 0.5 * c.rand());
     cyclists.push(c);
@@ -651,7 +701,7 @@ export function createPardonlinLife(scene: THREE.Scene, opts: PardonlinLifeOptio
           c.gnome.object.visible = false;
           c.bike.visible = false;
           c.wait -= dt;
-          if (c.wait <= 0) startRide(c);
+          if (c.wait <= 0) { if (c.street) startStreet(c); else startRide(c); }
           continue;
         }
         if (advanceOnce(c.rider, dt)) {

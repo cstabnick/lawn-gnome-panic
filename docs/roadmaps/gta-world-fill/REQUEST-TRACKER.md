@@ -23,6 +23,6 @@ Local only: nothing on `integration/gta-batch-4` is pushed yet.
 | 16 | Big Dog happiness from Giant Pup | done (with caveat) | `W2-3` merged. Same origin in production (`origin.md`); neutral in dev. Cross-device needs a cloud-save decision from you. |
 | 17 | Systems list in the guide, without full explanations | done | Guide Systems page: 21 names, one-line locations, no how-to. |
 | 18 | Quest flow lead-ins and sign-offs | partial | Merged (`6ade847d`): all 10 most-played quests have a lead-in and a sign-off, guard test added. Gap: the 3 new outros point at `docs/design/gnome-theft-auto/direction/scenes/<id>.md`, which do not exist yet. |
-| 19 | Passenger-seat chase quests and shooting | in progress | `S1` lead running on `feat/gta-s1-passenger-chase`; rows in `wave2/S1-TASKS.md`. |
+| 19 | Passenger-seat chase quests and shooting | partial | Merged (`9b029cc9` era, merge on integration). `passenger-shoot` objective and the "Change for a Twenty" chase (`sq-change-for-a-twenty`) pass the quest sim. Seat touch shows Fire and Reload only; Exit button still drawn but inert in the seat. Not verified: real bullets from the seat (sim bot marks chasers exploded), gamepad, forward-key pitch direction, real device. |
 | 20 | More scripted set-pieces, driving exposition, character threads | plan | `set-pieces.md` S2–S3. Not started. |
 | 21 | Gnomeplex trailer as reference | n/a | Reference only. |

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { buildGear, type GnomeModel } from '@lawn/gnome';
 import { animById } from './index';
+import { clampArmZ } from './armClear';
 import type { AnimDef, AnimPart, AnimPose } from './types';
 
 /** Seconds to blend an animation in, and out again. */
@@ -63,7 +64,12 @@ export function applyPose(model: GnomeModel, parts: readonly AnimPart[], pose: A
     if (!o) continue;
     const r = pose[part] ?? ZERO;
     if (part === 'body') o.rotation.set(r[0] * w, r[1] * w, r[2] * w);
-    else o.rotation.set(additive ? o.rotation.x + r[0] * w : lerp(o.rotation.x, r[0], w), r[1] * w, r[2] * w);
+    else {
+      const rx = additive ? o.rotation.x + r[0] * w : lerp(o.rotation.x, r[0], w);
+      // An arm tucked in (hands on chest, crossed arms) rests against the torso rather than going through it.
+      const rz = part === 'armL' || part === 'armR' ? clampArmZ(part === 'armL', rx, r[1] * w, r[2] * w) : r[2] * w;
+      o.rotation.set(rx, r[1] * w, rz);
+    }
   }
   if (pose.lift && model.rig) model.rig.position.y += pose.lift * w;
 }

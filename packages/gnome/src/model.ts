@@ -22,6 +22,12 @@ const LEG_AIR_LEFT = 0.5;
 const LEG_AIR_RIGHT = -0.3;
 const ARM_AIR = -2.4;
 
+/** Shoulder pivot x (m). The torso is a cone 0.18 (top, y 0.67) to 0.24 (bottom, y 0.29); the arm box is 0.1 wide, so 0.30 keeps its inner face outside the torso at rest. */
+export const ARM_X = 0.30;
+/** Walk weight: the rig sways side to side (rz) and leans forward (rx) by up to these radians at full speed. */
+export const WALK_SWAY = 0.04;
+export const WALK_LEAN = 0.03;
+
 /** Double-jump front flip: seconds for one full turn, and the pivot height (about the belly). */
 const FLIP_DURATION = 0.45;
 const FLIP_PIVOT_Y = 0.5;
@@ -149,8 +155,8 @@ export function createGnomeModel(look: GnomeLook, options?: CreateGnomeModelOpti
 
   const legL = makeLeg(0.1);
   const legR = makeLeg(-0.1);
-  const armL = makeArm(0.27);
-  const armR = makeArm(-0.27);
+  const armL = makeArm(ARM_X);
+  const armR = makeArm(-ARM_X);
 
   // Rigid body + head + facial features + beard + hair + dress + glasses frames merged into 1 draw call.
   // Head and face positions come from anatomy.ts, which gear-clearance.ts also checks gear against.
@@ -383,6 +389,9 @@ export function createGnomeModel(look: GnomeLook, options?: CreateGnomeModelOpti
 
   let dead = false;
   let phase = 0;
+  /** The walk sway currently added to rig.rotation (x lean, z side-to-side), radians. */
+  let swayX = 0;
+  let swayZ = 0;
   let prevJumpsUsed = 0;
   let flipT = -1; // seconds into the current flip; -1 when not flipping
   const smooth = (rate: number, dt: number): number => 1 - Math.exp(-rate * dt);
@@ -452,6 +461,8 @@ export function createGnomeModel(look: GnomeLook, options?: CreateGnomeModelOpti
       const speed = Math.hypot(p.velocity.x, p.velocity.z);
       const k = smooth(15, dt);
 
+      let swayTargetX = 0;
+      let swayTargetZ = 0;
       if (p.sitting) {
         legL.rotation.x = lerp(legL.rotation.x, -Math.PI / 2, k);
         legR.rotation.x = lerp(legR.rotation.x, -Math.PI / 2, k);
@@ -470,6 +481,8 @@ export function createGnomeModel(look: GnomeLook, options?: CreateGnomeModelOpti
         armL.rotation.x = -s * amt * 0.8;
         armR.rotation.x = s * amt * 0.8;
         rig.position.y = Math.abs(s) * 0.06 * amt;
+        swayTargetZ = Math.sin(phase * 0.5 + 1.2) * WALK_SWAY * amt; // one sway per two steps
+        swayTargetX = WALK_LEAN * amt;
         pigtails.forEach((pig, i) => {
           pig.rotation.z = (i === 0 ? 1 : -1) * s * 0.15 * amt;
         });
@@ -484,6 +497,14 @@ export function createGnomeModel(look: GnomeLook, options?: CreateGnomeModelOpti
         });
       }
 
+      // Walk weight: add the change in sway to the rig's lean, so any pose another system set on rig.rotation is kept.
+      const nextSwayX = lerp(swayX, swayTargetX, k);
+      const nextSwayZ = lerp(swayZ, swayTargetZ, k);
+      rig.rotation.x += nextSwayX - swayX;
+      rig.rotation.z += nextSwayZ - swayZ;
+      swayX = nextSwayX;
+      swayZ = nextSwayZ;
+
       // Squash and stretch: scale.y targets, x and z keep the volume roughly constant.
       const targetY = p.sitting || p.grounded ? 1 : p.velocity.y > 0 ? 1.12 : 0.96;
       const targetXZ = 1 / Math.sqrt(targetY);
@@ -496,6 +517,9 @@ export function createGnomeModel(look: GnomeLook, options?: CreateGnomeModelOpti
       flipT = -1;
       flip.rotation.x = 0;
       if (!d) {
+        swayX = 0;
+        swayZ = 0;
+        rig.rotation.z = 0;
         rig.rotation.x = 0;
         rig.scale.set(1, 1, 1);
         rig.position.y = 0;

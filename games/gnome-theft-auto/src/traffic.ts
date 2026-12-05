@@ -292,7 +292,7 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
   const riderClocks = new Map<number, AnimClock>();
   /** Each NPC driver's personality (anim/rideAuto.ts), posed only near the player (stride 1). */
   const riderStyles = new Map<number, RideAnimator>();
-  const rideInfo = { kind: '', flies: false, fixedWing: false, boat: false, closed: false, seat: 0, speedFrac: 0, seed: 0 };
+  const rideInfo = { kind: '', flies: false, fixedWing: false, boat: false, closed: false, seat: 0, speedFrac: 0, seed: 0, speed: 0 };
   /** The viewer's position this frame (set by update), for pacing rider poses. */
   let focusX = 0;
   let focusZ = 0;
@@ -782,6 +782,7 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
           rideInfo.closed = isClosed(v.spec);
           rideInfo.speedFrac = Math.min(1, Math.abs(v.speed) / Math.max(1, v.spec.maxSpeed));
           rideInfo.seed = v.id;
+          rideInfo.speed = v.speed;
           style.update(v.rider, rideInfo, step, false, true);
           settleHands(v.rider, v, 0);
         } else {

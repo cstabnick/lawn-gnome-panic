@@ -16,6 +16,7 @@ import type { Blip, World } from '../types';
 import { nearTrack } from '../raceTrack/tracks';
 import { CAPWOOD_PLAN, CLEARINGS, FOREST_CENTRE, FOREST_FLOOR, FOREST_RECT, HUT_COLLIDER, RING_R, RING_TOADSTOOLS, WARDEN_DOOR } from './forestPlan';
 import { GREAT_RING, WARDEN_HUT } from './spots';
+import { softPointsMaterial } from '../weather/render';
 
 /** The player is "in the forest" inside the site rectangle grown by this much (m). */
 const SPORE_MARGIN = 30;
@@ -290,7 +291,8 @@ export function createCapwoodForest(scene: THREE.Scene, world: World, deps: Area
   }
   const sporeGeo = new THREE.BufferGeometry();
   sporeGeo.setAttribute('position', new THREE.BufferAttribute(sporePos, 3));
-  const sporeMat = new THREE.PointsMaterial({ color: 0xf3e6a0, size: 0.12, sizeAttenuation: true, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending });
+  // Soft round motes (D58, weather/render.ts), still additive so they glow in the ring's shade.
+  const sporeMat = softPointsMaterial(0xf3e6a0, 0.14, { opacity: 0.4, blending: THREE.AdditiveBlending, maxPx: 6, nearFade: [0.6, 2] });
   const spores = new THREE.Points(sporeGeo, sporeMat);
   spores.name = 'capwood-spores';
   spores.frustumCulled = false;

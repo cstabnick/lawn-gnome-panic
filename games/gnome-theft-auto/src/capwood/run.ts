@@ -14,6 +14,7 @@ import { buildDirtTrackSurface } from '../raceTrack/trackMesh';
 import type { Track, TrackFord } from '../raceTrack/trackDef';
 import { TRACKS } from '../raceTrack/tracks';
 import { playAt } from '../sound';
+import { softPointsMaterial } from '../weather/render';
 import { heightAt, normalAt, waterAt } from '../terrain';
 import type { Blip, Box, World } from '../types';
 import { runPlan } from './runPlan';
@@ -22,8 +23,10 @@ import { runPlan } from './runPlan';
 const PADDOCK = { x: 90, z: -760 } as const;
 const MURMUR_RANGE = 60;
 const BURBLE_RANGE = 40;
-const CAP_WATER = 0x9cc0a8;
-const FOAM = 0xe8ecd8;
+const CAP_WATER = 0x6fb7b0;
+const FOAM = 0xf6fbf6;
+/** The water's rim colour where it meets the road edge. */
+const RIM = 0xcfeee6;
 const BED = 0x4a4026;
 /** Above the water's 'decal' layer (6): the foam line. */
 const FOAM_LAYER = 7;
@@ -35,11 +38,11 @@ function rippleTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
   if (ctx) {
     const rnd = mulberry32(0x91);
-    ctx.fillStyle = '#d9e2bf';
+    ctx.fillStyle = '#eef4ea';
     ctx.fillRect(0, 0, 128, 128);
     // Soft darker eddies, then thin pale wavy glints (wrapped, so the tile repeats).
     for (let i = 0; i < 14; i++) {
-      ctx.fillStyle = 'rgba(70,95,50,0.16)';
+      ctx.fillStyle = 'rgba(40,90,90,0.10)';
       ctx.beginPath(); ctx.ellipse(rnd() * 128, rnd() * 128, 10 + rnd() * 14, 3 + rnd() * 4, 0, 0, 6.3); ctx.fill();
     }
     for (let i = 0; i < 26; i++) {
@@ -126,7 +129,8 @@ function buildFordPool(track: Track, ford: TrackFord, shape: FordShape, map: THR
   const STEP = 0.75, NC = 20;
   const sA = ford.s - ford.len / 2 + 0.15, sB = ford.s + ford.len / 2 - 0.15;
   const rows = Math.ceil((sB - sA) / STEP);
-  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
+  const rim = new THREE.Color(RIM), base = new THREE.Color(CAP_WATER);
   const rowS = (i: number): number => sA + (sB - sA) * (i / rows);
   for (let i = 0; i <= rows; i++) {
     const s = rowS(i);
@@ -136,6 +140,10 @@ function buildFordPool(track: Track, ford: TrackFord, shape: FordShape, map: THR
       const p = track.frame(s, lat);
       pos.push(p.x, shape.surface, p.z);
       uv.push(lat * 0.18, (s - ford.s) * 0.18);
+      // Rim: lerp towards a pale water colour within 0.8 m of the outline (vertex colour multiplies the material colour).
+      const edge = Math.min(lat + eL, eR - lat);
+      const k = 1 - smooth(0, 0.8, edge);
+      col.push(1 + (Math.min(1.6, rim.r / base.r) - 1) * k * 0.6, 1 + (Math.min(1.6, rim.g / base.g) - 1) * k * 0.6, 1 + (Math.min(1.6, rim.b / base.b) - 1) * k * 0.6);
     }
   }
   const W = NC + 1;
@@ -152,48 +160,66 @@ function buildFordPool(track: Track, ford: TrackFord, shape: FordShape, map: THR
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
   const m = new THREE.MeshStandardMaterial({
-    color: CAP_WATER, map, transparent: true, opacity: 0.7, roughness: 0.12, metalness: 0.05, depthWrite: false, side: THREE.DoubleSide,
-    emissive: 0x2c4224, emissiveIntensity: 0.8,
+    color: CAP_WATER, map, vertexColors: true, transparent: true, opacity: 0.78, roughness: 0.08, metalness: 0.05, depthWrite: false, side: THREE.DoubleSide,
+    emissive: 0x0f2a2a, emissiveIntensity: 0.35,
   });
   flatLayer(m, 'decal');
   const mesh = new THREE.Mesh(g, m);
   mesh.name = `capwood-run-ford-${ford.id}`;
   mesh.frustumCulled = true;
 
-  // Foam: pale dashes along the outline (only where the water really stands there).
+  // Foam: broken white dashes along the upstream edge (side -1), a fainter fleck row inside it, a faint line downstream.
   const rnd = mulberry32(seedOf(ford.id) ^ 0x5eed);
-  const fp: number[] = [], fi: number[] = [];
-  for (const side of [-1, 1] as const) {
-    for (let i = 0; i < rows; i++) {
-      if (rnd() < 0.3) continue;
-      const s0 = rowS(i), s1 = rowS(i + 1);
-      const e0 = shape.extent(side, s0), e1 = shape.extent(side, s1);
-      const q = [track.frame(s0, side * (e0 - 0.4)), track.frame(s0, side * (e0 + 0.3)), track.frame(s1, side * (e1 + 0.3)), track.frame(s1, side * (e1 - 0.4))];
-      const mx = (q[0].x + q[2].x) / 2, mz = (q[0].z + q[2].z) / 2;
-      if (!waterAt(mx, mz)?.ford) continue;
-      const base = fp.length / 3;
-      for (const p of q) fp.push(p.x, shape.surface, p.z);
-      fi.push(base, base + 1, base + 2, base, base + 2, base + 3);
-    }
+  const strips = { main: { p: [] as number[], i: [] as number[] }, fleck: { p: [] as number[], i: [] as number[] }, down: { p: [] as number[], i: [] as number[] } };
+  const quad = (t: { p: number[]; i: number[] }, side: -1 | 1, i: number, inner: number, outer: number): void => {
+    const s0 = rowS(i), s1 = rowS(i + 1);
+    const e0 = shape.extent(side, s0), e1 = shape.extent(side, s1);
+    const q = [track.frame(s0, side * (e0 - inner)), track.frame(s0, side * (e0 + outer)), track.frame(s1, side * (e1 + outer)), track.frame(s1, side * (e1 - inner))];
+    const mx = (q[0].x + q[2].x) / 2, mz = (q[0].z + q[2].z) / 2;
+    if (!waterAt(mx, mz)?.ford) return;
+    const base = t.p.length / 3;
+    for (const p of q) t.p.push(p.x, shape.surface, p.z);
+    t.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  let gap = 0;
+  for (let i = 0; i < rows; i++) {
+    if (gap > 0) { gap--; continue; }
+    if (rnd() < 0.2) { gap = 1 + Math.floor(rnd() * 2); continue; }
+    const w = 0.3 + rnd() * 0.5;
+    quad(strips.main, -1, i, w, 0.3);
+  }
+  for (let i = 0; i < rows; i++) {
+    if (rnd() < 0.5) continue;
+    const off = 0.4 + rnd() * 0.5;
+    quad(strips.fleck, -1, i, off + 0.12, -off);
+  }
+  for (let i = 0; i < rows; i++) {
+    if (rnd() < 0.7) continue;
+    quad(strips.down, 1, i, 0.15, 0.1);
   }
   const group = new THREE.Group();
   group.name = `capwood-run-ford-group-${ford.id}`;
   group.add(mesh);
-  if (fi.length) {
+  const addFoam = (t: { p: number[]; i: number[] }, name: string, opacity: number, layer: number): void => {
+    if (!t.i.length) return;
     const fg = new THREE.BufferGeometry();
-    fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3));
-    fg.setIndex(fi);
+    fg.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3));
+    fg.setIndex(t.i);
     fg.computeVertexNormals();
     const fm = flatLayer(new THREE.MeshStandardMaterial({
-      color: FOAM, transparent: true, opacity: 0.7, roughness: 0.9, depthWrite: false, side: THREE.DoubleSide,
-    }), FOAM_LAYER);
+      color: FOAM, transparent: true, opacity, roughness: 0.9, depthWrite: false, side: THREE.DoubleSide,
+    }), layer);
     const foam = new THREE.Mesh(fg, fm);
-    foam.name = `capwood-run-ford-foam-${ford.id}`;
+    foam.name = `${name}-${ford.id}`;
     group.add(foam);
-  }
+  };
+  addFoam(strips.main, 'capwood-run-ford-foam', 0.85, FOAM_LAYER);
+  addFoam(strips.fleck, 'capwood-run-ford-foam-fleck', 0.5, FOAM_LAYER);
+  addFoam(strips.down, 'capwood-run-ford-foam-down', 0.35, FOAM_LAYER);
   return group;
 }
 
@@ -281,6 +307,15 @@ function planFord(track: Track, ford: TrackFord, avoid: { x: number; z: number }
     const p = track.frame(s, -(9.3 + (rnd() - 0.5) * 0.9));
     put('stepping-stone', p.x, p.z, 0.9 + rnd() * 0.3, rnd() * 6.28);
   }
+  // Three stones breaking the surface on the downstream half, just outside the carriageway (no colliders).
+  for (const ds of [-1.6, 0.4, 2.1]) {
+    const lat = track.def.width / 2 + 1.0 + rnd() * 1.2;
+    const p = track.frame(ford.s + ds + (rnd() - 0.5), lat);
+    const sc = 0.5 + rnd() * 0.25, yaw = rnd() * 6.28;
+    if (!waterAt(p.x, p.z)?.ford) continue;
+    placements.push({ id: 'garden-rock', x: p.x, y: shape.surface - 0.12, z: p.z, yaw, scale: sc });
+    avoid.push({ x: p.x, z: p.z });
+  }
   // Reeds and rocks along both banks.
   for (const ch of channels) {
     ch.pts.forEach((p, k) => {
@@ -358,13 +393,30 @@ export function createCapwoodRunDressing(scene: THREE.Scene, world: World, deps:
       bed.name = `capwood-run-ford-bed-${f.id}`;
       const rill = new THREE.Mesh(channelStrip(ch, 0.5, 0.13, true), flatLayer(new THREE.MeshStandardMaterial({
         color: CAP_WATER, map: ripple, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, roughness: 0.2, side: THREE.DoubleSide,
-        emissive: 0x2c4224, emissiveIntensity: 0.4,
+        emissive: 0x0f2a2a, emissiveIntensity: 0.3,
       }), LAYER.marking));
       rill.name = `capwood-run-ford-rill-${f.id}`;
       scene.add(bed, rill);
     }
   });
   const fordCentres = fords.map((f) => track.frame(f.s, 0));
+
+  // Spray: a small pool of soft points thrown up when a vehicle drives through a ford.
+  const NSPRAY = 48;
+  const sprayPos = new Float32Array(NSPRAY * 3);
+  const sprayVel = new Float32Array(NSPRAY * 3);
+  const sprayLife = new Float32Array(NSPRAY);
+  for (let i = 0; i < NSPRAY; i++) sprayPos[i * 3 + 1] = -1000;
+  const sprayGeo = new THREE.BufferGeometry();
+  const sprayAttr = new THREE.BufferAttribute(sprayPos, 3);
+  sprayAttr.setUsage(THREE.DynamicDrawUsage);
+  sprayGeo.setAttribute('position', sprayAttr);
+  const spray = new THREE.Points(sprayGeo, softPointsMaterial(0xf2fbff, 0.18, { opacity: 0.85, maxPx: 10, nearFade: [0.8, 2.2] }));
+  spray.name = 'capwood-run-ford-spray';
+  spray.frustumCulled = false;
+  spray.visible = false;
+  scene.add(spray);
+  let sprayNext = 0, emitT = 0, splashSnd = 0, lastX = NaN, lastZ = NaN;
 
   const people = createAmbientGnomes(scene, plan.residents);
   let murmur = 0;
@@ -378,6 +430,36 @@ export function createCapwoodRunDressing(scene: THREE.Scene, world: World, deps:
       // The stream runs across the road (+lat), so the streaks slide towards +u.
       for (const r of ripples) r.offset.set(1 - ((clock * 0.04) % 1), 0);
       people.update(dt, px, pz);
+      // Spray.
+      const speed = dt > 0 && !Number.isNaN(lastX) ? Math.hypot(px - lastX, pz - lastZ) / dt : 0;
+      lastX = px; lastZ = pz;
+      splashSnd -= dt; emitT -= dt;
+      const ford = speed > 6 ? waterAt(px, pz) : null;
+      if (ford?.ford) {
+        if (emitT <= 0) {
+          emitT = 0.05;
+          for (let n = 0; n < 6; n++) {
+            const i = sprayNext; sprayNext = (sprayNext + 1) % NSPRAY;
+            const a = Math.random() * 6.283, sp = 1.5 + Math.random() * 1.5;
+            sprayPos[i * 3] = px; sprayPos[i * 3 + 1] = ford.surface + 0.2; sprayPos[i * 3 + 2] = pz;
+            sprayVel[i * 3] = Math.cos(a) * sp; sprayVel[i * 3 + 1] = 2 + Math.random() * 2; sprayVel[i * 3 + 2] = Math.sin(a) * sp;
+            sprayLife[i] = 0.7;
+          }
+        }
+        if (splashSnd <= 0) { playAt('water-lap', { x: px, z: pz }); splashSnd = 1; }
+      }
+      let alive = 0;
+      for (let i = 0; i < NSPRAY; i++) {
+        if (sprayLife[i] <= 0) continue;
+        alive++;
+        sprayLife[i] -= dt;
+        if (sprayLife[i] <= 0) { sprayPos[i * 3 + 1] = -1000; continue; }
+        sprayVel[i * 3 + 1] -= 9 * dt;
+        sprayPos[i * 3] += sprayVel[i * 3] * dt; sprayPos[i * 3 + 1] += sprayVel[i * 3 + 1] * dt; sprayPos[i * 3 + 2] += sprayVel[i * 3 + 2] * dt;
+      }
+      // Hidden (no draw call) unless a splash is in the air.
+      spray.visible = alive > 0;
+      if (alive > 0) sprayAttr.needsUpdate = true;
       murmur -= dt;
       if (murmur <= 0 && Math.hypot(px - PADDOCK.x, pz - PADDOCK.z) < MURMUR_RANGE) {
         playAt('crowd-murmur', PADDOCK);

@@ -11,6 +11,7 @@ import { buildPieces, prefabBox, textPlate, type HomePiece } from '../homes/piec
 import { playAt } from '../sound/bus';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
+import { softPointsMaterial } from '../weather/render';
 import {
   CLUBHOUSE, GOLF_ORIGIN, HEDGEWORTH_CAST, HOLES, KICKED_BOARD, MOLEHILLS, PEOPLE_SPOTS, POTTING_SHED, TEE_HALF_M, YD,
 } from './types';
@@ -311,9 +312,7 @@ export function buildHedgeworthLife(scene: THREE.Scene): HedgeworthLife {
     if (sprinklerHead) put(life, [sprinklerHead], sp.x, sp.z, {});
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPRAY_N * 3), 3));
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({
-      color: 0xbfe6ff, size: 0.14, transparent: true, opacity: 0.75, depthWrite: false,
-    }));
+    const pts = new THREE.Points(geo, softPointsMaterial(0xbfe6ff, 0.16, { opacity: 0.8, maxPx: 8, nearFade: [0.6, 2] }));
     pts.frustumCulled = false;
     pts.visible = false;
     pts.name = 'hedgeworth-sprinkler-spray';

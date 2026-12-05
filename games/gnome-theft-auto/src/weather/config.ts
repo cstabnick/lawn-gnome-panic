@@ -23,9 +23,9 @@ export const WEATHER = {
  */
 export const WEATHER_LOOK: Record<WeatherKind, { overcast: number; mist: number }> = {
   clear: { overcast: 0, mist: 0 },
-  cloud: { overcast: 0.35, mist: 0 },
+  cloud: { overcast: 0.5, mist: 0 },
   mist: { overcast: 0.25, mist: 1 },
-  rain: { overcast: 0.75, mist: 0.25 },
+  rain: { overcast: 0.85, mist: 0.25 },
   snow: { overcast: 0.5, mist: 0.4 },
 };
 
@@ -34,7 +34,7 @@ export const WEATHER_LOOK: Record<WeatherKind, { overcast: number; mist: number 
  * intensity (a fading-in shower ramps to it), rising to WEATHER_LOOK.rain.overcast at full rain, so it is never darker
  * than full rain was before.
  */
-export const RAIN_OVERCAST = { floor: 0.45, fadeIn: 0.15 } as const;
+export const RAIN_OVERCAST = { floor: 0.7, fadeIn: 0.15 } as const;
 
 /** The overcast a kind applies at an intensity (0..1). Pure. */
 export function weatherOvercast(kind: WeatherKind, intensity: number): number {

@@ -15,6 +15,15 @@ export interface WaveUniforms {
 }
 
 const N = WAVE_COMPONENTS;
+/** Hash-based 2D value noise (0..1) for the broken crest flecks; sea branch only. */
+const CREST_NOISE_GLSL = `
+varying vec2 vWaveXZ;
+float waveHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float waveVNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(waveHash(i), waveHash(i + vec2(1.0, 0.0)), f.x), mix(waveHash(i + vec2(0.0, 1.0)), waveHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}`;
 const MIN_AMP = 0.0001;
 const scratch = new Float32Array(4 * N);
 
@@ -46,6 +55,7 @@ export function updateWaveUniforms(u: WaveUniforms, t: number): void {
  */
 export function applyWaveShader(mat: THREE.MeshStandardMaterial, u: WaveUniforms, crest?: number): void {
   const crestColour = new THREE.Color(crest ?? 0xffffff);
+  const hasCrest = crest !== undefined;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.uniforms.uCrest = { value: crestColour };
@@ -55,7 +65,7 @@ export function applyWaveShader(mat: THREE.MeshStandardMaterial, u: WaveUniforms
         `#include <common>
 uniform vec4 uWaves[${N}];
 attribute float aWaveScale;
-varying float vWaveH;`,
+varying float vWaveH;${hasCrest ? 'varying vec2 vWaveXZ;' : ''}`,
       )
       .replace(
         '#include <beginnormal_vertex>',
@@ -68,7 +78,7 @@ varying float vWaveH;`,
       wh += a * sin(ph);
       wg += a * cos(ph) * c.xy;
     }
-    vWaveH = wh;
+    vWaveH = wh;${hasCrest ? ' vWaveXZ = (modelMatrix * vec4(position, 1.0)).xz;' : ''}
     vec3 objectNormal = normalize(vec3(-wg.x, 1.0, -wg.y));
     #ifdef USE_TANGENT
       vec3 objectTangent = vec3( tangent.xyz );
@@ -76,15 +86,30 @@ varying float vWaveH;`,
       )
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.y += wh;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uWaveFoam;\nuniform float uWaveAmp;\nuniform vec3 uCrest;\nvarying float vWaveH;')
+      .replace('#include <common>', `#include <common>
+uniform float uWaveFoam;
+uniform float uWaveAmp;
+uniform vec3 uCrest;
+varying float vWaveH;${hasCrest ? CREST_NOISE_GLSL : ''}`)
       .replace(
         '#include <color_fragment>',
-        `#include <color_fragment>
+        hasCrest
+          ? `#include <color_fragment>
   float hn = clamp(vWaveH / uWaveAmp, -1.0, 1.0);
   diffuseColor.rgb *= 1.0 + 0.18 * hn;
   if (uWaveFoam > 0.5) {
-    float crest = smoothstep(${crest === undefined ? '0.32, 0.7' : '0.55, 0.92'}, hn) * smoothstep(0.08, 0.3, uWaveAmp);
-    diffuseColor.rgb = mix(diffuseColor.rgb, ${crest === undefined ? 'vec3(0.93, 0.96, 0.95)' : 'uCrest'}, crest * ${crest === undefined ? '0.7' : '0.85'});
+    // Thin broken flecks on the highest tops only, fading out with distance (G3#10 / N4).
+    float fleckN = 0.6 * waveVNoise(vWaveXZ * 0.35) + 0.4 * waveVNoise(vWaveXZ * 0.9 + 17.3);
+    float crest = smoothstep(0.78, 0.97, hn) * smoothstep(0.08, 0.3, uWaveAmp) * smoothstep(0.55, 0.8, fleckN);
+    crest *= 1.0 - smoothstep(60.0, 160.0, length(vViewPosition));
+    diffuseColor.rgb = mix(diffuseColor.rgb, uCrest, crest * 0.6);
+  }`
+          : `#include <color_fragment>
+  float hn = clamp(vWaveH / uWaveAmp, -1.0, 1.0);
+  diffuseColor.rgb *= 1.0 + 0.18 * hn;
+  if (uWaveFoam > 0.5) {
+    float crest = smoothstep(0.32, 0.7, hn) * smoothstep(0.08, 0.3, uWaveAmp);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 0.95), crest * 0.7);
   }`,
       );
   };

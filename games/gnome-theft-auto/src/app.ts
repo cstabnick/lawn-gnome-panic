@@ -153,6 +153,8 @@ import { createFlora } from './flora/runtime';
 import { createPhysicsAchievements } from './physicsAchievements';
 import { setTowerNight } from './towers';
 import { createWorldDetails } from './worldDetails';
+import { buildFuelStations } from './brands/stationsBuild';
+import { buildShopSigns } from './brands/shopSignsBuild';
 import { createDirectorViews } from './trafficDirectorsView';
 import { createWaveWatch, nowSeconds } from './trafficDirectors';
 import { createLapWatch } from './roundabouts';
@@ -532,6 +534,8 @@ const encounters = createEncounters(scene, world, hud, economy, watch, fx, play)
 const vibeNpcs = createVibeNpcs(scene, world, hud);
 const easterEggs = createEasterEggs(scene, world, hud, (amt, reason) => economy.earn(amt, reason));
 const worldDetails = createWorldDetails(scene, hud, world.boxes);
+buildFuelStations(scene);
+buildShopSigns(scene, (x, z) => heightAt(x, z));
 // E28: the traffic-hat wardens at the busy crossings, and the watches for their achievements and the roundabout lap.
 const directorViews = createDirectorViews(scene);
 const waveWatch = createWaveWatch();

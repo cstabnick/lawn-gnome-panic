@@ -45,6 +45,8 @@ export const SITE_IDS = [
   'bin-depot', 'fire-station', 'gnomazon-fc',
   // W3-3: the Loch Moss glen village (src/lochMoss/)
   'loch-glen', 'loch-staithe',
+  // W4-17: roadside fuel stations on the outer highways (src/brands/stations.ts)
+  'fuel-south', 'fuel-east-outer', 'fuel-west-outer', 'fuel-north-outer', 'fuel-south-band', 'fuel-west-band',
 ] as const;
 export type SiteId = (typeof SITE_IDS)[number];
 

@@ -40,7 +40,7 @@ describe('site registry', () => {
       const r = rectOf(s);
       expect(Math.max(Math.abs(r.minX), Math.abs(r.maxX), Math.abs(r.minZ), Math.abs(r.maxZ)), s.id).toBeLessThanOrEqual(LAYOUT.fenceEdge);
       expect(regionAt(s.x, s.z), s.id).toBe(s.region);
-      expect(/^E\d\d$/.test(s.epic), `${s.id} epic ${s.epic}`).toBe(true);
+      expect(/^(E\d\d|W\d-\d+)$/.test(s.epic), `${s.id} epic ${s.epic}`).toBe(true);
       for (const a of Object.values(s.anchors)) expect(Number.isFinite(a.x) && Number.isFinite(a.z), s.id).toBe(true);
     }
   });

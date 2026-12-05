@@ -1015,3 +1015,7 @@ export const SUSPENSION = {
   maxHeave: 0.12, maxPitch: 0.1, maxRoll: 0.1,
   accelToPitch: 0.012, latToRoll: 0.006, bumpToHeave: 0.6, hopLift: 0.18,
 } as const;
+
+/** Seated weight (anim/seatWeight.ts): how far an occupant pitches forward (radians, about the hips) when their vehicle brakes hard, and the deceleration (m/s^2) that gives the full lean. */
+export const SEAT_LEAN_MAX = 0.2;
+export const SEAT_LEAN_FULL_DECEL = 8;

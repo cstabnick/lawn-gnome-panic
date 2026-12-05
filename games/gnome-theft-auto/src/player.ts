@@ -64,7 +64,7 @@ export function createPlayer(scene: THREE.Scene, look: GnomeLook): Player {
   /** Undo any riding tilt: the model stands straight again (its yaw is set every frame by model.update). */
   /** Seated poses by vehicle and seat, and the driver's personality (anim/rideAuto.ts); reset whenever the gnome gets off. */
   const rideAnim = createRideAnimator();
-  const rideInfo = { kind: '', flies: false, fixedWing: false, boat: false, closed: false, seat: 0, speedFrac: 0, seed: 0, sea: 0 };
+  const rideInfo = { kind: '', flies: false, fixedWing: false, boat: false, closed: false, seat: 0, speedFrac: 0, seed: 0, sea: 0, speed: 0 };
   const upright = (): void => { model.object.quaternion.identity(); rideAnim.cancel(model); };
 
   /** Drop any tumble in progress (the gnome is standing again, or has been moved by something else). */
@@ -400,6 +400,7 @@ export function createPlayer(scene: THREE.Scene, look: GnomeLook): Player {
       rideInfo.seat = p.seat;
       rideInfo.speedFrac = Math.min(1, Math.abs(v.speed) / Math.max(1, v.spec.maxSpeed));
       rideInfo.seed = v.id;
+      rideInfo.speed = v.speed;
       rideInfo.sea = v.spec.boat ? seaRoughness(v.x, v.z) : 0;
       rideAnim.update(model, rideInfo, dt, horn);
       // A personality leans or sways the body under the hands: keep the steering hand(s) on the wheel.

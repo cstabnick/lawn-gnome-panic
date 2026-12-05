@@ -20,6 +20,9 @@ const speed = speedArg >= 0 ? Number(args[speedArg + 1]) : 40;
 const cpuArg = args.indexOf('--cpu');
 const cpuRate = cpuArg >= 0 ? Number(args[cpuArg + 1]) : 1;
 // --query '&quality=low&cull=0': extra URL parameters for the game (compare settings on the same route).
+// --glowcars N (W4-9): N lowriders with underglow kept on a ring round the player, to cost the underglow lights.
+const glowArg = args.indexOf('--glowcars');
+const glowCars = glowArg >= 0 ? Number(args[glowArg + 1]) : 0;
 const queryArg = args.indexOf('--query');
 const extraQuery = queryArg >= 0 ? args[queryArg + 1] : '';
 
@@ -100,8 +103,14 @@ const loadS = (Date.now() - t0) / 1000;
 await new Promise((r) => setTimeout(r, 2000));
 
 // Drive: the page moves the player's vehicle along the route in its own rAF loop, then reports when done.
-await page.evaluate((route, speed) => new Promise((done) => {
+await page.evaluate((route, speed, nGlow) => new Promise((done) => {
   const g = window.__gta;
+  const glow = [];
+  for (let i = 0; i < nGlow; i++) {
+    const c = g.spawn('lowrider', 0, 0, 0);
+    g.setLook(c, { ...c.look, underglow: [0x7dff6a, 0x4fb7ff, 0xff4fb0, 0xffc83a][i % 4] });
+    glow.push(c);
+  }
   window.__perf.census = [];
   // What the scene holds where a leg ends: meshes, how many are drawn, culling switched off, shadow casters.
   const census = () => {
@@ -148,6 +157,7 @@ await page.evaluate((route, speed) => new Promise((done) => {
     }
     try {
       const v = g.player.vehicle;
+      glow.forEach((c, i) => { const a = (i / glow.length) * Math.PI * 2; const r = 6 + 4 * (i % 4); c.x = px + Math.sin(a) * r; c.z = pz + Math.cos(a) * r; c.yaw = yaw; c.speed = 0; });
       if (v) { v.x = px; v.z = pz; v.yaw = yaw; v.speed = speed; v.sunk = false; }
       else g.player.respawn(px, pz, yaw);
     } catch { /* keep going: this is a measurement, not a test of the game */ }
@@ -155,7 +165,7 @@ await page.evaluate((route, speed) => new Promise((done) => {
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
-}), ROUTE, speed);
+}), ROUTE, speed, glowCars);
 
 const frames = await page.evaluate(() => window.__perf.frames);
 const census = await page.evaluate(() => window.__perf.census ?? []);

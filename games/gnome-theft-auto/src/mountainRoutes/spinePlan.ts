@@ -20,8 +20,8 @@ export interface SpinePlan {
   arch: { x: number; z: number; yaw: number; scale: number };
 }
 
-/** The arch is scaled up so its lintel top meets both rims of the gorge (rim about 25.7 m over the road bed at the keyhole). */
-export const ARCH_SCALE = 2.1;
+/** The arch is scaled up so its lintel top meets the lower rim of the gorge (rim about 28 m over the road bed at the keyhole, on the smoothed ground). */
+export const ARCH_SCALE = 2.22;
 /** Prefab height (the arch's top, without the ribbon) and the pillar centres/radius in prefab units; the colliders sit in the wall faces. */
 export const ARCH_HEIGHT = 12.6;
 const ARCH_PILLAR_X = 4.0;

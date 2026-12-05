@@ -3,6 +3,7 @@
 // Call apply() every frame AFTER model.update(...) and after any other arm pose.
 import * as THREE from 'three';
 import { buildGear, type GnomeModel } from '@lawn/gnome';
+import { lerp } from '@lawn/procedural';
 import { animById } from './index';
 import { clampArmZ } from './armClear';
 import type { AnimDef, AnimPart, AnimPose } from './types';
@@ -48,7 +49,6 @@ export interface Animator {
   apply(model: GnomeModel, dt: number): void;
 }
 
-const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 const ZERO: readonly [number, number, number] = [0, 0, 0];
 
 function limb(model: GnomeModel, part: AnimPart): THREE.Object3D | undefined {

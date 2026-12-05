@@ -1,6 +1,7 @@
 // A procedural animation layer: instead of a keyframe row (a pure function of time), a layer's pose is solved every frame
 // from world signals (vehicle speed, lean, a door's state, a point to reach for). The animator plays one in place of a row
 // (animator.playLayer), blending in and out with the same BLEND and the same applyPose path, so poses stay comparable.
+import { createProceduralLayer as createGenericLayer, type Signals } from '@lawn/procedural';
 import type { AnimPart, AnimPose } from '../types';
 
 /** What the world tells a layer this frame. Every field is optional; a layer must cope with none of them. */
@@ -38,13 +39,15 @@ export interface ProceduralLayerDef {
 
 /** Makes a layer from a solver. No signals (null or undefined) returns the rest pose and leaves the state alone. */
 export function createProceduralLayer(def: ProceduralLayerDef): ProceduralLayer {
-  const state: Record<string, number> = {};
-  return {
+  // The package owns the layer mechanics; GTA's signals keep their typed shape (a `target` object), so they are cast.
+  const layer = createGenericLayer<AnimPart>({
     id: def.id,
     parts: def.parts,
-    update(dt, signals) {
-      if (!signals) return {};
-      return def.solve(state, dt, signals);
-    },
+    update: (dt, signals, state) => def.solve(state, dt, signals as unknown as ProceduralSignals),
+  });
+  return {
+    id: layer.id,
+    parts: layer.parts,
+    update: (dt, signals) => layer.update(dt, signals as unknown as Signals | null | undefined) as AnimPose,
   };
 }

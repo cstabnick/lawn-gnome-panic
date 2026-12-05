@@ -1,6 +1,7 @@
 // Seated weight: a driver or passenger is pushed forward when their vehicle brakes, then settles back into the seat.
 // A damped spring (the same style as bodyRoll.ts) follows the vehicle's longitudinal deceleration, so a hard stop leans
 // the occupant forward a little, a touch past the target as the car stops, and eases back. Pure: no DOM, no allocation.
+import { stepSpring } from '@lawn/procedural';
 import { SEAT_LEAN_FULL_DECEL, SEAT_LEAN_MAX } from '../config';
 
 /** Natural rate of the lean spring, rad/s. */
@@ -36,12 +37,10 @@ export function stepSeatWeight(state: SeatWeight, decelMs2: number, dt: number):
   state.decel += (decelMs2 - state.decel) * Math.min(1, ACCEL_RATE * dt);
   const k = Math.max(-BACK_FRACTION, Math.min(1, state.decel / SEAT_LEAN_FULL_DECEL));
   const target = k * SEAT_LEAN_MAX;
-  let left = dt;
-  while (left > 1e-9) {
-    const h = Math.min(left, MAX_STEP);
-    left -= h;
-    state.vel += (SPRING_RATE * SPRING_RATE * (target - state.lean) - 2 * DAMPING * SPRING_RATE * state.vel) * h;
-    state.lean += state.vel * h;
-  }
+  // The spring state is the lean and its velocity; the package integrates it.
+  const sp = { value: state.lean, vel: state.vel };
+  stepSpring(sp, target, dt, { rate: SPRING_RATE, damping: DAMPING, max: MAX_STEP });
+  state.lean = sp.value;
+  state.vel = sp.vel;
   return state.lean;
 }

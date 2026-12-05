@@ -11,6 +11,7 @@ import { createWeatherView } from './weather/render';
 import { initWeatherOptions } from './weather/options';
 import { createWeatherAchievements } from './weather/achievements';
 import { createChaseCamera, vehicleFrame } from './camera';
+import { createLookGovernor, forEachStep, timingFor } from './loop/frameClock';
 import { createCasings } from './casings';
 import { KEYS, isTyping } from './keys';
 import { registerAction } from './ui/actions';
@@ -1966,6 +1967,7 @@ function cutsceneSkyFrame(dt: number, live: LiveWorld | null): void {
 }
 
 let loaderGone = false;
+const lookGovernor = createLookGovernor();
 /** One frame. A throw inside it is reported (crashReport.ts) and the loop goes on, instead of freezing the game. */
 function frame(now: number): void {
   try {
@@ -1981,8 +1983,10 @@ function frameBody(now: number): void {
   beginFrame();
   beginVehicleFrame();
   quality.update(now - last);
-  // Never negative: the first rAF timestamp can be older than the performance.now() `last` was seeded with.
-  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+  // loop/frameClock.ts: dt is the raw frame time capped at two physics steps (never negative: the first rAF timestamp can be
+  // older than the performance.now() `last` was seeded with); a hitch's lost time is dropped, not simulated in one leap.
+  const timing = timingFor((now - last) / 1000);
+  const dt = timing.dt;
   last = now;
   tickWaveClock();
   // Inside the Gnomecino (portal): the town is frozen and not drawn; only my parked pose and the world sync go out.
@@ -1995,7 +1999,7 @@ function frameBody(now: number): void {
   }
   if (introTour.active) {
     section('intro');
-    input.read();
+    input.read(dt);
     introTour.update(dt, camera, player);
     preRender(camera.position.x, camera.position.z);
     perf.render(scene, camera);
@@ -2004,7 +2008,10 @@ function frameBody(now: number): void {
     return;
   }
   section('input');
-  const rawInp = input.read();
+  // Sampled once per rendered frame, at the top. Held keys and sticks are levels (a hitch cannot make them late or bursty);
+  // look deltas are amounts of turn, so a hitch's worth is released over the next frames (lookGovernor).
+  const sampled = input.read(dt);
+  const rawInp = { ...sampled, ...lookGovernor.apply(sampled, timing) };
   // A cutscene owns the screen: any key or tap skips it, and the game stands still.
   section('cutscene');
   cutscene.update(dt, camera);
@@ -2204,7 +2211,10 @@ function frameBody(now: number): void {
     else if (v.sim) {
       // Keep the chassis: checkSink clears v.sim on the frame it sinks, and the telemetry read below then threw and froze the game.
       const sim = v.sim;
-      if (stepSimDrive(v, sim, { ...inp, moveY: fleet.throttle(v, inp.moveY) }, dt, world)) hud.toast(`${v.spec.name}: back on its wheels.`);
+      const simCtl = { ...inp, moveY: fleet.throttle(v, inp.moveY) };
+      let flipped = false;
+      forEachStep(timing, (d) => { if (stepSimDrive(v, sim, simCtl, d, world)) flipped = true; }); // steer and throttle act per step
+      if (flipped) hud.toast(`${v.spec.name}: back on its wheels.`);
       checkSink(v);
       // Handbrake sounds on the edge; the squeal follows rear-tyre slip (angle, or a locked wheel).
       const pulled = inp.lift > 0;
@@ -2219,7 +2229,10 @@ function frameBody(now: number): void {
       driftT = t.speed > 6 && Math.abs(t.sideslip) > 0.2 && slip > 1.2 ? driftT + dt : 0;
       if (driftT > 1) { driftT = -1e9; void achievements.unlock('gta-drifter'); }
     }
-    else stepVehicle(v, { throttle: fleet.throttle(v, inp.moveY), steer: inp.moveX, lift: inp.lift }, dt, world);
+    else {
+      const ctl = { throttle: fleet.throttle(v, inp.moveY), steer: inp.moveX, lift: inp.lift };
+      forEachStep(timing, (d) => stepVehicle(v, ctl, d, world));
+    }
     // Skimming over deep water (skim.ts, E27): spray and a splash on touching down and on every hop; the length counts
     // toward Skipping Stone when it ends.
     const skimEv = v.skim?.event;
@@ -2746,7 +2759,7 @@ function frameBody(now: number): void {
   // Hide our own gnome while first person is on, and restore only what we hid.
   if (fp && !fpHid && player.model.object.visible) { player.model.object.visible = false; fpHid = true; }
   else if (!fp && fpHid) { if (deathT <= 0) player.model.object.visible = true; fpHid = false; }
-  chase.update(dt, target, v ? v.yaw : player.yaw, mode, inp, world, { boost: !!v?.boostActive, airborne: stuntRes.airborne, eye: fp ? eyePos : undefined, size: v ? vehicleFrame(v.object, v.spec.radius) : undefined });
+  chase.update(timing.camDt, target, v ? v.yaw : player.yaw, mode, inp, world, { boost: !!v?.boostActive, airborne: stuntRes.airborne, eye: fp ? eyePos : undefined, size: v ? vehicleFrame(v.object, v.spec.radius) : undefined });
   // The birding scope takes the camera to the gnome's eye; the chase camera follows its aim so the view stays when it comes down.
   const scopeAim = birding.applyCamera(dt);
   // Golf: the address view behind the ball and the camera that follows a shot (golf/view.ts).

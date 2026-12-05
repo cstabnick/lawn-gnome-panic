@@ -463,9 +463,10 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
 
   // ---- Public API --------------------------------------------------------------------------------------------------
   return {
-    read(): InputState {
+    /** `frameDt`: the frame's clamped dt (loop/frameClock.ts), so the stick look is a rate per simulated second, not per hitch. */
+    read(frameDt?: number): InputState {
       const now = performance.now();
-      const dt = Math.min(0.1, (now - lastRead) / 1000);
+      const dt = frameDt ?? Math.min(1 / 30, (now - lastRead) / 1000);
       lastRead = now;
       const p = pad.read(shownMode ?? 'foot', dt, document.body.dataset.options === 'open' || document.body.dataset.emotes === 'open' || document.body.dataset.more === 'open');
       if (p?.active) notePad(p.id);

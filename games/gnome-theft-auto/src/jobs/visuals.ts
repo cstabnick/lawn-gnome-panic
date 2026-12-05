@@ -399,6 +399,7 @@ export function createJobVisuals(scene: THREE.Scene): JobVisuals {
         const dz = spot.z + Math.cos(spot.yaw) * 1.5;
         const dy = heightAt(dx, dz);
         const model = makeGnome(scene, lookFromSeed(1000 + i));
+        model.update(gnomeState(dx, dy, dz, spot.yaw, 0), 0); // W4-1: at the kiosk from the start, not at (0, 0) until the camera is near
         const animator = createAnimator();
         animator.play(DISPATCH_ANIM[t.job], { loop: true, offset: i * 0.7 });
         registerCull(model.object, 'gnome');

@@ -263,7 +263,7 @@ export const MOUNT = {
   catchUp: 3,
   /** How far the gnome stands off the vehicle's edge when it reaches for the rim or a door. */
   standOff: 0.7,
-  reachSeconds: 0.35,
+  reachSeconds: 0.45,
   /** Opening or closing a door. */
   doorSeconds: 0.4,
   /** Yanking: the driver slides out of the seat to the ground. */

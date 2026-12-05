@@ -38,7 +38,6 @@ function groundUnder(corners: [number, number][]): number {
 export function buildPardonlinTown(scene: THREE.Scene, boxes: Box[]): void {
   setEuroZone(insideEuroYard);
   const out: StaticPrefabPlacement[] = [];
-  const signs: PlanSign[] = [];
   const placed: StaticPrefabPlacement[] = [];
   const lamps: { x: number; z: number }[] = [];
   const tables: { x: number; z: number }[] = [];
@@ -71,17 +70,11 @@ export function buildPardonlinTown(scene: THREE.Scene, boxes: Box[]): void {
           : { ...r, h: heightAt(p.x, p.z) + p.solid.h });
       }
     }
-    for (const s of plan.signs) {
-      if (s.kind === 'menu' || s.kind === 'poster' || s.kind === 'street') {
-        out.push({ id: SIGN_PREFAB[s.kind], x: s.x, y: heightAt(s.x, s.z), z: s.z, yaw: s.yaw });
-      }
-      signs.push(s);
-    }
+    // plan.signs are not built: Pardonlin's signs say nothing now; the townsfolk say it (talk.ts).
   }
   scene.add(buildStaticCells(out, { lights: false, name: 'pardonlin-town' }));
   scene.add(buildPardonlinNight(placed, lamps, terraceGlows(tables)));
   scene.add(buildPardonlinGround(pardonlinPlans().flatMap((p) => p.ground)));
-  if (signs.length) scene.add(buildSignText(signs));
 }
 
 /** One warm glow per café terrace (tables within 7 m of each other share one), plus the bandstand. */

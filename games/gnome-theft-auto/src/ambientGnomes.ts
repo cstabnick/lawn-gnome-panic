@@ -26,6 +26,8 @@ export interface AmbientGnomeDef {
   yaw: number;
   look: Partial<GnomeLook>;
   bubble: string;
+  /** More lines this gnome says in turn, one per appearance of the bubble (`bubble` is the first). */
+  lines?: readonly string[];
   /** Optional voice overrides on top of voiceFor(name). None set yet. */
   voice?: Partial<VoiceSpec>;
   /** The idle loop this gnome plays while it stands about (an anim row id). Default: a stable pick by id. */
@@ -527,6 +529,11 @@ export function createAmbientGnomes(scene: THREE.Scene, defs: readonly AmbientGn
     def: AmbientGnomeDef;
     model: GnomeModel;
     bubble: THREE.Sprite;
+    /** One bubble sprite per line (a gnome with `lines`); `bubble` is the current one. Lazily painted, so cheap. */
+    bubbles: THREE.Sprite[];
+    /** The line being said (index into `texts`), and every line. */
+    li: number;
+    texts: readonly string[];
     vis: number;
     yaw: number;
     phase: number;
@@ -556,11 +563,16 @@ export function createAmbientGnomes(scene: THREE.Scene, defs: readonly AmbientGn
     const feet = ambientFeetY(def);
     model.update(gnomeState(def.x, feet, def.z, def.yaw, 0), 1);
 
-    const bubble = makeBubbleSprite(def.name, def.bubble);
-    bubble.position.set(def.x, feet + 2.25, def.z);
-    bubble.scale.set(0.001, 0.001, 1);
-    bubble.visible = false;
-    scene.add(bubble);
+    const texts = def.lines && def.lines.length ? def.lines : [def.bubble];
+    const bubbles = texts.map((t) => {
+      const sprite = makeBubbleSprite(def.name, t);
+      sprite.position.set(def.x, feet + 2.25, def.z);
+      sprite.scale.set(0.001, 0.001, 1);
+      sprite.visible = false;
+      scene.add(sprite);
+      return sprite;
+    });
+    const bubble = bubbles[0];
 
     const voice: VoiceSpec = { ...voiceFor(def.name), ...(def.voice ?? {}) };
     const idle: AnimId = def.idle ?? pickFor<AnimId>(def.id, ['hands-on-hips', 'look-around', 'think', 'tap-foot', 'cross-arms', 'lean-back']);
@@ -568,7 +580,7 @@ export function createAmbientGnomes(scene: THREE.Scene, defs: readonly AmbientGn
     const animator = createAnimator();
     animator.play(idle, { loop: true, offset: phase });
     entries.push({
-      def, model, bubble, vis: 0, yaw: def.yaw, phase,
+      def, model, bubble, bubbles, li: 0, texts, vis: 0, yaw: def.yaw, phase,
       voice, popped: false, spoken: false, lastSpoke: -Infinity, idle, animator,
       clock: newAnimClock(i),
       persona: pickFor(def.id, PERSONAS), bitT: 15 + ((i * 7.3) % 30),
@@ -590,7 +602,7 @@ export function createAmbientGnomes(scene: THREE.Scene, defs: readonly AmbientGn
         const shown = want > 0.5;
         if (shown && !e.popped) {
           if (px < 1e5 && !e.spoken && elapsed - e.lastSpoke >= SPEAK_COOLDOWN) {
-            speakAt(e.def.bubble, e.voice, e.def.x, e.def.z, SPEAK_DIST);
+            speakAt(e.texts[e.li], e.voice, e.def.x, e.def.z, SPEAK_DIST);
             e.spoken = true;
             e.lastSpoke = elapsed;
           }
@@ -601,7 +613,15 @@ export function createAmbientGnomes(scene: THREE.Scene, defs: readonly AmbientGn
           }
         }
         e.popped = shown;
-        if (e.vis < 0.03) e.spoken = false;
+        if (e.vis < 0.03) {
+          // Fully hidden: the next appearance says the next line.
+          if (e.spoken && e.texts.length > 1) {
+            e.bubble.visible = false;
+            e.li = (e.li + 1) % e.texts.length;
+            e.bubble = e.bubbles[e.li];
+          }
+          e.spoken = false;
+        }
 
         // Now and then, out of the player's way, a bit of character by place and time (anim/persona.ts), then the idle.
         e.bitT -= dt;

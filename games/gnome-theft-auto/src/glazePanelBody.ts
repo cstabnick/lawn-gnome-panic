@@ -96,6 +96,7 @@ const buildExtras = (): HTMLElement => {
 
 export const bodyPanel: Panel = {
   id: 'body',
+  tags: ['spoiler', 'seat', 'steering', 'ornament', 'extras'],
   label: 'Body',
   icon: '🧩',
   build(ctx: PanelCtx): HTMLElement {
@@ -165,14 +166,12 @@ export const bodyPanel: Panel = {
     toastEl.className = 'gz-toast';
     toastEl.setAttribute('role', 'status');
 
-    root.append(
-      sectionLabel('Spoiler'), spoilerGrid.el,
-      sectionLabel('Seat'), seatGrid.el,
-      sectionLabel('Steering wheel'), steerGrid.el, steerNote,
-      sectionLabel('Hood ornament'), ornamentGrid.el,
-      sectionLabel(`Extras (up to ${MAX_EXTRAS})`), extrasGrid,
-      toastEl,
-    );
+    if (ctx.offers('spoiler')) root.append(sectionLabel('Spoiler'), spoilerGrid.el);
+    if (ctx.offers('seat')) root.append(sectionLabel('Seat'), seatGrid.el);
+    if (ctx.offers('steering')) root.append(sectionLabel('Steering wheel'), steerGrid.el, steerNote);
+    if (ctx.offers('ornament')) root.append(sectionLabel('Hood ornament'), ornamentGrid.el);
+    if (ctx.offers('extras')) root.append(sectionLabel(`Extras (up to ${MAX_EXTRAS})`), extrasGrid);
+    root.append(toastEl);
     return root;
   },
   refresh(): void {

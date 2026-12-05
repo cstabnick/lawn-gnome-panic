@@ -191,8 +191,33 @@ export interface World {
   hitLamp?(x: number, y: number, z: number, fx?: Fx, play?: (sfx: Sfx) => void): boolean;
 }
 
+/**
+ * Everything the Pay 'n' Glaze / Wingwright's Slipway menus can sell, one tag per shop section. The ONE list: a vehicle
+ * lists the tags it really supports in `VehicleSpec.customize`, glaze/tags.ts maps each tag to its menu option, and the
+ * menu shows an option only when its tag is on the vehicle. A new section is a new tag here plus a row in glaze/tags.ts.
+ */
+export const CUSTOMIZE_TAGS = [
+  // Paint tab
+  'paint', 'finish', 'decal', 'underglow',
+  // Wheels tab
+  'wheels', 'ride-height',
+  // Lights tab
+  'lights',
+  // Body tab
+  'spoiler', 'seat', 'steering', 'ornament', 'extras',
+  // Trim tab
+  'grille', 'bumper', 'canopy', 'mirrors', 'exhaust', 'horn',
+  // Repair tab
+  'repair',
+  // Wingwright's Slipway tabs (boats and aircraft)
+  'craft-paint', 'craft-tune',
+] as const;
+export type CustomizeTag = (typeof CUSTOMIZE_TAGS)[number];
+
 export interface VehicleSpec {
   kind: VehicleKind;
+  /** What the shops may customise on this vehicle (CUSTOMIZE_TAGS). Absent or empty: the shops offer it nothing. */
+  customize?: readonly CustomizeTag[];
   name: string;
   /** @lawn/prefabs id built for the body. */
   prefab: string;

@@ -2,6 +2,7 @@
 import { defaultLoadout, loadoutCost, loadoutCostLines, normalizeLoadout, sameLoadout, type Loadout } from '@lawn/glaze';
 import { GLAZE_CSS, type Panel, type PanelCtx } from './glazeUi';
 import { glazePanelsFor } from './glazePanels';
+import { offers } from './glaze/tags';
 import { clientOrderFor, type ClientOrder } from './glazeClient';
 import { ownedLoadout, saveOwnedLoadout } from './glazeStore';
 import { resprayQuote } from './glazePanelRepair';
@@ -95,7 +96,7 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
   closeBtn.textContent = '✕';
   head.append(titleWrap, closeBtn);
 
-  // Tabs: the panel tabs are rebuilt on every open (glazePanelsFor(kind)); the Handling tab stays last.
+  // Tabs: the panel tabs are rebuilt on every open (glazePanelsFor(spec)); the Handling tab stays last.
   const tabsEl = document.createElement('div');
   tabsEl.className = 'gz-tabs';
   let tabButtons: HTMLButtonElement[] = [];
@@ -238,6 +239,7 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
   function makeCtx(st: OpenState): PanelCtx {
     return {
       kind: st.v.kind,
+      offers: (tag) => offers(st.v.spec, tag),
       draft: () => st.draft,
       owned: () => st.owned,
       patch,
@@ -316,7 +318,7 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
       ? normalizeLoadout(order.start)
       : normalizeLoadout(deps.ownLook?.(v) ?? ownedLoadout(v.kind) ?? v.look ?? defaultLoadout(v.tint));
     // Client mode: no Repair tab (players do not pay for repairs on a client's car).
-    const panels = glazePanelsFor(v.kind).filter((p) => !order || p.id !== 'repair');
+    const panels = glazePanelsFor(v.spec).filter((p) => !order || p.id !== 'repair');
     const st: OpenState = {
       v, owned, draft: normalizeLoadout(owned), panels, built: new Map(), active: 0, client: order, handed: false,
     };

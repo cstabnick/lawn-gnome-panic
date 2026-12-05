@@ -2,11 +2,13 @@
 // Plain DOM, no framework. Every widget returns a detached element; the caller appends it.
 import type { Loadout } from '@lawn/glaze';
 import { getPrefab, prefabIconElement } from '@lawn/prefabs';
-import type { Vehicle, VehicleKind } from './types';
+import type { CustomizeTag, Vehicle, VehicleKind } from './types';
 
 /** What a shop panel gets: the draft loadout being edited and the ways to change it. */
 export interface PanelCtx {
   kind: VehicleKind;
+  /** True when this vehicle offers the option for `tag` (glaze/tags.ts offers): a panel builds only the sections it offers. */
+  offers(tag: CustomizeTag): boolean;
   /** The loadout being edited now (what the preview vehicle wears). */
   draft(): Loadout;
   /** What the player already owns for this model (what the price is measured against). */
@@ -32,8 +34,8 @@ export interface Panel {
   label: string;
   /** A short emoji for the tab button. */
   icon: string;
-  /** Which vehicle models get this tab. Missing = every model the shop dresses (glazeStore.ts GLAZE_KINDS). */
-  appliesTo?(kind: VehicleKind): boolean;
+  /** The customisation tags this tab sells (glaze/tags.ts). The tab shows for a vehicle that offers at least one of them. */
+  tags: readonly CustomizeTag[];
   build(ctx: PanelCtx): HTMLElement;
   refresh?(): void;
 }

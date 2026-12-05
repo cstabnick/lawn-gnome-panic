@@ -32,6 +32,7 @@ let setHorn: ((v: HornId) => void) | null = null;
 
 export const trimPanel: Panel = {
   id: 'trim',
+  tags: ['grille', 'bumper', 'canopy', 'mirrors', 'exhaust', 'horn'],
   label: 'Trim',
   icon: '🔩',
   build(ctx: PanelCtx): HTMLElement {
@@ -120,14 +121,12 @@ export const trimPanel: Panel = {
       if (ctxRef) playHornVariant(ctxRef.draft().horn);
     });
 
-    root.append(
-      sectionLabel('Grille'), grilleGrid.el,
-      sectionLabel('Bumper'), bumperGrid.el,
-      sectionLabel('Canopy'), canopyGrid.el,
-      sectionLabel('Mirrors'), mirrorGrid.el,
-      sectionLabel('Exhaust'), exhaustGrid.el,
-      sectionLabel('Horn'), hornGrid.el, honkBtn,
-    );
+    if (ctx.offers('grille')) root.append(sectionLabel('Grille'), grilleGrid.el);
+    if (ctx.offers('bumper')) root.append(sectionLabel('Bumper'), bumperGrid.el);
+    if (ctx.offers('canopy')) root.append(sectionLabel('Canopy'), canopyGrid.el);
+    if (ctx.offers('mirrors')) root.append(sectionLabel('Mirrors'), mirrorGrid.el);
+    if (ctx.offers('exhaust')) root.append(sectionLabel('Exhaust'), exhaustGrid.el);
+    if (ctx.offers('horn')) root.append(sectionLabel('Horn'), hornGrid.el, honkBtn);
     return root;
   },
   refresh(): void {

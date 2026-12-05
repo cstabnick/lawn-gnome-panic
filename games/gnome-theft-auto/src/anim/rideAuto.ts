@@ -6,7 +6,7 @@
 import type { GnomeModel } from '@lawn/gnome';
 import { createAnimator, type Animator } from './animator';
 import type { AnimId } from './types';
-import { newSeatWeight, stepSeatWeight } from './seatWeight';
+import { newSeatWeight, resetSeatWeight, stepSeatWeight } from './seatWeight';
 
 /** What a rider's pose depends on. Plain data so it is testable without a Vehicle. */
 export interface RideInfo {
@@ -143,7 +143,7 @@ export function createRideAnimator(): RideAnimator {
       wroteRx = NaN;
       wroteLean = 0;
       prevSpeed = null;
-      weight.decel = weight.lean = weight.vel = 0;
+      resetSeatWeight(weight);
       rideT = 0;
       oneShot = false;
     },

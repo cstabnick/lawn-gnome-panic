@@ -26,4 +26,4 @@ Gaps left by R2-T5 (reported by its lead): (1) GTA's `ProceduralSignals` still h
 
 | Task | Owner | Files | Done when | Status |
 |---|---|---|---|---|
-| R2-T5b | Sonnet lead | `packages/procedural/src/*`, `games/gnome-theft-auto/src/anim/procedural/*`, `src/anim/seatWeight.ts` | no cast at the GTA seam; `seatWeight` uses `seatLean`; `npm test -w packages/procedural` and `npx vitest run src/anim src/mount` pass; the package still has no `games/` import | not started |
+| R2-T5b | Sonnet lead | `packages/procedural/src/*`, `games/gnome-theft-auto/src/anim/procedural/*`, `src/anim/seatWeight.ts` | no cast at the GTA seam; `seatWeight` uses `seatLean`; `npm test -w packages/procedural` and `npx vitest run src/anim src/mount` pass; the package still has no `games/` import | done: `WorldSignals` is the game-side input to the one `toSignals` seam, the layer takes package `Signals`, no casts; `stepSeatWeight` calls `seatLean`; `applyPose` blends with `applyBlend`; `generic.test.ts` added; README updated. See `r5b/README.md` |

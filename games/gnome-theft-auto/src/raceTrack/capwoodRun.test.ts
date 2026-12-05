@@ -204,7 +204,9 @@ describe('the Capwood Run route', () => {
         expect(v.waterlogStalled).toBeFalsy();
       }
     }
-    expect(v.waterlog ?? 0).toBeGreaterThan(0.05); // it did soak a little
+    // It did soak a little. 0.05 was an arbitrary fixture (the end-of-run level depends on ford depth and drying on the
+    // 20 m run-out, and the smoothed ground makes the fords a touch shallower, 0.036): any clear non-zero soak will do.
+    expect(v.waterlog ?? 0).toBeGreaterThan(0.02);
     let spot: { x: number; z: number } | null = null;
     for (let x = -850; x <= -650 && !spot; x += 10) {
       for (let z = -750; z <= -350 && !spot; z += 10) {

@@ -13,6 +13,10 @@ import { createRagdoll, impulse, poseRagdoll, ragdollCentre, resetPose, stepRagd
 import type { MountPose } from './mount';
 import { isClosed } from './seats';
 import { createRideAnimator } from './anim/rideAuto';
+import { createAnimator } from './anim/animator';
+import { createEnterLayer } from './anim/procedural/enter';
+import type { ProceduralSignals } from './anim/procedural/layer';
+import { newSeatWeight, stepSeatWeight } from './anim/seatWeight';
 import { seaRoughness } from './waves';
 import type { InputState, Player, Vehicle, World } from './types';
 
@@ -65,6 +69,20 @@ export function createPlayer(scene: THREE.Scene, look: GnomeLook): Player {
   /** Seated poses by vehicle and seat, and the driver's personality (anim/rideAuto.ts); reset whenever the gnome gets off. */
   const rideAnim = createRideAnimator();
   const rideInfo = { kind: '', flies: false, fixedWing: false, boat: false, closed: false, seat: 0, speedFrac: 0, seed: 0, sea: 0, speed: 0 };
+  /** The entry pose while a mount sequence runs (drawMount), and the spring that rocks the gnome as the vehicle moves. */
+  const mountAnim = createAnimator();
+  const enterLayer = createEnterLayer();
+  const mountWeight = newSeatWeight();
+  let mountPrevSpeed: number | null = null;
+  let mountSig: ProceduralSignals | null = null;
+  let mountWanted = false;
+  const endMount = (): void => {
+    mountAnim.cancel(model);
+    mountWeight.decel = mountWeight.lean = mountWeight.vel = 0;
+    mountPrevSpeed = null;
+    mountSig = null;
+    mountWanted = false;
+  };
   const upright = (): void => { model.object.quaternion.identity(); rideAnim.cancel(model); };
 
   /** Drop any tumble in progress (the gnome is standing again, or has been moved by something else). */
@@ -432,11 +450,19 @@ export function createPlayer(scene: THREE.Scene, look: GnomeLook): Player {
       model.update(state, dt);
       canopy.visible = false;
       // Arms reach for the rim, a door or a driver, and stretch up over the top of a climb. Set after update, which animates them.
-      if (pose.reach > 0 || pose.climb > 0) {
-        const arm = -(1.5 * pose.reach + 1.6 * pose.climb);
-        model.arms.left.rotation.set(arm, 0, 0);
-        model.arms.right.rotation.set(arm, 0, 0);
-      }
+      // The entry layer (anim/procedural/enter.ts) reaches the near arm for the door handle, leans the body with the vehicle's
+      // motion and settles it with the seat-weight spring; it blends in and out like a keyframe row.
+      if (v && dt > 0) {
+        const decel = mountPrevSpeed === null ? 0 : -(v.speed - mountPrevSpeed) / dt;
+        mountPrevSpeed = v.speed;
+        mountSig = { ...pose.signals, lean: stepSeatWeight(mountWeight, decel, dt) };
+      } else mountSig = pose.signals;
+      const want = pose.reach > 0 || pose.climb > 0 || pose.seated;
+      if (want && !mountWanted) mountAnim.playLayer(enterLayer, () => mountSig);
+      else if (!want && mountWanted) mountAnim.stop();
+      mountWanted = want;
+      mountAnim.apply(model, dt);
+      if (pose.last) endMount();
       // Seated (settling in, or waiting for the door on the way out): ride the chassis and hold the wheel, so the sequence hands
       // over to updateRiding with the hands already on it. Otherwise let go of it smoothly (getting out).
       if (v && pose.seated) {
@@ -444,6 +470,8 @@ export function createPlayer(scene: THREE.Scene, look: GnomeLook): Player {
         poseHands(model, v, seat, dt);
       } else releaseHands(model, dt);
     },
+
+    endMount,
 
     exit() {
       const v = p.vehicle;

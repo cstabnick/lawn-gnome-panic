@@ -6,6 +6,7 @@ import { buildGear, type GnomeModel } from '@lawn/gnome';
 import { animById } from './index';
 import { clampArmZ } from './armClear';
 import type { AnimDef, AnimPart, AnimPose } from './types';
+import type { ProceduralLayer, ProceduralSignals } from './procedural/layer';
 
 /** Seconds to blend an animation in, and out again. */
 export const BLEND = 0.2;
@@ -32,6 +33,13 @@ export interface Animator {
   readonly active: boolean;
   /** Start a row by id (replaces any playing one, keeping its blend weight). False for an unknown id. */
   play(id: string, opts?: PlayOptions): boolean;
+  /**
+   * Play a procedural layer in place of a row (replaces any playing row or layer): blends in over BLEND, solves its pose
+   * from `signals()` every apply(), and runs until stop() (then blends out). `signals` returning null poses the rest pose.
+   */
+  playLayer(layer: ProceduralLayer, signals: () => ProceduralSignals | null, opts?: { onEnd?: () => void }): void;
+  /** The layer playing (or blending out), or null. */
+  readonly layer: ProceduralLayer | null;
   /** Blend out over BLEND seconds, then end. */
   stop(): void;
   /** End now: parts and prop back to rest at once (no onEnd). Pass the model it was playing on. */
@@ -91,6 +99,8 @@ export function createAnimator(): Animator {
   let loop = false;
   let stopping = false;
   let onEnd: (() => void) | undefined;
+  let layer: ProceduralLayer | null = null;
+  let layerSignals: (() => ProceduralSignals | null) | null = null;
   /** The prop in the hand, and the model it hangs on. */
   let prop: THREE.Object3D | null = null;
   let propId: string | null = null;
@@ -121,13 +131,16 @@ export function createAnimator(): Animator {
 
   const a: Animator = {
     get current() { return def; },
+    get layer() { return layer; },
     get time() { return t; },
     get weight() { return w; },
-    get active() { return def !== null; },
+    get active() { return def !== null || layer !== null; },
 
     play(id, opts = {}) {
       const next = animById(id);
       if (!next) return false;
+      layer = null;
+      layerSignals = null;
       def = next;
       t = opts.offset ?? 0;
       speed = opts.speed ?? 1;
@@ -137,12 +150,25 @@ export function createAnimator(): Animator {
       return true;
     },
 
+    playLayer(l, signals, opts = {}) {
+      def = null;
+      layer = l;
+      layerSignals = signals;
+      t = 0;
+      loop = true;
+      stopping = false;
+      onEnd = opts.onEnd;
+    },
+
     stop() {
-      if (def) stopping = true;
+      if (def || layer) stopping = true;
     },
 
     cancel(model) {
       if (def) resetParts(model, def.parts);
+      if (layer) resetParts(model, layer.parts);
+      layer = null;
+      layerSignals = null;
       dropProp();
       def = null;
       w = 0;
@@ -150,6 +176,20 @@ export function createAnimator(): Animator {
     },
 
     apply(model, dt) {
+      if (layer) {
+        t += dt;
+        w = stopping ? Math.max(0, w - dt / BLEND) : Math.min(1, w + dt / BLEND);
+        applyPose(model, layer.parts, layer.update(dt, layerSignals?.() ?? null), w);
+        if (stopping && w <= 0) {
+          resetParts(model, layer.parts);
+          layer = null;
+          layerSignals = null;
+          const cb = onEnd;
+          onEnd = undefined;
+          cb?.();
+        }
+        return;
+      }
       if (!def) return;
       t += dt * speed;
       if (!loop && t >= def.duration) stopping = true;

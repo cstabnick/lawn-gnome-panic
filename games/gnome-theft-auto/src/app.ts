@@ -1617,6 +1617,7 @@ function cancelMount(): void {
   if (!mount) return;
   const { seq, prev, pulled } = mount;
   mount = null;
+  player.endMount?.();
   const v = seq.vehicle;
   if (seq.door !== null) {
     const pivot = doorsOf(v)[seq.door]?.pivot;

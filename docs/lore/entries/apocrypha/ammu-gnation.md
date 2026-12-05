@@ -9,7 +9,7 @@ status: canon
 games: [gnome-theft-auto]
 aliases: [Ammu Gnation, Ammu-Gnation Gun Store]
 sources: [games/gnome-theft-auto/src/gunStore.ts, games/gnome-theft-auto/src/brands.ts]
-related: [ammu-gnation-mods, pay-n-glaze, fort-sandpit]
+related: [ammu-gnation-mods, pay-n-glaze, fort-sandpit, corporal-hollis-pegg]
 ---
 
 An olive-and-orange walk-in gun store on the east edge of Turfton, on the road out to the Dust Flats, where every gun is free and the shiny bits cost acorns.
@@ -39,3 +39,5 @@ The store will not serve a gnome with the Hat Watch on its tail. The counter gno
 Who is counting the surplus crates at Fort Sandpit, and whether the Spade Guard ever asks for the list back.
 
 Why the back-room gun never looks loaded, and what the Hat Watch makes of the plinth light.
+
+Staff: the counter gnome is Corporal Hollis Pegg (corporal-hollis-pegg).

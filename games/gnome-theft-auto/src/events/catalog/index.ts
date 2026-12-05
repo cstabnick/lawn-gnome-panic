@@ -6,6 +6,7 @@ import { SCENE_EVENTS } from './scenes';
 import { TRAFFIC_EVENTS } from './traffic';
 import { WILD_EVENTS } from './wild';
 import { PEBBLEWICK_EVENTS } from './pebblewick';
+import { LIFE_EVENTS } from './life';
 
 export const STREET_EVENTS: readonly EventDef[] = [
   ...POLICE_EVENTS,
@@ -14,4 +15,5 @@ export const STREET_EVENTS: readonly EventDef[] = [
   ...TRAFFIC_EVENTS,
   ...WILD_EVENTS,
   ...PEBBLEWICK_EVENTS,
+  ...LIFE_EVENTS,
 ];

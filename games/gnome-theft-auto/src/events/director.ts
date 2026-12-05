@@ -201,7 +201,8 @@ export function createEventDirector(deps: DirectorDeps, defs: readonly EventDef[
       const def = pickEvent(defs, ctx, clock, readyAt, rand, new Set(running.map((r) => r.def.id)));
       if (!def) return;
       const anchor = pickAnchor(deps.world, def.anchor, ctx.px, ctx.pz, rand, DIRECTOR.spawnMin, DIRECTOR.spawnMax);
-      if (anchor) start(def, player, anchor);
+      // Never stack a new scene on a running one (street life is dense in the city).
+      if (anchor && !running.some((r) => r.status === 'running' && Math.hypot(r.anchor.x - anchor.x, r.anchor.z - anchor.z) < 40)) start(def, player, anchor);
     },
 
     blips() {

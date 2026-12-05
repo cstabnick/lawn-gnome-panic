@@ -1016,6 +1016,8 @@ export const SUSPENSION = {
   springHeave: 90, dampHeave: 9, springPitch: 70, dampPitch: 7, springRoll: 80, dampRoll: 8,
   maxHeave: 0.12, maxPitch: 0.1, maxRoll: 0.1,
   accelToPitch: 0.012, latToRoll: 0.006, bumpToHeave: 0.6, hopLift: 0.18,
+  /** Time constant (s) of the average climb rate that the bump response ignores (a steady slope is not a bump). */
+  climbSettle: 0.4,
 } as const;
 
 /** Seated weight (anim/seatWeight.ts): how far an occupant pitches forward (radians, about the hips) when their vehicle brakes hard, and the deceleration (m/s^2) that gives the full lean. */

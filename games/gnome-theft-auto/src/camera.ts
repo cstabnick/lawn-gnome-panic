@@ -276,7 +276,7 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
         }
         // Drive and fly drift back behind the vehicle; on foot the view stays where the player put it.
         if (mode === 'drive' || mode === 'fly') {
-          if (sinceDrag > v.followAfter) chase.yaw += clamp(angleDiff(targetYaw, chase.yaw), -v.followRate * dt, v.followRate * dt);
+          if (sinceDrag > v.followAfter && !holdLook) chase.yaw += clamp(angleDiff(targetYaw, chase.yaw), -v.followRate * dt, v.followRate * dt);
         }
         recoil *= Math.exp(-RECOIL_DECAY * dt);
         shakeAmt *= Math.exp(-9 * dt);
@@ -305,13 +305,13 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
 
       // Drift back behind the target when the player is not steering the view (not while the clip distance is jumping).
       clipHold = Math.max(0, clipHold - dt);
-      if (sinceDrag > v.followAfter && speed >= v.followMinSpeed && clipHold <= 0) {
+      if (sinceDrag > v.followAfter && speed >= v.followMinSpeed && clipHold <= 0 && !holdLook) {
         const diff = angleDiff(targetYaw, chase.yaw);
         const step = clamp(diff, -v.followRate * dt, v.followRate * dt);
         chase.yaw += step;
       }
       // While aiming the pitch stays where the player put it.
-      if (sinceDrag > PITCH_RETURN_AFTER && a <= 0) {
+      if (sinceDrag > PITCH_RETURN_AFTER && a <= 0 && !holdLook) {
         const diff = view.pitch - chase.pitch;
         chase.pitch += clamp(diff, -PITCH_RETURN_RATE * dt, PITCH_RETURN_RATE * dt);
       }
@@ -440,6 +440,9 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
     get firstPerson(): boolean {
       return firstPerson;
     },
+    setHoldLook(on: boolean) {
+      holdLook = on;
+    },
     setAim(t: number, zoom: number) {
       aimT = clamp(t, 0, 1);
       aimZoom = Math.max(1, zoom);
@@ -555,6 +558,8 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
   let roomSinceDrag = 1e9;
   let time = 0;
   let sinceDrag = 1e9;
+  /** S1 seat shot: the view stays where the player aims instead of drifting back behind the vehicle. */
+  let holdLook = false;
   let smoothed: THREE.Vector3 | null = null;
   /** The eased target height the chase view follows (FOLLOW_Y); null = cut to the target. */
   let followY: number | null = null;

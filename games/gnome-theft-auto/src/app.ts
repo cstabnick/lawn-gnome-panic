@@ -401,6 +401,9 @@ const aimHud = createAimHud(ui);
 }
 // Aim-down-sights blend, 0..1 (gunMods.ts AIM).
 let aimT = 0;
+/** Radians per second the move keys / left stick turn the aim while riding as a shooting passenger (S1). */
+const SEAT_AIM_RATE = 1.8;
+let wasShooterSeat = false;
 const npcs = createNpcs(scene, world, fx);
 const vehicles: Vehicle[] = [];
 // Ambient driver barks are street noise: not heard inside an interior (FX02, G1#13). Quest comms use their own path.
@@ -1702,7 +1705,7 @@ function hitTest(x: number, y: number, z: number): boolean {
   // Something mirrored from another player's world (an event gnome or car, a plane, the banner): the owner is told.
   if (onlineSync?.hitTest(x, y, z)) return true;
   for (const v of vehicles) {
-    if (v.driver === 'player' || Math.abs(x - v.x) > v.spec.radius || Math.abs(z - v.z) > v.spec.radius) continue;
+    if (v.driver === 'player' || v === player.vehicle || Math.abs(x - v.x) > v.spec.radius || Math.abs(z - v.z) > v.spec.radius) continue;
     if (Math.hypot(x - v.x, z - v.z) > v.spec.radius * 0.9 || y < v.y || y > v.y + 1 + v.spec.radius * 0.6) continue;
     fx.spark(x, y, z);
     if (!v.exploded) {
@@ -2002,6 +2005,18 @@ function frameBody(now: number): void {
     return;
   }
   section('player');
+  // S1: the player rides as a passenger (seat 1+) of a quest-driven car and shoots from the seat (quests/objectivesPassengerShoot.ts).
+  const shooterSeat = !!player.vehicle && player.seat > 0 && player.vehicle.driver === 'npc' && !!player.vehicle.questOwned && !player.airborne;
+  if (shooterSeat !== wasShooterSeat) {
+    wasShooterSeat = shooterSeat;
+    input.setSeatShot(shooterSeat);
+    chase.setHoldLook(shooterSeat);
+    if (shooterSeat && player.vehicle) {
+      // The chasers are behind: start looking back over the tail of the car, gun out.
+      chase.yaw = player.vehicle.yaw + Math.PI;
+      weapons.setVisible(true);
+    }
+  }
   // Dead: no controls; the camera pans slowly round the body instead.
   const inpBase = deathT > 0
     ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false,
@@ -2009,6 +2024,10 @@ function frameBody(now: number): void {
     // Mid-sequence the gnome is busy getting in or out: no driving, no walking, no second enter.
     : mount
       ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false }
+    // S1 passenger seat shot: a quest NPC drives, the gnome rides in seat 1 and only aims (move keys / stick turn the aim) and fires.
+    : shooterSeat
+      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, enterExit: false, switchGun: false, boost: false, horn: false, radio: false, banger: false,
+          camYaw: rawInp.camYaw - rawInp.moveX * dt * SEAT_AIM_RATE, camPitch: rawInp.camPitch + rawInp.moveY * dt * SEAT_AIM_RATE * 0.6 }
     // In the Turfton Taxi: Mabel drives, the gnome sits (the camera still orbits).
     : taxi.riding()
       ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false, boost: false, horn: false, radio: false, banger: false }
@@ -2153,6 +2172,7 @@ function frameBody(now: number): void {
       if (yell) hud.toast(yell, 3000);
     }
     if (v.driver === 'remote') { /* nothing to step here */ }
+    else if (shooterSeat) { /* a shooting passenger: the quest drives the car (quests/objectivesPassengerShoot.ts) */ }
     else if (v === taxi.vehicle() && taxi.riding()) { /* the taxi drives itself (taxi.ts) */ }
     else if (tubing.drives(v)) tubing.stepRider(v, inp, dt);
     else if (coast.drives(v)) coast.stepRider(v, inp, dt);
@@ -2329,6 +2349,8 @@ function frameBody(now: number): void {
   chase.aimDir(aim);
   // The gun pose (gunHold.ts): lowered at the ready on foot, along the camera's aim while aiming or firing.
   const gunOnFoot = !v && !mount && !player.swimming && deathT <= 0;
+  // A shooting passenger holds the gun up from the seat; the muzzle and pose follow the gnome (S1).
+  const gunSeated = shooterSeat && !mount && deathT <= 0;
   const aimPitch = Math.asin(THREE.MathUtils.clamp(aim.y, -1, 1));
   // D30 (activityMode.ts): golf, a stage, the court, a shift or a peaceful interior put the gun away and hold fire.
   setInteriorSource(currentInterior);
@@ -2341,7 +2363,7 @@ function frameBody(now: number): void {
   const emoteBlocked = !gunOnFoot || player.airborne || player.ragdolling || !player.grounded || gunRaised;
   const emoting = emote.active && !emoteBlocked;
   // Fishing (fishing/) owns the arms and holds the rod while the rod is out: the gun is put away like for an emote.
-  if (gunOnFoot && !emoting && !fishing.active() && !holstered) weapons.poseArms(player.model, gunRaised, aimPitch);
+  if ((gunOnFoot || gunSeated) && !emoting && !fishing.active() && !holstered) weapons.poseArms(player.model, gunRaised, aimPitch);
   else weapons.relaxArms(player.model);
   emote.update(player.model, dt, { moving: Math.hypot(inp.moveX, inp.moveY) > 0.1 || !!inp.jump, blocked: emoteBlocked });
   if (fishing.active() && emote.active) emote.stop();
@@ -2358,7 +2380,7 @@ function frameBody(now: number): void {
     if (emoteHidGun || gunOnFoot || player.vehicle) weapons.setVisible(!emoteHidGun);
   }
   player.muzzle(muzzle);
-  if (gunOnFoot) weapons.muzzleWorld(muzzle);
+  if (gunOnFoot || gunSeated) weapons.muzzleWorld(muzzle);
   const firing = inp.fire;
   const reloadWasOn = weapons.reloading;
   if (inp.reload) weapons.reload();

@@ -121,6 +121,36 @@ export type ObjectiveDef =
       maxDist: number;
       hint: string;
     }
+  /**
+   * S1: shoot from the passenger seat. An NPC (`driverName`, look from the CAST key `driverWho`) drives `rideKind` along
+   * `route` (looping until the chase ends) with the player seated in seat 1; `chasers` hostile `chaserKind` cars
+   * chase it. The player aims and fires the ordinary gun; a chaser that is wrecked or whose driver is cracked while
+   * within `range` metres of the player's car counts as a kill. `kills` kills end the chase: the survivors give up
+   * and, with `endAt`, the driver takes the player there and stops (done when stopped); without it the step is done
+   * at once. The player cannot steer; getting out fails the step.
+   */
+  | {
+      kind: 'passenger-shoot';
+      text: string;
+      driverName: string;
+      driverWho: string;
+      rideKind: VehicleKind;
+      /** x, z, yaw where the ride starts, the player already in seat 1. */
+      start: [number, number, number];
+      route: [number, number][];
+      /** The driver's speed along the route (m/s). */
+      speed: number;
+      chaserKind: VehicleKind;
+      chasers: number;
+      kills: number;
+      range: number;
+      endAt?: [number, number];
+      hint: string;
+      /** Toasts while the chase runs, spaced like the passenger banter. */
+      banter?: string[];
+      onStart?: string;
+      onEnd?: string;
+    }
   | {
       kind: 'convoy-ambush';
       text: string;

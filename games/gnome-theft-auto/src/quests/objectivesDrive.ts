@@ -75,12 +75,12 @@ function makeGroundRing(scene: THREE.Scene, x: number, z: number, radius: number
 }
 
 /** Drive a quest NPC (the follow leader, a hauler) toward (tx, tz) at `speed` m/s on the shared NPC model (npcChassis.ts driveToward, HB3). */
-function steerToward(v: Vehicle, tx: number, tz: number, speed: number, dt: number, deps: QuestDeps): void {
+export function steerToward(v: Vehicle, tx: number, tz: number, speed: number, dt: number, deps: QuestDeps): void {
   driveToward(v, tx, tz, speed, dt, deps.world);
   syncVehicleMesh(v, dt);
 }
 
-function expandRoadWaypoints(raw: [number, number][], deps: QuestDeps): [number, number][] {
+export function expandRoadWaypoints(raw: [number, number][], deps: QuestDeps): [number, number][] {
   const nodes = deps.world.roads?.nodes;
   if (!nodes || nodes.length === 0 || raw.length < 2) return raw;
   const nearestNode = (x: number, z: number): number => {

@@ -21,6 +21,7 @@ import { tessieEscortRun, tessieRideRun } from './objectivesTessieEscort';
 import { raceRun } from './objectivesRace';
 import { checkpointsRun, probeRun } from './objectivesCity';
 import { passengerRun } from './objectivesPassenger';
+import { passengerShootRun } from './objectivesPassengerShoot';
 import { inspectRun } from './objectivesInspect';
 import { beatsDone, isPaced, sidePacing } from './pacing';
 import { checkUnlock, ensureBeat } from './tessieUnlock';
@@ -409,6 +410,8 @@ const OBJECTIVE_KINDS: Record<ObjectiveDef['kind'], Maker> = {
     probeRun(obj, deps, changed, say)) as unknown as Maker,
   passenger: ((obj: Extract<ObjectiveDef, { kind: 'passenger' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
     passengerRun(obj, deps, changed, say)) as unknown as Maker,
+  'passenger-shoot': ((obj: Extract<ObjectiveDef, { kind: 'passenger-shoot' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
+    passengerShootRun(obj, deps, changed, say)) as unknown as Maker,
   inspect: ((obj: Extract<ObjectiveDef, { kind: 'inspect' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
     inspectRun(obj, deps, changed, say)) as unknown as Maker,
 };

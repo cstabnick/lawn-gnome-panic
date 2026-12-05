@@ -6,6 +6,7 @@
 import type { GnomeModel } from '@lawn/gnome';
 import { createAnimator, type Animator } from './animator';
 import type { AnimId } from './types';
+import { SEAT_LEAN_MAX } from '../config';
 import { newSeatWeight, resetSeatWeight, stepSeatWeight } from './seatWeight';
 
 /** What a rider's pose depends on. Plain data so it is testable without a Vehicle. */
@@ -126,7 +127,11 @@ export function createRideAnimator(): RideAnimator {
         const base = rig.rotation.x === wroteRx ? rig.rotation.x - wroteLean : rig.rotation.x;
         let lean = 0;
         if (src.speed !== undefined && !info.flies) {
-          if (prevSpeed !== null) lean = stepSeatWeight(weight, -(src.speed - prevSpeed) / Math.max(dt, 1e-4), dt);
+          if (prevSpeed !== null) {
+            lean = stepSeatWeight(weight, -(src.speed - prevSpeed) / Math.max(dt, 1e-4), dt);
+            // The seat back stops the body: on top of a style that already leans back (casual, cool) the seat pushes no further than SEAT_LEAN_MAX in total.
+            lean = Math.max(lean, Math.min(0, -SEAT_LEAN_MAX - base));
+          }
           prevSpeed = src.speed;
         } else prevSpeed = null;
         if (lean === 0 && wroteLean === 0) wroteRx = NaN;

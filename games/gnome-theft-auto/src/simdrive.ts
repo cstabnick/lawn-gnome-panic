@@ -175,10 +175,27 @@ export const SIM_AIR = {
   landingSettle: 0.35,
 };
 
-/** Extra pull while airborne, and the short settle after a jump lands (SIM_AIR). */
+/**
+ * Ground-following at a grade break (W4-4). A chassis that rolls over a crest or the foot of a slope at 8 m/s leaves the
+ * ground by a few centimetres: that is a bump in the road, not a jump, and it must not fly off the slope and slam back down.
+ * While a wheel is off the ground, the body is within `maxGap` of the ground and its vertical speed differs from the ground's
+ * (rise of the terrain along its heading, per second) by less than `maxRel`, the vertical speed is eased toward the ground's
+ * at `rate` per second. A ramp jump leaves the ground faster than `maxRel`, so it is untouched.
+ */
+export const SIM_HUG = { maxGap: 0.45, maxRel: 3, rate: 12 };
+
+/** Extra pull while airborne, and the short settle after a jump lands (SIM_AIR, SIM_HUG). */
 function applyAir(sd: SimDrive, dt: number): void {
   const body = sd.ctrl.body;
   const wheels = sd.ctrl.telemetry.groundedWheels;
+  if (wheels < 4 && !terrainFlat()) {
+    const g = groundAt(body.pos.x, body.pos.z, body.pos.y);
+    if (body.pos.y - g < SIM_HUG.maxGap) {
+      const ahead = groundAt(body.pos.x + body.vel.x * 0.1, body.pos.z + body.vel.z * 0.1, body.pos.y);
+      const groundVy = (ahead - g) * 10;
+      if (Math.abs(body.vel.y - groundVy) < SIM_HUG.maxRel) body.vel.y += (groundVy - body.vel.y) * Math.min(1, SIM_HUG.rate * dt);
+    }
+  }
   if (wheels === 0) {
     body.vel.y -= SIM_AIR.airGravity * dt;
     sd.airT = (sd.airT ?? 0) + dt;

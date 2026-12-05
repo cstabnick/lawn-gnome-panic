@@ -17,6 +17,7 @@ import { PERSONAS, idleFor, type Persona } from './anim/persona';
 import { biomeAt } from './config';
 import { animStride, newAnimClock, stepAnimClock, type AnimClock } from './animStride';
 import { lazyCanvasTexture } from './canvasMemory';
+import { canRespawn, hitsStanding } from './ambientRespawn';
 
 export interface AmbientGnomeDef {
   id: string;
@@ -523,8 +524,19 @@ function fitBubble(sprite: THREE.Sprite, renderer: THREE.WebGLRenderer, camera: 
   mw.compose(v, _bq.identity(), _bs.set(sw * k, sh * k, 1));
 }
 
-/** `defs`: the gnomes to make (default the 26 of AMBIENT_GNOMES; parks/life.ts passes its park townsgnomes). */
-export function createAmbientGnomes(scene: THREE.Scene, defs: readonly AmbientGnomeDef[] = AMBIENT_GNOMES): { update(dt: number, px: number, pz: number): void } {
+export interface AmbientGnomes {
+  update(dt: number, px: number, pz: number): void;
+  /** killable only: the live gnome a bullet at (x, y, z) hits, else null. */
+  hitTest(x: number, y: number, z: number): { id: string; x: number; z: number; look: GnomeLook } | null;
+  /** killable only: the gnome dies (model and bubbles gone, silent) and returns after TALKER_RESPAWN_DELAY (ambientRespawn.ts). */
+  kill(id: string): void;
+  /** killable only: tells the respawn rule whether (x, z) is in the camera's view; unset counts as out of view. */
+  setInView(fn: ((x: number, z: number) => boolean) | null): void;
+}
+
+/** `defs`: the gnomes to make (default the 26 of AMBIENT_GNOMES; parks/life.ts passes its park townsgnomes).
+ *  `opts.killable`: the gnomes can be shot dead and respawn at their own spot later (the town's talkers). */
+export function createAmbientGnomes(scene: THREE.Scene, defs: readonly AmbientGnomeDef[] = AMBIENT_GNOMES, opts: { killable?: boolean } = {}): AmbientGnomes {
   const entries: {
     def: AmbientGnomeDef;
     model: GnomeModel;
@@ -554,7 +566,13 @@ export function createAmbientGnomes(scene: THREE.Scene, defs: readonly AmbientGn
     bitT: number;
     /** Works, sits or sleeps: keeps its idle (no wave, no bits). */
     keepsIdle: boolean;
+    look: GnomeLook;
+    /** Loop clock of the death, or null while alive (killable gnomes only). */
+    diedAt: number | null;
   }[] = [];
+  let inViewFn: ((x: number, z: number) => boolean) | null = null;
+  let lastPx = 1e6;
+  let lastPz = 1e6;
 
   for (let i = 0; i < defs.length; i++) {
     const def = defs[i];
@@ -584,6 +602,7 @@ export function createAmbientGnomes(scene: THREE.Scene, defs: readonly AmbientGn
       voice, popped: false, spoken: false, lastSpoke: -Infinity, idle, animator,
       clock: newAnimClock(i),
       persona: pickFor(def.id, PERSONAS), bitT: 15 + ((i * 7.3) % 30),
+      look, diedAt: null,
       keepsIdle: idle === 'sit-ground' || idle === 'sleep' || (WORK_IDS as readonly AnimId[]).includes(idle),
     });
   }
@@ -591,9 +610,41 @@ export function createAmbientGnomes(scene: THREE.Scene, defs: readonly AmbientGn
   let elapsed = 0;
 
   return {
+    hitTest(x, y, z) {
+      if (!opts.killable) return null;
+      for (const e of entries) {
+        if (e.diedAt !== null || !hitsStanding(x, y, z, e.def.x, e.def.z, ambientFeetY(e.def))) continue;
+        return { id: e.def.id, x: e.def.x, z: e.def.z, look: e.look };
+      }
+      return null;
+    },
+    kill(id) {
+      const e = opts.killable ? entries.find((q) => q.def.id === id) : undefined;
+      if (!e || e.diedAt !== null) return;
+      e.diedAt = elapsed;
+      e.model.object.visible = false;
+      for (const b of e.bubbles) b.visible = false;
+      e.vis = 0;
+      e.popped = false;
+      e.spoken = false;
+    },
+    setInView(fn) {
+      inViewFn = fn;
+    },
     update(dt: number, px: number, pz: number) {
       elapsed += dt;
+      if (px < 1e5) {
+        lastPx = px;
+        lastPz = pz;
+      }
       for (const e of entries) {
+        if (e.diedAt !== null) {
+          const spot = { x: e.def.x, z: e.def.z };
+          // Back at its own spot only once nobody can see it appear (long delay, 30 m away, out of the camera's view).
+          if (!canRespawn({ now: elapsed, diedAt: e.diedAt, spot, player: { x: lastPx, z: lastPz }, inView: inViewFn ? inViewFn(spot.x, spot.z) : false })) continue;
+          e.diedAt = null;
+          e.model.object.visible = true;
+        }
         const d = Math.hypot(px - e.def.x, pz - e.def.z);
         const want = d <= 10.5 ? 1 : d >= 12.0 ? 0 : e.vis > 0.5 ? 1 : 0;
         e.vis += (want - e.vis) * Math.min(1, 8 * dt);

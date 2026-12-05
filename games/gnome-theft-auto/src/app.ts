@@ -533,9 +533,17 @@ const worldDetails = createWorldDetails(scene, hud, world.boxes);
 const directorViews = createDirectorViews(scene);
 const waveWatch = createWaveWatch();
 const lapWatch = createLapWatch();
-const ambientGnomes = createAmbientGnomes(scene);
+const ambientGnomes = createAmbientGnomes(scene, undefined, { killable: true });
 // E30: Pardonlin's Continentals (pardonlin/plans.ts), its pigeons, swans and cyclists, its sounds and its side activities.
-const plResidents = createAmbientGnomes(scene, pardonlinResidents());
+const plResidents = createAmbientGnomes(scene, pardonlinResidents(), { killable: true });
+// A killed talker only comes back where the camera cannot see it (a margin around the screen, behind the camera counts as out).
+const respawnProbe = new THREE.Vector3();
+const spotInView = (x: number, z: number): boolean => {
+  respawnProbe.set(x, heightAt(x, z) + 1, z).project(camera);
+  return respawnProbe.z < 1 && Math.abs(respawnProbe.x) < 1.25 && Math.abs(respawnProbe.y) < 1.25;
+};
+ambientGnomes.setInView(spotInView);
+plResidents.setInView(spotInView);
 // FX10: the world clock (phase) drives the bakery's morning queue and the steeple bell's hours.
 const plPhase = (): number => atmosphere?.displayPhase() ?? 0.25;
 const plLife = createPardonlinLife(scene, { phase: plPhase });
@@ -1722,6 +1730,14 @@ function hitTest(x: number, y: number, z: number): boolean {
   const n = npcs.hitTest(x, y, z);
   if (n) {
     crackNpc(n);
+    return true;
+  }
+  // A talking townsgnome (ambient, killable): it dies through the same crack as a pedestrian, and respawns at its spot later.
+  for (const amb of [ambientGnomes, plResidents]) {
+    const t = amb.hitTest(x, y, z);
+    if (!t) continue;
+    amb.kill(t.id);
+    crackNpc(npcs.spawnFleeing(t.x, t.z, player.x, player.z, t.look));
     return true;
   }
   // A bullet to an NPC driver's head cracks them out of the car, which rolls on without them.

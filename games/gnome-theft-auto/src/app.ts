@@ -220,6 +220,11 @@ import { waterDepthAt } from './water';
 import { ROOTWELL_AIRFIELD, SPAWN as FLEET_NEAR, WORLD_HALF } from './config';
 import { readPosition, validatePosition, writePosition, type SavedPosition } from './positionSave';
 import { interiorById } from './interiors/registry';
+import { SHOP_DOORS, setGunCounter } from './shops/interiors';
+import { buildShopFronts } from './shops/fronts';
+import { setShopWorld } from './shops/staff';
+import type { ShopId } from './shops/types';
+import { activeWorldEvents } from './events/api';
 import { mountSteamConnect } from '@lawn/gamepad';
 import { defaultLoadout, encodeLoadout, isStockLoadout, normalizeLoadout, type Loadout } from '@lawn/glaze';
 import { ownedLoadout } from './glazeStore';
@@ -690,6 +695,28 @@ const gunStore = createGunStore({
   onFit: (info) => modFitAchievements(info, achievements),
 });
 world.boxes.push(...gunStore.boxes);
+// W4-5 shops: the counter inside the Ammu-Gnation interior opens the mod sheet; the staff and the fronts read the world.
+setGunCounter(() => gunStore.openAtCounter());
+setShopWorld(() => {
+  const near = (id: ShopId): boolean => {
+    const v = lastDrivenCar;
+    if (!v || lockup.ownedUidOf(v)) return false;
+    return Math.hypot(v.x - SHOP_DOORS[id].door.x, v.z - SHOP_DOORS[id].door.z) < 120;
+  };
+  const here = currentInterior() as ShopId | null;
+  const w = getWeather().kind;
+  return {
+    night: atmosphere?.nightFactor() ?? 0,
+    heat: watch.heat,
+    stolenCarNearby: here ? near(here) : near('ammu-gnation') || near('pay-n-glaze'),
+    weather: w === 'clear' || w === 'cloud' || w === 'mist' || w === 'rain' || w === 'snow' ? w : 'clear',
+    events: activeWorldEvents().map((e) => e.id),
+  };
+});
+const shopFronts = buildShopFronts(scene, {
+  'ammu-gnation': { x: SHOP_DOORS['ammu-gnation'].exit.x, z: SHOP_DOORS['ammu-gnation'].exit.z, yaw: -Math.PI / 2, y: heightAt(190.4, -30) },
+  'pay-n-glaze': { x: SHOP_DOORS['pay-n-glaze'].exit.x, z: SHOP_DOORS['pay-n-glaze'].exit.z, yaw: Math.PI / 2, y: heightAt(104.6, 150) },
+});
 // Gun mods anywhere (gunModKit.ts, K or the wheel's 🔧) and the weapon wheel (weaponWheel.ts, hold Q / Tab / LB, or the Guns button).
 const onFootFree = (): boolean => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !mount
   && !cutscene.active && !journal.isOpen() && !garages.isOpen() && !gunStore.isOpen() && !modKit.isOpen();
@@ -1446,8 +1473,11 @@ function helmStorage(): HelmStorage | null {
 }
 
 /** The gnome is seated: the vehicle is the player's to drive. */
+/** The vehicle the player last took the wheel of (the shops ask whether it is a stolen one parked near them). */
+let lastDrivenCar: Vehicle | null = null;
 function takeWheel(v: Vehicle): void {
   v.driver = 'player';
+  lastDrivenCar = v;
   // The player's own Pay 'n' Glaze work shows on any vehicle of that model they drive (before the sim reads the ride height).
   // E08: the player's own vehicles (Lock-Up uid) keep their own look; only stock vehicles wear the per-model loadout.
   const own = ownedLoadout(v.kind);
@@ -2132,7 +2162,6 @@ function frameBody(now: number): void {
     else if (garagePrompt?.startsWith('Tune')) garages.openTuningModal();
     else if (lockupPrompt) lockup.interact();
     else if (dealerPrompt) dealers.interact();
-    else if (gunPrompt) gunStore.interact(player);
     else if (huntPrompt) hunting.interact(player);
     else if (birdPrompt) birding.interact(player);
     else if (fishPrompt) fishing.interact(player);
@@ -2628,6 +2657,7 @@ function frameBody(now: number): void {
 
   section('atmosphere');
   atmosphere?.update(dt, simX, simZ, biome, player.airborne || !!v?.spec.flies);
+  shopFronts.update(atmosphere?.nightFactor() ?? 0);
   weatherFrame(dt, simX, simZ, !interiorHome && !stageHome);
   const nightF = atmosphere?.nightFactor() ?? 0;
   setTowerNight(nightF);
@@ -3123,7 +3153,7 @@ if (decorParam) setTimeout(() => decor.open(decorParam === 'shop' || decorParam 
 if (startParams.has('gunshop')) {
   player.respawn(199, -30, Math.PI / 2);
   chase.yaw = Math.PI / 2;
-  setTimeout(() => gunStore.interact(player), 1200);
+  setTimeout(() => gunStore.openAtCounter(), 1200);
 }
 if (startParams.get(TESSIE.devParam) === 'surface') setTimeout(() => tessieWorld.demoSurface(player.x, player.z), 2500);
 

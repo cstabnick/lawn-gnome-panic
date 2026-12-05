@@ -294,6 +294,31 @@
           "yaw": 3.141592653589793
         }
       }
+    },
+    {
+      "id": "fuel-west-band",
+      "kind": "slot",
+      "x": 222,
+      "z": 420,
+      "data": {
+        "hw": 14,
+        "hd": 10,
+        "kind": "building",
+        "epic": "W4-17",
+        "flat": true,
+        "label": "Black Dew (west band road)",
+        "yaw": -1.5708,
+        "anchors": {
+          "pump": {
+            "dx": 0,
+            "dz": 0
+          },
+          "sign": {
+            "dx": -13.5,
+            "dz": 0
+          }
+        }
+      }
     }
   ],
   "data": {

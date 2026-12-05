@@ -107,6 +107,34 @@ function poolTexture(): THREE.CanvasTexture | null {
   return poolTex;
 }
 
+let paneTex: THREE.CanvasTexture | null | undefined;
+/** A window pane: a soft vertical gradient, a darker mullion cross and a dark frame inset. Null without a document. */
+function paneTexture(): THREE.CanvasTexture | null {
+  if (paneTex !== undefined) return paneTex;
+  paneTex = null;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 128;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, 'rgb(150,150,150)');
+  grad.addColorStop(0.45, 'rgb(255,255,255)');
+  grad.addColorStop(1, 'rgb(225,225,225)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 128);
+  g.fillStyle = 'rgb(70,60,50)';
+  g.fillRect(32 - 2, 0, 5, 128); // vertical mullion, 5 px wide at x=32
+  g.fillRect(0, Math.round(128 * 0.45) - 3, 64, 6); // horizontal transom, 6 px high at 45 % height
+  g.strokeStyle = 'rgb(90,80,70)';
+  g.lineWidth = 3;
+  g.strokeRect(1.5, 1.5, 61, 125); // 3 px frame inset round the edge
+  paneTex = new THREE.CanvasTexture(c);
+  paneTex.colorSpace = THREE.SRGBColorSpace;
+  return paneTex;
+}
+
 const WARM_A = new THREE.Color(0xffc878);
 const WARM_B = new THREE.Color(0xffe0a8);
 
@@ -125,7 +153,6 @@ function windowGeometry(ws: readonly LitWindow[]): THREE.BufferGeometry {
     const col = new Float32Array(n * 3);
     for (let k = 0; k < n; k++) { col[k * 3] = c.r * dim; col[k * 3 + 1] = c.g * dim; col[k * 3 + 2] = c.b * dim; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.deleteAttribute('uv');
     parts.push(g);
   });
   return mergeGeometries(parts, false)!;
@@ -164,7 +191,7 @@ export function buildPardonlinNight(
   const root = new THREE.Group();
   root.name = 'pardonlin-night';
   const map = poolTexture();
-  windowMat = flatLayer(new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x000000 }), LAYER.decal);
+  windowMat = flatLayer(new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x000000, map: paneTexture() }), LAYER.decal);
   poolMat = flatLayer(new THREE.MeshBasicMaterial({
     color: 0xffc27a, map, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
   }), LAYER.decal);
@@ -188,7 +215,7 @@ export function buildPardonlinNight(
 }
 
 function applyNight(): void {
-  if (windowMat) windowMat.color.setScalar(night);
+  if (windowMat) windowMat.color.setScalar(0.88 * night);
   if (poolMat) poolMat.opacity = 0.7 * night;
   if (glowMat) glowMat.opacity = 0.5 * night;
   const on = night > 0.02;

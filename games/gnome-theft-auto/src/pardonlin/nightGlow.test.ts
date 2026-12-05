@@ -31,6 +31,16 @@ describe('pardonlin night glow', () => {
     }
   });
 
+  it('gives every merged window quad uvs', () => {
+    const g = buildPardonlinNight(buildings(), [], []);
+    let windows: { geometry: { attributes: Record<string, unknown> } } | undefined;
+    g.traverse((o) => {
+      if (o.name === 'pardonlin-windows') windows = o as unknown as typeof windows;
+    });
+    expect(windows).toBeDefined();
+    expect(windows!.geometry.attributes.uv).toBeDefined();
+  });
+
   it('makes one pool per lamp', () => {
     const lamps = [{ x: 0, z: 0 }, { x: 5, z: 0 }, { x: 400, z: 300 }];
     const g = buildPardonlinNight([], lamps, []);

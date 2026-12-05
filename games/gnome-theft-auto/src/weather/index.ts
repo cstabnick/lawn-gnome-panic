@@ -15,6 +15,8 @@ let current: WeatherState = { kind: 'clear', intensity: 0 };
 let enabled = true;
 let forced: WeatherState | null = null;
 let lastRegion: RegionId = 'turfton';
+/** false until the first update: the game starts in the weather already there (no fade from clear, no toast). */
+let primed = false;
 const listeners = new Set<(w: WeatherState) => void>();
 
 /** Wall-clock seconds (overridable in tests). */
@@ -50,7 +52,10 @@ export function isWeatherEnabled(): boolean {
  */
 export function forceWeather(kind: WeatherKind | null, intensity = 1, snap = false): void {
   forced = kind === null ? null : { kind, intensity: kind === 'clear' ? 0 : Math.max(0, Math.min(1, intensity)) };
-  if (snap && forced) setCurrent({ ...forced });
+  if (snap && forced) {
+    setCurrent({ ...forced });
+    primed = true;
+  }
 }
 
 export function forcedWeather(): WeatherState | null {
@@ -69,9 +74,18 @@ function setCurrent(next: WeatherState): void {
   if (changed) for (const cb of listeners) cb(current);
 }
 
-/** One frame (app.ts): fade toward the scheduled (or forced) weather of the region at (x, z). */
+/**
+ * One frame (app.ts): fade toward the scheduled (or forced) weather of the region at (x, z). The first call starts in
+ * that weather outright, without telling the listeners (G9#26: no rain fading in under a blue sky, no "Overcast" toast
+ * at load): one source of truth from the first frame.
+ */
 export function updateWeather(dt: number, x: number, z: number): WeatherState {
   lastRegion = regionAt(x, z);
+  if (!primed) {
+    primed = true;
+    current = { ...weatherAt(lastRegion) };
+    return current;
+  }
   setCurrent(stepWeather(current, weatherAt(lastRegion), dt));
   return current;
 }
@@ -87,6 +101,7 @@ export function _resetWeatherForTests(now?: () => number): void {
   enabled = true;
   forced = null;
   lastRegion = 'turfton';
+  primed = false;
   listeners.clear();
   clock = now ?? (() => Date.now() / 1000);
 }

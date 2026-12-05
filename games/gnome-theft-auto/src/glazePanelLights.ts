@@ -41,6 +41,7 @@ function beamThumb(id: BeamId): HTMLElement | null {
 
 export const lightsPanel: Panel = {
   id: 'lights',
+  tags: ['lights'],
   label: 'Lights',
   icon: '💡',
   build(c: PanelCtx): HTMLElement {

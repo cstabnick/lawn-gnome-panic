@@ -39,6 +39,7 @@ let underglowGrid: { set(v: string): void } | null = null;
 
 export const paintPanel: Panel = {
   id: 'paint',
+  tags: ['paint', 'finish', 'decal', 'underglow'],
   label: 'Paint',
   icon: '🎨',
   build(ctx: PanelCtx): HTMLElement {
@@ -57,7 +58,9 @@ export const paintPanel: Panel = {
     const repaint = document.createElement('div');
     repaint.className = 'gz-card-blurb';
     repaint.textContent = `Repaint: ${PRICES.paint} 🌰`;
-    root.append(sectionLabel('Body colour'), body.el, repaint);
+    if (ctx.offers('paint')) {
+      root.append(sectionLabel('Body colour'), body.el, repaint);
+    }
 
     // 2. Finish.
     const finishItems: OptionItem<FinishId>[] = FINISHES.map((f) => ({
@@ -73,7 +76,9 @@ export const paintPanel: Panel = {
       badge: ownedBadge(() => ctx.owned().finish),
     });
     finishGrid = finish;
-    root.append(sectionLabel('Finish'), finish.el);
+    if (ctx.offers('finish')) {
+      root.append(sectionLabel('Finish'), finish.el);
+    }
 
     // 3. Special paint sprays.
     const decalItems: OptionItem<string>[] = [
@@ -113,7 +118,9 @@ export const paintPanel: Panel = {
     spray.append(sectionLabel('Spray colour'), colour.el, number.el);
     sprayBox = spray;
 
-    root.append(sectionLabel('Special paint sprays'), decal.el, spray);
+    if (ctx.offers('decal')) {
+      root.append(sectionLabel('Special paint sprays'), decal.el, spray);
+    }
 
     // 4. Neon underglow.
     const glowItems: OptionItem<string>[] = [
@@ -140,7 +147,9 @@ export const paintPanel: Panel = {
       badge: ownedBadge<string>(() => underglowId(ctx.owned().underglow)),
     });
     underglowGrid = glow;
-    root.append(sectionLabel('Neon underglow'), glow.el);
+    if (ctx.offers('underglow')) {
+      root.append(sectionLabel('Neon underglow'), glow.el);
+    }
 
     refreshSprayRows(draft.decal);
     return root;

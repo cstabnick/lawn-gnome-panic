@@ -3,7 +3,8 @@
 import { defaultLoadout, normalizeLoadout, type Loadout } from '@lawn/glaze';
 import { GLAZE_CSS, type Panel, type PanelCtx } from '../glazeUi';
 import { glazePanelsFor } from '../glazePanels';
-import { isCraftKind, ownedLoadout, saveOwnedLoadout } from '../glazeStore';
+import { offers } from '../glaze/tags';
+import { ownedLoadout, saveOwnedLoadout } from '../glazeStore';
 import { isTyping, KEYS } from '../keys';
 import { aboveGround } from '../terrain';
 import { registerAction } from '../ui/actions';
@@ -36,9 +37,9 @@ export interface CraftShop {
   isOpen(): boolean;
 }
 
-/** True when the Slipway can open on `v`: a craft kind (glazeStore isCraftKind), driven by the player, not wrecked, stopped and down. */
+/** True when the Slipway can open on `v`: a vehicle that offers the 'craft-paint' tag, driven by the player, not wrecked, stopped and down. */
 export function canOpenCraftShop(v: Vehicle | null): boolean {
-  return !!v && v.driver === 'player' && isCraftKind(v.kind) && !v.exploded && !v.sunk &&
+  return !!v && v.driver === 'player' && offers(v.spec, 'craft-paint') && !v.exploded && !v.sunk &&
     Math.abs(v.speed) < 1.5 &&
     (v.air ? !v.air.airborne : (!v.spec.flies || aboveGround(v.x, v.y, v.z) < 0.3));
 }
@@ -183,6 +184,7 @@ export function createCraftShop(ui: HTMLElement, hud: Hud, deps: CraftShopDeps):
   function makeCtx(st: OpenState): PanelCtx {
     return {
       kind: st.v.kind,
+      offers: (tag) => offers(st.v.spec, tag),
       draft: () => st.draft,
       owned: () => st.owned,
       patch(p: Partial<Loadout>): void {
@@ -224,7 +226,7 @@ export function createCraftShop(ui: HTMLElement, hud: Hud, deps: CraftShopDeps):
       v,
       owned,
       draft: { ...owned },
-      panels: glazePanelsFor(v.kind).filter((p) => CRAFT_PANEL_IDS.includes(p.id)),
+      panels: glazePanelsFor(v.spec).filter((p) => CRAFT_PANEL_IDS.includes(p.id)),
       built: new Map(),
       tabs: [],
     };

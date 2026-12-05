@@ -97,6 +97,7 @@ function onRepairClick(): void {
 
 export const repairPanel: Panel = {
   id: 'repair',
+  tags: ['repair'],
   label: 'Repair',
   icon: '🔧',
   build(ctx: PanelCtx): HTMLElement {

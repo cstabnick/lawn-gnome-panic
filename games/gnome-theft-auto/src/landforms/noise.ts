@@ -3,42 +3,72 @@ import { clamp, distToSeg, smoothstep } from '@lawn/level';
 
 export { clamp, distToSeg, smoothstep };
 
-function hash(ix: number, iz: number, seed: number): number {
+const fade = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
+
+// 16 fixed unit gradients (no sin/cos at run time, so the Wasm kernel computes the very same numbers).
+const GX = [0.980785, 0.83147, 0.55557, 0.19509, -0.19509, -0.55557, -0.83147, -0.980785, -0.980785, -0.83147, -0.55557, -0.19509, 0.19509, 0.55557, 0.83147, 0.980785];
+const GZ = [0.19509, 0.55557, 0.83147, 0.980785, 0.980785, 0.83147, 0.55557, 0.19509, -0.19509, -0.55557, -0.83147, -0.980785, -0.980785, -0.83147, -0.55557, -0.19509];
+
+function gradHash(ix: number, iz: number, seed: number): number {
   let h = Math.imul(ix | 0, 0x27d4eb2d) ^ Math.imul(iz | 0, 0x165667b1) ^ Math.imul(seed | 0, 0x9e3779b9);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
+  return h >>> 28;
 }
 
-const fade = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
-
-/** Smooth value noise in [-1, 1] with one feature per unit: scale the input (valueNoise(x / 80, z / 80, 3)). */
+/**
+ * Smooth 2D gradient (Perlin) noise in [-1, 1], one feature per unit: scale the input (valueNoise(x / 80, z / 80, 3)).
+ * (The name is kept from the value-noise version so every caller works; gradient noise has no lattice-shaped bumps.)
+ */
 export function valueNoise(x: number, z: number, seed = 0): number {
-  const ix = Math.floor(x), iz = Math.floor(z);
-  const fx = fade(x - ix), fz = fade(z - iz);
-  const a = hash(ix, iz, seed), b = hash(ix + 1, iz, seed), c = hash(ix, iz + 1, seed), d = hash(ix + 1, iz + 1, seed);
-  const top = a + (b - a) * fx, bot = c + (d - c) * fx;
-  return (top + (bot - top) * fz) * 2 - 1;
+  const flx = Math.floor(x), flz = Math.floor(z);
+  const ix = flx | 0, iz = flz | 0;
+  const dx = x - flx, dz = z - flz;
+  const fx = fade(dx), fz = fade(dz);
+  const g00 = gradHash(ix, iz, seed), g10 = gradHash(ix + 1, iz, seed), g01 = gradHash(ix, iz + 1, seed), g11 = gradHash(ix + 1, iz + 1, seed);
+  const n00 = GX[g00] * dx + GZ[g00] * dz;
+  const n10 = GX[g10] * (dx - 1) + GZ[g10] * dz;
+  const n01 = GX[g01] * dx + GZ[g01] * (dz - 1);
+  const n11 = GX[g11] * (dx - 1) + GZ[g11] * (dz - 1);
+  const top = n00 + (n10 - n00) * fx, bot = n01 + (n11 - n01) * fx;
+  return (top + (bot - top) * fz) * 1.25;
 }
 
-/** Fractal value noise, about [-1, 1]: `octaves` layers, each `lacunarity` times finer and `gain` times weaker. */
-export function fbm(x: number, z: number, seed = 0, octaves = 4, gain = 0.5, lacunarity = 2): number {
+/**
+ * Fractal gradient noise, about [-1, 1]: the input is warped twice by low-frequency noise (so features curve), then up to
+ * 3 octaves (each `lacunarity` times finer and `gain` times weaker; the finer octaves taper a little more), each on its
+ * own rotated and offset lattice (Perlin is 0 on every lattice point, so nested lattices must not line up).
+ */
+export function fbm(x: number, z: number, seed = 0, octaves = 3, gain = 0.5, lacunarity = 2): number {
+  const wx = x + 0.25 * valueNoise(x * 0.5 + 11.3, z * 0.5 + 5.7, seed + 9001);
+  const wz = z + 0.25 * valueNoise(x * 0.5 + 3.1, z * 0.5 + 17.9, seed + 9002);
+  const px = wx + 0.06 * valueNoise(wx * 1.3 + 7.7, wz * 1.3 + 2.3, seed + 9003);
+  const pz = wz + 0.06 * valueNoise(wx * 1.3 + 13.9, wz * 1.3 + 9.1, seed + 9004);
+  const n = octaves > 3 ? 3 : octaves;
   let sum = 0, amp = 1, norm = 0, f = 1;
-  for (let o = 0; o < octaves; o++) {
-    sum += amp * valueNoise(x * f, z * f, seed + o * 101);
+  for (let o = 0; o < n; o++) {
+    const rx = (px * 0.28 - pz * 0.96) * f + o * 19.17, rz = (px * 0.96 + pz * 0.28) * f + o * 7.31;
+    sum += amp * valueNoise(rx, rz, seed + o * 101);
     norm += amp;
-    amp *= gain;
+    amp *= o === 0 ? gain : gain * 0.6;
     f *= lacunarity;
   }
   return sum / norm;
 }
 
-/** Ridged noise in [0, 1]: sharp crests (1) along winding lines, wide troughs. */
+/** Small-amplitude fine detail in [-1, 1] (one octave, ~1/6 of the relief's finest scale): added only where the ground is meant to be rough. */
+export function detail(x: number, z: number, seed = 0): number {
+  return valueNoise(x * 0.8 - z * 0.6 + 41.3, x * 0.6 + z * 0.8 + 23.9, seed + 7001);
+}
+
+/** Ridged noise in [0, 1]: rounded crests (1) along winding lines, wide troughs. The crest is a smooth |n|, so shoulders round off. */
 export function ridged(x: number, z: number, seed = 0, octaves = 3): number {
   let sum = 0, amp = 1, norm = 0, f = 1;
+  const e = 0.15, top = Math.sqrt(1 + e * e) - e;
   for (let o = 0; o < octaves; o++) {
-    const n = 1 - Math.abs(valueNoise(x * f, z * f, seed + o * 131));
+    const v = valueNoise((x * 0.8 - z * 0.6) * f + o * 13.7, (x * 0.6 + z * 0.8) * f + o * 5.3, seed + o * 131);
+    const n = 1 - (Math.sqrt(v * v + e * e) - e) / top;
     sum += amp * n * n;
     norm += amp;
     amp *= 0.5;

@@ -25,6 +25,8 @@ import { ROUTES, routesOfKind } from './mountainRoutes/routes';
 import type { Track } from './raceTrack/trackDef';
 import { drawSkywaysOnMap } from './highways/map';
 import { drawRoute } from './highways/routeDraw';
+import { filterBlips, legendKeyOf, PLAYER_KEY, ROUTE_KEY, toggleHidden, VEHICLE_KEY } from './mapLegend';
+import { searchBlips } from './mapSearch';
 import { clampView, fitScale, fitView, panBy, zoomAt, type MapView, type MapViewport } from './bigMapView';
 import { registerAction } from './ui/actions';
 import { controlsFor, esc, fillHint, glyphHtml, glyphText } from './ui/glyphs';
@@ -148,9 +150,22 @@ body.gta-bigmap-open #gta-more-pins{visibility:hidden;}
 #gta-hud .gta-lgroup{break-inside:avoid;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:flex-start;}
 #gta-hud .gta-legendpanel.side .gta-lgroup{flex-direction:column;flex-wrap:nowrap;}
 #gta-hud .gta-lhead{flex-basis:100%;font:800 10px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin:2px 0 0 2px;}
-#gta-hud .gta-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 3px;border-radius:999px;max-width:100%;
-  box-sizing:border-box;background:rgba(20,22,28,.78);border:1px solid rgba(255,255,255,.25);font:600 12px system-ui,sans-serif;white-space:nowrap;}
+#gta-hud .gta-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 12px 2px 8px;border-radius:999px;min-height:44px;max-width:100%;
+  box-sizing:border-box;background:rgba(20,22,28,.78);border:1px solid rgba(255,255,255,.25);color:#fff;font:600 12px system-ui,sans-serif;white-space:nowrap;
+  cursor:pointer;touch-action:manipulation;}
 #gta-hud .gta-chip span{overflow:hidden;text-overflow:ellipsis;min-width:0;}
+#gta-hud .gta-chip.off{opacity:.45;text-decoration:line-through;}
+#gta-hud .gta-chip.allon{padding:2px 14px;border-color:#ffd23f;}
+#gta-hud .gta-bmsearch{position:relative;display:flex;align-items:center;}
+#gta-hud .gta-bmsearch input{box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;border-radius:22px;border:2px solid rgba(255,255,255,.8);
+  background:rgba(20,20,20,.75);color:#fff;font:16px system-ui,sans-serif;pointer-events:auto;}
+#gta-hud .gta-bmres{position:absolute;left:0;right:0;top:48px;z-index:5;max-height:calc(44px * 5.5);overflow:auto;border-radius:10px;
+  background:rgba(10,12,16,.95);border:1px solid rgba(255,255,255,.3);touch-action:pan-y;overscroll-behavior:contain;display:none;}
+#gta-hud .gta-bmres.on{display:block;}
+#gta-hud .gta-bmres button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 12px;border:0;
+  border-bottom:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font:600 14px system-ui,sans-serif;text-align:left;
+  cursor:pointer;touch-action:manipulation;}
+#gta-hud .gta-bmres button small{flex:none;font-size:11px;opacity:.7;min-width:70px;}
 #gta-hud .gta-chip canvas{width:26px;height:26px;flex:none;}
 #gta-hud .gta-big .gta-legendbtn{min-width:44px;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(255,255,255,.8);
   background:rgba(20,20,20,.6);color:#fff;font:700 13px system-ui,sans-serif;pointer-events:auto;cursor:pointer;touch-action:manipulation;}
@@ -1361,7 +1376,16 @@ export function createHud(ui: HTMLElement): Hud {
     bigBtn('gta-bmin', 'Zoom in', '+', () => bigActs.zoomIn()),
   );
   bigBar.append(legendBtn, bigHint);
-  bigCol.append(bigMapBox, bigBar);
+  const searchRow = el('div', 'gta-bmsearch');
+  const searchInput = el('input');
+  searchInput.type = 'search';
+  searchInput.setAttribute('enterkeyhint', 'search');
+  searchInput.autocomplete = 'off';
+  searchInput.placeholder = 'Search the map';
+  searchInput.setAttribute('aria-label', 'Search the map');
+  const searchRes = el('div', 'gta-bmres');
+  searchRow.append(searchInput, searchRes);
+  bigCol.append(searchRow, bigMapBox, bigBar);
   bigStage.append(bigCol, legendPanel);
   big.append(bigStage);
 
@@ -1536,6 +1560,8 @@ export function createHud(ui: HTMLElement): Hud {
   let bigH = 0;
   let bigFull = false;
   let bigLast: HudState | null = null;
+  let hiddenKinds: ReadonlySet<string> = new Set(); // legend keys the player turned off (in memory only)
+  let flash: { x: number; z: number; until: number } | null = null;
   let view: MapView = { cx: 0, cz: 0, scale: 0.1 };
   let bgWorld: World | null = null;
   const BIG_ZOOM_MAX = 12; // times the fitted scale
@@ -1607,9 +1633,9 @@ export function createHud(ui: HTMLElement): Hud {
       const padX = (parseFloat(cs.paddingLeft) || 6) + (parseFloat(cs.paddingRight) || 6);
       const padY = (parseFloat(cs.paddingTop) || 6) + (parseFloat(cs.paddingBottom) || 6);
       w = Math.max(160, Math.floor(iw - padX - 4));
-      h = Math.max(160, Math.floor(ih - padY - 4));
+      h = Math.max(160, Math.floor(ih - padY - 4 - 52)); // minus the search row
     } else {
-      w = h = Math.max(160, Math.floor(Math.min(iw - 24, ih - 90)));
+      w = h = Math.max(160, Math.floor(Math.min(iw - 24, ih - 90 - 52)));
     }
     const fitted = bigW === 0 || view.scale <= fitScale(bigW, bigH, bgHalf) * 1.001;
     if (full !== bigFull) {
@@ -1629,7 +1655,7 @@ export function createHud(ui: HTMLElement): Hud {
     }
     // Room for the legend outside the map square (a phone keeps it over the map, as a sheet at the bottom).
     const roomSide = iw - w - 24 - 12;
-    const roomBelow = ih - h - 90 - 12;
+    const roomBelow = ih - h - 90 - 52 - 12;
     let spot: LegendSpot = 'over';
     if (!full && landscape && roomSide >= 210) spot = 'side';
     else if (!full && !landscape && roomBelow >= 110) spot = 'below';
@@ -1645,35 +1671,59 @@ export function createHud(ui: HTMLElement): Hud {
     else legendPanel.style.maxHeight = '';
     legendPanel.style.width = spot === 'below' ? `${w + 4}px` : '';
     bigHint.style.maxWidth = `${Math.max(120, w - 70)}px`;
+    searchRow.style.width = `${w + 4}px`;
     legendKey = ''; // the side legend's columns depend on the height
   }
 
   // The legend list (G9#14): only the kinds in view, in groups; beside the map it takes two columns when one would run
   // past the map's height. Rebuilt only when the set changes.
   let legendKey = '';
+  const rowKey = (row: LegendRow): string =>
+    row.place ?? row.blip?.kind ?? (row.route ? ROUTE_KEY : row.dot === '#7cf0ff' ? PLAYER_KEY : VEHICLE_KEY);
   function paintLegend(rows: LegendRow[]): void {
-    const key = rows.map((r) => r.text).join('|');
+    const key = rows.map((r) => `${r.text}:${hiddenKinds.has(rowKey(r)) ? 0 : 1}`).join('|');
     if (key === legendKey) return;
     legendKey = key;
     const groups = groupLegendRows(rows);
-    legendPanel.replaceChildren(
-      ...groups.map((g) => {
-        const box = el('div', 'gta-lgroup');
-        box.append(el('div', 'gta-lhead', g.name));
-        for (const row of g.rows) {
-          const chip = el('span', 'gta-chip');
-          const c = el('canvas');
-          drawLegendIcon(c, row);
-          chip.append(c, el('span', undefined, row.text));
-          chip.title = row.text;
-          box.append(chip);
-        }
-        return box;
-      }),
-    );
+    const kids: HTMLElement[] = [];
+    if (hiddenKinds.size > 0) {
+      const all = el('button', 'gta-chip allon', 'All on');
+      all.type = 'button';
+      all.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        hiddenKinds = new Set();
+        if (bigLast && bigOpen) drawBig(bigLast);
+      });
+      kids.push(all);
+    }
+    for (const g of groups) {
+      const box = el('div', 'gta-lgroup');
+      box.append(el('div', 'gta-lhead', g.name));
+      for (const row of g.rows) {
+        const k = rowKey(row);
+        const shown = !hiddenKinds.has(k);
+        const chip = el('button', `gta-chip${shown ? '' : ' off'}`);
+        chip.type = 'button';
+        chip.setAttribute('aria-pressed', String(shown));
+        const c = el('canvas');
+        drawLegendIcon(c, row);
+        chip.append(c, el('span', undefined, row.text));
+        chip.title = row.text;
+        chip.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          hiddenKinds = toggleHidden(hiddenKinds, k);
+          if (bigLast && bigOpen) drawBig(bigLast);
+        });
+        box.append(chip);
+      }
+      kids.push(box);
+    }
+    legendPanel.replaceChildren(...kids);
     if (legendSpot === 'side') {
-      // A chip is about 32 px tall and a heading about 20: two columns when one would not fit, if there is room for them.
-      const tall = rows.length * 32 + groups.length * 26;
+      // A chip is about 44 px tall and a heading about 20: two columns when one would not fit, if there is room for them.
+      const tall = rows.length * 48 + groups.length * 26;
       const cols = tall > bigH && legendRoomSide >= 460 ? 2 : 1;
       legendPanel.style.columnCount = String(cols);
       legendPanel.style.columnGap = '10px';
@@ -1683,12 +1733,60 @@ export function createHud(ui: HTMLElement): Hud {
     }
   }
 
+  // Search: the results are a dropdown over the top of the map.
+  const KIND_NAMES: Record<string, string> = { main: 'Story mission', side: 'Side quest', objective: 'Objective', taxi: 'Taxi' };
+  const kindName = (k: string): string | undefined => KIND_NAMES[k] ?? (PLACE_STYLE as Record<string, { name: string } | undefined>)[k]?.name;
+  function clearSearch(): void {
+    searchInput.value = '';
+    searchRes.replaceChildren();
+    searchRes.classList.remove('on');
+    searchInput.blur();
+  }
+  function runSearch(): void {
+    const text = searchInput.value;
+    const hits = text.trim() === '' ? [] : searchBlips(bigLast?.blips ?? [], text, {
+      max: 12, kindName,
+    });
+    searchRes.replaceChildren(...hits.map((h) => {
+      const btn = el('button');
+      btn.type = 'button';
+      const kn = h.blip.kind ? kindName(h.blip.kind) : undefined;
+      btn.append(el('small', undefined, kn ?? 'Marker'), document.createTextNode(h.name));
+      const pick = (e: Event) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const b = h.blip;
+        const key = legendKeyOf(b);
+        if (hiddenKinds.has(key)) hiddenKinds = toggleHidden(hiddenKinds, key);
+        const vp = bigVp();
+        view = clampView({ cx: b.x, cz: b.z, scale: Math.max(view.scale, vp.minScale * 3) }, vp);
+        flash = { x: b.x, z: b.z, until: clock() + 2500 };
+        clearSearch();
+        if (bigLast && bigOpen) drawBig(bigLast);
+      };
+      btn.addEventListener('pointerdown', pick);
+      return btn;
+    }));
+    searchRes.classList.toggle('on', hits.length > 0);
+  }
+  searchInput.addEventListener('input', runSearch);
+  for (const type of ['keydown', 'keyup', 'keypress']) {
+    searchInput.addEventListener(type, (e) => {
+      e.stopPropagation(); // typing never reaches the game's key handling (the map key would close the map)
+      if (type === 'keydown' && (e as KeyboardEvent).key === 'Escape') {
+        e.preventDefault();
+        clearSearch();
+      }
+    });
+  }
+
   function setBig(open: boolean) {
     if (open === bigOpen) return;
     bigOpen = open;
     big.classList.toggle('open', open);
     document.body.classList.toggle('gta-bigmap-open', open); // the touch buttons and dock sit above the HUD; hide them
     ptrs.clear();
+    if (!open) clearSearch();
     if (open) {
       if (document.pointerLockElement) document.exitPointerLock();
       layoutBig();
@@ -1791,9 +1889,11 @@ export function createHud(ui: HTMLElement): Hud {
     legendPanel.classList.toggle('on', legendOn);
   };
 
-  function drawBig(s: HudState) {
+  function drawBig(orig: HudState) {
     if (!bgCanvas || !bgWorld) return;
-    bigLast = s;
+    bigLast = orig;
+    const s: HudState = hiddenKinds.size === 0 ? orig
+      : { ...orig, blips: filterBlips(orig.blips, hiddenKinds) as Blip[], route: hiddenKinds.has(ROUTE_KEY) ? null : orig.route };
     const t = clock();
     layoutBig();
     const pw = bigW;
@@ -1905,6 +2005,8 @@ export function createHud(ui: HTMLElement): Hud {
     const badgeRects: MapLabelObstacle[] = []; // names keep off these (G9#2)
     const inView: Blip[] = [];
     const players: { text: string; x: number; y: number }[] = [];
+    // The legend lists what is in view before the hidden kinds are taken out, so a hidden kind keeps its chip to turn back on.
+    const inViewAll: Blip[] = hiddenKinds.size === 0 ? inView : orig.blips.filter((b) => onScreen(SX(b.x), SY(b.z), 0));
     s.blips.forEach((b, i) => {
       const bx = SX(b.x);
       const by = SY(b.z);
@@ -1987,7 +2089,27 @@ export function createHud(ui: HTMLElement): Hud {
       g.fillStyle = '#fff';
       g.fillText(p.text, p.x, p.y);
     }
-    paintLegend(legendRowsFor(inView, !!s.route && s.route.points.length >= 2));
+    paintLegend(legendRowsFor(inViewAll, !!orig.route && orig.route.points.length >= 2));
+    if (flash && t > flash.until && !reduceMotion) flash = null;
+    if (flash && (reduceMotion || t <= flash.until)) {
+      const f = flash;
+      if (s.blips.some((b) => b.x === f.x && b.z === f.z)) {
+        const fx = SX(f.x);
+        const fy = SY(f.z);
+        if (onScreen(fx, fy, 30)) {
+          g.lineWidth = 3;
+          g.strokeStyle = '#ffd23f';
+          for (const off of [0, 0.5]) {
+            const ph = reduceMotion ? 0.5 : (t * 1.2 + off) % 1;
+            g.globalAlpha = 1 - ph * 0.7;
+            g.beginPath();
+            g.arc(fx, fy, 14 + 10 * ph, 0, Math.PI * 2);
+            g.stroke();
+          }
+          g.globalAlpha = 1;
+        }
+      }
+    }
     // Player arrow.
     const cx = SX(s.player.x);
     const cy = SY(s.player.z);

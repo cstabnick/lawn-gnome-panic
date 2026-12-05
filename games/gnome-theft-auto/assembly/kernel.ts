@@ -260,43 +260,61 @@ export function setBridgeCount(bCount: i32): void {
   return hypot2(px - (ax + vx * t), pz - (az + vz * t));
 }
 
-@inline function hash(ix: i32, iz: i32, seed: i32): f64 {
-  let h: u32 = (<u32>ix * 0x27d4eb2d) ^ (<u32>iz * 0x165667b1) ^ (<u32>seed * 0x9e3779b9);
-  h = (h ^ (h >>> 15)) * 0x85ebca6b;
-  h = (h ^ (h >>> 13)) * 0xc2b2ae35;
-  h ^= h >>> 16;
-  return <f64>h / 4294967296.0;
-}
-
 @inline function fade(t: f64): f64 {
   return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
 }
 
+// 16 fixed unit gradients; the same table and arithmetic as src/landforms/noise.ts (bit-for-bit parity, no sin/cos).
+const GRAD: usize = memory.data<f64>([0.980785, 0.19509, 0.83147, 0.55557, 0.55557, 0.83147, 0.19509, 0.980785, -0.19509, 0.980785, -0.55557, 0.83147, -0.83147, 0.55557, -0.980785, 0.19509, -0.980785, -0.19509, -0.83147, -0.55557, -0.55557, -0.83147, -0.19509, -0.980785, 0.19509, -0.980785, 0.55557, -0.83147, 0.83147, -0.55557, 0.980785, -0.19509]); // (gx, gz) pairs
+
+@inline function gradHash(ix: i32, iz: i32, seed: i32): i32 {
+  let h: u32 = (<u32>ix * 0x27d4eb2d) ^ (<u32>iz * 0x165667b1) ^ (<u32>seed * 0x9e3779b9);
+  h = (h ^ (h >>> 15)) * 0x85ebca6b;
+  h = (h ^ (h >>> 13)) * 0xc2b2ae35;
+  h ^= h >>> 16;
+  return <i32>(h >>> 28);
+}
+
+// Smooth 2D gradient (Perlin) noise in [-1, 1] (the name is kept from the old value noise so every caller works).
 export function valueNoise(x: f64, z: f64, seed: i32): f64 {
   const flx = Math.floor(x);
   const flz = Math.floor(z);
   const ix = <i32>flx;
   const iz = <i32>flz;
-  const fx = fade(x - flx);
-  const fz = fade(z - flz);
-  const a = hash(ix, iz, seed);
-  const b = hash(ix + 1, iz, seed);
-  const c = hash(ix, iz + 1, seed);
-  const d = hash(ix + 1, iz + 1, seed);
-  const top = a + (b - a) * fx;
-  const bot = c + (d - c) * fx;
-  return (top + (bot - top) * fz) * 2.0 - 1.0;
+  const dx = x - flx;
+  const dz = z - flz;
+  const fx = fade(dx);
+  const fz = fade(dz);
+  const g00 = gradHash(ix, iz, seed);
+  const g10 = gradHash(ix + 1, iz, seed);
+  const g01 = gradHash(ix, iz + 1, seed);
+  const g11 = gradHash(ix + 1, iz + 1, seed);
+  const n00 = load<f64>(GRAD + (<usize>g00 << 4)) * dx + load<f64>(GRAD + (<usize>g00 << 4) + 8) * dz;
+  const n10 = load<f64>(GRAD + (<usize>g10 << 4)) * (dx - 1.0) + load<f64>(GRAD + (<usize>g10 << 4) + 8) * dz;
+  const n01 = load<f64>(GRAD + (<usize>g01 << 4)) * dx + load<f64>(GRAD + (<usize>g01 << 4) + 8) * (dz - 1.0);
+  const n11 = load<f64>(GRAD + (<usize>g11 << 4)) * (dx - 1.0) + load<f64>(GRAD + (<usize>g11 << 4) + 8) * (dz - 1.0);
+  const top = n00 + (n10 - n00) * fx;
+  const bot = n01 + (n11 - n01) * fx;
+  return (top + (bot - top) * fz) * 1.25;
 }
 
+// Warped (twice), up to 3 octaves on rotated, offset lattices; mirrors fbm() in src/landforms/noise.ts.
 export function fbm(x: f64, z: f64, seed: i32, octaves: i32, gain: f64, lacunarity: f64): f64 {
+  const wx = x + 0.25 * valueNoise(x * 0.5 + 11.3, z * 0.5 + 5.7, seed + 9001);
+  const wz = z + 0.25 * valueNoise(x * 0.5 + 3.1, z * 0.5 + 17.9, seed + 9002);
+  const px = wx + 0.06 * valueNoise(wx * 1.3 + 7.7, wz * 1.3 + 2.3, seed + 9003);
+  const pz = wz + 0.06 * valueNoise(wx * 1.3 + 13.9, wz * 1.3 + 9.1, seed + 9004);
+  const n = octaves > 3 ? 3 : octaves;
   let sum = 0.0;
   let amp = 1.0;
   let norm = 0.0;
   let f = 1.0;
-  for (let o = 0; o < octaves; o++) {
-    sum += amp * valueNoise(x * f, z * f, seed + o * 101);
+  for (let o = 0; o < n; o++) {
+    const rx = (px * 0.28 - pz * 0.96) * f + <f64>o * 19.17;
+    const rz = (px * 0.96 + pz * 0.28) * f + <f64>o * 7.31;
+    sum += amp * valueNoise(rx, rz, seed + o * 101);
     norm += amp;
-    amp *= gain;
+    amp *= o == 0 ? gain : gain * 0.6;
     f *= lacunarity;
   }
   return sum / norm;
@@ -311,8 +329,11 @@ export function ridged(x: f64, z: f64, seed: i32, octaves: i32): f64 {
   let amp = 1.0;
   let norm = 0.0;
   let f = 1.0;
+  const e = 0.15;
+  const top = Math.sqrt(1.0 + e * e) - e;
   for (let o = 0; o < octaves; o++) {
-    const n = 1.0 - Math.abs(valueNoise(x * f, z * f, seed + o * 131));
+    const v = valueNoise((x * 0.8 - z * 0.6) * f + <f64>o * 13.7, (x * 0.6 + z * 0.8) * f + <f64>o * 5.3, seed + o * 131);
+    const n = 1.0 - (Math.sqrt(v * v + e * e) - e) / top;
     sum += amp * n * n;
     norm += amp;
     amp *= 0.5;
@@ -971,6 +992,36 @@ function rectFlattenGrid(minX: f64, maxX: f64, minZ: f64, maxZ: f64, margin: f64
   }
 }
 
+// One separable binomial blur (1 4 6 4 1 / 16, applied 4 times: sigma of about 2 grid steps, 4 m) of the natural-height grid,
+// before the road, trail and site flatten passes re-level their ground exactly. Same arithmetic as blurGrid in terrain.ts.
+function blurNaturalGrid(): void {
+  const N = gridN;
+  const tmp = SCRATCH_A_PTR;
+  for (let pass = 0; pass < 4; pass++) {
+    for (let j = 0; j < N; j++) {
+      const row = j * N;
+      for (let i = 0; i < N; i++) {
+        const a = <f64>load<f32>(HEIGHT_GRID_PTR + (<usize>(row + clampGridIdx(i - 2, N)) << 2));
+        const b = <f64>load<f32>(HEIGHT_GRID_PTR + (<usize>(row + clampGridIdx(i - 1, N)) << 2));
+        const c = <f64>load<f32>(HEIGHT_GRID_PTR + (<usize>(row + i) << 2));
+        const d = <f64>load<f32>(HEIGHT_GRID_PTR + (<usize>(row + clampGridIdx(i + 1, N)) << 2));
+        const e = <f64>load<f32>(HEIGHT_GRID_PTR + (<usize>(row + clampGridIdx(i + 2, N)) << 2));
+        store<f32>(tmp + (<usize>(row + i) << 2), <f32>((a + 4.0 * b + 6.0 * c + 4.0 * d + e) / 16.0));
+      }
+    }
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        const a = <f64>load<f32>(tmp + (<usize>(clampGridIdx(j - 2, N) * N + i) << 2));
+        const b = <f64>load<f32>(tmp + (<usize>(clampGridIdx(j - 1, N) * N + i) << 2));
+        const c = <f64>load<f32>(tmp + (<usize>(j * N + i) << 2));
+        const d = <f64>load<f32>(tmp + (<usize>(clampGridIdx(j + 1, N) * N + i) << 2));
+        const e = <f64>load<f32>(tmp + (<usize>(clampGridIdx(j + 2, N) * N + i) << 2));
+        store<f32>(HEIGHT_GRID_PTR + (<usize>(j * N + i) << 2), <f32>((a + 4.0 * b + 6.0 * c + 4.0 * d + e) / 16.0));
+      }
+    }
+  }
+}
+
 export function buildBaseHeightGrid(amplitude: f64, useLandforms: i32): i32 {
   if (useLandforms != 0 && fieldsBuilt == 0) buildDistanceFields();
   const N = gridN;
@@ -985,6 +1036,8 @@ export function buildBaseHeightGrid(amplitude: f64, useLandforms: i32): i32 {
       store<f32>(HEIGHT_GRID_PTR + (<usize>(row + i) << 2), <f32>naturalHeightAtWasm(-H + <f64>i * S, z, amplitude, useLandforms));
     }
   }
+
+  blurNaturalGrid();
 
   memory.fill(SCRATCH_A_PTR, 0, <usize>(total << 2));
   memory.fill(SCRATCH_B_PTR, 0, <usize>(total << 2));

@@ -163,6 +163,29 @@ function flatSites(): FlatSite[] {
   return sites;
 }
 
+/**
+ * One separable binomial blur (1 4 6 4 1 / 16, applied 4 times: sigma of about 2 grid steps, 4 m) of the natural-height grid.
+ * It runs BEFORE the road, trail and site passes, which re-level their ground exactly afterwards, so every flat stays flat.
+ * The Wasm kernel does the same in buildBaseHeightGrid (blurNaturalGrid): keep the two in step.
+ */
+function blurGrid(g: Float32Array, N: number): void {
+  const tmp = new Float32Array(N * N);
+  const c = (v: number): number => (v < 0 ? 0 : v >= N ? N - 1 : v);
+  for (let pass = 0; pass < 4; pass++) {
+    for (let j = 0; j < N; j++) {
+      const row = j * N;
+      for (let i = 0; i < N; i++) {
+        tmp[row + i] = (g[row + c(i - 2)] + 4 * g[row + c(i - 1)] + 6 * g[row + i] + 4 * g[row + c(i + 1)] + g[row + c(i + 2)]) / 16;
+      }
+    }
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        g[j * N + i] = (tmp[c(j - 2) * N + i] + 4 * tmp[c(j - 1) * N + i] + 6 * tmp[j * N + i] + 4 * tmp[c(j + 1) * N + i] + tmp[c(j + 2) * N + i]) / 16;
+      }
+    }
+  }
+}
+
 function buildGrid(): Float32Array {
   const N = GRID_N;
   const clampI = (v: number): number => Math.max(0, Math.min(N - 1, v));
@@ -205,6 +228,7 @@ function buildGrid(): Float32Array {
       const z = -H + j * S;
       for (let i = 0; i < N; i++) g[j * N + i] = naturalHeightAt(-H + i * S, z);
     }
+    blurGrid(g, N);
 
     // Roads and trails: the nearest segment wins. Flat across within inner, blended back to the land by outer.
     const bestW = new Float32Array(N * N);

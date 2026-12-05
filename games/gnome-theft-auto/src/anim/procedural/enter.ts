@@ -4,6 +4,7 @@
 //  - a moving vehicle pulls the body along (it leans into the motion while reaching and climbing),
 //  - through the climb the body tucks forward, and once seated the body follows the seat-weight spring (signals.lean).
 // Plays through animator.playLayer, so it blends in and out like a keyframe row. Pure: no three.js.
+import { lerp } from '@lawn/procedural';
 import type { AnimPose } from '../types';
 import { createProceduralLayer, type ProceduralLayer, type ProceduralSignals } from './layer';
 
@@ -22,7 +23,6 @@ const ARM_PITCH_MAX = -0.6;
 const ARM_SWING = 1.0;
 
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
-const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 /** Which arm the door is on, for a target in the gnome's frame (x = its left). */
 export function nearArm(target: { x: number }): 'armL' | 'armR' {

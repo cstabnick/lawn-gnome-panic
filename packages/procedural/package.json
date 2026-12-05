@@ -1,0 +1,13 @@
+{
+  "name": "@lawn/procedural",
+  "private": true,
+  "type": "module",
+  "description": "Engine-free procedural animation: a layer solved from signals, a damped spring, a seat-lean spring and pose blending. Plain numbers and arrays only.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

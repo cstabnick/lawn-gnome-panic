@@ -9,6 +9,7 @@ import { tessieBuoysSolver, tessieEscortSolver, tessieRideSolver, tessieSighting
 import { raceSolver } from './race';
 import { checkpointsSolver } from './checkpoints';
 import { probeSolver } from './probe';
+import { passengerShootSolver } from './passengerShoot';
 import { inspectSolver, passengerSolver } from './story';
 
 export const SOLVERS: { [K in ObjectiveDef['kind']]: Solver<K> } = {
@@ -29,6 +30,7 @@ export const SOLVERS: { [K in ObjectiveDef['kind']]: Solver<K> } = {
   checkpoints: checkpointsSolver,
   probe: probeSolver,
   passenger: passengerSolver,
+  'passenger-shoot': passengerShootSolver,
   inspect: inspectSolver,
 };
 

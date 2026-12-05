@@ -226,7 +226,8 @@ export function openSession(sim: SimWorld, cheats: Cheats, opts: SessionOpts = {
         }
         const v = player.vehicle;
         if (v) {
-          stepVehicle(v, controls ?? { throttle: 0, steer: 0, lift: 0 }, dt, world);
+          // A passenger of a quest-driven car (passenger-shoot) does not drive it: the objective does.
+          if (!(player.seat > 0 && v.driver === 'npc')) stepVehicle(v, controls ?? { throttle: 0, steer: 0, lift: 0 }, dt, world);
           if (cheats.vehicleRepair && v.hp < 1 && !v.exploded) {
             repairVehicle(v);
             record.cheats.set('vehicleRepair', record.cheats.get('vehicleRepair') ?? 'the ride was repaired');

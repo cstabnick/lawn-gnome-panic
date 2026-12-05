@@ -58,6 +58,7 @@ export const QUEST_PLANS: Readonly<Record<string, QuestPlan>> = {
   'sq-dewdrop-2': { suite: 'side', expect: 'pass' },
   'sq-dewdrop-3': { suite: 'side', expect: 'pass' },
   'sq-on-the-house': { suite: 'side', expect: 'pass' },
+  'sq-change-for-a-twenty': { suite: 'side', expect: 'pass' },
   'sq-flock-errands': { suite: 'side', expect: 'pass' },
   'sq-flock-vigil': { suite: 'side', variants: ['A', 'B'], expect: 'pass' },
   'city-kerbside-rounds': { suite: 'city', expect: 'pass' },

@@ -396,6 +396,8 @@ export interface Input {
   setActivity(t: import('./activityMode').TouchActivity | null): void;
   /** D30: the gun is put away (activityMode.activityHidesGun()): hide Guns / Reload / Aim / Fire on foot. */
   setHolstered(on: boolean): void;
+  /** Seat shot (passenger shooting in a car): hide the driving buttons (gas, brake, horn, boost, handbrake/hop, radio, banger); Fire, Reload and Enter stay. Sets body[data-seatshot]. */
+  setSeatShot(on: boolean): void;
 }
 
 /** 'chute' is free fall and parachuting (the touch controls match 'foot', without Jump). */
@@ -442,6 +444,8 @@ export interface ChaseCamera {
    * Foot view only: closer, tighter over the shoulder, narrower lens, slower look. Ignored in the other modes and in the showroom.
    */
   setAim(t: number, zoom: number): void;
+  /** S1 passenger seat shot: while on, the chase view stops drifting back behind the vehicle, so the player can look and shoot backwards. */
+  setHoldLook(on: boolean): void;
 }
 
 export interface Player {

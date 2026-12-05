@@ -35,6 +35,7 @@ export const SIDE_UNLOCKS: readonly SideUnlock[] = [
   { questId: 'nc-good-neighbour', after: 'prologue-fresh-kiln', why: 'Street events happen from the first minute; Mabel hands every new gnome the card.' },
   { questId: 'nc-strike-a-pose', after: 'm02-roof-on-credit', why: 'Emotes need nothing but the gnome; Neon-Moth Nina stamps the card on the walk home to Saucer Court.' },
   { questId: 'sq-on-the-house', after: 'first-contract', why: "Cass at Pay 'n' Glaze: the player now has a mower, a debt and their first dents, so free repairs come early." },
+  { questId: 'sq-change-for-a-twenty', after: 'first-contract', why: "Mabel's meter has been cheated; the player has a gun now and a seat is free in her ride-on." },
   { questId: 'nc-wheel-and-kit', after: 'first-contract', why: 'The first contract hands out guns; the wheel and the Pocket Kit come next.' },
   // The Kerbside Exchange city contracts (cityQuests.ts, R-150): each also needs its prereq (Kerbside Rounds first).
   { questId: 'city-kerbside-rounds', after: 'ch1-mowers-keepers', why: "The player knows Side-Valve and the Watch; Dot puts them on the Exchange's books. Kept here (the schedule says #18) because the Impound Run at #8 needs it." },

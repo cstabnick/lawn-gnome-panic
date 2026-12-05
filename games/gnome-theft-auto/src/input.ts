@@ -75,6 +75,15 @@ function clusterTopStale(): void {
   clusterDirty = true;
 }
 
+/** The driving buttons a seat shot (riding as a passenger and shooting) hides from the cluster. */
+export type SeatShotHidden = 'jump' | 'down' | 'horn' | 'boost' | 'radio' | 'banger' | 'gas' | 'brake';
+
+/** Seat shot: only drive-mode buttons are hidden; Fire, Reload and Enter stay. Other modes hide nothing extra. */
+export function seatShotHidden(mode: CameraMode, seatShot: boolean): SeatShotHidden[] {
+  if (!seatShot || mode !== 'drive') return [];
+  return ['jump', 'down', 'horn', 'boost', 'radio', 'banger', 'gas', 'brake'];
+}
+
 /** `handbrake` says whether the driving model uses one (the Arcade mode does not); it is asked again on `refresh()`. */
 export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { handbrake?: () => boolean; hop?: () => boolean; canLock?: () => boolean } = {}): Input {
   const s: InputState = { moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false, radio: false, banger: false, camYaw: 0, camPitch: 0, boost: false, horn: false };
@@ -109,6 +118,8 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
   // Activity mode (activityMode.ts): the cluster shows only the buttons the activity keeps; holstered hides the combat ones.
   let activity: TouchActivity | null = currentTouchActivity();
   let holstered = false;
+  // Seat shot (passenger shooting): the driving buttons are hidden; see seatShotHidden().
+  let seatShot = false;
 
   const locked = (): boolean => document.pointerLockElement === canvas;
 
@@ -302,6 +313,13 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
   /** Which buttons the cluster shows: the mode's set, then the activity mode and the holster take buttons away. */
   function showButtons(mode: CameraMode): void {
     showModeButtons(mode);
+    const hiddenByShot = seatShotHidden(mode, seatShot);
+    if (hiddenByShot.length > 0) {
+      const seatBtns: Record<SeatShotHidden, HTMLButtonElement> = {
+        jump: jumpBtn, down: downBtn, horn: hornBtn, boost: boostBtn, radio: radioBtn, banger: bangerBtn, gas: gasBtn, brake: brakeBtn,
+      };
+      for (const name of hiddenByShot) seatBtns[name].style.display = 'none';
+    }
     if (activity) {
       for (const [name, b] of Object.entries(byName) as [ActivityButton, HTMLButtonElement][]) {
         if (name !== 'enter' && !activity.buttons.includes(name)) b.style.display = 'none';
@@ -470,7 +488,7 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
         reload: s.reload || !!p?.reload,
         radio: s.radio || !!p?.radio,
         banger: s.banger || !!p?.banger,
-        boost: shownMode === 'drive' && (has(...MOVE_KEYS.boost) || boostIds.size > 0 || !!p?.boost),
+        boost: shownMode === 'drive' && !seatShot && (has(...MOVE_KEYS.boost) || boostIds.size > 0 || !!p?.boost),
         horn: s.horn || !!p?.horn,
         aim: mouseAim || aimToggle || !!p?.aim,
         camYaw: s.camYaw + (p?.camYaw ?? 0),
@@ -514,6 +532,14 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
       holstered = on;
       if (on) document.body.dataset.holster = '1';
       else delete document.body.dataset.holster;
+      if (shownMode) showButtons(shownMode);
+    },
+
+    setSeatShot(on: boolean): void {
+      if (on === seatShot) return;
+      seatShot = on;
+      if (on) document.body.dataset.seatshot = '1';
+      else delete document.body.dataset.seatshot;
       if (shownMode) showButtons(shownMode);
     },
 

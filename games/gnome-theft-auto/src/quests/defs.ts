@@ -26,6 +26,7 @@ import { LOAMDEEP_QUESTS } from './loamdeepQuests';
 import { SOCIETY_QUEST_DEFS } from './societyQuests';
 import { DEWDROP_QUESTS } from './dewdropQuests';
 import { GLAZE_GIVERS, GLAZE_QUESTS } from './glazeQuests';
+import { PASSENGER_CHASE_QUESTS } from './passengerChaseQuests';
 import { SHOP as BENT_PIN } from '../fishing/types';
 import { HIDE } from '../birding/types';
 import { LODGE } from '../hunting/species';
@@ -465,6 +466,7 @@ export const QUESTS: readonly QuestDef[] = [
   ...SOCIETY_QUEST_DEFS,
   ...DEWDROP_QUESTS,
   ...GLAZE_QUESTS,
+  ...PASSENGER_CHASE_QUESTS,
 ];
 
 export const questById = (id: string): QuestDef | undefined => QUESTS.find((q) => q.id === id);

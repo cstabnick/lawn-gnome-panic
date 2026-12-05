@@ -40,6 +40,7 @@ Each is its own workspace: `index.html`, `vite.config.ts`, `src/main.ts`, `READM
 | `aether-board` | Aether Board | three | 5195 | | | Snowboard floating islands, tricks; free ride is a timed race to the gate (bumper walls, posts, rocks, spikes); `?mode=descent` roguelite, `?mode=flood` water-surge mode (experimental, `src/flood`) |
 | `faster-than-lawn` | Faster Than Lawn | Phaser | 5181 | | | Real-time-with-pause mower crew battles |
 | `giant-pup` | Giant Pup | three | 5196 | | | Pet sim: feed, bathe, fetch, tricks |
+| `homeward-gnome` | Homeward Gnome | three | 5212 | no (designed: async shared pieces, see docs/design/homeward-gnome/README.md) | | Strand-style carrier game in the Yard's Far Beds: load a hod, keep your balance across wet lawn, creek and rockery, build planks, bridges, ropes and zip lines that stay in the world. Contracts `docs/roadmaps/homeward-gnome/contracts.md`; pure rules `src/rules/`, walk layer `src/walk/`, dev params `?loc= ?job= ?rain=1 ?god ?nosave ?touch` |
 | `gnaft` | Gnaft | three | 5183 | yes | | Raft survival on a lawn-boat |
 | `gnome-blackjack` | Gnome Blackjack | three | 5194 | yes | `bj-sprint` | Blackjack with bantering gnomes |
 | `gnome-bowling` | Gnome Bowling | three | 5185* | yes | `bowl-frame` | Swipe-to-bowl ten-pin |

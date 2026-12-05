@@ -194,7 +194,46 @@ export const VESPER_DINER: SceneScript = {
   ],
 };
 
+/**
+ * Sign-off: the guards are down and the diner is quiet again. Frank rings his bell, then points the player at the West
+ * Highway Gate, where the Hat Watch is not looking.
+ */
+export const VESPERS_OFFER_OUTRO: SceneScript = {
+  id: 'vespers-offer-outro',
+  stage: { kind: 'world' },
+  music: 'turfton',
+  ambience: 'wind',
+  sky: 'golden',
+  direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/vespers-offer-outro.md', kind: 'outro' },
+  actors: [
+    playerAt('south-highway-diner'),
+    markActor('south-highway-diner', 'frank', 'frank', 0, FRANK_LOOK, 'Fence-Post Frank'),
+  ],
+  steps: [
+    // 1. Hook: the player at the empty booth, the bell from across the road.
+    cut(shot('player', 'mcu')),
+    { do: 'gesture', who: 'player', name: 'crossArms', s: 0.8, async: true },
+    { do: 'sfx', id: 'bell', at: 'frank', gain: 0.5, async: true },
+    { do: 'wait', s: 2 },
+    // 2. Frank, on his sign.
+    { do: 'face', who: 'frank', at: 'player', s: 0.4 },
+    cut(shot('frank', 'mcu', { toward: 'player', side: 25 })),
+    { do: 'say', who: 'frank', text: 'Bell means you may breathe. Briefly.' },
+    cut(shot('player', 'mcu', { toward: 'frank', side: -25 })),
+    { do: 'gesture', who: 'player', name: 'shrug', s: 1.2, async: true },
+    beat('pause'),
+    // 3. Button: the road out.
+    cut(shot('frank', 'mcu', { toward: 'player', side: 25 })),
+    { do: 'gesture', who: 'frank', name: 'wave', s: 1.4, async: true },
+    { do: 'say', who: 'frank', text: 'West Highway Gate. The Hat Watch never looks that way.' },
+    cut(shot('player', 'cu', { toward: 'frank', side: -25 })),
+    { do: 'gesture', who: 'player', name: 'crossArms', s: 0.8, async: true },
+    { do: 'wait', s: 2 },
+  ],
+};
+
 export const CH2B_SCENES: Record<string, SceneScript> = {
+  'vespers-offer-outro': VESPERS_OFFER_OUTRO,
   'vespers-offer-intro': VESPERS_OFFER_INTRO,
   'vesper-diner': VESPER_DINER,
 };

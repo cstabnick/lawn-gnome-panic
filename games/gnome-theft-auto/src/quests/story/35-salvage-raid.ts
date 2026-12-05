@@ -30,6 +30,7 @@ export const STORY: StoryFile = {
       radioBulletin: P1,
       // Dawn at the storeroom door: the clock, the cold tea, the cot nobody slept in, and the day of the week.
       cutscene: { kind: 'script', script: 'ch3-salvage-raid-p1-intro' },
+      outro: { kind: 'script', script: 'ch3-salvage-raid-p1-outro' },
       objectives: [
         {
           kind: 'inspect',

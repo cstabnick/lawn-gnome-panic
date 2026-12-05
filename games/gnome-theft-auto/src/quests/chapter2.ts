@@ -92,6 +92,7 @@ export const CHAPTER_2_QUESTS: readonly QuestDef[] = [
     rewardAcorns: 750,
     radioBulletin: 'ch2-vespers-offer',
     cutscene: { kind: 'script', script: 'vespers-offer-intro' },
+    outro: { kind: 'script', script: 'vespers-offer-outro' },
     objectives: [
       {
         kind: 'visit',

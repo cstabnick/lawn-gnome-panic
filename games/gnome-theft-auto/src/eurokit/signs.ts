@@ -1,4 +1,5 @@
 // Satirical text for the European kit's blank sign faces (E29). Keep the exported signatures.
+import { makeSignSet, type SignFace as LookFace, type SignShape, type SignTheme } from '@lawn/signs';
 
 /** Which sign prefabs have a blank face, the face part's name and its size (prefab-local metres, facing +z). */
 export interface SignFace { part: 'sign-face'; width: number; height: number; centre: readonly [number, number, number] }
@@ -70,4 +71,28 @@ export function signLine(kind: SignKind, seed: number): string {
   const list = EURO_SIGN_LINES[kind];
   if (!list.length) return '';
   return list[Math.abs(Math.floor(seed)) % list.length];
+}
+
+// ---- Sign look (W4-11): the faces come from @lawn/signs; this is the only GTA-specific part ---------------------
+
+/** Shapes each of Pardonlin's sign kinds may take. */
+const KIND_SHAPES: Readonly<Record<'menu' | 'poster' | 'street' | 'plaque' | 'banner', readonly SignShape[]>> = {
+  menu: ['board', 'enamel', 'plaque'],
+  poster: ['board', 'plaque', 'hanging'],
+  street: ['enamel', 'plaque', 'board'],
+  plaque: ['plaque', 'hanging', 'neon', 'enamel', 'poletop'],
+  banner: ['banner', 'awning', 'hanging'],
+};
+
+/** A face for every sign in `signs`, in order, in the box `sizes[i]` (the prefab's face size). No look repeats within 5 signs. */
+export function signFaces(
+  signs: readonly { kind: keyof typeof KIND_SHAPES; text: string }[],
+  sizes: readonly { width: number; height: number }[],
+  seed = 4,
+): LookFace[] {
+  const theme = (i: number): SignTheme => {
+    const shapes = KIND_SHAPES[signs[i].kind];
+    return { shape: shapes[(i * 7 + seed) % shapes.length] };
+  };
+  return makeSignSet(seed, signs.map((s) => s.text), { sizes, theme });
 }

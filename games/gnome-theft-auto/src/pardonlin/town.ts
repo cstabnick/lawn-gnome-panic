@@ -7,7 +7,8 @@ import { flatLayer } from '@lawn/depth';
 import { buildStaticCells, registerCull, STATIC_CELL } from '../cull';
 import { setEuroZone } from '../euroRides';
 import { euroBuilding } from '../eurokit/catalog';
-import { SIGN_FACE } from '../eurokit/signs';
+import { SIGN_FACE, signFaces } from '../eurokit/signs';
+import type { SignFace } from '@lawn/signs';
 import { heightAt } from '../terrain';
 import { propColliders } from '../solidProps';
 import type { Box } from '../types';
@@ -101,14 +102,6 @@ function bodyBox(x: number, z: number, yaw: number, id: string, scale: number): 
 const ATLAS = 2048;
 const GUTTER = 2;
 
-const STYLE: Record<PlanSign['kind'], { bg: string; ink: string; font: string; border?: string }> = {
-  menu: { bg: '#262b27', ink: '#f2f0e6', font: 'italic 600 {px}px "Segoe Print", "Comic Sans MS", cursive' },
-  poster: { bg: '#f3ead2', ink: '#2a2420', font: '700 {px}px Georgia, "Times New Roman", serif', border: '#b3322c' },
-  street: { bg: '#1f4f8f', ink: '#ffffff', font: '700 {px}px "Trebuchet MS", Arial, sans-serif', border: '#e9eef5' },
-  plaque: { bg: '#cbb489', ink: '#3a2c18', font: '700 {px}px Georgia, "Times New Roman", serif', border: '#6e5532' },
-  banner: { bg: '#7a1f2b', ink: '#f6e7b0', font: '700 {px}px Georgia, "Times New Roman", serif', border: '#f6e7b0' },
-};
-
 /** Size (w, h) of a sign's text plate and its centre in the sign's local frame. */
 function plate(s: PlanSign): { w: number; h: number; cx: number; cy: number; cz: number } {
   if (s.kind === 'menu' || s.kind === 'poster' || s.kind === 'street') {
@@ -119,45 +112,46 @@ function plate(s: PlanSign): { w: number; h: number; cx: number; cy: number; cz:
   return { w: s.w ?? 1.6, h: s.h ?? 0.5, cx: 0, cy: s.y ?? 2.6, cz: 0.06 };
 }
 
-/** Words wrapped into lines no wider than `max` px. */
-function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
-  const lines: string[] = [];
-  for (const para of text.split('\n')) {
-    let line = '';
-    for (const word of para.split(/\s+/)) {
-      const t = line ? `${line} ${word}` : word;
-      if (ctx.measureText(t).width > max && line) { lines.push(line); line = word; } else line = t;
-    }
-    lines.push(line);
-  }
-  return lines;
-}
-
-/** Paint one sign into its cell: the plate fills a (pw x ph) px rectangle at the cell's top-left. */
-function paint(ctx: CanvasRenderingContext2D, s: PlanSign, ox: number, oy: number, pw: number, ph: number): void {
-  const st = STYLE[s.kind];
-  ctx.fillStyle = st.bg;
+/** Paint one sign face (@lawn/signs) into its cell: the plate fills a (pw x ph) px rectangle at the cell's top-left. */
+function paint(ctx: CanvasRenderingContext2D, face: SignFace, ox: number, oy: number, pw: number, ph: number): void {
+  const k = pw / face.width; // box units -> px
+  ctx.fillStyle = face.palette.bg;
   ctx.fillRect(ox, oy, pw, ph);
-  if (st.border) {
-    ctx.strokeStyle = st.border;
-    ctx.lineWidth = Math.max(3, Math.min(pw, ph) * 0.04);
-    ctx.strokeRect(ox + ctx.lineWidth, oy + ctx.lineWidth, pw - ctx.lineWidth * 2, ph - ctx.lineWidth * 2);
+  for (const d of face.decor) {
+    ctx.fillStyle = d.colour;
+    if (d.kind === 'stripes') {
+      const w = (pw / d.count);
+      for (let i = 1; i < d.count; i += 2) ctx.fillRect(ox + i * w, oy + d.y0 * k, w, (d.y1 - d.y0) * k);
+    } else if (d.kind === 'rivet') {
+      ctx.beginPath();
+      ctx.arc(ox + d.x * k, oy + d.y * k, d.r * k, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (d.kind === 'rect') ctx.fillRect(ox + d.x * k, oy + d.y * k, d.w * k, d.h * k);
+    // 'hanger' hangs above the plate: the sign's own prefab or wall carries it.
   }
-  const pad = Math.min(pw, ph) * 0.1;
-  let px = Math.floor(ph * 0.42);
-  let lines: string[] = [];
-  const minPx = Math.max(8, Math.round((18 * pw) / 512));
-  for (; px >= minPx; px -= 2) {
-    ctx.font = st.font.replace('{px}', String(px));
-    lines = wrap(ctx, s.text, pw - pad * 2);
-    const wide = Math.max(...lines.map((l) => ctx.measureText(l).width));
-    if (lines.length * px * 1.15 <= ph - pad * 2 && wide <= pw - pad * 2) break;
+  if (face.borderWidth > 0) {
+    const bw = Math.max(2, face.borderWidth * k);
+    ctx.strokeStyle = face.palette.border;
+    ctx.lineWidth = bw;
+    ctx.setLineDash(face.border === 'dashed' ? [bw * 3, bw * 2] : []);
+    ctx.strokeRect(ox + bw, oy + bw, pw - bw * 2, ph - bw * 2);
+    if (face.border === 'double') ctx.strokeRect(ox + bw * 2.6, oy + bw * 2.6, pw - bw * 5.2, ph - bw * 5.2);
+    ctx.setLineDash([]);
   }
-  ctx.fillStyle = st.ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const total = lines.length * px * 1.15;
-  lines.forEach((l, i) => ctx.fillText(l, ox + pw / 2, oy + ph / 2 - total / 2 + px * 1.15 * (i + 0.5)));
+  for (const g of face.glyphs) {
+    // The package estimates widths without a canvas: shrink to fit once the real font is measured.
+    let px = g.size * k;
+    const font = (p: number): string => `${g.italic ? 'italic ' : ''}${g.weight} ${p}px ${g.family}`;
+    ctx.font = font(px);
+    const wide = ctx.measureText(g.text).width;
+    if (wide > g.maxWidth * k) { px *= (g.maxWidth * k) / wide; ctx.font = font(px); }
+    if (g.glow) { ctx.shadowColor = g.colour; ctx.shadowBlur = px * 0.5; }
+    ctx.fillStyle = g.colour;
+    ctx.fillText(g.text, ox + g.x * k, oy + g.y * k);
+    ctx.shadowBlur = 0;
+  }
 }
 
 /**
@@ -169,23 +163,25 @@ export function buildSignText(signs: readonly PlanSign[]): THREE.Group {
   root.name = 'pardonlin-sign-text';
   root.userData.cullCells = true;
   // Cell width from the plate's width and text, height from its aspect (capped at 1024 px), shelf-packed per atlas.
-  interface Item { s: PlanSign; p: ReturnType<typeof plate>; pw: number; ph: number; ox: number; oy: number }
+  interface Item { s: PlanSign; face: SignFace; p: ReturnType<typeof plate>; pw: number; ph: number; ox: number; oy: number }
   const atlases: Item[][] = [];
   let cur: Item[] = [];
   let sx = 0, sy = 0, shelf = 0;
   // Tallest plates first, so each shelf holds plates of about one height (in plan order the atlases were half empty).
-  const sized = signs.map((s) => {
-    const p = plate(s);
+  const plates = signs.map(plate);
+  const faces = signFaces(signs, plates.map((p) => ({ width: p.w, height: p.h })));
+  const sized = signs.map((s, i) => {
+    const p = plates[i];
     // Less the gutter, so 2 x 1024 or 4 x 512 plates share one ATLAS-wide shelf.
     let pw = plateCanvasWidth(p.w, s.text) - GUTTER;
     let ph = Math.round((pw * p.h) / p.w);
     if (ph > 1024) { pw = Math.round((pw * 1024) / ph); ph = 1024; }
-    return { s, p, pw, ph };
+    return { s, p, pw, ph, face: faces[i] };
   }).sort((a, b) => b.ph - a.ph);
-  for (const { s, p, pw, ph } of sized) {
+  for (const { s, face, p, pw, ph } of sized) {
     if (sx > 0 && sx + pw > ATLAS) { sy += shelf + GUTTER; sx = 0; shelf = 0; }
     if (sy + ph > ATLAS) { atlases.push(cur); cur = []; sx = 0; sy = 0; shelf = 0; }
-    cur.push({ s, p, pw, ph, ox: sx, oy: sy });
+    cur.push({ s, face, p, pw, ph, ox: sx, oy: sy });
     sx += pw + GUTTER;
     shelf = Math.max(shelf, ph);
   }
@@ -197,7 +193,7 @@ export function buildSignText(signs: readonly PlanSign[]): THREE.Group {
     const size = Math.round(ATLAS * TEXT_CANVAS_SCALE);
     const atlas = lazyCanvasTexture(size, size, (ctx) => {
       ctx.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
-      for (const { s, ox, oy, pw, ph } of batch) paint(ctx, s, ox, oy, pw, ph);
+      for (const { face, ox, oy, pw, ph } of batch) paint(ctx, face, ox, oy, pw, ph);
     });
     const cells = new Map<string, THREE.BufferGeometry[]>();
     for (const { s, p, pw, ph, ox, oy } of batch) {

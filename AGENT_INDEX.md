@@ -132,6 +132,7 @@ Online game IDs are the keys of `GAMES` in `packages/mp/src/protocol.ts`; a new 
 | `docs/roadmaps/gta-customization.md` | Gnome Theft Auto: Glaze polish and rims fix, weapon wheel, Pocket Kit |
 | `docs/roadmaps/gta-highways.md` | Gnome Theft Auto: Turfton Skyway and the Unfinished Span, `groundAt` |
 | `docs/roadmaps/gta-world-events-and-rewards.md` | Gnome Theft Auto: 23 street events and 16 side-quest perks |
+| `docs/roadmaps/gta-npc-life/street-life/README.md` | Gnome Theft Auto: about 24 scripted townsgnome street-life events (`src/events/catalog/life*.ts`), busiest in the city |
 | `docs/roadmaps/gta-parties.md` | Gnome Theft Auto: online parties |
 | `docs/roadmaps/hedge-protocol.md` | Metal Gnome: foundation + 13 parallel Haiku issues (issues in `hedge-protocol/epic-1/`) |
 | `docs/roadmaps/gta-hunting.md` | Gnome Theft Auto: tuft hunting, Tuft & Tally Lodge |

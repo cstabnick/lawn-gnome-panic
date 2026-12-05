@@ -1697,6 +1697,18 @@ export function createHud(ui: HTMLElement): Hud {
       });
       kids.push(all);
     }
+    // All off: hide every legend row, so one or two can be switched back on by tapping them.
+    if (rows.some((r) => !hiddenKinds.has(rowKey(r)))) {
+      const none = el('button', 'gta-chip alloff', 'All off');
+      none.type = 'button';
+      none.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        hiddenKinds = new Set(rows.map((r) => rowKey(r)));
+        if (bigLast && bigOpen) drawBig(bigLast);
+      });
+      kids.push(none);
+    }
     for (const g of groups) {
       const box = el('div', 'gta-lgroup');
       box.append(el('div', 'gta-lhead', g.name));

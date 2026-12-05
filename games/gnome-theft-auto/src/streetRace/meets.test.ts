@@ -46,8 +46,9 @@ describe('street meets', () => {
         expect(m.area.hw).toBeGreaterThanOrEqual(14);
         expect(m.area.hw).toBeLessThanOrEqual(30);
         const d = Math.hypot(m.organiser.x - m.bookie.x, m.organiser.z - m.bookie.z);
-        expect(d).toBeGreaterThanOrEqual(3);
-        expect(d).toBeLessThanOrEqual(6);
+        // The pair at a kerb table stands side by side behind it.
+        expect(d).toBeGreaterThanOrEqual(m.kerbTable ? 0.5 : 3);
+        expect(d).toBeLessThanOrEqual(m.kerbTable ? 1.5 : 6);
         for (const t of m.tracks) expect(meetOfTrack(t)?.id).toBe(id);
       });
 
@@ -93,6 +94,11 @@ describe('street meets', () => {
         const { x, z, hw, hd } = m.area;
         for (const [name, s] of spots()) {
           if (name === 'flagger' || name.startsWith('crowd')) continue;
+          // The organiser and bookie of a meet with a kerb table stand at the table, not inside the area.
+          if (m.kerbTable && (name === 'organiser' || name === 'bookie')) {
+            expect(Math.hypot(s.x - m.kerbTable.x, s.z - m.kerbTable.z), `${id} ${name} away from the kerb table`).toBeLessThanOrEqual(3);
+            continue;
+          }
           expect(Math.abs(s.x - x), `${id} ${name} outside the area`).toBeLessThanOrEqual(hw);
           expect(Math.abs(s.z - z), `${id} ${name} outside the area`).toBeLessThanOrEqual(hd);
         }

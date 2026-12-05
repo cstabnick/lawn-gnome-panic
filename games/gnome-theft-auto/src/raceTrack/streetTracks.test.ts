@@ -15,6 +15,12 @@ const RANGE: Record<(typeof STREET_TRACK_IDS)[number], [number, number]> = {
   'saltbucket-dash': [1750, 2500],
 };
 
+/**
+ * R2-FX06 (G3#27, D15): metres at the end of a route that may leave the road graph. The Saltbucket Dash runs off the end
+ * of the coast spur (z 1060) across the firm sand to the boardwalk entrance sign, where its finish line stands.
+ */
+const RUN_OUT: Partial<Record<(typeof STREET_TRACK_IDS)[number], number>> = { 'saltbucket-dash': 20 };
+
 let segs: RoadSeg[] = [];
 
 beforeAll(async () => {
@@ -29,8 +35,9 @@ describe('street routes follow the roads', () => {
       const t = trackById(id);
       const tol = t.def.width / 2 + 1.5;
       let worst = { s: 0, d: 0 };
+      const runOutFrom = t.length() - (RUN_OUT[id] ?? 0);
       t.samples().forEach((p, i) => {
-        if (i % 4) return;
+        if (i % 4 || p.s > runOutFrom) return;
         const d = nearestRoad(segs, p.x, p.z).dist;
         if (d > worst.d) worst = { s: p.s, d };
       });

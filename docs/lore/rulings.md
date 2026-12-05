@@ -1638,3 +1638,10 @@ Mabel sends newcomers to them.
 **Ruling:** The crest is wind-scoured snow. The wind keeps it thin, so snow lies deep in the lee (north) and thin on top, with grass and earth showing through, fading into the Rise's full snow over about ten metres. Bare earth is only round each mast plinth, along the cable trench and on the service track. It is never grey scree and never a mown lawn.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-04.
 **Why:** R1 round 2 (D68): the wind-farm lawn sat as a green rectangle on a snowfield.
+
+## R-282
+
+**Question:** How often will a meet's bookie take the 250 stake, where does La Boucle's meet stand when no race is on, and where exactly does the Saltbucket Dash finish (D66, D62, G3#27)?
+**Ruling:** Each street-race meet runs its 250 envelope once a day; after that its bookie offers the 100 and says so in the house's own manner (Tuppence Pomfret at the Skyway Foot: "The house does not race the same mug twice before supper"; Monsieur Pipette at the Boucle: "The big envelope is spoken for until tomorrow"; Shingle Nan Trimm: the big bucket "has had its swim today"). Stakes of 0, 25 and 100 are always taken; races between players carry no house money. On the Opera forecourt, La Boucle's board, signs, cafe grandstand, cone count, marshals' post, flag-dropper, residents and crowd are there only while a race is on. At all hours Commissaire Aurelie Fonce keeps a folding table at the Boulevard kerb at the forecourt's south-west edge, about (-1692, -141.5), off the Opera's portico axis, with Monsieur Pipette beside her taking envelopes and one small board ("LA BOUCLE / Course autorisee. / Ask at the table."). The Saltbucket Dash's finish line now stands at the boardwalk entrance sign, (0, 1072): the route runs off the end of the coast spur across the firm sand to it. This amends R-271's line on the last of the tarmac.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-04.
+**Why:** R1 round 2 (D66: the big race stays a thrill and stops being a job; D62: the forecourt belongs to the Opera; D15 and G3#27: the Dash reaches the sea).

@@ -27,6 +27,28 @@ const RUSH_BONUS = 20;
 /** Camera yaw: from the line side (the north wall is cut away) looking south over the hob to Sage and the pass (tuned with shots). */
 const CAM_YAW = 0;
 
+/**
+ * Showroom presets for the fixed workstation view. The camera looks at (x, y + radius * 0.55, z) from `distance` at
+ * pitch `fixedPitch`; camera.ts then slides the picture up by 0.29 of the height in portrait (the bottom sheet covers
+ * the lower half) or right by about a fifth of the width on a landscape phone (the sheet sits on the right).
+ * x, z are interior-local; the look point is chosen so the hob (x -0.4, z -4.3) and the pass (z 0.5) both land in the
+ * clear band, and Sage (1.0, -1.0) stays whole.
+ */
+interface ChefView { lx: number; lz: number; y: number; radius: number; pitch: number; distance: number }
+/** Portrait phone: narrow picture, so pull far back and up and aim between the hob and Sage; the offset lifts it clear of the sheet. */
+const VIEW_PORTRAIT: ChefView = { lx: 0.3, lz: 1.2, y: 0.6, radius: 1.5, pitch: 0.6, distance: 11 };
+/** Landscape phone: wide but short and the sheet takes the right edge, so a lower pitch and the look point left of Sage. */
+const VIEW_LANDSCAPE: ChefView = { lx: 0.3, lz: -2.4, y: 0.9, radius: 1.5, pitch: 0.5, distance: 8.5 };
+/** Desktop: a roomy 16:10 picture; close enough that the line and the pass fill it, high enough to see the floor between. */
+const VIEW_DESKTOP: ChefView = { lx: 0.3, lz: 2.8, y: 0.6, radius: 1.5, pitch: 0.6, distance: 12 };
+
+function chefView(): ChefView {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (h > w) return VIEW_PORTRAIT;
+  return h <= 500 ? VIEW_LANDSCAPE : VIEW_DESKTOP;
+}
+
 const pick = (a: readonly string[]): string => a[Math.floor(Math.random() * a.length)] ?? '';
 
 /** Dish ids served before (localStorage; empty when unavailable). */
@@ -116,10 +138,20 @@ export function installChef(deps: WorkDeps): WorkJobRuntime {
     const rush = doneSoFar >= RUSH_AFTER && isRush(deps.timeLabel());
     const tickets = makeTickets(level, rush, Date.now() & 0xffff, first ? { gapS: FIRST_GAP_S } : undefined);
     // Fixed camera on the pass and the hob, from the dining side looking north (only from inside the kitchen).
-    if (currentInterior() === CHEF_KITCHEN_ID) {
-      const [cx, cz] = interiorToWorld(CHEF_KITCHEN_ID, -0.8, -2.0);
-      deps.showroom({ x: cx, y: 1.0, z: cz, radius: 1.5, fixedYaw: CAM_YAW, fixedPitch: 0.55, distance: 5 });
-    }
+    const aim = (): void => {
+      if (currentInterior() !== CHEF_KITCHEN_ID) return;
+      const v = chefView();
+      const [cx, cz] = interiorToWorld(CHEF_KITCHEN_ID, v.lx, v.lz);
+      deps.showroom({ x: cx, y: v.y, z: cz, radius: v.radius, fixedYaw: CAM_YAW, fixedPitch: v.pitch, distance: v.distance });
+    };
+    aim();
+    // A phone turned on its side (or a resized window) needs the other preset while the shift is open.
+    window.addEventListener('resize', aim);
+    window.addEventListener('orientationchange', aim);
+    const unaim = (): void => {
+      window.removeEventListener('resize', aim);
+      window.removeEventListener('orientationchange', aim);
+    };
     session = openKitchen(deps.ui, {
       level,
       title: workTitle('chef', level),
@@ -129,7 +161,10 @@ export function installChef(deps: WorkDeps): WorkJobRuntime {
       // Sage speaks in the kitchen panel's own speech strip (kitchenUi.ts); a toast would sit behind it.
       say: () => {},
       onServe: (_t, stars) => play2d(stars >= 4 ? 'chef-bell' : 'chef-ticket'),
-      onEnd,
+      onEnd: (summary) => {
+        unaim();
+        onEnd(summary);
+      },
     });
   }
 

@@ -7,6 +7,7 @@ import type { Blip, Vehicle } from '../types';
 import { createGhostRecorder, ghostTimeAtGate, loadGhost, saveGhost } from './ghost';
 import { createGhostView, type GhostView } from './ghostView';
 import type { RacingStore } from './save';
+import type { StakeCap } from './stakeCap';
 import type { RaceModeStart, RaceNet, RaceResult, RaceSession } from './types';
 
 export interface RaceSessionDeps {
@@ -21,6 +22,10 @@ export interface RaceSessionDeps {
   net(): RaceNet | null;
   /** Add to a counting achievement. */
   increment(id: string, by?: number): void;
+  /** R2-FX06 (D66): the top-stake cap (index.ts). Absent: no cap (tests, old callers). */
+  stakeCap?: StakeCap;
+  /** The in-game day number now (index.ts: gameDay of its game clock). Needed with stakeCap. */
+  day?(): number;
 }
 
 /**
@@ -96,6 +101,8 @@ export function createRaceSession(deps: RaceSessionDeps): RaceSession {
   let resolved = false;
   let staked = 0;
   let lightsOut = false;
+  // The meet of the pickup race running now (for the top-stake cap, taken at lights out).
+  let runMeet: RaceModeStart['meetId'] | undefined;
   // Online wrap-up after my own finish.
   let wrapT = -1;
   let wrapTime = 0;
@@ -107,6 +114,7 @@ export function createRaceSession(deps: RaceSessionDeps): RaceSession {
   function endRun(): void {
     try { run?.cleanup(); } catch { /* ignore */ }
     run = null;
+    runMeet = undefined;
     ghostView?.dispose();
     ghostView = null;
     deps.quest.watch?.setCap?.(null);
@@ -142,6 +150,9 @@ export function createRaceSession(deps: RaceSessionDeps): RaceSession {
     if (s.kind === 'pickup') {
       if (!s.rivals || s.rivals.length === 0) return 'Nobody here to race.';
       if (wager > 0 && (!q.economy || q.economy.state().acorns < wager)) return 'You cannot cover that wager.';
+      if (s.meetId && deps.stakeCap && !deps.stakeCap.allowed(s.meetId, wager, deps.day?.() ?? 0)) {
+        return 'The big stake is spoken for until tomorrow.';
+      }
     }
     if (s.kind === 'online') {
       if (!net || !net.online()) return 'You need to be online to race others.';
@@ -179,6 +190,8 @@ export function createRaceSession(deps: RaceSessionDeps): RaceSession {
     const onEvent = (e: RaceEvent): void => {
       if (e.type === 'go') {
         lightsOut = true;
+        // The stake is really taken now (a stop before this refunds it): the meet's top-stake day is used up.
+        if (kind === 'pickup' && runMeet) deps.stakeCap?.use(runMeet, wager, deps.day?.() ?? 0);
         return;
       }
       if (resolved) return;
@@ -266,6 +279,7 @@ export function createRaceSession(deps: RaceSessionDeps): RaceSession {
     }
 
     current = s;
+    runMeet = kind === 'pickup' ? s.meetId : undefined;
     q.watch?.setCap?.(kind === 'pickup' ? 1 : 0);
     try {
       run = raceRun(obj, q, () => undefined, toast, opts);

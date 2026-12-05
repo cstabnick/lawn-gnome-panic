@@ -179,6 +179,24 @@ describe('openWagerPanel', () => {
     expect(doc.keyListeners.length).toBe(0);
   });
 
+  it('a locked stake is greyed out with its lock label and cannot be picked', () => {
+    const o = opts({ acorns: 300, wagers: [0, 100, 250], locked: [250] });
+    openWagerPanel(o);
+    const b = buttonsWith('250 Acorns')[0];
+    expect(b.disabled).toBe(true);
+    expect(b.textContent).toContain('Tomorrow');
+    expect(b.attrs['aria-disabled']).toBe('true');
+    b.click();
+    buttonsWith('Race!')[0].click();
+    expect(o.picks).toEqual([['kerb-row-circuit', 0]]);
+  });
+
+  it('initialWager opens with that stake pressed', () => {
+    openWagerPanel(opts({ acorns: 300, wagers: [0, 100, 250], locked: [250], initialWager: 100 }));
+    expect(buttonsWith('100 Acorns')[0].attrs['aria-pressed']).toBe('true');
+    expect(buttonsWith('Friendly')[0].attrs['aria-pressed']).toBe('false');
+  });
+
   it('close() removes the panel without calling onClose', () => {
     const o = opts();
     const panel = openWagerPanel(o);

@@ -54,6 +54,10 @@ export interface StreetMeet {
   crowdOnlyWhenRacing?: boolean;
   /** R1 FX18 (D15): a tarmac pull-in pad laid under the meet (flat, a draw layer), centre x, z, half sizes and yaw. */
   pad?: { x: number; z: number; hw: number; hd: number; yaw: number };
+  /** R2-FX06 (D62): a racing-only meet's standing table, where the organiser and the bookie stand at every hour with a
+   *  folding table and one small board. The board, signs, vignettes, flagger, residents and crowd appear only while
+   *  racing. Set only on meets with crowdOnlyWhenRacing. */
+  kerbTable?: MeetSpot;
 }
 
 /** A gnome at a meet (organiser, bookie, flag-dropper, resident). */
@@ -85,6 +89,8 @@ export interface MeetCast {
     takeLines: readonly string[];
     winLines: readonly string[];
     loseLines: readonly string[];
+    /** R2-FX06 (D66): the panel line when this meet's top stake is spoken for today; it offers the 100 stake instead. */
+    capLine: string;
   };
   flagger: MeetPerson;
   /** Doing something specific to the place (one per meet.residents spot). */

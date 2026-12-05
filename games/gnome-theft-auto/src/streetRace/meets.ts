@@ -20,11 +20,15 @@ export const MEETS: Readonly<Record<MeetId, StreetMeet>> = {
     night: true,
   },
   // The paving west of the Boulevard, where the Boucle starts; the road is closed for the day, the geraniums are not.
+  // R2-FX06 (D62): the forecourt belongs to the Opera, so only the kerb table stands at every hour: the organiser and the
+  // bookie behind a folding table on the Boulevard's east kerb, off the portico axis. The flagger, residents, signs,
+  // vignettes and crowd below stand only while racing.
   pardonlin: {
     id: 'pardonlin', name: 'Quai de la Boucle', centre: { x: -1724, z: -91 }, area: { x: -1724, z: -91, hw: 15, hd: 15 },
     crowdOnlyWhenRacing: true,
+    kerbTable: { x: -1692.4, z: -141.5, yaw: -Math.PI / 2 },
     tracks: ['pardonlin-boucle'],
-    organiser: { x: -1727.9, z: -92.8, yaw: 1.5 }, bookie: { x: -1728.2, z: -88.8, yaw: 1.5 }, flagger: { x: -1706.3, z: -83.5, yaw: 1.5 },
+    organiser: { x: -1691.3, z: -141.9, yaw: -Math.PI / 2 }, bookie: { x: -1691.3, z: -141.1, yaw: -Math.PI / 2 }, flagger: { x: -1706.3, z: -83.5, yaw: 1.5 },
     crowd: [
       { x: -1705.2, z: -109.5, yaw: 1.5 }, { x: -1705.6, z: -103.5, yaw: 1.5 }, { x: -1706, z: -97.6, yaw: 1.5 }, { x: -1706.5, z: -91.6, yaw: 1.5 },
       { x: -1707.4, z: -77.6, yaw: 1.5 }, { x: -1707.8, z: -71.7, yaw: 1.5 }, { x: -1708.3, z: -65.7, yaw: 1.49 }, { x: -1708.8, z: -59.8, yaw: 1.49 },

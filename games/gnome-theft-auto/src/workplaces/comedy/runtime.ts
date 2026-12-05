@@ -29,6 +29,19 @@ const HECKLE_CUT_S = 1.5;
 /** The wide shot sits over the front row (camera at local z ~3.2, ~1.9 m up): seated backs in the lower third, the stage
  *  and the comedian in the middle, the poster at the top. */
 const WIDE = { y: 0.4, radius: 1.0, distance: 6.85, pitch: 0.14 };
+/** A portrait phone sees only a narrow slice sideways, so the same shot loses the front row. Back the camera off and tilt
+ *  it down a little (it ends at local z ~5.9, 3.9 m up, still inside the 12 x 4 m room) so the middle seats' backs, the
+ *  stage and the comedian all sit between the stage UI's head and its bottom caption. Used when the window is taller than
+ *  PORTRAIT_ASPECT (width / height). */
+const WIDE_PORTRAIT = { y: 0.55, radius: 1.0, distance: 10, pitch: 0.3 };
+const PORTRAIT_ASPECT = 0.8;
+/** Seconds the camera spends looking at the back of the room when the crowd that came to boo does it. */
+const BOO_CUT_S = 2.2;
+/** Least seconds between two such cuts, so a run of boos does not keep yanking the camera around. */
+const BOO_CUT_GAP_S = 7;
+/** Back-of-room shot: from the stage (tilted down so the mic stand sits below the lens), looking at the boo crowd (local z ~5, x +-5..6.4). Wide shots see both sides at
+ *  once; a portrait phone is too narrow for that, so it looks at one pair per boo and swaps sides. */
+const BOO_SHOT = { y: 0.4, radius: 1.0, distance: 8.6, pitch: 0.22, z: 5.0, portraitDistance: 6.2, portraitX: 5.7 };
 
 interface Flying { mesh: THREE.Object3D; t: number; from: THREE.Vector3; to: THREE.Vector3 }
 
@@ -66,6 +79,18 @@ export function installComedy(deps: WorkDeps): WorkJobRuntime {
   let cutUntil = 0;
   let followed: Flying | null = null;
   let followedDone = false; // one tomato per set is followed
+  let booCutUntil = 0;
+  let booCutReadyAt = 0;
+  let booSide = 1;
+  const devBoo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('comedyboo');
+  const isPortrait = (): boolean => typeof window !== 'undefined' && window.innerWidth / Math.max(1, window.innerHeight) < PORTRAIT_ASPECT;
+  /** Cut to the back of the room for a moment (level >= BOO_LEVEL only: that is when the boo crowd stands there). */
+  function cutToBooCrowd(force = false): void {
+    if (!force && (workLevel('comedy') < BOO_LEVEL || clock < booCutReadyAt)) return;
+    booCutUntil = clock + BOO_CUT_S;
+    booCutReadyAt = clock + BOO_CUT_GAP_S;
+    booSide = -booSide;
+  }
   function cameraShot(): void {
     const [sx, sz] = stage();
     if (followed && flying.includes(followed)) {
@@ -82,7 +107,21 @@ export function installComedy(deps: WorkDeps): WorkJobRuntime {
       return;
     }
     cutSeat = -1;
-    deps.showroom({ x: sx, y: WIDE.y, z: sz, radius: WIDE.radius, distance: WIDE.distance, fixedYaw: Math.PI, fixedPitch: WIDE.pitch, centered: true });
+    if (clock < booCutUntil) {
+      const place = interiorById(COMEDY_CLUB_ID);
+      const portrait = isPortrait();
+      if (place) {
+        // Yaw 0 puts the camera on the stage side looking along +z, at the crowd's faces.
+        deps.showroom({
+          x: place.origin.x + (portrait ? booSide * BOO_SHOT.portraitX : 0), y: place.origin.y + BOO_SHOT.y, z: place.origin.z + BOO_SHOT.z,
+          radius: BOO_SHOT.radius, distance: portrait ? BOO_SHOT.portraitDistance : BOO_SHOT.distance,
+          fixedYaw: 0, fixedPitch: BOO_SHOT.pitch, centered: true,
+        });
+        return;
+      }
+    }
+    const w = isPortrait() ? WIDE_PORTRAIT : WIDE;
+    deps.showroom({ x: sx, y: w.y, z: sz, radius: w.radius, distance: w.distance, fixedYaw: Math.PI, fixedPitch: w.pitch, centered: true });
   }
 
   // --- The "TONIGHT:" poster (grows with the level) and the crowd that came to boo (Cult Disappointment) ------------
@@ -182,6 +221,7 @@ export function installComedy(deps: WorkDeps): WorkJobRuntime {
         const snd = REACT_SOUND[e.kind];
         if (snd) play2d(snd);
         if (e.kind === 'walkout') play2d('door-creak');
+        if (e.kind === 'boo') cutToBooCrowd();
         break;
       }
       case 'heckle':
@@ -245,6 +285,8 @@ export function installComedy(deps: WorkDeps): WorkJobRuntime {
     followedDone = false;
     cutSeat = -1;
     clock = 0;
+    booCutUntil = 0;
+    booCutReadyAt = 0;
     const [sx, sz] = stage();
     deps.teleport(sx, sz, CLUB.stage.yaw);
     cameraShot();
@@ -282,6 +324,7 @@ export function installComedy(deps: WorkDeps): WorkJobRuntime {
       ui.setDoubleDown(show.canDoubleDown());
       stepTomatoes(dt);
       clock += dt;
+      if (devBoo && clock >= 5) booCutUntil = clock + 1; // dev only: hold the back-of-room cut from 5 s in, so a shot can catch it
       cameraShot();
     },
     isOpen: () => show !== null,

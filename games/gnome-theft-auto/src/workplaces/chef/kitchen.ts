@@ -6,8 +6,8 @@ import { defineInterior } from '../../interiors/registry';
 import type { InteriorKit, InteriorTheme } from '../../interiors/types';
 import { CHEF_KITCHEN_ID, CHEF_START_EVENT } from './types';
 
-/** Warm diner: black-and-white floor tone, cream tile walls, red trim. */
-const DINER_THEME: InteriorTheme = { floor: 0x3a3a3c, wall: 0xf2e8d0, trim: 0xb3262e, ceiling: 0xf6eedb, light: 0xffd9a0 };
+/** Warm diner: a worn buff-grey tile (a dark floor read as a void from the fixed camera; it also tints the hemisphere's ground light), cream tile walls, red trim. */
+const DINER_THEME: InteriorTheme = { floor: 0x9a8f7e, wall: 0xf2e8d0, trim: 0xb3262e, ceiling: 0xf6eedb, light: 0xffd9a0 };
 
 /** Diner prefabs are made by another worker: skipped (not thrown) while missing. */
 function putIf(kit: InteriorKit, id: string, x: number, z: number, yaw = 0, opts?: Parameters<InteriorKit['put']>[4]): THREE.Object3D | null {
@@ -33,6 +33,14 @@ defineInterior({
   ambience: 'farmland',
   build(kit) {
     kit.room();
+    // Warm lights over the line and the pass, so the work area is lit from above and not only by the flat indoor
+    // hemisphere. Two cheap point lights, no shadows; they live in the room group and go with it on leaving.
+    for (const [lx, lz] of [[-2.6, -3.0], [1.2, -0.2]] as const) {
+      const lamp = new THREE.PointLight(0xffc680, 14, 9, 1.6);
+      lamp.position.set(lx, 3.0, lz);
+      lamp.castShadow = false;
+      kit.group.add(lamp);
+    }
     // Entrance on the west wall (the Route South side), in the dining strip.
     kit.door(-6.8, 2.5, Math.PI / 2);
     kit.window(-6.95, -0.2, Math.PI / 2, 1.6, 1.0, 1.2);

@@ -16,7 +16,7 @@ const COUNTDOWN: readonly (readonly [number, string])[] = [
   [5, 'Five. Four. Kippy is not counting, Kippy is accompanying.'],
   [2, 'Two. One. Kippy has logged the zero in advance.'],
 ];
-const CLAP_LINE = 'Bramwell claps. Tansy claps. Digby has a policy about clapping.';
+const CLAP_LINE = 'KPI-9 logs applause from Bramwell and Tansy. Digby has filed his policy on clapping.';
 const SHELF_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
 
 const CSS = `

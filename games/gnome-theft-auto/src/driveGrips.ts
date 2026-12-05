@@ -90,12 +90,22 @@ const HATCH_WHEEL_FROM: Vec3 = [0.15, 0.42, 0.1];
 const CREPE_WHEEL: Vec3 = [0.18, 0.52, 0.56];
 /** Bin Lorry and Watering-Can Pumper (same cab): a small wheel in the glass above the solid cab block (top y 0.57). */
 const LORRY_WHEEL: Vec3 = [0.17, 0.64, 0.7];
+/** Turfton Taxi (scale 2.2): a wheel in the cabin box, in front of the driver's (+x) seat. */
+const TAXI_WHEEL: Vec3 = [0.2, 0.54, 0.04];
+/** HOA Van (scale 1.8): a wheel in the cab cowl, behind the windshield. */
+const HOA_WHEEL: Vec3 = [0, 0.78, 0.55];
+/** Snail-Coach (scale 2.0): a wheel in the upper cabin, behind the windshield. */
+const COACH_WHEEL: Vec3 = [0, 0.72, 0.9];
+/** A small wheel on a short column (the Crepe Van's recipe): a ring, a spoke to show it turn, and a column down to `baseY`. */
+const smallWheel = (at: Vec3, r: number, t: number, baseY: number, ): SteerVariant => ({
+  dropParts: [], wheelAt: at, columnBase: [at[0], baseY, at[2] + 0.04],
+  addParts: [{ s: 'ring', d: [r, t], rot: [-60, 0, 0], at, c: 'black', seg: 10 }, spoke(at, r - 0.002, -60, t)],
+});
 
 /**
  * Every vehicle kind's control. A kind left out keeps its hands in the lap, for a reason:
  * - walnut-dinghy, gravy-boat: rowed and paddled (anim/rideAuto.ts plays boat-row / boat-paddle), nothing to steer by hand;
- * - snail-coach, hoa-van, taxi: closed solid boxes, the driver's hands are not seen (euro-hatch, crepe-van, bin-lorry and
- *   fire-engine have glass cabs, so each has a small wheel);
+ * (taxi, hoa-van and snail-coach are solid boxes with the wheel inside, but their hands are posed on a drawn wheel all the same.)
  * - tessie: a turtle, ridden.
  * - tea-tray-sled, snow-skis: steered by leaning (winter/slideRider.ts), the rider holds nothing.
  * - skateboard: steered by leaning (skate/board.ts), the rider holds nothing.
@@ -239,6 +249,10 @@ export const DRIVE_CONTROLS: Readonly<Partial<Record<VehicleKind, DriveControl>>
     },
   },
   // Dandelion Drifter: a balloon does not steer; the pilot holds the front of the basket rim (r 0.7, y 0.85).
+  // Taxi, HOA Van, Snail-Coach: a small wheel on a short column, behind the glass (solid boxes: mostly unseen, the hands still hold it).
+  taxi: { control: 'wheel', pivot: 'steer', grips: pair(TAXI_WHEEL, 0.06), axis: ringAxis(120), lock: 0.7, variant: smallWheel(TAXI_WHEEL, 0.06, 0.01, 0.42) },
+  'hoa-van': { control: 'wheel', pivot: 'steer', grips: pair(HOA_WHEEL, 0.065), axis: ringAxis(120), lock: 0.7, variant: smallWheel(HOA_WHEEL, 0.065, 0.011, 0.6) },
+  'snail-coach': { control: 'wheel', pivot: 'steer', grips: pair(COACH_WHEEL, 0.06), axis: ringAxis(120), lock: 0.7, variant: smallWheel(COACH_WHEEL, 0.07, 0.012, 0.6) },
   'dandelion-drifter': { control: 'rim', pivot: null, grips: [[0.25, 0.85, 0.654], [-0.25, 0.85, 0.654]] },
   // The Dewdrop: the rider holds the harness bars of the seat frame; nothing turns (the ball does the rolling).
   'bubble-mobile': { control: 'rim', pivot: null, grips: [[0.22, 0.56, 0.2], [-0.22, 0.56, 0.2]] },

@@ -26,6 +26,7 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       takeLines: ['Twenty-five on you? Brave. Noted.', 'Your acorns are on the counter, which is a bonnet.', 'Stake taken. Do not make me look at the receipt.'],
       winLines: ['Paid, and I am smiling through it.', 'You have beaten the odds. I set those odds.', 'Winner. Here, double, and a look.'],
       loseLines: ['Lovely. The house thanks you.', 'Better luck next heat. The house will be here.', 'Your acorns are with me now. They like it here.'],
+      capLine: 'The big one has run tonight. The house does not race the same mug twice before supper. A hundred, though?',
     },
     flagger: {
       id: 'street-skyway-foot-flagger', name: 'Wick "Chequers" Lisle', look: { hat: 0xf4f4f4, shirt: 0x1a1a1a, beard: null, freckles: true },
@@ -93,6 +94,7 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       takeLines: ['Your envelope is received. How charming.', 'A small wager, noted with a small pen.', 'Stake accepted. Please do not applaud.'],
       winLines: ['Remarkable. Your winnings, in a larger envelope.', 'Bravo. I shall pretend I am not hurt.', 'Victory, and a receipt.'],
       loseLines: ['A pity. The envelope stays with me.', 'Such is racing. Such is envelopes.', 'Next time, perhaps with more conviction.'],
+      capLine: 'The big envelope is spoken for until tomorrow. A smaller envelope, perhaps? One hundred, very discreet.',
     },
     flagger: {
       id: 'street-pardonlin-flagger', name: 'Odette Marchand', look: { hat: 0xf4f4f4, shirt: 0x1f3a6a, beard: null, dress: true },
@@ -160,6 +162,7 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       takeLines: ['In the bucket it goes. Plop.', 'Got it. The gulls have not seen it.', 'Stake taken. Hold your hat.'],
       winLines: ['You won! Take it before a gull does.', 'Double, and a sticky seaside handshake.', 'The bucket is lighter, and so am I.'],
       loseLines: ['The sea takes, the bucket keeps.', 'Gone, like the tide. Back again tomorrow.', 'Tough luck. Have a chip.'],
+      capLine: 'The big bucket has had its swim today. Back tomorrow. A hundred in the little bucket?',
     },
     flagger: {
       id: 'street-saltbucket-flagger', name: 'Spade Ormerod', look: { hat: 0xffd21f, shirt: 0xd8342c, beard: 0x8a6a4a },

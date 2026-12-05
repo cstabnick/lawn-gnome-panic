@@ -25,7 +25,8 @@ It is a very short reason. She is not cruel, only cross; she wins quietly and lo
 ## In the games
 
 The rival of the street-racing questline (E26): she races in `sr-skyway-midnight` (the Skyway at night) and in the
-finale `sr-ring-road`, where she hangs her brother's number on the player's mirror.
+finale `sr-ring-road`, where she hangs her brother's number on the player's mirror. Her rule, "do not race the same mug
+twice before supper", is what the Skyway Foot's bookie quotes when the day's 250 envelope has run (R-282).
 
 ## Loose threads
 

@@ -8,7 +8,8 @@ import type { Blip, World } from '../types';
 import { MEET_CAST } from './cast';
 import { buildMeet, type MeetArea } from './meetScene';
 import { MEETS } from './meets';
-import { createRaceSession, type RaceSessionDeps } from './session';
+import { createRaceSession, STAKE_FIELD, type RaceSessionDeps } from './session';
+import { createStakeCap, gameDay } from './stakeCap';
 import { openWagerPanel, type WagerPanel } from './wagerPanel';
 import { MEET_IDS, WAGERS, type MeetId, type RaceNet, type RaceResult, type RaceSession, type StreetMeet } from './types';
 
@@ -50,7 +51,11 @@ function fmtTime(t: number): string {
 
 export function createStreetRacing(scene: THREE.Scene, world: World, deps: StreetRacingDeps): StreetRacing {
   let net: RaceNet | null = null;
-  const session = createRaceSession({ ...deps.session, net: () => net });
+  // R2-FX06 (D66): a game clock (seconds advanced in update) gives the in-game day for the top-stake cap.
+  let clockS = 0;
+  const day = (): number => gameDay(clockS);
+  const stakeCap = createStakeCap();
+  const session = createRaceSession({ ...deps.session, net: () => net, stakeCap, day });
 
   const areas: MeetArea[] = MEET_IDS.map((id: MeetId) => buildMeet(scene, world, MEETS[id], MEET_CAST[id], deps));
 
@@ -90,14 +95,19 @@ export function createStreetRacing(scene: THREE.Scene, world: World, deps: Stree
   function openBook(meet: StreetMeet): void {
     const cast = MEET_CAST[meet.id];
     const best = deps.session.store.data().best;
+    // The big stake is one race per meet per in-game day: once run, it is greyed out with the bookie's refusal.
+    const capped = !stakeCap.allowed(meet.id, STAKE_FIELD.bigStake, day());
     panelMeet = meet;
     panel = openWagerPanel({
       parent: deps.ui,
       title: `${cast.bookie.name}'s book`,
-      line: cast.bookie.bubble,
+      line: capped ? cast.bookie.capLine : cast.bookie.bubble,
       tracks: meet.tracks.map((id) => ({ id, name: TRACKS[id].name, best: best[id] ?? null })),
       wagers: WAGERS,
       acorns: deps.session.quest.economy?.state().acorns ?? 0,
+      locked: capped ? [STAKE_FIELD.bigStake] : [],
+      lockedLabel: 'Tomorrow',
+      initialWager: capped ? STAKE_FIELD.midStake : undefined,
       onPick: (trackId, wager) => {
         panel = null;
         panelMeet = null;
@@ -127,6 +137,7 @@ export function createStreetRacing(scene: THREE.Scene, world: World, deps: Stree
   return {
     session,
     update(dt, px, pz, night) {
+      clockS += dt;
       const running = session.active()?.meetId ?? null;
       MEET_IDS.forEach((id, i) => {
         areas[i].setRacing(panelMeet?.id === id || running === id);

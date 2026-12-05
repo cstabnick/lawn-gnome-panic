@@ -50,8 +50,8 @@ const REACTION_WORDS: Record<CrowdReaction, string> = {
   boo: 'booing',
   heckle: 'a voice from the dark',
   tomato: 'a tomato',
-  walkout: 'a chair scrapes. Someone leaves.',
-  'pity-clap': 'one person claps. Then stops.',
+  walkout: 'Was that a chair? Please say that was a chair.',
+  'pity-clap': 'One clap. I will take one clap.',
 };
 
 const NOOP: StageUi = {
@@ -98,7 +98,7 @@ export function openStageUi(ui: HTMLElement, opts: StageUiOpts): StageUi {
 
   // Top: the title, the cringe meter and Walk off.
   const top = h('div', 'su-top');
-  const head = h('div', 'su-head', `Tonight at Le Petit Groan: ${opts.title}`);
+  const head = h('div', 'su-head', `Tonight at Le Petit Groan · ${opts.title}`);
   const meterWrap = h('div', 'su-meter');
   const meterBar = h('div', 'su-meter-bar');
   const meterFill = h('div', 'su-meter-fill');

@@ -56,6 +56,11 @@ function footprintBox(id: string, scale: number, x: number, z: number, yaw: numb
   };
 }
 
+/** The prefab of a kerb table (R2-FX06): a plain table, 1.2 x 0.8 m, standing at the Commissaire's post. */
+const KERB_TABLE_PREFAB = 'table';
+/** The kerb table's small board: where it stands (local to the table, dx along its width, dz toward its front) and its text. */
+const KERB_BOARD = { dx: -2.2, dz: 0, text: 'LA BOUCLE\nCourse autorisee.\nAsk at the table.' };
+
 /** A spectator's gnome: a cheer and a look-around, from the crowd's looks. */
 function spectator(meet: StreetMeet, cast: MeetCast, i: number, spot: MeetSpot): AmbientGnomeDef {
   const looks = cast.crowdLooks;
@@ -139,6 +144,15 @@ export function buildMeet(scene: THREE.Scene, world: World, meet: StreetMeet, ca
   void deps;
   const boxes = world.boxes;
   const centre = meet.centre;
+  const racingOnly = meet.crowdOnlyWhenRacing === true;
+  // A racing-only meet (Pardonlin's Opera forecourt) shows its signs, vignettes, cones and crowd only while a race is
+  // offered, so they live under one group that setRacing shows and hides. Other meets add straight to the scene.
+  const propRoot: THREE.Object3D = racingOnly ? new THREE.Group() : scene;
+  if (racingOnly) {
+    propRoot.name = `meet-racing-${meet.id}`;
+    propRoot.visible = false;
+    scene.add(propRoot);
+  }
 
   // ---- Static props: vignettes, dressing, night lamps (one merged batch; colliders for the wide vignette props) -----------
   const placed: StaticPrefabPlacement[] = [];
@@ -159,7 +173,8 @@ export function buildMeet(scene: THREE.Scene, world: World, meet: StreetMeet, ca
       const yaw = anchor.yaw + (p.yaw ?? 0);
       const scale = p.scale ?? 1;
       if (!place(p.id, x, z, yaw, scale)) continue;
-      const box = footprintBox(p.id, scale, x, z, yaw);
+      // Props that come and go with a race must not leave an invisible wall behind.
+      const box = racingOnly ? null : footprintBox(p.id, scale, x, z, yaw);
       if (box) boxes.push(box);
     }
   });
@@ -180,7 +195,21 @@ export function buildMeet(scene: THREE.Scene, world: World, meet: StreetMeet, ca
     }
   }
   if (meet.pad) scene.add(buildPad(meet, meet.pad));
-  scene.add(buildStaticCells(placed, { lights: false, name: `meet-${meet.id}` }));
+  propRoot.add(buildStaticCells(placed, { lights: false, name: `meet-${meet.id}` }));
+
+  // The kerb table: stands at every hour (decoration only, no collider): a folding table and one small board.
+  if (meet.kerbTable && getPrefab(KERB_TABLE_PREFAB)) {
+    const k = meet.kerbTable;
+    const kerb = new THREE.Group();
+    kerb.name = `meet-kerb-${meet.id}`;
+    kerb.add(buildStaticCells(
+      [{ id: KERB_TABLE_PREFAB, x: k.x, y: heightAt(k.x, k.z), z: k.z, yaw: k.yaw, scale: 1 }],
+      { lights: false, name: `meet-kerb-table-${meet.id}` },
+    ));
+    const [bx, bz] = local(k.x, k.z, k.yaw, KERB_BOARD.dx, KERB_BOARD.dz);
+    kerb.add(buildSignText([{ kind: 'menu', text: KERB_BOARD.text, x: bx, z: bz, yaw: k.yaw }]));
+    scene.add(kerb);
+  }
 
   // Signs: one per sign spot, text from the cast (a sub line under the headline), facing the anchor's yaw.
   const signs: PlanSign[] = [];
@@ -189,12 +218,12 @@ export function buildMeet(scene: THREE.Scene, world: World, meet: StreetMeet, ca
     if (!spot) return;
     signs.push({ kind: 'poster', text: s.sub ? `${s.text}\n${s.sub}` : s.text, x: spot.x, z: spot.z, yaw: spot.yaw });
   });
-  if (signs.length) scene.add(buildSignText(signs));
+  if (signs.length) propRoot.add(buildSignText(signs));
 
-  // ---- People: organiser, bookie, flagger, residents (always), crowd (a night group after dark for night meets) ---------
-  const regulars: AmbientGnomeDef[] = [
-    personDef(cast.organiser, meet.organiser),
-    personDef(cast.bookie, meet.bookie),
+  // ---- People: organiser and bookie (always), flagger, residents (always, or only while racing), crowd (a night group
+  // after dark for night meets) ----------------------------------------------------------------------------------------
+  const staff: AmbientGnomeDef[] = [personDef(cast.organiser, meet.organiser), personDef(cast.bookie, meet.bookie)];
+  const standing: AmbientGnomeDef[] = [
     personDef(cast.flagger, meet.flagger),
     ...meet.residents.flatMap((spot, i) => {
       const r = cast.residents[i];
@@ -202,10 +231,9 @@ export function buildMeet(scene: THREE.Scene, world: World, meet: StreetMeet, ca
     }),
   ];
   const crowd = meet.crowd.map((spot, i) => spectator(meet, cast, i, spot));
-  const racingOnly = meet.crowdOnlyWhenRacing === true;
   const dayCrowd = racingOnly ? [] : meet.night ? crowd.slice(0, Math.ceil(crowd.length / 3)) : crowd;
   const nightCrowd = meet.night && !racingOnly ? crowd.slice(dayCrowd.length) : [];
-  const always = createAmbientGnomes(scene, [...regulars, ...dayCrowd]);
+  const always = createAmbientGnomes(scene, racingOnly ? staff : [...staff, ...standing, ...dayCrowd]);
   // The after-dark crowd is built the first time it is needed, so by day it is not in the scene at all (the ambient
   // gnome API has no hide), then updated from then on.
   let night: { update(dt: number, px: number, pz: number): void } | null = null;
@@ -225,9 +253,10 @@ export function buildMeet(scene: THREE.Scene, world: World, meet: StreetMeet, ca
       if (!racingOnly) return;
       if (on && !racingCrowd) {
         const before = new Set(scene.children);
-        racingCrowd = createAmbientGnomes(scene, crowd);
+        racingCrowd = createAmbientGnomes(scene, [...standing, ...crowd]);
         racingObjects = scene.children.filter((c) => !before.has(c));
       }
+      propRoot.visible = on;
       // Speech bubbles show themselves from the crowd's own update, so only hide them here.
       for (const o of racingObjects) if (!on || !(o as THREE.Sprite).isSprite) o.visible = on;
     },

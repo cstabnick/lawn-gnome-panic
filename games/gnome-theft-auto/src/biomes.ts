@@ -13,6 +13,7 @@ import { mulberry32 } from '@lawn/level';
 import { AIRFIELD, BASE, CITY_HALF, COLORS, HIGHWAYS, ROAD_WIDTH, WORLD_HALF, biomeAt, type Highway } from './config';
 import { GENERATORS, LAYOUT, REGION_IDS, REGIONS, markerNum, markersOf, waterBodies, waterPaths, type GtaProp, type Region, type RegionId, type WorldMarker } from './levels';
 import { reservedRects } from './sites';
+import { blendedRegionAt } from './regionBlend';
 import type { Box, BiomeId, DewBarrel, ParkedSpot, VehicleKind } from './types';
 import { heightAt, waterAt, withGround } from './terrain';
 import { nearTrack } from './raceTrack/tracks';
@@ -247,11 +248,14 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
     return !boxNear(x, z, margin) && !oldFenceNear(x, z, margin);
   };
 
+  /** The biome whose scatter may grow at (x, z): the hard biome, except in a border band where a seeded hash mixes the two neighbours (regionBlend.ts). Looks only. */
+  const lookBiomeAt = (x: number, z: number): BiomeId => REGIONS[blendedRegionAt(x, z)].data.region;
+
   /** A free point of `biome` that `pick` proposes, or null after `tries` attempts. */
   const findSpot = (pick: () => Pt, margin: number, biome: BiomeId, tries: number, ok?: (p: Pt) => boolean): Pt | null => {
     for (let t = 0; t < tries; t++) {
       const p = pick();
-      if (biomeAt(p.x, p.z) === biome && free(p.x, p.z, margin) && (!ok || ok(p))) return p;
+      if (lookBiomeAt(p.x, p.z) === biome && free(p.x, p.z, margin) && (!ok || ok(p))) return p;
     }
     return null;
   };

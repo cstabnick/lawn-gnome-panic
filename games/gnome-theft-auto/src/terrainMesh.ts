@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { TERRAIN, WORLD_HALF } from './config';
 import { PAINT_KINDS } from './landforms';
+import { blendedRegionAt, nearBorder } from './regionBlend';
 import { REGIONS, REGION_IDS, regionAt, uniformRegionAt, type RegionBiome, type RegionId } from './levels';
 import { GRID_N, heightAt, heightGrid, normalAt, terrainFlat } from './terrain';
 import { GROUND_BLEND } from './paintRules';
@@ -172,7 +173,10 @@ export function buildGroundPaintTexture(): THREE.DataTexture {
       if (pv !== 0) data[o] = paintLayer[pv];
       else {
         const x = -H + (i + 0.5) * S;
-        data[o] = regionLayer[uniformRegionAt(x, z) ?? regionAt(x, z)];
+        // Soft border: near a region edge the texel takes a hash-ragged pick of the neighbouring regions.
+        const uReg = uniformRegionAt(x, z);
+        const id = nearBorder(x, z) ? blendedRegionAt(x, z, 11) : (uReg ?? regionAt(x, z));
+        data[o] = regionLayer[id];
       }
       if (shade && shade.overlay[idx] !== 0 && shade.weight[idx] !== 0) {
         data[o + 1] = paintLayer[shade.overlay[idx]];

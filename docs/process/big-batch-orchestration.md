@@ -37,6 +37,16 @@ When new issues arrive during a batch (a new request, a playtest list, a bug rep
    the user if the decider would otherwise decide them, adds the new epics to the master plan's tracking table and
    "Next session starts here", and schedules them in a later wave.
 4. **Never** start a new issue before its triage file exists. Triage only reads; it never edits code or the plan.
+5. **Write the tasks down before starting them.** Once triage is done and the orchestrator has scheduled the items,
+   every task is written into the master plan's tracking table and the epic's roadmap (`docs/roadmaps/<batch>/...`)
+   before any lead, worker or agent starts on it. Each task row has: the request ID and the user's words, the epic,
+   the owner (lead model and worker model), the files it owns, its "Done when" checks, and its status
+   (`planned` → `running` → `review` → `merged`, or `partial`/`not started` with a reason). A lead that starts
+   without a written task row is a process error: stop it, write the row, then restart it.
+6. **Keep the tracker current.** The request tracker (`docs/roadmaps/<batch>/REQUEST-TRACKER.md`, or the master plan's
+   table) is updated in the same commit as every merge and every status change, so the status a reader sees is the
+   status that is true. A request is marked `done` only when it is merged and its checks have passed. Partial work is
+   marked `partial` with what is missing.
 
 ## Steps
 

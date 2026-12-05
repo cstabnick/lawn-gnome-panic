@@ -387,7 +387,7 @@ export interface InputState {
 
 export interface Input {
   /** Returns the state and clears the edge flags and camera deltas. */
-  read(): InputState;
+  read(frameDt?: number): InputState;
   /** Hide or show the touch controls (hidden during cutscenes). */
   setVisible(visible: boolean): void;
   /** Show the touch buttons that fit: on foot (Jump, Fire, Swap, Enter), driving (Fire, Exit), flying (Up, Down, Fire, Exit). */

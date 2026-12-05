@@ -466,6 +466,8 @@ export interface Player {
   /** Draws the gnome for one frame of a mount sequence (see mount.ts). The vehicle is not set until the gnome is seated. `v` and
    *  `seat`: the vehicle being got into or out of, so a seated gnome holds its wheel and lets go of it smoothly (driverHands.ts). */
   drawMount(pose: MountPose, dt: number, v?: Vehicle, seat?: number): void;
+  /** A mount sequence was cut short: drop its entry pose. (Runs by itself on a finished sequence.) */
+  endMount?(): void;
   enter(v: Vehicle, seat?: number): void;
   /** Leave the vehicle; stand at its left side. */
   exit(): void;

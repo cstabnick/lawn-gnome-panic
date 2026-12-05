@@ -8,7 +8,7 @@ Branch `integration/gta-batch-4` (local) holds the merged work; nothing is pushe
 | 1 | Resume R2 fix epics (FX02, FX06) and the PR | partial | FX02 and FX06 merged to the integration branch. FX04, FX05, waves 3–4, round 3 and the requirements audit not started. |
 | 2 | Process: Sonnet by default, Opus for triage, Haiku for bulk | done | `docs/process/big-batch-orchestration.md` and decompose skill, pushed to PR #404 (`f5d92a45`). |
 | 3 | Character rigging, weight, seated lurch when stopped | partial | Seat lean (player + NPC drivers) and walk sway merged (`fbc2c955`). Passengers in NPC cars not covered. Feel untuned. Arms: see row 5. |
-| 4 | Procedural animation system (vehicle entry reacts to world) | not started | Current animator is keyframe rows (`src/anim/animator.ts`). Planned in REQUEST-TRACKER rig epic R-2. |
+| 4 | Procedural animation system (vehicle entry reacts to world), as a generic shared package | not started | Epic R-2 (`docs/roadmaps/gta-rig-seated-weight/R2-procedural.md`): tasks R2-T2 (layer), R2-T3 (entry), R2-T5 (shared `packages/procedural`, generic for other games). |
 | 5 | Arms clipping into the body | partial | Pivot 0.27 to 0.30 and inward-swing clamp (`anim/armClear.ts`) merged, with a test over every pose row. No visual pass yet. |
 | 6 | NPC driving follows planned routes | partial | Route/traffic tests pass (65); no live check on real routes. |
 | 7 | Profiler support improvements | not started | Only the GPU-timer fallback already exists; scope undefined. |

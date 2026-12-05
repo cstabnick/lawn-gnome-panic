@@ -11,3 +11,12 @@ Tracker rows: REQUEST-TRACKER.md rows 3, 4, 5.
 | R2-T4 | "the arms on characters often are going into their body" | Sonnet lead | `src/anim/armClear.ts` (check only) | visual pass: screenshots of the 6 most-used arm poses before/after saved under `docs/roadmaps/gta-rig-seated-weight/shots/` and looked at with Read | not started |
 
 Checks: `npm run build -w games/gnome-theft-auto`; `npx vitest run src/anim src/mount` from `games/gnome-theft-auto`; smoke on a port the lead picks; screenshots for R2-T4 and one for R2-T3.
+
+## R2-T5: make the procedural layer a shared package (added by the orchestrator, after R2-T2 was scoped)
+User request: "make sure this is generic and can be adopted for other games as well."
+
+| Task | Request words | Owner | Files it owns | Done when | Status |
+|---|---|---|---|---|---|
+| R2-T5 | "generic and can be adopted for other games" | Sonnet lead, Haiku workers | new `packages/procedural/` (`@lawn/procedural`), `src/anim/procedural/*` in GTA becomes a thin adapter | (a) `packages/procedural` has no imports from `games/` and no game names; it depends on nothing but `three` types if needed; (b) its own README with the contract and a 20-line adoption example; (c) `npm test -w packages/procedural` passes; (d) GTA imports `@lawn/procedural` and its existing `anim/procedural` tests pass unchanged; (e) a second tiny consumer check: a test that uses the package with a fake rig and no GTA code | not started |
+
+Rules for R2-T5: the package takes plain numbers and a generic pose shape (`{ [part]: [x, y, z] }`), not GTA types; signals are an open record of numbers and vectors; no `config.ts` imports; keep the keyframe `AnimPose` type compatible by structure, not by import.

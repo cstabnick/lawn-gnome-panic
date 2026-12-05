@@ -14,7 +14,7 @@ export const GTA_SAVE_KEYS = [
   'gta-stunts-v1', // stunts.ts
   'gta-speedway-laps-v1', // raceTrack/lapTimer.ts: best laps
   'gta-boats-helmed-v1', // wildAchievements.ts: Captain Clay
-  'gta-intro-seen-v1', // introTour.ts: '1' once the opening tour was seen
+  'gta-intro-seen-v1', // introTour.ts: '1' once the opening tour was seen; guide/flow.ts: '2' once Big Dog's walk-through is done too
   'gta-lockup-v1', // lockup/store.ts: the Lock-Up's stored vehicles
   'gta-estates-v1', // lockup/deeds.ts: Hangar Two and the Mossbank Boathouse bought
   'gta-hunting-v1', // hunting/huntSave.ts: Tuft License, game bag, hunting journal

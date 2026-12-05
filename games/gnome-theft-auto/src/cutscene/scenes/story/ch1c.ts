@@ -80,6 +80,7 @@ export const TAX_BREAK_IN_INTRO: SceneScript = {
   id: 'tax-break-in-intro',
   stage: { kind: 'world' },
   ambience: 'street',
+  sky: 'golden',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/tax-break-in-intro.md' },
   actors: [
     { id: 'player', player: true, at: BAY_PLAYER.at, yaw: BAY_PLAYER.yaw },

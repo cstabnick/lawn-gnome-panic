@@ -63,6 +63,7 @@ const CAT_AT: Vec2 = [-78.4, 88.4];
 export const FOUNDERS_BOOT_INTRO: SceneScript = {
   id: 'founders-boot-intro',
   stage: { kind: 'world' },
+  sky: 'noon',
   music: 'turfton',
   ambience: 'crowd',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/founders-boot-intro.md' },

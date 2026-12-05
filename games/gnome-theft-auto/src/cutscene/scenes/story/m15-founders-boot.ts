@@ -246,8 +246,42 @@ export const DRESS_REHEARSAL_OUTRO: SceneScript = {
   ],
 };
 
+/** Parade Permits, sign-off: the keys go on Tansy's own hook, and she sends the player back out after dark. */
+export const PARADE_PERMITS_OUTRO: SceneScript = {
+  id: 'parade-permits-outro',
+  stage: { kind: 'world' },
+  sky: 'golden',
+  music: 'turfton',
+  ambience: 'street',
+  direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/parade-permits-outro.md', kind: 'outro' },
+  actors: [
+    { id: 'player', player: true, at: [-148.5, 70.5], yaw: Math.atan2(-143 + 148.5, 73 - 70.5) },
+    { id: 'tansy', preset: 'tansy', at: BAY_TANSY.at, yaw: Math.atan2(-148.5 + 143, 70.5 - 73) },
+    { id: 'pip', preset: 'pip', at: BAY_PIP_AT, yaw: Math.atan2(BAY_TANSY.at[0] - BAY_PIP_AT[0], BAY_TANSY.at[1] - BAY_PIP_AT[1]) },
+  ],
+  steps: [
+    // 1. Hook: Tansy hangs the Boot keys on her own hook.
+    { do: 'cam', shot: { kind: 'cut', pos: up(-139.6, 68.6, 1.4), look: up(-143, 73, 1.1), fov: 44 } },
+    { do: 'sfx', id: 'keys', at: 'tansy', gain: 0.5, async: true },
+    { do: 'wait', s: 2.2 },
+    cut(shot('tansy', 'mcu', { toward: 'player', side: 25 })),
+    { do: 'say', who: 'tansy', text: 'Keys on my hook. Nobody touches that hook.' },
+    cut(shot('pip', 'mcu', { toward: 'tansy', side: -25 })),
+    { do: 'gesture', who: 'pip', name: 'shrug', s: 0.9, async: true },
+    { do: 'say', who: 'pip', text: 'Not even to test it?' },
+    beat('beat'),
+    // 2. Button: she sends the player back out into the evening.
+    cut(shot('tansy', 'mcu', { toward: 'player', side: 25 })),
+    { do: 'say', who: 'tansy', text: 'Tonight. After dark. The Boot gets a rehearsal.' },
+    cut(shot('pip', 'cu', { toward: 'tansy', side: -25 })),
+    { do: 'gesture', who: 'pip', name: 'cheer', s: 0.8, async: true },
+    { do: 'wait', s: 2 },
+  ],
+};
+
 export const SCENES: Record<string, SceneScript> = {
   'parade-permits-intro': PARADE_PERMITS_INTRO,
+  'parade-permits-outro': PARADE_PERMITS_OUTRO,
   'dress-rehearsal-intro': DRESS_REHEARSAL_INTRO,
   'dress-rehearsal-outro': DRESS_REHEARSAL_OUTRO,
 };

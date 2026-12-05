@@ -461,6 +461,7 @@ export const MOWERS_KEEPERS_INTRO: SceneScript = {
   id: 'mowers-keepers-intro',
   stage: { kind: 'world' },
   ambience: 'street',
+  sky: 'noon',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/mowers-keepers-intro.md' },
   actors: [
     { id: 'player', player: true, at: MK_PLAYER, yaw: towards(MK_PLAYER, MK_TANSY) },

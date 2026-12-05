@@ -24,6 +24,7 @@ export const UNDER_THE_SPAN_INTRO: SceneScript = {
   stage: { kind: 'world' },
   music: 'turfton',
   ambience: 'street',
+  sky: 'golden',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/under-the-span-intro.md', kind: 'intro' },
   actors: [
     { id: 'player', player: true, at: SV_PLAYER.at, yaw: towards(SV_PLAYER.at, PIP_START) },

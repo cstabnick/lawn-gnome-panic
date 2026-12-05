@@ -57,6 +57,7 @@ export const SPRINKLER_INTRO: SceneScript = {
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/sprinkler-intro.md' },
   music: 'tension',
   ambience: 'wind',
+  sky: 'noon',
   actors: [
     { id: 'player', player: true, at: [-21, 327], yaw: -1.25 },
     // Rooster stands under the windmill, facing away from it, so the windmill is behind him in the hook.

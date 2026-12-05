@@ -27,6 +27,7 @@ export const DEW_RUN_INTRO: SceneScript = {
   stage: { kind: 'world' },
   music: 'turfton',
   ambience: 'wind',
+  sky: 'golden',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/dew-run-intro.md', kind: 'chapter-open' },
   actors: [
     { id: 'player', player: true, seatedIn: 'ride', seat: 0, at: [0, 0] },

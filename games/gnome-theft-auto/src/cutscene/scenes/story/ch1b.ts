@@ -48,6 +48,7 @@ export const TWO_COAT_INTRO: SceneScript = {
   stage: { kind: 'world' },
   music: 'turfton',
   ambience: 'crowd',
+  sky: 'noon',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/two-coat-intro.md', kind: 'intro' },
   actors: [
     { id: 'player', player: true, at: CH_PLAYER.at, yaw: CH_PLAYER.yaw },

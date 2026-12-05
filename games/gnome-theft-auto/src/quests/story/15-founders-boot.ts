@@ -31,6 +31,7 @@ export const STORY: StoryFile = {
       radioBulletin: P1,
       // The Tattler's desk: Tansy sends the player, Hedda says where the keys are (her intro card).
       cutscene: { kind: 'script', script: 'parade-permits-intro' },
+      outro: { kind: 'script', script: 'parade-permits-outro' },
       objectives: [
         {
           kind: 'visit',

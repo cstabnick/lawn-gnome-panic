@@ -369,7 +369,38 @@ export const P2_MID: SceneScript = {
   ],
 };
 
+/** Tuesday, sign-off: the photographs on the bay wall, six vans against a crate; Tansy sends everyone to pack. */
+export const P1_OUTRO: SceneScript = {
+  id: 'ch3-salvage-raid-p1-outro',
+  stage: { kind: 'world' },
+  sky: 'golden',
+  music: 'tension',
+  ambience: 'street',
+  direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/ch3-salvage-raid-p1-outro.md', kind: 'outro' },
+  actors: [
+    { id: 'player', player: true, at: BAY_PLAYER, yaw: towards(BAY_PLAYER, RACK_TANSY) },
+    { id: 'tansy', preset: 'tansy', at: RACK_TANSY, yaw: towards(RACK_TANSY, BAY_PLAYER), held: 'box-camera' },
+    { id: 'pip', preset: 'pip', at: CRATE_PIP, yaw: towards(CRATE_PIP, RACK_TANSY), held: null },
+  ],
+  steps: [
+    // 1. Hook: the camera changes hands.
+    { do: 'cam', shot: { kind: 'cut', pos: up(-143.4, 68.8, 1.5), look: up(-147, 77.9, 1.1), fov: 44 } },
+    { do: 'sfx', id: 'paper', at: 'tansy', gain: 0.5, async: true },
+    { do: 'wait', s: 2.2 },
+    cut(shot('tansy', 'mcu', { toward: 'player', side: 25 })),
+    { do: 'say', who: 'tansy', text: 'Six vans. One yard. Dusk. We have a crate.' },
+    cut(shot('pip', 'mcu', { toward: 'tansy', side: -25 })),
+    { do: 'gesture', who: 'pip', name: 'shrug', s: 0.9, async: true },
+    { do: 'say', who: 'pip', text: 'And a lot of cold tea.' },
+    // 2. Button: the day's work, pointed at the bay.
+    cut(shot('tansy', 'mcu', { toward: 'player', side: 25 })),
+    { do: 'say', who: 'tansy', text: 'Wrenches off the wall. Noon. Go.' },
+    { do: 'wait', s: 2.5 },
+  ],
+};
+
 export const SCENES: Record<string, SceneScript> = {
+  'ch3-salvage-raid-p1-outro': P1_OUTRO,
   'ch3-salvage-raid-p1-intro': P1_INTRO,
   'ch3-salvage-raid-p1-mid': P1_MID,
   'ch3-salvage-raid-p2-intro': P2_INTRO,

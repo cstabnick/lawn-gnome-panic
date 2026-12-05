@@ -2,6 +2,8 @@
 // FX09 adds two passes that span districts: the Thymes' quays (districts/thymes.ts, whose pieces go to the district
 // each one stands in) and the lanes cut through the blocks (districts/lanes.ts, after every row is placed).
 import type { AmbientGnomeDef } from '../ambientGnomes';
+import { addShopRacks, applyFill, type FillPiece } from './fill';
+import { FILL_PIECES } from './fill.data';
 import { planGardens } from './districts/gardens';
 import { addLanes } from './districts/lanes';
 import { planLeftBank } from './districts/leftBank';
@@ -32,12 +34,18 @@ export function distribute(extra: Omit<DistrictPlan, 'id'>, into: DistrictPlan[]
   into[0]?.ground.push(...extra.ground);
 }
 
-export function pardonlinPlans(): DistrictPlan[] {
-  if (plans) return plans;
+/** The town's plans with the shop racks and the given planting (generateFill reads the plans made with none). */
+export function buildTown(fill: readonly FillPiece[]): DistrictPlan[] {
   const list = [planOldTown(), planTeacupQuays(), planLeftBank(), planGardens()];
   distribute(planThymes(), list);
   addLanes(list);
-  plans = list;
+  addShopRacks(list);
+  applyFill(list, fill);
+  return list;
+}
+
+export function pardonlinPlans(): DistrictPlan[] {
+  if (!plans) plans = buildTown(FILL_PIECES);
   return plans;
 }
 

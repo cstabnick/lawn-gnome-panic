@@ -116,6 +116,7 @@ function standingClear(x: number, z: number, own: EuroPlacement | null, all: rea
       if (f && footprintsOverlap(probe, f)) return false;
     }
     for (const pr of p.props) {
+      if (Math.abs(pr.x - x) > 8 || Math.abs(pr.z - z) > 8) continue; // the planting made this list long: skip what is far away
       const f = propFootprint(pr);
       if (f && footprintsOverlap(probe, { ...f, w: f.w + 0.6, d: f.d + 0.6 })) return false;
     }

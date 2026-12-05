@@ -15,8 +15,8 @@ import { isClosed } from './seats';
 import { createRideAnimator } from './anim/rideAuto';
 import { createAnimator } from './anim/animator';
 import { createEnterLayer } from './anim/procedural/enter';
-import type { ProceduralSignals } from './anim/procedural/layer';
-import { newSeatWeight, stepSeatWeight } from './anim/seatWeight';
+import type { WorldSignals } from './anim/procedural/layer';
+import { newSeatWeight, resetSeatWeight, stepSeatWeight } from './anim/seatWeight';
 import { seaRoughness } from './waves';
 import type { InputState, Player, Vehicle, World } from './types';
 
@@ -74,11 +74,11 @@ export function createPlayer(scene: THREE.Scene, look: GnomeLook): Player {
   const enterLayer = createEnterLayer();
   const mountWeight = newSeatWeight();
   let mountPrevSpeed: number | null = null;
-  let mountSig: ProceduralSignals | null = null;
+  let mountSig: WorldSignals | null = null;
   let mountWanted = false;
   const endMount = (): void => {
     mountAnim.cancel(model);
-    mountWeight.decel = mountWeight.lean = mountWeight.vel = 0;
+    resetSeatWeight(mountWeight);
     mountPrevSpeed = null;
     mountSig = null;
     mountWanted = false;

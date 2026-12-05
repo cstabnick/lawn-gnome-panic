@@ -10,7 +10,7 @@ import { heightAt } from './terrain';
 import { exitDoor, exitLocal, climbSecondsOf, seatPos } from './seats';
 import { coverLift } from './seatCover';
 import type { MountDoor, MountStyle, Vehicle } from './types';
-import type { ProceduralSignals } from './anim/procedural/layer';
+import type { WorldSignals } from './anim/procedural/layer';
 
 export type MountMode = 'enter' | 'exit' | 'yank';
 type Phase = 'walk' | 'reach' | 'door' | 'pull' | 'climb' | 'settle';
@@ -32,7 +32,7 @@ export interface MountPose {
   /** Off the ground, mid-climb. */
   airborne: boolean;
   /** What the world tells the entry pose (anim/procedural/enter.ts): the vehicle's speed, the door handle or rim to reach for in the gnome's frame, the door's state. */
-  signals: ProceduralSignals;
+  signals: WorldSignals;
   /** The sequence ends with this frame. */
   last: boolean;
 }
@@ -204,7 +204,7 @@ function riderAt(v: Vehicle, pull: number, to: { x: number; z: number }): RiderP
  * handle for a closed vehicle, else the rim at the seat) in the gnome's own frame (x = its left, y = up, z = forward,
  * measured from its feet). `lean` is filled in by the caller (the seat-weight spring lives with the model).
  */
-export function mountSignals(seq: MountSeq, pos: Vec3, yaw: number, reach: number, climb: number, seated: boolean): ProceduralSignals {
+export function mountSignals(seq: MountSeq, pos: Vec3, yaw: number, reach: number, climb: number, seated: boolean): WorldSignals {
   const v = seq.vehicle;
   const d = seq.door === null ? null : doorsOf(v)[seq.door];
   const to = d ? toWorld(v, d.at[0], d.at[1], d.at[2]) : seatWorld(v, seq.seat);

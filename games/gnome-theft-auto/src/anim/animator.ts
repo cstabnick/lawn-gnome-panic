@@ -3,11 +3,11 @@
 // Call apply() every frame AFTER model.update(...) and after any other arm pose.
 import * as THREE from 'three';
 import { buildGear, type GnomeModel } from '@lawn/gnome';
-import { lerp } from '@lawn/procedural';
+import { applyBlend, type Pose } from '@lawn/procedural';
 import { animById } from './index';
 import { clampArmZ } from './armClear';
 import type { AnimDef, AnimPart, AnimPose } from './types';
-import type { ProceduralLayer, ProceduralSignals } from './procedural/layer';
+import { toSignals, type ProceduralLayer, type WorldSignals } from './procedural/layer';
 
 /** Seconds to blend an animation in, and out again. */
 export const BLEND = 0.2;
@@ -38,7 +38,7 @@ export interface Animator {
    * Play a procedural layer in place of a row (replaces any playing row or layer): blends in over BLEND, solves its pose
    * from `signals()` every apply(), and runs until stop() (then blends out). `signals` returning null poses the rest pose.
    */
-  playLayer(layer: ProceduralLayer, signals: () => ProceduralSignals | null, opts?: { onEnd?: () => void }): void;
+  playLayer(layer: ProceduralLayer, signals: () => WorldSignals | null, opts?: { onEnd?: () => void }): void;
   /** The layer playing (or blending out), or null. */
   readonly layer: ProceduralLayer | null;
   /** Blend out over BLEND seconds, then end. */
@@ -67,19 +67,30 @@ function limb(model: GnomeModel, part: AnimPart): THREE.Object3D | undefined {
  * ADDED to what update() gave (the walk swing stays). Exported for tests and the cutscene.
  */
 export function applyPose(model: GnomeModel, parts: readonly AnimPart[], pose: AnimPose, w: number, additive = false): void {
+  // The blend is the package's (applyBlend): from what the model has now (a limb keeps its x, the rest starts at 0) to the
+  // target pose, at weight w. Only the arm clamp and the three.js writes are GTA's.
+  const from: Pose<AnimPart> = {};
+  const to: Pose<AnimPart> = {};
+  const live: AnimPart[] = [];
   for (const part of parts) {
     const o = limb(model, part);
     if (!o) continue;
+    live.push(part);
     const r = pose[part] ?? ZERO;
-    if (part === 'body') o.rotation.set(r[0] * w, r[1] * w, r[2] * w);
-    else {
-      const rx = additive ? o.rotation.x + r[0] * w : lerp(o.rotation.x, r[0], w);
-      // An arm tucked in (hands on chest, crossed arms) rests against the torso rather than going through it.
-      const rz = part === 'armL' || part === 'armR' ? clampArmZ(part === 'armL', rx, r[1] * w, r[2] * w) : r[2] * w;
-      o.rotation.set(rx, r[1] * w, rz);
-    }
+    const x0 = part === 'body' ? 0 : o.rotation.x;
+    from[part] = [x0, 0, 0];
+    to[part] = [additive && part !== 'body' ? x0 + r[0] : r[0], r[1], r[2]];
   }
-  if (pose.lift && model.rig) model.rig.position.y += pose.lift * w;
+  if (pose.lift) to.lift = pose.lift;
+  const out = applyBlend(w, to, from);
+  for (const part of live) {
+    const o = limb(model, part)!;
+    const [rx, ry, rz0] = out[part]!;
+    // An arm tucked in (hands on chest, crossed arms) rests against the torso rather than going through it.
+    const rz = part === 'armL' || part === 'armR' ? clampArmZ(part === 'armL', rx, ry, rz0) : rz0;
+    o.rotation.set(rx, ry, rz);
+  }
+  if (out.lift && model.rig) model.rig.position.y += out.lift;
 }
 
 /** Put the listed parts back to rest (arms and legs hang, body upright). update() restores rotation.x next frame. */
@@ -100,7 +111,7 @@ export function createAnimator(): Animator {
   let stopping = false;
   let onEnd: (() => void) | undefined;
   let layer: ProceduralLayer | null = null;
-  let layerSignals: (() => ProceduralSignals | null) | null = null;
+  let layerSignals: (() => WorldSignals | null) | null = null;
   /** The prop in the hand, and the model it hangs on. */
   let prop: THREE.Object3D | null = null;
   let propId: string | null = null;
@@ -179,7 +190,8 @@ export function createAnimator(): Animator {
       if (layer) {
         t += dt;
         w = stopping ? Math.max(0, w - dt / BLEND) : Math.min(1, w + dt / BLEND);
-        applyPose(model, layer.parts, layer.update(dt, layerSignals?.() ?? null), w);
+        const world = layerSignals?.() ?? null;
+        applyPose(model, layer.parts, layer.update(dt, world && toSignals(world)), w);
         if (stopping && w <= 0) {
           resetParts(model, layer.parts);
           layer = null;

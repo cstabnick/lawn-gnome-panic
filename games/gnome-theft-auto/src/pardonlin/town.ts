@@ -30,7 +30,6 @@ function groundUnder(corners: [number, number][]): number {
 export function buildPardonlinTown(scene: THREE.Scene, boxes: Box[]): void {
   setEuroZone(insideEuroYard);
   const out: StaticPrefabPlacement[] = [];
-  const signs: PlanSign[] = [];
   for (const plan of pardonlinPlans()) {
     for (const b of plan.buildings) {
       const f = buildingFootprint(b);
@@ -51,16 +50,10 @@ export function buildPardonlinTown(scene: THREE.Scene, boxes: Box[]): void {
           : { ...r, h: heightAt(p.x, p.z) + p.solid.h });
       }
     }
-    for (const s of plan.signs) {
-      if (s.kind === 'menu' || s.kind === 'poster' || s.kind === 'street') {
-        out.push({ id: SIGN_PREFAB[s.kind], x: s.x, y: heightAt(s.x, s.z), z: s.z, yaw: s.yaw });
-      }
-      signs.push(s);
-    }
+    // plan.signs are not built: Pardonlin's signs say nothing now; the townsfolk say it (talk.ts).
   }
   scene.add(buildStaticCells(out, { lights: false, name: 'pardonlin-town' }));
   scene.add(buildPardonlinGround(pardonlinPlans().flatMap((p) => p.ground)));
-  if (signs.length) scene.add(buildSignText(signs));
 }
 
 /** A building's body collider (footprint without the apron), height from the catalog. */

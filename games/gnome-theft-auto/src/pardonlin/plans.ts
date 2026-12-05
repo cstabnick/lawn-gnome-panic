@@ -8,6 +8,7 @@ import { planLeftBank } from './districts/leftBank';
 import { planOldTown } from './districts/oldTown';
 import { planTeacupQuays } from './districts/teacupQuays';
 import { planThymes } from './districts/thymes';
+import { talkResidents } from './talk';
 import { districtAt } from './layout';
 import type { DistrictPlan, Vignette } from './plan';
 
@@ -39,7 +40,7 @@ export function pardonlinPlans(): DistrictPlan[] {
 
 /** The Continentals who stand about town (app.ts makes them with createAmbientGnomes). */
 export function pardonlinResidents(): AmbientGnomeDef[] {
-  return pardonlinPlans().flatMap((p) => p.residents);
+  return [...pardonlinPlans().flatMap((p) => p.residents), ...talkResidents()];
 }
 
 export function pardonlinVignettes(): (Vignette & { district: string })[] {

@@ -22,7 +22,7 @@ Local only: nothing on `integration/gta-batch-4` is pushed yet.
 | 15 | Big Dog guide: controls tutorial, skip with confirm, touch and keyboard, controller note | partial | `W2-2` merged: guide app, Systems page, walk-through with skip and confirm. Confirm-skip not driven in a browser; controller cannot advance the walk-through; real device not tried. |
 | 16 | Big Dog happiness from Giant Pup | done (with caveat) | `W2-3` merged. Same origin in production (`origin.md`); neutral in dev. Cross-device needs a cloud-save decision from you. |
 | 17 | Systems list in the guide, without full explanations | done | Guide Systems page: 21 names, one-line locations, no how-to. |
-| 18 | Quest flow lead-ins and sign-offs | not started | `guide-and-map.md` epic C. |
+| 18 | Quest flow lead-ins and sign-offs | partial | Merged (`6ade847d`): all 10 most-played quests have a lead-in and a sign-off, guard test added. Gap: the 3 new outros point at `docs/design/gnome-theft-auto/direction/scenes/<id>.md`, which do not exist yet. |
 | 19 | Passenger-seat chase quests and shooting | in progress | `S1` lead running on `feat/gta-s1-passenger-chase`; rows in `wave2/S1-TASKS.md`. |
 | 20 | More scripted set-pieces, driving exposition, character threads | plan | `set-pieces.md` S2–S3. Not started. |
 | 21 | Gnomeplex trailer as reference | n/a | Reference only. |

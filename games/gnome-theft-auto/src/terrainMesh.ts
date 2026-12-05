@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { TERRAIN, WORLD_HALF } from './config';
 import { PAINT_KINDS } from './landforms';
+import { blendedRegionAt, nearBorder } from './regionBlend';
 import { REGIONS, REGION_IDS, regionAt, uniformRegionAt, type RegionBiome, type RegionId } from './levels';
 import { GRID_N, heightAt, heightGrid, normalAt, terrainFlat } from './terrain';
 import { PAINT_GROUND, paintGridBytes } from './terrainPaint';
@@ -213,8 +214,12 @@ export function buildTerrainChunks(scene: THREE.Scene): TerrainChunks | null {
           } else {
             const x = -H + (i + 0.5) * S;
             const uReg = uniformRegionAt(x, z);
-            if (uReg !== null) {
+            if (uReg !== null && !nearBorder(x, z)) {
               k1 = k2 = regionGround[uReg];
+            } else if (nearBorder(x, z)) {
+              // Soft border: each triangle picks its look from its own sample point, so the mix is ragged.
+              k1 = regionGround[blendedRegionAt(x + S / 6, z - S / 6, 11)];
+              k2 = regionGround[blendedRegionAt(x - S / 6, z + S / 6, 29)];
             } else {
               k1 = regionGround[regionAt(x + S / 6, z - S / 6)];
               k2 = regionGround[regionAt(x - S / 6, z + S / 6)];

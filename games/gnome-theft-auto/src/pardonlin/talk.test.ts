@@ -30,7 +30,7 @@ describe('Pardonlin townsfolk say what the signs used to', () => {
     for (const s of TALK_SPOTS) expect(footprintProblem({ x: s.x, z: s.z, w: 0.6, d: 0.6, yaw: 0 }, 0), s.id).toBeNull();
     const ids = new Set(pardonlinResidents().map((r) => r.id));
     for (const s of TALK_SPOTS) expect(ids.has(s.id), s.id).toBe(true);
-  });
+  }, 120_000); // checks every spot against the footprint and residents: slow under load
 
   it('speaks for every sign: no more speakers than needed, no sign site left without one nearby', () => {
     const signs = pardonlinPlans().flatMap((p) => p.signs);

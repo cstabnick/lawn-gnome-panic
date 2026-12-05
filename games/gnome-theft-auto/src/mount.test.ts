@@ -265,8 +265,8 @@ describe('reactive entry pose', () => {
     };
     const still = solveEnter({ ...topClimb(0).pose.signals });
     const moving = solveEnter({ ...topClimb(10).pose.signals });
-    expect(moving.body[0]).toBeGreaterThan(still.body[0]);
-    expect(still.body[0]).toBeGreaterThan(0);
+    expect(moving.body![0]).toBeGreaterThan(still.body![0]);
+    expect(still.body![0]).toBeGreaterThan(0);
   });
 
   it('once seated the body follows the seat-weight lean and has no arm pose', () => {
@@ -275,7 +275,7 @@ describe('reactive entry pose', () => {
     const last = frames[frames.length - 1].pose;
     expect(last.seated).toBe(true);
     const pose = solveEnter({ ...last.signals, lean: 0.12 });
-    expect(pose.body[0]).toBeCloseTo(0.12, 3);
+    expect(pose.body![0]).toBeCloseTo(0.12, 3);
     expect('armL' in pose).toBe(false);
     expect('armR' in pose).toBe(false);
   });

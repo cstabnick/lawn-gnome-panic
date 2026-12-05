@@ -229,7 +229,11 @@ import { createQualityGovernor, initialTier, shadowFrame } from './quality';
 import { followSunShadow, sizeSunShadow } from './sunShadow';
 import { regionAt } from './levels';
 // UI pass (docs/roadmaps/gta-ui-pass.md): input-source tracking for glyphs, one button style, the contextual dock, the More menu.
-import { installInputSource } from './ui/inputSource';
+import { installInputSource, currentInputSource } from './ui/inputSource';
+import { registerGuideApp, type GuideDeps } from './guide/guideApp';
+import { createGuideWalk } from './guide/guideWalk';
+import { shouldAutoStart, withGuideDone } from './guide/flow';
+import { notifySaveChanged } from './saveHook';
 import { ensureButtonStyle, getTouchLayout } from './ui/style';
 import { ensureGlyphStyle } from './ui/glyphs';
 import { createDock } from './ui/dock';
@@ -257,6 +261,17 @@ createGnomlet(ui);
 // The tablet's clay tok, close and tap tick (D40).
 setGnomletSound((k) => playUiSound(k === 'open' ? 'tablet-open' : k === 'close' ? 'tablet-close' : 'tap'));
 registerGnomeyBird({ unlock: (id) => void achievements.unlock(id) });
+// Big Dog's guide (guide/): the Guide app, and the first-start walk-through after the intro tour. Its 'done' flag is the
+// second value ('2') of the existing intro-seen key, not a new save key.
+const GUIDE_SEEN_KEY = 'gta-intro-seen-v1';
+const guideDeps: GuideDeps = {
+  currentSet: () => currentInputSource(),
+  markDone() {
+    try { localStorage.setItem(GUIDE_SEEN_KEY, withGuideDone(localStorage.getItem(GUIDE_SEEN_KEY))); } catch { /* storage blocked */ }
+    notifySaveChanged();
+  },
+};
+registerGuideApp(guideDeps);
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.shadowMap.enabled = true;
@@ -893,8 +908,12 @@ const introTour = createIntroTour(ui, {
   onDone() {
     chase.yaw = player.yaw;
     hud.toast('Welcome to Turfton. Mowers are for borrowing.', 4000);
+    let raw: string | null = null;
+    try { raw = localStorage.getItem(GUIDE_SEEN_KEY); } catch { raw = null; }
+    if (shouldAutoStart(raw)) guideWalk.start(currentInputSource());
   },
 });
+const guideWalk = createGuideWalk(ui, guideDeps);
 setChuteHook(() => play('chute'));
 
 // Crashes dent and wreck mowers (the model swaps through the prefab's damage stages); say so when it is the player's.
@@ -2968,7 +2987,7 @@ if (startParams.has('herd')) {
   const devStart = ['mount', 'mountat', 'at', 'interior', 'gunshop', 'cutscene', 'briefing', 'herd', 'pileup', 'mountdemo', 'room', 'gunfit', 'cutscenecheck']
     .some((k) => startParams.has(k));
   let introSeen = false;
-  try { introSeen = localStorage.getItem('gta-intro-seen-v1') === '1'; } catch { introSeen = false; }
+  try { const v = localStorage.getItem('gta-intro-seen-v1'); introSeen = v === '1' || v === '2'; } catch { introSeen = false; }
   const saved = !devStart && introSeen ? validatePosition(readPosition(), {
     half: WORLD_HALF,
     isWater: (x, z) => !!terrain.waterAt(x, z),

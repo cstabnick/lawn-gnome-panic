@@ -104,6 +104,31 @@
         "flat": true,
         "label": "home-10"
       }
+    },
+    {
+      "id": "loch-glen",
+      "kind": "slot",
+      "x": -205,
+      "z": 101,
+      "data": {
+        "hw": 70,
+        "hd": 61,
+        "kind": "venue",
+        "epic": "W3-3",
+        "flat": false,
+        "overRoad": true,
+        "label": "Loch Moss glen village",
+        "anchors": {
+          "green": {
+            "dx": 0,
+            "dz": 0
+          },
+          "road-start": {
+            "dx": 85,
+            "dz": 19
+          }
+        }
+      }
     }
   ],
   "data": {

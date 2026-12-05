@@ -252,6 +252,8 @@ export interface VehicleSpec {
   doors?: readonly MountDoor[];
   /** How a gnome gets in and out (mount.ts MOUNT_STYLES). Default: 'vault' for open-top, 'door' for closed. */
   mountStyle?: MountStyle;
+  /** Step heights (m above the ground the gnome stands on) for the climb in (anim/procedural/climb.ts). Absent: one step at half the seat height, two for a seat above 0.8 m. */
+  climb?: { step: number; step2?: number };
   /** A boat (boats.ts stepBoat drives it, it floats on waterAt). */
   boat?: boolean;
   /** The rider stands instead of sitting (skis, E12): player.ts draws the gnome upright at the seat. */

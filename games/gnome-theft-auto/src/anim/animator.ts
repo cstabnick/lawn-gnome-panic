@@ -191,7 +191,8 @@ export function createAnimator(): Animator {
         t += dt;
         w = stopping ? Math.max(0, w - dt / BLEND) : Math.min(1, w + dt / BLEND);
         const world = layerSignals?.() ?? null;
-        applyPose(model, layer.parts, layer.update(dt, world && toSignals(world)), w);
+        const solved = layer.update(dt, world && toSignals(world));
+        applyPose(model, layer.parts, solved, w); // after the solve: a layer's parts may depend on the frame (the climb adds the legs)
         if (stopping && w <= 0) {
           resetParts(model, layer.parts);
           layer = null;

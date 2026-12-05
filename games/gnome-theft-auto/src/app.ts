@@ -192,6 +192,7 @@ import { installCourt } from './court/runtime';
 import { installSkate } from './skate/runtime';
 import { installRootwell } from './campus';
 import { installCountryside } from './country';
+import { installGlenLife } from './lochMoss/life';
 import { installSocieties, type Societies } from './societies';
 import { installDewdrop } from './dewdrop/runtime';
 import { installWorldChanges } from './worldChanges/runtime';
@@ -1320,6 +1321,8 @@ const rootwell = installRootwell(jobDeps);
 // The countryside (E16, country/ and farm/): the building sites' crews, Trellisdown's residents, Windfall Croft (buy, plant,
 // water, harvest, sell, the oak), the hunter camps and the countryside achievements. Static scenery: world.ts.
 const countryside = installCountryside(jobDeps);
+// W3-3: the Loch Moss glen's residents (lochMoss/life.ts). Static scenery: world.ts buildGlen.
+const glenLife = installGlenLife(jobDeps);
 // E17 (societies/): the Underspan, Wader's Rest and Loamdeep (mole jobs, DJ Moleman). Static scenery: world.ts buildSocieties.
 societies = installSocieties({ ...jobDeps, teleport: (x, z, yaw) => { player.respawn(x, z, yaw); chase.yaw = yaw; } });
 // E18: the Dewdrop hamster ball (dewdrop/), world changes after quest series (worldChanges/), hobby teachers' intro cards.
@@ -2455,6 +2458,7 @@ function frameBody(now: number): void {
   skate.update(dt, rawInp);
   rootwell.update(dt);
   countryside.update(dt);
+  glenLife.update?.(dt, performance.now() / 1000);
   societies?.update(dt);
   dewdrop.update(dt);
   worldChanges.update(dt);

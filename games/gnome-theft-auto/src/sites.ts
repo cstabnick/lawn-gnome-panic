@@ -44,7 +44,7 @@ export const SITE_IDS = [
   // E25 jobs III: the bin depot by the Compost Heap, Fire Station No. 1 (Mossy Wood edge), the Gnomazon warehouse (Dust Flats)
   'bin-depot', 'fire-station', 'gnomazon-fc',
   // W3-3: the Loch Moss glen village (src/lochMoss/)
-  'loch-glen',
+  'loch-glen', 'loch-staithe',
 ] as const;
 export type SiteId = (typeof SITE_IDS)[number];
 

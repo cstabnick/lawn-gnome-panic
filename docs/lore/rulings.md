@@ -1645,3 +1645,10 @@ Mabel sends newcomers to them.
 **Ruling:** Each street-race meet runs its 250 envelope once a day; after that its bookie offers the 100 and says so in the house's own manner (Tuppence Pomfret at the Skyway Foot: "The house does not race the same mug twice before supper"; Monsieur Pipette at the Boucle: "The big envelope is spoken for until tomorrow"; Shingle Nan Trimm: the big bucket "has had its swim today"). Stakes of 0, 25 and 100 are always taken; races between players carry no house money. On the Opera forecourt, La Boucle's board, signs, cafe grandstand, cone count, marshals' post, flag-dropper, residents and crowd are there only while a race is on. At all hours Commissaire Aurelie Fonce keeps a folding table at the Boulevard kerb at the forecourt's south-west edge, about (-1692, -141.5), off the Opera's portico axis, with Monsieur Pipette beside her taking envelopes and one small board ("LA BOUCLE / Course autorisee. / Ask at the table."). The Saltbucket Dash's finish line now stands at the boardwalk entrance sign, (0, 1072): the route runs off the end of the coast spur across the firm sand to it. This amends R-271's line on the last of the tarmac.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-04.
 **Why:** R1 round 2 (D66: the big race stays a thrill and stops being a job; D62: the forecourt belongs to the Opera; D15 and G3#27: the Dash reaches the sea).
+
+## R-283
+
+**Question:** What is the village in Loch Moss's south glen called, who lives there, and where does it stand on the HOA's drainage plan (W3-3)?
+**Ruling:** It is Eelwick: five houses, a jetty and a green off the coil road, with five named residents (Grate Bellowes, Ottoline Sprat, Nettle Skein, Wilmot Dunlin, Barb Wrasse). Every house signed the HOA dredger petition against the drainage plan, and the village holds a small midsummer Reed-Cutting. Its goose, its tangled line and the "resting" stone heron are running jokes: the pond-liner truth stays a hint and is never said.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-05.
+**Why:** Loch Moss had no village (audit WF-1); recorded so later games reuse the names consistently.

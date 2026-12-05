@@ -123,54 +123,54 @@ Status: `not started` -> `running` -> `done` (checks passed) / `blocked` (reason
 | E0.3 | Rule and world stubs, stepWorld, data skeletons | E0 | haiku | src/rules/*, src/world/* (stubs), data JSON skeletons | done | |
 | E0.4 | Walk, view, UI, audio and app stubs | E0 | haiku | src/walk, src/view, src/ui, src/audio, src/fx, settings, dev, achievements, cloud, data/lines | done | |
 | E0.5 | Main loop, context and basic input | E0 | haiku | main.ts, ctx.ts, input.ts | done | |
-| W1 | Terrain heights | E1 | sonnet | world/terrain.ts, level JSON | not started | |
-| W2 | Water | E1 | haiku | world/water.ts | not started | |
-| W3 | Ground paint and props | E1 | sonnet | world/ground.ts, paint JSON | not started | |
-| R1 | Load | E1 | haiku | rules/load.ts | not started | |
-| R2 | Balance | E1 | haiku | rules/balance.ts | not started | |
-| R3 | Stamina | E1 | haiku | rules/stamina.ts | not started | |
-| R4 | Surface | E1 | haiku | rules/surface.ts | not started | |
-| R5 | Wetness and soak | E1 | haiku | rules/wet.ts | not started | |
-| R6 | Movement | E1 | haiku | rules/move.ts | not started | |
-| R7 | Falls and loose cargo | E1 | haiku | rules/fall.ts | not started | |
-| R8 | Weather and day | E1 | haiku | rules/weather.ts | not started | |
-| R9 | Placement: ground pieces | E1 | haiku | rules/place.ts | not started | |
-| R10 | Placement: lines | E1 | haiku | rules/placeLines.ts | not started | |
-| R11 | Building | E1 | haiku | rules/build.ts | not started | |
-| R12 | Pieces: decks, wear, tips | E1 | haiku | rules/pieces.ts | not started | |
-| R13 | Climb, zip, haul | E1 | haiku | rules/climb.ts | not started | |
-| R14 | Jobs | E1 | haiku | rules/jobs.ts | not started | |
-| R15 | Economy | E1 | haiku | rules/economy.ts | not started | |
-| R16 | Interaction | E1 | haiku | rules/interact.ts | not started | |
-| R17 | NPCs | E1 | haiku | rules/npcs.ts | not started | |
-| R18 | Save and merge | E1 | haiku | rules/save.ts | not started | |
-| R19 | Story and the day | E1 | haiku | rules/story.ts | not started | |
-| A1 | Walk signals | E1 | haiku | walk/signals.ts | not started | |
-| A2 | Gait | E1 | haiku | walk/gait.ts | not started | |
-| A3 | Upper body and arm clearance | E1 | haiku | walk/upper.ts, walk/armClear.ts | not started | |
-| A4 | Special poses | E1 | haiku | walk/special.ts | not started | |
-| V1 | Sky and light | E1 | haiku | view/sky.ts | not started | port 5231 |
-| V2 | Ground mesh | E1 | haiku | view/ground.ts | not started | port 5232 |
-| V3 | Long grass | E1 | haiku | view/grass.ts | not started | port 5233 |
-| V4 | Water surface | E1 | haiku | view/water.ts | not started | port 5234 |
-| V5 | Scenery props | E1 | haiku | view/props.ts | not started | port 5235 |
-| V6 | Fixed pieces | E1 | haiku | view/pieceMeshes.ts | not started | port 5236 |
-| V7 | Line pieces | E1 | haiku | view/pieceLines.ts | not started | port 5237 |
-| V8 | Ghost and builder tags | E1 | haiku | view/ghost.ts | not started | port 5238 |
-| V9 | Cargo | E1 | haiku | view/cargo.ts | not started | port 5239 |
-| V10 | Carrier | E1 | haiku | view/carrier.ts | not started | port 5240 |
-| V11 | NPCs view | E1 | haiku | view/npcs.ts | not started | port 5241 |
-| V12 | Camera | E1 | haiku | view/camera.ts | not started | port 5242 |
-| U1 | HUD | E1 | haiku | ui/hud.ts | not started | port 5243 |
-| U2 | Touch controls | E1 | haiku | ui/touch.ts | not started | port 5244 |
-| U3 | Input | E1 | haiku | input.ts | not started | port 5245 |
-| U4 | Pack screen | E1 | haiku | ui/pack.ts | not started | port 5246 |
-| U5 | Build sheet | E1 | haiku | ui/build.ts | not started | port 5247 |
-| U6 | Map | E1 | haiku | ui/map.ts | not started | port 5248 |
-| U7 | Jobs, stall and grade cards | E1 | haiku | ui/jobs.ts | not started | port 5249 |
-| U8 | Dialogue | E1 | haiku | ui/dialog.ts | not started | port 5250 |
-| U9 | Pause, settings, end card | E1 | haiku | ui/pause.ts | not started | port 5251 |
-| S1 | Sound effects | E1 | haiku | audio/sfx.ts | not started | port 5255 |
+| W1 | Terrain heights | E1 | sonnet | world/terrain.ts, level JSON | done | |
+| W2 | Water | E1 | haiku | world/water.ts | done | |
+| W3 | Ground paint and props | E1 | sonnet | world/ground.ts, paint JSON | done | |
+| R1 | Load | E1 | haiku | rules/load.ts | done | |
+| R2 | Balance | E1 | haiku | rules/balance.ts | done | |
+| R3 | Stamina | E1 | haiku | rules/stamina.ts | done | |
+| R4 | Surface | E1 | haiku | rules/surface.ts | done | |
+| R5 | Wetness and soak | E1 | haiku | rules/wet.ts | done | |
+| R6 | Movement | E1 | haiku | rules/move.ts | done | |
+| R7 | Falls and loose cargo | E1 | haiku | rules/fall.ts | done | |
+| R8 | Weather and day | E1 | haiku | rules/weather.ts | done | |
+| R9 | Placement: ground pieces | E1 | haiku | rules/place.ts | done | |
+| R10 | Placement: lines | E1 | haiku | rules/placeLines.ts | done | |
+| R11 | Building | E1 | haiku | rules/build.ts | done | |
+| R12 | Pieces: decks, wear, tips | E1 | haiku | rules/pieces.ts | done | |
+| R13 | Climb, zip, haul | E1 | haiku | rules/climb.ts | done | |
+| R14 | Jobs | E1 | haiku | rules/jobs.ts | done | |
+| R15 | Economy | E1 | haiku | rules/economy.ts | done | |
+| R16 | Interaction | E1 | haiku | rules/interact.ts | done | |
+| R17 | NPCs | E1 | haiku | rules/npcs.ts | done | |
+| R18 | Save and merge | E1 | haiku | rules/save.ts | done | |
+| R19 | Story and the day | E1 | haiku | rules/story.ts | done | |
+| A1 | Walk signals | E1 | haiku | walk/signals.ts | done | |
+| A2 | Gait | E1 | haiku | walk/gait.ts | done | |
+| A3 | Upper body and arm clearance | E1 | haiku | walk/upper.ts, walk/armClear.ts | done | |
+| A4 | Special poses | E1 | haiku | walk/special.ts | done | |
+| V1 | Sky and light | E1 | haiku | view/sky.ts | done | port 5231 |
+| V2 | Ground mesh | E1 | haiku | view/ground.ts | done | port 5232 |
+| V3 | Long grass | E1 | haiku | view/grass.ts | done | port 5233 |
+| V4 | Water surface | E1 | haiku | view/water.ts | done | port 5234 |
+| V5 | Scenery props | E1 | haiku | view/props.ts | done | port 5235 |
+| V6 | Fixed pieces | E1 | haiku | view/pieceMeshes.ts | done | port 5236 |
+| V7 | Line pieces | E1 | haiku | view/pieceLines.ts | done | port 5237 |
+| V8 | Ghost and builder tags | E1 | haiku | view/ghost.ts | done | port 5238 |
+| V9 | Cargo | E1 | haiku | view/cargo.ts | done | port 5239 |
+| V10 | Carrier | E1 | haiku | view/carrier.ts | done | port 5240 |
+| V11 | NPCs view | E1 | haiku | view/npcs.ts | done | port 5241 |
+| V12 | Camera | E1 | haiku | view/camera.ts | done | port 5242 |
+| U1 | HUD | E1 | haiku | ui/hud.ts | done | port 5243 |
+| U2 | Touch controls | E1 | haiku | ui/touch.ts | done | port 5244 |
+| U3 | Input | E1 | haiku | input.ts | done | port 5245 |
+| U4 | Pack screen | E1 | haiku | ui/pack.ts | done | port 5246 |
+| U5 | Build sheet | E1 | haiku | ui/build.ts | done | port 5247 |
+| U6 | Map | E1 | haiku | ui/map.ts | done | port 5248 |
+| U7 | Jobs, stall and grade cards | E1 | haiku | ui/jobs.ts | done | port 5249 |
+| U8 | Dialogue | E1 | haiku | ui/dialog.ts | done | port 5250 |
+| U9 | Pause, settings, end card | E1 | haiku | ui/pause.ts | done | port 5251 |
+| S1 | Sound effects | E1 | haiku | audio/sfx.ts | done | port 5255 |
 | S2 | Ambience | E1 | haiku | audio/ambience.ts | not started | port 5256 |
 | S3 | Music | E1 | haiku | audio/music.ts | not started | port 5257 |
 | F1 | Footprints | E1 | haiku | fx/footprints.ts | not started | port 5252 |

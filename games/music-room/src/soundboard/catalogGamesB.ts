@@ -6,6 +6,7 @@
 // Left out on purpose inside the included games: setEngine/setRain (gnaft), createAudioSystem (gnome-golf),
 //   announcer/speech and updateAmbientRoll (gnome-bowling), setEngineLevel (sample-3d), engine(), stopEngine() (lawn-prix).
 import type { SoundTrigger, SoundboardSound } from './types';
+import { napAfterIdle } from './nap';
 
 /** Runs a sound and swallows any error: a soundboard press must never break anything. */
 const safe = (fn: () => void): SoundTrigger => () => {
@@ -21,18 +22,28 @@ const safe = (fn: () => void): SoundTrigger => () => {
 type GnaftAudio = typeof import('../../../gnaft/src/audio');
 const gnaft = (name: Parameters<GnaftAudio['sfx']>[0]) => (): Promise<SoundTrigger> =>
   import('../../../gnaft/src/audio').then((m) => {
-    m.startAudio();
-    return safe(() => m.sfx(name));
+    gnaftWake ??= napAfterIdle(() => m.startAudio()); // startAudio starts a looping ocean bed: nap it
+    const wake = gnaftWake;
+    return safe(() => {
+      wake();
+      m.sfx(name);
+    });
   });
+let gnaftWake: (() => void) | undefined;
 
 // ---- Gnome Golf --------------------------------------------------------------------------------------
 
 type GolfAudio = typeof import('../../../gnome-golf/src/audio');
 const golf = (name: Parameters<GolfAudio['sfx']>[0]) => (): Promise<SoundTrigger> =>
   import('../../../gnome-golf/src/audio').then((m) => {
-    m.startAudio();
-    return safe(() => m.sfx(name));
+    golfWake ??= napAfterIdle(() => m.startAudio()); // startAudio starts a looping ambience bed: nap it
+    const wake = golfWake;
+    return safe(() => {
+      wake();
+      m.sfx(name);
+    });
   });
+let golfWake: (() => void) | undefined;
 
 // ---- Gnome Bowling -----------------------------------------------------------------------------------
 
@@ -73,11 +84,25 @@ const prix = (play: (a: PrixRace) => void) => (): Promise<SoundTrigger> =>
 
 type PeakAudio = typeof import('../../../peak-climb/src/audio');
 let peakEngine: InstanceType<PeakAudio['SoundEngine']> | null = null;
+let peakWake: (() => void) | undefined;
 const peak = (play: (e: InstanceType<PeakAudio['SoundEngine']>) => void) => (): Promise<SoundTrigger> =>
   import('../../../peak-climb/src/audio').then((m) => {
-    if (!peakEngine) peakEngine = new m.SoundEngine();
+    if (!peakEngine) {
+      // The engine makes its context (and a looping wind bed) on first use, in a private ensureContext(): call it
+      // inside napAfterIdle so the context is captured and naps between presses.
+      peakWake = napAfterIdle(() => {
+        const e = new m.SoundEngine();
+        (e as unknown as { ensureContext(): unknown }).ensureContext();
+        peakEngine = e;
+      });
+    }
     const engine = peakEngine;
-    return safe(() => play(engine));
+    const wake = peakWake;
+    if (!engine) return safe(() => {});
+    return safe(() => {
+      wake?.();
+      play(engine);
+    });
   });
 
 // ---- Gnome Company -----------------------------------------------------------------------------------

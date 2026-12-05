@@ -242,9 +242,9 @@ export function createSoundboard(parent: HTMLElement, sounds: readonly Soundboar
 
   async function press(tile: Tile): Promise<void> {
     const sound = tile.sound;
+    flash(tile); // at once, so a first press that still loads its game's code does not look dead
     const ok = await trigger(sound);
     if (!ok) return;
-    flash(tile);
     setStatus(sound);
     const shared = shareOn;
     for (const fn of listeners) {

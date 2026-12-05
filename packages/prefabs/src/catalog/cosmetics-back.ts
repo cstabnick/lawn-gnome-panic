@@ -165,4 +165,24 @@ export const COSMETICS_BACK: PrefabDef[] = [
       { s: 'box', d: [0.024, 0.22, 0.026], at: [0.055, 0.107, 0], rot: [0, 0, 28], c: 'gold' },
     ],
   },
+  {
+    id: 'boombox-pack', name: 'Boombox Pack', category: 'armor', uses: ['wear-back'],
+    tags: ['boombox', 'radio', 'music', 'speaker', 'pack', 'back', 'heckler', 'reward'], emoji: [],
+    about: 'Music Room: the Boombox Pack, a slate-grey boombox with twin speakers, a red stripe and a telescoping aerial, carried on the back. Plain colours, no tint.',
+    examine: [
+      'A slate-grey box with two big round speakers, a red stripe across the front and a thin aerial sticking up from one corner.',
+      'Saying: the loudest gnome in the yard is the one with the box, and the second loudest is the one who wants to borrow it.',
+      'Tip: turn the volume down before you walk past the Gnomecino, unless you are paid to walk past it loudly.',
+      'Joke: the batteries were included, and so were a few opinions about which song should come next.',
+      'The aerial has been bent back into shape so many times that it now picks up only one station, and it is always the heckling one.',
+    ],
+    parts: [
+      { s: 'box', d: [0.3, 0.18, 0.1], at: [0, 0.09, 0], c: 'slate' },                                  // body (min.y = 0)
+      { s: 'cyl', d: [0.05, 0.05, 0.02], at: [0.08, 0.09, 0.05], rot: [90, 0, 0], c: 'iron-dark', seg: 10, mirror: true }, // speakers
+      { s: 'cyl', d: [0.03, 0.03, 0.012], at: [0.08, 0.09, 0.062], rot: [90, 0, 0], c: 'black', seg: 8, mirror: true },    // speaker grilles
+      { s: 'box', d: [0.3, 0.02, 0.004], at: [0, 0.15, 0.053], c: 'red' },                              // front stripe
+      { s: 'box', d: [0.2, 0.025, 0.02], at: [0, 0.192, 0], c: 'steel' },                               // carry handle
+      { s: 'cyl', d: [0.005, 0.005, 0.14], at: [0.12, 0.25, 0], rot: [0, 0, 6], c: 'steel', seg: 4 },   // aerial
+    ],
+  },
 ];

@@ -2593,6 +2593,27 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     title: 'Walked Out', description: "Skip the trailer. Everyone's a critic.",
     reward: { slot: 'back', prefabId: 'film-reel-pack', label: 'Film Reel Pack' },
   },
+  // ---- Music Room ----
+  {
+    id: 'music-room-first-honk', game: 'music-room', gameTitle: 'Music Room',
+    title: 'First Honk', description: 'Play a sound on the Gnome Soundboard.',
+    reward: { slot: 'head', prefabId: 'novelty-party-hat', label: 'Novelty Party Hat' },
+  },
+  {
+    id: 'music-room-sound-collector', game: 'music-room', gameTitle: 'Music Room',
+    title: 'Sound Collector', description: 'Play 25 different soundboard sounds.', target: 25,
+    reward: { slot: 'neck', prefabId: 'whistle-lanyard', label: 'Whistle Lanyard' },
+  },
+  {
+    id: 'music-room-camp-counselor', game: 'music-room', gameTitle: 'Music Room',
+    title: 'Camp Counselor', description: 'Play every Campy Classic.',
+    reward: { slot: 'hand', prefabId: 'camp-bugle', label: 'Camp Bugle', exclusive: true },
+  },
+  {
+    id: 'music-room-heckler', game: 'music-room', gameTitle: 'Music Room',
+    title: 'Heckler', description: 'Play 10 soundboard sounds for an online room.', target: 10,
+    reward: { slot: 'back', prefabId: 'boombox-pack', label: 'Boombox Pack' },
+  },
 ];
 
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));

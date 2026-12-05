@@ -233,6 +233,7 @@ import { createGlazeStage, type GlazeStage } from './glazeStage';
 import { beginFrame, endFrame, initPerf, section } from './perf';
 import { cullAll, cullStats, registerLate, registerScenery, setCullScale, syncCullSet, updateCull } from './cull';
 import { createQualityGovernor, initialTier, shadowFrame } from './quality';
+import { createUnderglowLights } from './lights/underglowLights';
 import { followSunShadow, sizeSunShadow } from './sunShadow';
 import { regionAt } from './levels';
 // UI pass (docs/roadmaps/gta-ui-pass.md): input-source tracking for glyphs, one button style, the contextual dock, the More menu.
@@ -335,6 +336,8 @@ const quality = createQualityGovernor(quality0.tier, quality0.adaptive, (_tier, 
   shadowEvery = s.shadowEvery;
   renderer.shadowMap.needsUpdate = true;
 });
+// Pooled real-time underglow lights (lights/pool.ts): the nearest cars get a point light; ?nolights turns the pool off.
+const underglowLights = new URLSearchParams(location.search).has('nolights') ? null : createUnderglowLights(scene, quality.tier);
 // Profiling (perf.ts): ?profile[=ms][,upload] reports hitches and 5 s samples, ?perf shows the overlay.
 const perf = initPerf(renderer, ui, () => ({
   region: regionAt(player.x, player.z),
@@ -2674,6 +2677,7 @@ function frameBody(now: number): void {
   section('atmosphere');
   atmosphere?.update(dt, simX, simZ, biome, player.airborne || !!v?.spec.flies);
   shopFronts.update(atmosphere?.nightFactor() ?? 0);
+  underglowLights?.update(vehicles, camera.position.x, camera.position.z, atmosphere?.nightFactor() ?? 0, quality.tier, performance.now() / 1000);
   weatherFrame(dt, simX, simZ, !interiorHome && !stageHome);
   const nightF = atmosphere?.nightFactor() ?? 0;
   setTowerNight(nightF);
@@ -3282,5 +3286,5 @@ if (new URLSearchParams(location.search).has('debug')) {
     // Crossover portal (src/portal/): portal.enterNow(), portal.active, portal.door, portal.prompt(heat).
     portal: gnomecinoDoor,
     // Render internals for tools/gta-perf.mjs (renderer.info, scene census).
-    renderer, scene, camera };
+    renderer, scene, camera, setLook: setVehicleLook, lights: underglowLights?.pool };
 }

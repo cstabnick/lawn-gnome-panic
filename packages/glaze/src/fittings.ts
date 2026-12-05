@@ -15,6 +15,28 @@ export interface FittingsBuild {
 
 const DEG2RAD = Math.PI / 180;
 
+let halo: THREE.DataTexture | null = null;
+/** Soft radial white-to-transparent gradient, generated once and shared by every car (tinted by material colour; never disposed). */
+function haloTexture(): THREE.DataTexture {
+  if (halo) return halo;
+  const n = 64;
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const d = Math.min(1, Math.hypot((x + 0.5) / n - 0.5, (y + 0.5) / n - 0.5) * 2);
+      const a = Math.round(255 * (1 - d) * (1 - d));
+      const i = (y * n + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = 255;
+      data[i + 3] = a;
+    }
+  }
+  halo = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  halo.magFilter = THREE.LinearFilter;
+  halo.minFilter = THREE.LinearFilter;
+  halo.needsUpdate = true;
+  return halo;
+}
+
 /** The scale every fitting is built at: a fitting is authored for a 1.2-wide vehicle, so it is scaled by the body width over 1.2. */
 export function fittingScale(mounts: Pick<VehicleMounts, 'width'>): number {
   return mounts.width / 1.2;
@@ -26,7 +48,7 @@ export function fittingScale(mounts: Pick<VehicleMounts, 'width'>): number {
  * Also the grille (front), bumper (front), canopy (top), mirror pair (dash), exhaust (rear) and the epic-3 extras (fairylights, toolbox, cooler, windsock).
  * Prefab ids are `glaze-<slot>-<id>`, built with buildPrefab and scaled by mounts.width / 1.2. A fitting whose mount point is missing is skipped. Nothing in the group is tinted by the body paint.
  */
-export function buildFittings(mounts: VehicleMounts, loadout: Loadout): FittingsBuild {
+export function buildFittings(mounts: VehicleMounts, loadout: Loadout, opts: { pulse?: boolean } = {}): FittingsBuild {
   const group = new THREE.Group();
   group.name = 'glaze-fittings';
   const ground = new THREE.Group();
@@ -126,23 +148,37 @@ export function buildFittings(mounts: VehicleMounts, loadout: Loadout): Fittings
   }
 
   let t = 0;
-  let glowMat: THREE.MeshBasicMaterial | null = null;
+  const pulse = opts.pulse === true;
+  const glowMats: { mat: THREE.MeshBasicMaterial; base: number }[] = [];
 
   if (loadout.underglow !== null) {
     const zMid = (P.front?.[2] ?? mounts.length / 2) - mounts.length / 2;
-    // One material per build (not shared) so each vehicle pulses on its own.
-    // A marker-layer draw offset (docs/rendering.md) keeps the glow above any road or ground layer at every distance.
-    glowMat = flatLayer(new THREE.MeshBasicMaterial({
-      color: loadout.underglow,
-      transparent: true,
-      opacity: 0.45,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }), LAYER.marker);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(mounts.width * 0.95, mounts.length * 0.95), glowMat);
-    glow.rotation.x = -Math.PI / 2;
-    glow.position.set(0, 0.06, zMid);
-    glow.renderOrder = 1;
+    const glow = new THREE.Group();
+    glow.name = 'glaze-underglow';
+    // Materials are per build (each vehicle pulses on its own); the halo texture is shared and never disposed.
+    // Marker-layer draw offset (docs/rendering.md) keeps the glow above any road or ground layer at every distance.
+    const mk = (color: THREE.ColorRepresentation, opacity: number, map?: THREE.Texture) => {
+      const mat = flatLayer(new THREE.MeshBasicMaterial({
+        color, map: map ?? null, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false,
+      }), LAYER.marker);
+      glowMats.push({ mat, base: opacity });
+      return mat;
+    };
+    const flat = (w: number, l: number, x: number, z: number, y: number, mat: THREE.Material, order: number) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), mat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, y, z);
+      m.renderOrder = order;
+      glow.add(m);
+    };
+    flat(mounts.width * 1.6, mounts.length * 1.3, 0, zMid, 0.06, mk(loadout.underglow, 0.55, haloTexture()), 1);
+    // Thin brighter strips under the body edge: two long sides, front and back.
+    const strip = mk(new THREE.Color(loadout.underglow).lerp(new THREE.Color(0xffffff), 0.3), 0.9);
+    const hw = mounts.width * 0.46, hl = mounts.length * 0.48, th = 0.05;
+    flat(th, hl * 2, hw, zMid, 0.07, strip, 2);
+    flat(th, hl * 2, -hw, zMid, 0.07, strip, 2);
+    flat(hw * 2, th, 0, zMid + hl, 0.07, strip, 2);
+    flat(hw * 2, th, 0, zMid - hl, 0.07, strip, 2);
     ground.add(glow);
   }
 
@@ -151,7 +187,7 @@ export function buildFittings(mounts: VehicleMounts, loadout: Loadout): Fittings
     ground,
     update(dt: number) {
       t += dt;
-      if (glowMat) glowMat.opacity = 0.4 + 0.12 * Math.sin(t * 3);
+      if (pulse) for (const g of glowMats) g.mat.opacity = g.base * (0.8 + 0.2 * Math.sin(t * 3));
     },
   };
 }

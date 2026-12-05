@@ -2,11 +2,12 @@
 // own file (s64-all-hats.ts). Nothing here builds set dressing in the world: the scenes carry their own props, and the
 // Queen moored at New Puddle afterwards is W16 (worldChanges/rows/coalitionCamp.ts).
 // - m64a-overlook-rail: the east edge of the Dust Flats overlook, a few paces from the safehouse map table, where a scene
-//   rail looks out over the highway bend at Fort Sandpit (p1 intro at dawn, p2 intro's opening, p2 outro).
+//   rail looks out over the highway bend at Fort Sandpit (p1 intro at dawn, Tansy's end of the p2 intro's call, p2 outro).
 // - brenda-throne (cloverfield.ts): the Vinyl Lounge on the drainage canal (p1 toll).
 // - m64a-dune-cut: the Saltcut's west bank under the dune line, where the channel narrows (the Queen waits in it; p1 cut).
 // - m64a-marina: New Puddle Marina on the Puddle Sea's north shore, the east dock (x 640, top y -4.74, z 770..782,
-//   waterworks.ts) and the shore at its root (p1 outro).
+//   waterworks.ts) and the shore at its root (p1 outro; the p2 intro, which starts itself there and leaves the player
+//   on the quay, G12#1).
 // - m64a-airfield-line: the Desert Airfield apron east of the two parked Crop Dusters (AIRFIELD.planeSpots x 415, 440),
 //   south of Hangar Two: the Underspanners' line of aircraft (p2 intro, p2 outro cutaway).
 // - m64a-brim-gap: the lookout at the Top Hat café, Brim Gap (mountainRoutes BRIM_GAP_SPOTS.lookout), where Velma Crown
@@ -91,7 +92,7 @@ export const STAGES: readonly Stage[] = [
     water: true,
     time: 'day',
     built: 'existing',
-    usedBy: [P1],
+    usedBy: [P1, P2],
     look: 'Two timber docks into the Puddle Sea; at the end of the east one a deck chair set out as a throne between two flamingos, and the Bathtub Queen tied up off its end.',
     sounds: 'Lapping water, rope on timber, a boombox far off on the shore, a push-bike bell, a ship\'s bell.',
     marks: [
@@ -103,6 +104,7 @@ export const STAGES: readonly Stage[] = [
     cameras: [
       cam('wide', [662, 4.5, 752], [640, 2.2, 784], 'establishing: the shore, the east dock and the Queen tied off its end', 54),
       cam('broadside', [656, 2.0, 785], [640, 1.4, 784], 'level across the water from the east: the dock end and the Queen in one frame', 42),
+      cam('quay', [652, 2.2, 758], [641, 2.0, 781], "the p2 intro's hook: over the quay from inland, the player small at the dock root, the Queen tied up beyond", 50),
     ],
     walks: [],
     vehicles: [

@@ -25,7 +25,7 @@ Then, with the same hand, he points the player at Loamdeep. **Nothing here is a 
 | Character | Objective | Obstacle | Tactic(s) | Change by the end |
 | --- | --- | --- | --- | --- |
 | Basil | to say sorry without knowing how | pride, a year of grudge | says nothing; puts a hand down | an ally |
-| Nubbin | to be forgiven, and to apologise first | his fear of Basil | formal politeness | forgiven |
+| Nubbin and Pim | to be forgiven; Nubbin speaks, Pim is too shy | their fear of Basil | formal politeness | forgiven |
 | The player | to see it done | nothing | one line | agrees to go |
 
 ## 4. Subtext
@@ -38,9 +38,9 @@ Then, with the same hand, he points the player at Loamdeep. **Nothing here is a 
 | # | Beat | What happens |
 | --- | --- | --- |
 | 1 | Hook | the green at night under one lamp; a sprinkler ticking; a kneeling figure |
-| 2 | Setup | Nubbin: "I am very sorry about your ball." Basil: "Don't. ...I called you a thief for a year." |
-| 3 | Turn | a high close-up of Basil's hand coming to rest on the mole's back; the one held silence; "Most kind." |
-| 4 | Button | Basil, pointing at the turf: "Their hall is under here. Loamdeep." "I will." Thrift: "Goodnight, my dears." |
+| 2 | Setup | Nubbin, for his shy cousin Pim: "Pim says it was nothing, sir. He says a ball shouldn't be rained on." Basil: "Don't. ...I called him a thief for a year." |
+| 3 | Turn | a high close-up of Basil's hand coming to rest on Pim's back; the one held silence; "Most kind." |
+| 4 | Button | Basil, pointing at the turf: "Their hall is under here. Loamdeep." "I will." Thrift: "Goodnight, the lot of you." |
 
 ## 6. Shot list
 
@@ -51,12 +51,12 @@ Then, with the same hand, he points the player at Loamdeep. **Nothing here is a 
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Nubbin | If you please, sir. I am very sorry about your ball. | his voice from the bible |
-| Basil | Don't. ...I called you a thief for a year. | his apology |
+| Nubbin | Pim says it was nothing, sir. He says a ball shouldn't be rained on. | speaks for Pim; the formal apology came in the mid |
+| Basil | Don't. ...I called him a thief for a year. | his apology |
 | Nubbin | Most kind. | |
 | Basil | Their hall is under here. Loamdeep. Go and see it, champ. | the gift of the next quest |
 | Player | I will. | |
-| Thrift | Goodnight, my dears. | |
+| Thrift | Goodnight, the lot of you. | |
 
 ## 8. Music and sound
 

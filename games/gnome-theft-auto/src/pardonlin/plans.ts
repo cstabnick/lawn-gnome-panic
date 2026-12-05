@@ -8,8 +8,12 @@ import { planLeftBank } from './districts/leftBank';
 import { planOldTown } from './districts/oldTown';
 import { planTeacupQuays } from './districts/teacupQuays';
 import { planThymes } from './districts/thymes';
+import { talkResidents } from './talk';
 import { districtAt } from './layout';
 import type { DistrictPlan, Vignette } from './plan';
+import { QUEUE_RESIDENTS } from './queues';
+import { townsfolkFor } from './townsfolk';
+import { WICKET_RESIDENTS } from './wicketFolk';
 
 let plans: DistrictPlan[] | null = null;
 
@@ -39,7 +43,9 @@ export function pardonlinPlans(): DistrictPlan[] {
 
 /** The Continentals who stand about town (app.ts makes them with createAmbientGnomes). */
 export function pardonlinResidents(): AmbientGnomeDef[] {
-  return pardonlinPlans().flatMap((p) => p.residents);
+  const list = pardonlinPlans();
+  // FX10: the townsfolk at windows and doors, the heads of the queues, and the customs gnome at the Grand Wicket.
+  return [...list.flatMap((p) => p.residents), ...townsfolkFor(list), ...QUEUE_RESIDENTS, ...WICKET_RESIDENTS, ...talkResidents()];
 }
 
 export function pardonlinVignettes(): (Vignette & { district: string })[] {

@@ -388,7 +388,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
   // ---- The Turfton Taxi (taxi.ts): the gta-taxi prefab is 0.9 wide, 2.0 long, 0.8 tall; scale 2.2. Closed cabin, no door pivots. ----
   taxi: {
     kind: 'taxi', mountStyle: 'door', openTop: false, name: 'Turfton Taxi', prefab: 'gta-taxi', scale: 2.2,
-    maxSpeed: 24, accel: 11, turnRate: 2.0, radius: 2.3, halfWidth: 1, seat: [0.45, 0.55, -0.2], flies: false, mass: 3,
+    maxSpeed: 24, accel: 11, turnRate: 2.0, radius: 2.3, halfWidth: 1, seat: [0.45, 0.36, -0.2], flies: false, mass: 3,
   },
   // ---- Odd rides (prefabs in packages/prefabs/src/catalog/gta-odd-rides.ts, lore in docs/lore/entries/apocrypha/): slow,
   // impractical garden-scale vehicles that join ambient traffic now and then and can be stolen like any other. ----
@@ -518,7 +518,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
       { side: 'left', pivot: 'door-left', at: [0.8, 0.76, 0.81] },
       { side: 'right', pivot: 'door-right', at: [-0.8, 0.76, 0.81] },
     ], name: 'Crepe Van', prefab: 'gta-crepe-van', scale: 1.8,
-    maxSpeed: 19, accel: 8, turnRate: 1.6, radius: 1.5, halfWidth: 1.16, seat: [0.32, 0.54, 0.76], flies: false, mass: 3.5,
+    maxSpeed: 19, accel: 8, turnRate: 1.6, radius: 1.5, halfWidth: 1.16, seat: [0.32, 0.38, 0.76], flies: false, mass: 3.5,
     // No passenger seats: an enclosed cab with a griddle where the second seat would be.
   },
   // E31 living world (prefabs: packages/prefabs gta-living-rides.ts; life-size metres, front +z, then scaled here).
@@ -541,7 +541,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
       { side: 'left', pivot: 'door-left', at: [0.8, 0.76, 0.81] },
       { side: 'right', pivot: 'door-right', at: [-0.8, 0.76, 0.81] },
     ], name: 'Ninety-Nine Cone Van', prefab: 'gta-cone-van', scale: 1.8,
-    maxSpeed: 18, accel: 7, turnRate: 1.6, radius: 1.5, halfWidth: 1.11, seat: [0.32, 0.54, 0.76], flies: false, mass: 3.5,
+    maxSpeed: 18, accel: 7, turnRate: 1.6, radius: 1.5, halfWidth: 1.11, seat: [0.32, 0.38, 0.76], flies: false, mass: 3.5,
     // Driver only: the freezer and the serving hatch fill the back.
   },
   // ---- E25 work vehicles (prefabs in packages/prefabs/src/catalog/gta-jobs3-fleet.ts, nose +z). Seats and doors are
@@ -551,7 +551,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
       { side: 'left', pivot: 'door-left', at: [0.9, 0.95, 1.1] },
       { side: 'right', pivot: 'door-right', at: [-0.9, 0.95, 1.1] },
     ], name: 'Bin Lorry', prefab: 'gta-bin-lorry', scale: 1.8,
-    maxSpeed: 18, accel: 8, turnRate: 1.6, radius: 2.0, halfWidth: 1.19, seat: [0.3, 0.85, 1.0], flies: false, mass: 5,
+    maxSpeed: 18, accel: 8, turnRate: 1.6, radius: 2.0, halfWidth: 1.19, seat: [0.3, 0.5, 1.0], flies: false, mass: 5,
     // No passenger seats: the second seat is full of bin bags that did not fit.
   },
   'fire-engine': {
@@ -559,7 +559,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
       { side: 'left', pivot: 'door-left', at: [0.9, 0.95, 1.1] },
       { side: 'right', pivot: 'door-right', at: [-0.9, 0.95, 1.1] },
     ], name: 'Watering-Can Pumper', prefab: 'gta-fire-engine', scale: 1.8,
-    maxSpeed: 25, accel: 11, turnRate: 1.8, radius: 2.0, halfWidth: 1.01, seat: [0.3, 0.85, 1.0], flies: false, mass: 4.8,
+    maxSpeed: 25, accel: 11, turnRate: 1.8, radius: 2.0, halfWidth: 1.01, seat: [0.3, 0.5, 1.0], flies: false, mass: 4.8,
   },
 };
 
@@ -757,12 +757,13 @@ export const PEDESTRIANS = {
 export const RUN_OVER = { minSpeed: 6, reach: 0.9 } as const;
 
 export const NPC_FIRST = [
-  'Burdock', 'Sorrel', 'Yarrow', 'Clover', 'Primrose', 'Nettle', 'Hollyhock', 'Chervil', 'Lupin', 'Sedge',
-  'Teasel', 'Marjoram', 'Rue', 'Comfrey', 'Lovage', 'Woodruff', 'Campion', 'Vetch', 'Mallow', 'Dill',
+  // G10#27: no cast names here (Burdock, Sorrel, Yarrow, Nettle, Teasel and Lovage belong to named characters).
+  'Feverfew', 'Groundsel', 'Fleabane', 'Clover', 'Primrose', 'Bistort', 'Hollyhock', 'Chervil', 'Lupin', 'Sedge',
+  'Agrimony', 'Marjoram', 'Rue', 'Comfrey', 'Self-Heal', 'Woodruff', 'Campion', 'Vetch', 'Mallow', 'Dill',
 ] as const;
 export const NPC_LAST = [
-  'Loamsby', 'Clodbury', 'Spadewell', 'Pebblecup', 'Mudkettle', 'Rakeham', 'Sievewright', 'Kettleby',
-  'Gravelbottom', 'Hoesworth', 'Twinebarrow', 'Bucketts', 'Peatley', 'Dibbler',
+  'Loamsby', 'Clodbury', 'Trugford', 'Pebblecup', 'Mudkettle', 'Rakeham', 'Sievewright', 'Kettleby',
+  'Potterhill', 'Hoesworth', 'Twinebarrow', 'Bucketts', 'Peatley', 'Hedgecombe',
 ] as const;
 /** What a gnome says when a mower flings it (toasted as `Name: "line"`). Dry, no gore. */
 export const RUNOVER_LINES = [
@@ -964,10 +965,11 @@ export const WATER = {
     'water/pardonlin-basin': { depth: 2.5, shelf: 0.4, bank: 6 },
     // E11: the Saltwater, the sea along the whole south edge (coast/config.ts). Shelves over half its radius, so the
     // beach wades in and the pier end is deep. meshStep: its surface grid is coarser than the lochs' (m).
-    'water/saltwater': { depth: 7, shelf: 0.5, bank: 14, meshStep: 6, colour: 0x2b6c94, crest: 0xf6fafc, opacity: 0.94, shoreM: 45 },
+    'water/saltwater': { depth: 7, shelf: 0.5, bank: 14, meshStep: 6, colour: 0x2b6c94, crest: 0xdcecf4, opacity: 0.94, shoreM: 45 },
     // E31: Reedmere, the Unmown's marsh (shallow: waded on foot, crossed on the boardwalk), and the High Tarn on Snowcap Rise.
     'water/reedmere': { depth: 0.7, shelf: 0.8, bank: 6 },
-    'water/high-tarn': { depth: 2.5, shelf: 0.5, bank: 8 },
+    // exponent: superellipse exponent of the shore (default 4, a squircle; 2 = an ellipse): a tarn is round.
+    'water/high-tarn': { depth: 2.5, shelf: 0.5, bank: 8, exponent: 2 },
   },
   /** Canal locks, as fractions of the canal's length: the only places the canal steps down. */
   canalLocks: [0.25, 0.75],
@@ -1015,3 +1017,7 @@ export const SUSPENSION = {
   maxHeave: 0.12, maxPitch: 0.1, maxRoll: 0.1,
   accelToPitch: 0.012, latToRoll: 0.006, bumpToHeave: 0.6, hopLift: 0.18,
 } as const;
+
+/** Seated weight (anim/seatWeight.ts): how far an occupant pitches forward (radians, about the hips) when their vehicle brakes hard, and the deceleration (m/s^2) that gives the full lean. */
+export const SEAT_LEAN_MAX = 0.2;
+export const SEAT_LEAN_FULL_DECEL = 8;

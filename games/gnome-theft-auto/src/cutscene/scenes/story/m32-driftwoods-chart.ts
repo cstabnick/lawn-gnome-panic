@@ -44,9 +44,12 @@ export const M32_INTRO: SceneScript = {
     { do: 'walk', who: 'player', path: [ON_CHART], speed: 1.3, async: true },
     { do: 'wait', s: 2.2 },
     // Setup: the boot is on the sea.
+    { do: 'face', who: 'driftwood', at: 'player', s: 0.3, async: true },
     cut(CHART_TALK.single('driftwood', 'mcu')),
     { do: 'say', who: 'driftwood', text: 'Not there. You are standing on the Saltwater.' },
-    { do: 'walk', who: 'player', path: [BACK_OFF], speed: 1.8, async: true },
+    { do: 'walk', who: 'player', path: [BACK_OFF], speed: 1.8 },
+    { do: 'face', who: 'player', at: 'driftwood', s: 0.3, async: true },
+    { do: 'face', who: 'driftwood', at: 'player', s: 0.3, async: true },
     cut(CHART_TALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'The what?' },
     // The chart, from above: the canal, the Puddle Sea, then a great deal more paper.
@@ -207,6 +210,7 @@ export const M32_OUTRO: SceneScript = {
     { do: 'say', who: 'driftwood', text: 'Do you see it?' },
     cut(DUNE_TALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'That is the sunset.' },
+    { do: 'face', who: 'driftwood', at: 'player', s: 0.4, async: true },
     cut(DUNE_TALK.single('driftwood', 'mcu', { height: 'low' })),
     { do: 'say', who: 'driftwood', text: 'The sun went down the other way.' },
     // The look: from behind them, down the channel to the light. A held silence, the only one.
@@ -216,8 +220,9 @@ export const M32_OUTRO: SceneScript = {
     beat('silence'),
     { do: 'music', track: 'turfton-dusk', fade: 2.0 },
     // Turn: six months of being laughed at, and the doorstep.
+    { do: 'face', who: 'driftwood', at: 'player', s: 0.4, async: true },
     cut(pushIn('driftwood', 'mcu', 3.6, { toward: 'player', side: 25 })),
-    { do: 'say', who: 'driftwood', text: 'Six months I said the Big Puddle was a sea. It was a doorstep.' },
+    { do: 'say', who: 'driftwood', text: 'Six months I said the Puddle Sea was a sea. It was a doorstep.' },
     cut(DUNE_TALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'Then we cross.' },
     cut(DUNE_TALK.single('driftwood', 'mcu')),

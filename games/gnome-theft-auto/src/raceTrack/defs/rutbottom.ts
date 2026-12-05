@@ -39,13 +39,13 @@ export const RUTBOTTOM: TrackDef = {
   ],
   // s = lap distance from the start line (1124, -543). Whoops stay 25 m or more from every jump and the line.
   jumps: [
-    { id: 'claryhump', name: "Clary's Hump", s: 150, rise: 1.5, up: 9, down: 5 },
-    { id: 'teaseltable', name: "Teasel's Table", s: 500, rise: 1.7, up: 10, down: 6 },
+    { id: 'claryhump', name: "Clary's Hump", s: 150, rise: 1.8, up: 6.5, down: 7 },
+    { id: 'teaseltable', name: "Teasel's Table", s: 500, rise: 1.9, up: 7, down: 8 },
   ],
   whoops: [
-    { from: 50, to: 110, amp: 0.3, wave: 7 },
-    { from: 575, to: 640, amp: 0.35, wave: 8 },
-    { from: 1030, to: 1090, amp: 0.3, wave: 6 },
+    { from: 50, to: 110, amp: 0.5, wave: 7 },
+    { from: 575, to: 640, amp: 0.5, wave: 8 },
+    { from: 1030, to: 1090, amp: 0.5, wave: 6 },
   ],
   reserve: { x: 1200, z: -650, hw: 200, hd: 130 },
 };

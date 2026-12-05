@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createShow } from './show';
+import { createShow, MAX_EXTRA_TOMATOES } from './show';
 import type { ComedySet, ShowEvent } from './types';
 
 // A tiny inline set (no material.ts): three beats, one of which draws a tomato.
@@ -102,5 +102,17 @@ describe('comedy show clock', () => {
     run(show, 30);
     expect(show.cringe()).toBeLessThan(80);
     expect(show.stars()).toBe(2);
+  });
+});
+
+describe('a crowd that came to boo', () => {
+  it('adds extra tomatoes, capped, only when tomatoChance is set', () => {
+    const bad: ComedySet = { ...SET, beats: Array.from({ length: 12 }, (_, i) => ({ line: 'L' + i, s: 2.5, react: 'groan' as const })) };
+    const plain = run(createShow(bad, OPTS), 80).filter((e) => e.t === 'tomato');
+    expect(plain).toHaveLength(0);
+    const show = createShow(bad, { ...OPTS, tomatoChance: 1 });
+    const boo = run(show, 80).filter((e) => e.t === 'tomato');
+    expect(boo).toHaveLength(MAX_EXTRA_TOMATOES);
+    expect(show.tomatoes()).toBe(MAX_EXTRA_TOMATOES);
   });
 });

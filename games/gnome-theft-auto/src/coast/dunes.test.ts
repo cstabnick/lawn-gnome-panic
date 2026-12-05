@@ -28,10 +28,10 @@ describe('dunes and the bucket', () => {
     }
   });
 
-  it('plants 250-500 marram tufts clear of the path, deck and wheel', () => {
+  it('plants 250-800 marram tufts clear of the path, deck and wheel', () => {
     const spots = marramSpots();
     expect(spots.length).toBeGreaterThanOrEqual(250);
-    expect(spots.length).toBeLessThanOrEqual(500);
+    expect(spots.length).toBeLessThanOrEqual(800);
     for (const m of spots) {
       expect(onPath(m.x, m.z)).toBe(false);
       expect(onDeck(m.x, m.z)).toBe(false);

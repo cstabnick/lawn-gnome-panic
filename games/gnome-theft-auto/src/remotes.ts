@@ -303,6 +303,7 @@ export function createRemotes(scene: THREE.Scene, deps: RemotesDeps): Remotes {
     info.seat = seat;
     info.speedFrac = Math.min(1, Math.abs(v.speed) / Math.max(1, v.spec.maxSpeed));
     info.seed = seed;
+    info.speed = v.speed;
   }
 
   /** The mower a player rides in: mine when I am driving it, else the puppet of the remote driver. */

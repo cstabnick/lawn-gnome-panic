@@ -4,7 +4,7 @@ name: Maestro Ottavio Lento
 kind: person
 tier: apocrypha
 setting: apocrypha
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Ottavio Lento, the Maestro]
 sources: [games/gnome-theft-auto/src/radio/adagioStation.ts, docs/lore/entries/apocrypha/pardonlin.md]

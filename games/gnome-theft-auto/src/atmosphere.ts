@@ -10,6 +10,12 @@ export type TimeLabel = 'Morning' | 'Noon' | 'Golden Hour' | 'Dusk' | 'Neon Nigh
 export const CYCLE_SECONDS = 360;
 /** Starting phase in 'auto' mode: bright morning-noon (0 = dawn/midnight, 0.25 = noon, 0.5 = golden, 0.75 = night). */
 export const INITIAL_PHASE = 0.22;
+/**
+ * How far the drawn fog colour is pulled toward the sky colour (G6#26). Anything past the fog's far end is drawn in the
+ * fog colour; when that is paler than the sky, the far skyline (Turfton's towers seen from the Croft) hangs in the sky as
+ * pale see-through ghosts. Near the sky colour, far towers sink into the sky instead.
+ */
+export const FOG_TO_SKY = 0.8;
 
 /** Which of the 4 atlas cells a mote uses: 0 round glow, 1 petal, 2 leaf, 3 seed fluff. Night is always the glow.
  *  The mote shader mirrors this (floor(seed * 4), night > 0.5 gives 0). */
@@ -631,7 +637,7 @@ export function applyWeatherLook(s: AtmosphereState, overcast: number, mist: num
   const fogMist = lerpHex(s.fogHex, grey(s.fogHex, 1.05), m * 0.6);
   return {
     ...s,
-    skyHex: lerpHex(s.skyHex, grey(s.skyHex, 0.82), o * 0.7),
+    skyHex: lerpHex(s.skyHex, grey(s.skyHex, 0.82), o * 0.9),
     fogHex: lerpHex(fogMist, grey(fogMist, 0.85), o * 0.55),
     fogNear: s.fogNear * (1 - 0.3 * o) * (1 - 0.75 * m),
     fogFar: s.fogFar * (1 - 0.25 * o) * (1 - 0.55 * m),
@@ -727,6 +733,8 @@ export function createAtmosphere(
   let wantMist = 0;
   let curOvercast = 0;
   let curMist = 0;
+  /** The first weather look is taken at once (the game starts in the weather already there, G9#26). */
+  let lookPrimed = false;
   let clock = 0;
   let currentNight = 0;
   let currentLabel: TimeLabel = timeLabelForPhase(INITIAL_PHASE);
@@ -864,7 +872,7 @@ export function createAtmosphere(
     initialized = true;
 
     curSkyHex = lerpHex(curSkyHex, state.skyHex, blend);
-    curFogHex = lerpHex(curFogHex, state.fogHex, blend);
+    curFogHex = lerpHex(curFogHex, lerpHex(state.fogHex, state.skyHex, FOG_TO_SKY), blend);
     curFogNear = lerpNum(curFogNear, state.fogNear, blend);
     curFogFar = lerpNum(curFogFar, targetFogFar, blend);
 
@@ -971,6 +979,11 @@ export function createAtmosphere(
     setWeatherLook: (overcast: number, mist: number) => {
       wantOvercast = overcast;
       wantMist = mist;
+      if (!lookPrimed) {
+        lookPrimed = true;
+        curOvercast = overcast;
+        curMist = mist;
+      }
     },
   };
 }

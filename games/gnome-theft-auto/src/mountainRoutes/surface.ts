@@ -1,14 +1,18 @@
-// E33: the drawn surfaces of the mountain routes: asphalt with lines on the roads, gravel on the Hatband, a dirt path on
-// the Brim Walk. Draped on the ground on draw layers (@lawn/depth), no colliders.
+// E33: the drawn surfaces of the mountain routes: asphalt with lines on the roads, gravel on the Hatband, a trodden path on
+// the Brim Walk (worn snow on the snowy stretches, dirt where the ground is bare). Draped on the ground on draw layers
+// (@lawn/depth), no colliders.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { TILE, groundTexture, planarUv, type GroundKind } from '../textures';
 import { addGroundToGeometry, drapedRibbon } from '../terrainMesh';
+import { paintAt } from '../terrainPaint';
+import { HIGHWAYS, ROAD_WIDTH } from '../config';
+import { distToPolyline } from '../landforms/noise';
 import type { Track } from '../raceTrack/trackDef';
 import { ALL_PADS } from './pads';
 import { ALL_ROUTES, ROUTE_IDS } from './routes';
-import type { RouteDef } from './types';
+import type { PadDef, RouteDef } from './types';
 
 type Pt = readonly [number, number];
 
@@ -126,6 +130,11 @@ function buildRoad(scene: THREE.Scene, id: string, track: Track, def: RouteDef):
  * route drawn on the same layer: the Hatband where it joins the road, the Brim Walk where it crosses the road or the
  * Hatband), so two ribbons never share a spot and flicker.
  */
+/** True near a band road (a trail's snow halo would lie in the plane of the road's own verge and flicker). */
+function nearHighway(x: number, z: number, extra: number): boolean {
+  return HIGHWAYS.some((h) => distToPolyline(x, z, h.points) <= (h.width ?? ROAD_WIDTH) / 2 + 3 + extra);
+}
+
 function piecesOff(track: Track, over: readonly Track[]): Pt[][] {
   const S = track.samples();
   const out: Pt[][] = [];
@@ -136,7 +145,7 @@ function piecesOff(track: Track, over: readonly Track[]): Pt[][] {
       const reach = o.def.width / 2 + o.def.shoulder + track.def.width / 2 + 0.3;
       const spot = o.locate(p.x, p.z, reach);
       return spot !== null && Math.abs(spot.lat) <= reach;
-    });
+    }) || ((track.def as RouteDef).kind === 'trail' && nearHighway(p.x, p.z, track.def.width * 0.73 + 1));
     if (covered) {
       if (cur.length >= 2) out.push(cur);
       cur = [];
@@ -153,21 +162,89 @@ function buildTrack(scene: THREE.Scene, id: string, track: Track): void {
     mat(LAYER.road, 0xffffff, groundTexture('gravel')), TILE.gravel);
 }
 
-/** Trail: a dirt footpath, tinted to read as trodden (left out where it crosses a road or the Hatband). */
-function buildTrail(scene: THREE.Scene, id: string, track: Track): void {
-  const wider = ALL_ROUTES.filter((t) => (t.def as RouteDef).kind !== 'trail');
-  addMesh(scene, `e33-${id}-path`, piecesOff(track, wider).map((pts) => drapedRibbon(pts, track.def.width, 0.06)),
-    mat(LAYER.road, 0xd8c8a8, groundTexture('dirt')), TILE.dirt);
+/** Paint kinds that read as bare soil (a dirt path there); everything else on the Brim Walk (snow, ice, gravel, rock, unpainted) gets the worn, pale path, never a brown strip across stone. */
+const BARE_PAINT: ReadonlySet<string> = new Set(['dirt', 'mud', 'grass', 'sand']);
+
+/**
+ * Cut each piece into runs of snowy and bare ground (a vote over +-6 points, so a single patch of gravel in the snow does
+ * not chop the path up). Neighbouring runs share their joining point, so there is no gap.
+ */
+function splitByGround(pieces: readonly Pt[][]): { snow: Pt[][]; bare: Pt[][] } {
+  const snow: Pt[][] = [], bare: Pt[][] = [];
+  for (const pts of pieces) {
+    const raw = pts.map(([x, z]) => (BARE_PAINT.has(String(paintAt(x, z))) ? 1 : 0));
+    const isBare = pts.map((_, k) => {
+      let sum = 0, n = 0;
+      for (let d = -6; d <= 6; d++) if (k + d >= 0 && k + d < pts.length) { sum += raw[k + d]; n++; }
+      return sum / n >= 0.55;
+    });
+    let start = 0;
+    for (let k = 1; k <= pts.length; k++) {
+      if (k < pts.length && isBare[k] === isBare[start]) continue;
+      const run = pts.slice(start, Math.min(k + 1, pts.length));
+      if (run.length >= 2) (isBare[start] ? bare : snow).push(run);
+      start = k;
+    }
+  }
+  return { snow, bare };
 }
 
-const PAD_KINDS: readonly GroundKind[] = ['asphalt', 'gravel', 'dirt', 'rock'];
+/** A polyline pushed sideways by a gentle, deterministic wobble (metres), so a ribbon's edge is soft and irregular. */
+function wobbled(pts: readonly Pt[], amp: number, phase: number): Pt[] {
+  return pts.map(([x, z], k) => {
+    const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const off = amp * (Math.sin(k * 0.55 + phase) * 0.65 + Math.sin(k * 1.7 + phase * 2.1) * 0.35);
+    return [x - ((b[1] - a[1]) / l) * off, z + ((b[0] - a[0]) / l) * off] as Pt;
+  });
+}
 
-/** Pads: flat rectangles cut into ~2 m cells (so they drape), skipping cells on any route's road. */
+/**
+ * Trail: a trodden footpath (left out where it crosses a road or the Hatband). Worn snow on the snowy stretches (a faint
+ * wide halo of packed snow under a narrower grey-blue core, both with wobbly edges), dirt where the ground is bare.
+ */
+function buildTrail(scene: THREE.Scene, id: string, track: Track): void {
+  const wider = ALL_ROUTES.filter((t) => (t.def as RouteDef).kind !== 'trail');
+  const { snow, bare } = splitByGround(piecesOff(track, wider));
+  const w = track.def.width;
+  addMesh(scene, `e33-${id}-path`, bare.map((pts) => drapedRibbon(pts, w, 0.06)),
+    mat(LAYER.road, 0xd8c8a8, groundTexture('dirt')), TILE.dirt);
+  // The halo is a layer under the pads and the core (tint, area, road), and the lifts grow in the same order.
+  addMesh(scene, `e33-${id}-snow-edge-path`, snow.map((pts) => drapedRibbon(wobbled(pts, 0.1, 1.3), w * 1.45, 0.045)),
+    mat(LAYER.tint, 0xe6edf4, groundTexture('snow')), TILE.snow);
+  addMesh(scene, `e33-${id}-snow-path`, snow.map((pts) => drapedRibbon(wobbled(pts, 0.12, 0.2), w * 0.8, 0.06)),
+    mat(LAYER.road, 0xd6dfe9, groundTexture('snow')), TILE.snow);
+}
+
+const PAD_KINDS: readonly GroundKind[] = ['asphalt', 'gravel', 'dirt', 'rock', 'snow'];
+/** A pad's tint over its ground texture: trodden snow is greyer than the snow around it, the terrace gravel warm and pale. */
+const PAD_TINT: Partial<Record<GroundKind, number>> = { snow: 0xc9d4e0, gravel: 0xe6dccb };
+
+/** A round pad as rings of ~1.2 m cells (so it drapes), its edge a little irregular. Cells on any route's road are skipped. */
+function roundPad(p: PadDef, routes: readonly Track[], out: THREE.BufferGeometry[]): void {
+  const rings = Math.max(2, Math.ceil(p.hw / 1.2)), segs = 16;
+  const edge = (a: number): number => 1 + 0.07 * Math.sin(a * 3 + p.x) + 0.04 * Math.sin(a * 7 + p.z);
+  const at = (k: number, a: number): Pt => {
+    const r = (k / rings) * p.hw * edge(a);
+    return [p.x + Math.cos(a) * r, p.z + Math.sin(a) * r];
+  };
+  for (let k = 0; k < rings; k++) {
+    for (let j = 0; j < segs; j++) {
+      const a0 = (j / segs) * Math.PI * 2, a1 = ((j + 1) / segs) * Math.PI * 2;
+      const mid = at(k + 0.5, (a0 + a1) / 2);
+      if (routes.some((t) => t.onRoad(mid[0], mid[1]))) continue;
+      out.push(quad([at(k, a0), at(k + 1, a0), at(k + 1, a1), at(k, a1)], 0.05));
+    }
+  }
+}
+
+/** Pads: flat rectangles cut into ~2 m cells (so they drape), skipping cells on any route's road. Round pads are discs. */
 function buildPads(scene: THREE.Scene, routes: readonly Track[]): void {
   const byKind = new Map<GroundKind, THREE.BufferGeometry[]>(PAD_KINDS.map((k) => [k, []]));
   for (const p of ALL_PADS) {
     const kind = p.surface ?? 'gravel';
     const out = byKind.get(kind)!;
+    if (p.round) { roundPad(p, routes, out); continue; }
     const cu = Math.max(1, Math.ceil((2 * p.hw) / PAD_CELL));
     const cv = Math.max(1, Math.ceil((2 * p.hd) / PAD_CELL));
     const du = (2 * p.hw) / cu, dv = (2 * p.hd) / cv;
@@ -186,7 +263,7 @@ function buildPads(scene: THREE.Scene, routes: readonly Track[]): void {
   }
   for (const kind of PAD_KINDS) {
     const geos = byKind.get(kind) ?? [];
-    addMesh(scene, `e33-pads-${kind}`, geos, mat(LAYER.area, 0xffffff, groundTexture(kind)), TILE[kind]);
+    addMesh(scene, `e33-pads-${kind}`, geos, mat(LAYER.area, PAD_TINT[kind] ?? 0xffffff, groundTexture(kind)), TILE[kind]);
   }
 }
 

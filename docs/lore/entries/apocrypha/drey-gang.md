@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Drey Gang, The Dreys]
 sources: [docs/roadmaps/gnome-theft-auto-wild-world.md, games/gnome-theft-auto/src/critters/dreyGang.ts, docs/lore/rulings.md#r-040]

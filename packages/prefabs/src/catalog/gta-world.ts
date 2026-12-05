@@ -353,9 +353,9 @@ export const GTA_WORLD: readonly PrefabDef[] = [
       { s: 'box', d: [0.02, 0.1, 0.1], at: [0.455, 0.22, -0.2], c: 'white', mirror: true },            // checker stripe
       { s: 'box', d: [0.02, 0.1, 0.1], at: [0.455, 0.22, 0.0], c: 'black', mirror: true },             // checker stripe
       { s: 'box', d: [0.02, 0.1, 0.1], at: [0.455, 0.22, 0.2], c: 'white', mirror: true },             // checker stripe
-      { s: 'box', d: [0.3, 0.1, 0.02], at: [0, 0.3, -1.02], c: 'white' },                              // number plate
-      { s: 'box', d: [0.18, 0.08, 0.04], at: [0.3, 0.42, 1.01], c: 0xfff3b0, glow: true, mirror: true }, // headlight
-      { s: 'box', d: [0.16, 0.08, 0.04], at: [0.3, 0.42, -1.01], c: 0xd02020, glow: true, mirror: true }, // tail light
+      { s: 'box', d: [0.3, 0.1, 0.02], at: [0, 0.3, -1.02], c: 'white', name: 'plate' },                              // number plate
+      { s: 'box', d: [0.18, 0.08, 0.04], at: [0.3, 0.42, 1.01], c: 0xfff3b0, glow: true, mirror: true, name: 'headlight' }, // headlight
+      { s: 'box', d: [0.16, 0.08, 0.04], at: [0.3, 0.42, -1.01], c: 0xd02020, glow: true, mirror: true, name: 'light-tail' }, // tail light
       { s: 'cyl', d: [0.17, 0.17, 0.12], rot: [0, 0, 90], at: [0.4, 0.17, 0.62], c: 0x222222, seg: 10, mirror: true },  // front wheel
       { s: 'cyl', d: [0.17, 0.17, 0.12], rot: [0, 0, 90], at: [0.4, 0.17, -0.62], c: 0x222222, seg: 10, mirror: true }, // rear wheel
     ],

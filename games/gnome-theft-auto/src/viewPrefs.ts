@@ -2,6 +2,7 @@
 // person. Changing either fires `gta:view-prefs`. The values are read once and kept, so per-frame code never touches storage.
 // registerViewOptions adds the two rows to the Options registry (optionsRegistry.ts).
 import { registerOption } from './optionsRegistry';
+import { fillHint } from './ui/glyphs';
 
 export type ShakeLevel = 'off' | 'low' | 'normal';
 export const SHAKE_LEVELS: readonly ShakeLevel[] = ['off', 'low', 'normal'];
@@ -56,7 +57,7 @@ export function registerViewOptions(): void {
   });
   registerOption({
     section: 'view', id: 'first-person', label: 'First person', kind: 'toggle', order: 20, watch: 'gta:view-prefs',
-    desc: "See through your gnome's eyes, on foot and driving. V or the eye button switches it too.",
+    desc: () => `See through your gnome's eyes, on foot and driving. ${fillHint('{firstPerson}')} switches it too.`,
     get: () => firstPerson,
     set: setFirstPersonPref,
   });

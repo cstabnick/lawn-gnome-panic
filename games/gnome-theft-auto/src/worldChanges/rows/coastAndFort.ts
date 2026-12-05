@@ -22,9 +22,10 @@ function placer(root: THREE.Group, ctx: WorldChangeCtx): Put {
 const CARB = 0xff7a1a;
 const CAPS = [0xd93636, 0x2f64c9, 0x2f8f4e, 0xe0b030, 0x8a4fc9, 0xe8e0cc];
 
-registerWorldChange('W11', (ctx) => {
+// W20 (FX23): the hut board, one beat before the rest of W11 (the Last Tube opens in m43).
+registerWorldChange('W20', (ctx) => {
   const root = new THREE.Group();
-  root.name = 'world-change-W11';
+  root.name = 'world-change-W20';
   const put = placer(root, ctx);
 
   // Driftwood's hut already stands at (150,1150): the board and a stack of tubes go beside it, off the rack at z 1172.
@@ -32,6 +33,14 @@ registerWorldChange('W11', (ctx) => {
   const stack = [CARB, 0xe0b030, 0x2fa8a0];
   stack.forEach((c, i) => put(buildPrefab('tow-tube', { tint: c }), 136.5, 1152, 0.4 * i, 0.4 * i));
   put(buildPrefab('tow-tube', { tint: 0x2f64c9 }), 134.5, 1153.5, 0);
+
+  return { root };
+});
+
+registerWorldChange('W11', (ctx) => {
+  const root = new THREE.Group();
+  root.name = 'world-change-W11';
+  const put = placer(root, ctx);
 
   // The crew's colours at the Bathtub Queen's masthead (ship at (300,1268), deck y -3, mast about 30 m).
   put(buildPrefab('team-banner', { tint: 0xc43a2a, scale: 0.6 }), 301.6, 1268, 0, -3 + 28);

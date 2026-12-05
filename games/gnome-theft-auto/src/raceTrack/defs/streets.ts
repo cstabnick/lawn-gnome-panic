@@ -85,12 +85,17 @@ export const PARDONLIN_BOUCLE: TrackDef = {
   ], true),
 };
 
-/** From the anthill roundabout's south side down the East Band, then west along the South Band. */
+/** From the anthill roundabout's south side down the East Band, west along the South Band and the coast spur to the boardwalk sign. */
 export const SALTBUCKET_DASH: TrackDef = {
   ...STREET, id: 'saltbucket-dash', name: 'The Saltbucket Dash', closed: false, width: 10, barrierOffset: 6, gates: 10, startOffset: 60,
+  // R2-FX06 (G3#27): the line stands at the boardwalk entrance sign (0, 1072), with 6 m of sand run-out beyond it.
+  finishPad: 6,
   control: pts([
     [941, 62], [943, 120], [945, 200], [948, 300], [950, 400], [950, 500], [950, 600], [950, 700], [950, 800], [950, 890],
     [950, 935], [947, 957], [925, 967], [875, 980], [800, 1000], [700, 1000], [600, 1000], [500, 1000], [400, 1000],
     [320, 992], [250, 984], [150, 975],
+    // On along the band road to the coast spur, south down the spur, and off its end (z 1060) across the firm sand to the
+    // boardwalk entrance sign (R2-FX06 G3#27; streetTracks.test.ts RUN_OUT allows the last 20 m off the road graph).
+    [109, 971], [73, 967], [36, 964], [10, 962], [2, 972], [0, 993], [0, 1027], [0, 1060], [0, 1078],
   ]),
 };

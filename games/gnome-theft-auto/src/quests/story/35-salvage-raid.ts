@@ -8,6 +8,7 @@
 import type { GnomeLook } from '@lawn/gnome';
 import { SIDE_VALVE } from '../../config';
 import { brief, call, type StoryFile } from './kit';
+import { CAM_VEST_LOOK } from '../../cutscene/cast';
 
 const HOA_LOOK: Partial<GnomeLook> = { hat: 0x18181e, shirt: 0xc9b99b };
 const BAY: [number, number] = [SIDE_VALVE.bay.x, SIDE_VALVE.bay.z];
@@ -23,11 +24,13 @@ export const STORY: StoryFile = {
       title: 'Tuesday',
       giver: 'side-valve',
       prereq: 'm34-forty-seven-wrenches',
-      chapter: 3,
+      // G10#23: act II's finale (the ACT III card plays at the end of the final's intro).
+      chapter: 2,
       rewardAcorns: 300,
       radioBulletin: P1,
       // Dawn at the storeroom door: the clock, the cold tea, the cot nobody slept in, and the day of the week.
       cutscene: { kind: 'script', script: 'ch3-salvage-raid-p1-intro' },
+      outro: { kind: 'script', script: 'ch3-salvage-raid-p1-outro' },
       objectives: [
         {
           kind: 'inspect',
@@ -82,13 +85,14 @@ export const STORY: StoryFile = {
       title: 'Hold the Bay',
       giver: 'side-valve',
       prereq: P1,
-      chapter: 3,
+      // G10#23: act II's finale (the ACT III card plays at the end of the final's intro).
+      chapter: 2,
       rewardAcorns: 450,
       achievement: 'gta-hold-the-bay',
       radioBulletin: P2,
       // Noon: the wrenches come off the wall into the crate; the acorn stays in the bench lock; raiders on the street.
       cutscene: { kind: 'script', script: 'ch3-salvage-raid-p2-intro' },
-      // Dusk: the raiders leave, the bench lock is open, the acorn cell is gone, and Tansy counts. The final starts here.
+      // Dusk: the raiders leave, the bench lock is open, the acorn cell is gone; the cot, the bare wall, Tansy's face.
       outro: { kind: 'script', script: 'ch3-salvage-raid-p2-mid' },
       objectives: [
         {
@@ -121,7 +125,8 @@ export const STORY: StoryFile = {
       title: 'The Salvage Raid',
       giver: 'side-valve',
       prereq: P2,
-      chapter: 3,
+      // G10#23: act II's finale (the ACT III card plays at the end of the final's intro).
+      chapter: 2,
       rewardAcorns: 800,
       radioBulletin: FINAL,
       cutscene: { kind: 'script', script: 'salvage-raid-intro' },
@@ -131,7 +136,7 @@ export const STORY: StoryFile = {
           kind: 'crack',
           text: 'Break through Turncoat Cam and the HOA raid outside Side-Valve Salvage',
           targets: [
-            { id: 'raid-turncoat', name: 'Turncoat Cam', near: [-146, 70], hint: 'Side-Valve Alley', look: { hat: 0xf4f4f8, shirt: 0xc9b99b } },
+            { id: 'raid-turncoat', name: 'Turncoat Cam', near: [-146, 70], hint: 'Side-Valve Alley', look: CAM_VEST_LOOK },
             { id: 'raid-hoa-1', name: 'HOA Raider Ash', near: [-140, 72], hint: 'Side-Valve Alley', look: HOA_LOOK },
             { id: 'raid-hoa-2', name: 'HOA Raider Slate', near: [-155, 65], hint: 'Side-Valve Alley', look: HOA_LOOK },
             { id: 'raid-hoa-3', name: 'HOA Raider Clay', near: [-130, 82], hint: 'Side-Valve Alley', look: HOA_LOOK },
@@ -162,7 +167,7 @@ export const STORY: StoryFile = {
     [P1]: {
       0: brief(
         ['tansy', "Cam didn't come in. Cam always comes in. His cot's by the storeroom."],
-        ['tansy', 'Look over his things. Find his route. Three hundred acorns.'],
+        ['tansy', 'Look over his things. Find his route.'],
       ),
       1: call(['tansy', 'A valet ticket. He parks their cars at the Patio Gate. Go and look.']),
       2: call(
@@ -175,7 +180,7 @@ export const STORY: StoryFile = {
     [P2]: {
       0: brief(
         ['tansy', "They're early. HOA mowers on our street, and the wrenches aren't packed."],
-        ['tansy', 'Hold the alley. We load. Four hundred and fifty acorns.'],
+        ['tansy', 'Hold the alley. We load.'],
         ['pip', 'Nobody touches the bay door! That door is older than me!'],
       ),
       1: call(['pip', 'Crate is half in! More of them coming! Keep them off the door!']),

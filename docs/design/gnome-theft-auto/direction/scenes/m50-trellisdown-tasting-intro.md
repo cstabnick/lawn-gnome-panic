@@ -37,10 +37,10 @@ One-sided on purpose: the player is the other end of the line and the camera.
 
 | # | Time | Beat | What happens |
 | --- | --- | --- | --- |
-| 1 | 0-5 | Hook | A pencil stops mid-line; a phone rings twice before she lets it. |
-| 2 | 5-12 | Setup | "Vance. You sound underground. Good. I have found who pays for the Combine." The blotter, close. |
-| 3 | 12-20 | Turn | "A tasting at Brassknock Manor. Combine backers, thimble glasses, her ledger on show." "The caterer wants six waiters. Be the seventh. There will not be pie." |
-| 4 | 20-27 | Button | The signature is circled; "Photograph the signed page. Vesper will be there. Keep your face quiet." Click. The terrace in the last gold. |
+| 1 | 0-5 | Hook | A pencil stops mid-line; she lifts the receiver and dials. |
+| 2 | 5-12 | Setup | "It's Vance. You sound underground. Good." The blotter, close: "I've found who pays for the Combine." |
+| 3 | 12-20 | Turn | "A tasting at Brassknock Manor. Combine backers, thimble glasses, her ledger on a side table." "The caterer wants six waiters. Be the seventh. There'll be no pie." "Chicory Snips walks the forecourt with a lantern. Count his rounds, then go on his back." |
+| 4 | 20-27 | Button | The signature is circled; "Photograph the signed page. Vesper will be there, and he knows your hat. Face quiet." Click. The terrace in the last gold. |
 
 ## 6. Shot list
 
@@ -61,10 +61,12 @@ on screen and the other is the camera.
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Juniper | Vance. You sound underground. Good. I have found who pays for the Combine. | brisk; she never says hello |
-| Juniper | A tasting at Brassknock Manor. Combine backers, thimble glasses, her ledger on show. | |
-| Juniper | The caterer wants six waiters. Be the seventh. There will not be pie. | answers a question nobody asked |
-| Juniper | Photograph the signed page. Vesper will be there. Keep your face quiet. | the objective, in her voice |
+| Juniper | It's Vance. You sound underground. Good. | she dials; brisk; she never says hello |
+| Juniper | I've found who pays for the Combine: the money part, the one that keeps the others fed. | |
+| Juniper | A tasting at Brassknock Manor. Combine backers, thimble glasses, her ledger on a side table. | |
+| Juniper | The caterer wants six waiters. Be the seventh. There'll be no pie. | answers a question nobody asked |
+| Juniper | Chicory Snips walks the forecourt with a lantern. Count his rounds, then go on his back. | the timed beat (D54) |
+| Juniper | Photograph the signed page. Vesper will be there, and he knows your hat. Face quiet. | the objective, in her voice |
 
 Names checked: `npm run lore -- find "Brassknock"`, `"grape-dew"`, `"Juniper"`.
 
@@ -73,7 +75,7 @@ Names checked: `npm run lore -- find "Brassknock"`, `"grape-dew"`, `"Juniper"`.
 | Time | Cue | Why |
 | --- | --- | --- |
 | 0.0 | `street` bed, `turfton-dusk` music | the end of a council day |
-| 1, 3 | `phone` twice | two rings before she answers |
+| 1 | two `tap`s (dialling), one `phone` | she rings out |
 | 8, 15 | `paper` | the pencil on the blotter |
 | 24 | `phone` (the line closes) | the button |
 

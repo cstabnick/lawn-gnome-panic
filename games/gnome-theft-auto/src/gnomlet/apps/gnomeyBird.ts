@@ -1,5 +1,6 @@
 // Gnomey Bird (L94): a small flap-through-the-gaps game on the Gnomlet. Rules live in gnomeyBirdSim.ts.
 import { getMyGnome } from '@lawn/gnome';
+import { playUiSound } from '../../sound/ui';
 import { registerGnomletApp } from '../registry';
 import { KEYS } from '../../keys';
 import { notifySaveChanged } from '../../saveHook';
@@ -82,6 +83,7 @@ export function registerGnomeyBird(deps: GnomeyBirdDeps): void {
           unlocked = false;
         }
         flap(s);
+        playUiSound('bird-flap');
         puffs.push({ x: GB.gnomeX - 10, y: s.y + 14, age: 0 });
       };
       const onPointer = (e: Event): void => {
@@ -231,7 +233,9 @@ export function registerGnomeyBird(deps: GnomeyBirdDeps): void {
         fit();
         if (cw <= 0) return;
         const wasOver = s.over;
+        const wasScore = s.score;
         step(s, dt);
+        if (s.score > wasScore) playUiSound('bird-point');
         for (const p of puffs) p.age += dt;
         while (puffs.length && puffs[0].age > 0.4) puffs.shift();
         if (!unlocked && s.score >= 10) {
@@ -240,6 +244,7 @@ export function registerGnomeyBird(deps: GnomeyBirdDeps): void {
         }
         if (s.over && !wasOver) {
           overAt = performance.now();
+          playUiSound('bird-crash');
           if (s.score > best) writeBest(s.score);
         }
         info.textContent = `Best: ${best}`;

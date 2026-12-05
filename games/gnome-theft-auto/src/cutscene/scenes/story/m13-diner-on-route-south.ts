@@ -146,6 +146,7 @@ export const DINER_ROUTE_SOUTH_OUTRO: SceneScript = {
   steps: [
     // Hook: the end-of-rush bell. The whole outdoor counter hears it.
     { do: 'gesture', who: 'frank', name: 'sit', s: 0.5, async: true },
+    { do: 'face', who: 'frank', at: 'player', s: 0.3, async: true },
     cut(spot(DINER, 'counter')),
     { do: 'sfx', id: 'bell', at: 'frank', gain: 0.6, async: true },
     { do: 'wait', s: 1.8 },
@@ -159,6 +160,10 @@ export const DINER_ROUTE_SOUTH_OUTRO: SceneScript = {
     { do: 'say', who: 'frank', text: 'I hear everything on this road.' },
     // The turn: the road's news, and the name.
     cut(pushIn('frank', 'mcu', 3.6, { toward: 'player', side: -25 })),
+    { do: 'say', who: 'frank', text: 'Something the size of a block came down Route South on a low-loader. ...Not nice.' },
+    cut(COUNTER.single('player', 'mcu')),
+    { do: 'say', who: 'player', text: 'A whole block?' },
+    cut(COUNTER.single('frank', 'mcu')),
     { do: 'say', who: 'frank', text: 'Vesper is buying it. A block, a silo, a canal bank.' },
     { do: 'say', who: 'frank', text: 'Granny Gnertrude. Only one Vesper cannot buy.' },
     cut(COUNTER.single('player', 'mcu')),

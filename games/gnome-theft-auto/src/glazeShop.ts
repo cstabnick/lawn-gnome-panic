@@ -4,6 +4,7 @@ import { GLAZE_CSS, type Panel, type PanelCtx } from './glazeUi';
 import { glazePanelsFor } from './glazePanels';
 import { clientOrderFor, type ClientOrder } from './glazeClient';
 import { ownedLoadout, saveOwnedLoadout } from './glazeStore';
+import { resprayQuote } from './glazePanelRepair';
 import type { Hud, Sfx, Vehicle, VehicleKind } from './types';
 
 export interface GlazeShopDeps {
@@ -39,7 +40,6 @@ export interface GlazeShop {
 
 const STYLE_ID = 'gta-glaze-style';
 const CLIENT_STYLE_ID = 'gta-glaze-client-css';
-const QUICK_RESPRAY_PRICE = 90;
 
 // Client mode (a mechanic work order): a pink WORK ORDER ribbon on the head.
 const CLIENT_CSS = `
@@ -102,7 +102,7 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
   const handlingBtn = document.createElement('button');
   handlingBtn.type = 'button';
   handlingBtn.className = 'gz-tab';
-  handlingBtn.textContent = '🔧 Handling';
+  handlingBtn.textContent = '⚙️ Handling';
   handlingBtn.addEventListener('click', () => {
     if (current) deps.openHandling(current.v);
   });
@@ -111,6 +111,8 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
   // Body and foot
   const bodyEl = document.createElement('div');
   bodyEl.className = 'gz-body';
+  // A Repair from the tab changes hit points, so the Quick Respray price moves: refresh after any click in the body.
+  bodyEl.addEventListener('click', () => refreshPrice());
 
   const foot = document.createElement('div');
   foot.className = 'gz-foot';
@@ -128,7 +130,7 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
   const quickBtn = document.createElement('button');
   quickBtn.type = 'button';
   quickBtn.className = 'gz-btn gz-btn-ghost';
-  quickBtn.textContent = `Quick Respray (${QUICK_RESPRAY_PRICE} 🌰)`;
+  quickBtn.textContent = 'Quick Respray';
   const resetBtn = document.createElement('button');
   resetBtn.type = 'button';
   resetBtn.className = 'gz-btn gz-btn-ghost';
@@ -201,6 +203,11 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
       priceEl.textContent = `Parts ${cost} 🌰 of ${order.budget} 🌰 budget${over}`;
     } else {
       priceEl.textContent = `Total ${cost} 🌰 (you have ${deps.acorns()})`;
+    }
+    if (!order) {
+      const v = current.v;
+      quickBtn.textContent = `Quick Respray (${resprayQuote(v.hp, v.damage, v.kind)} 🌰)`;
+      quickBtn.title = 'Repairs, repaints in a new colour and loses the Hat Watch.';
     }
     const lines = loadoutCostLines(current.owned, current.draft);
     priceLines.textContent = lines.length === 0

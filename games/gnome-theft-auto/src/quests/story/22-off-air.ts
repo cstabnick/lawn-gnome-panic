@@ -36,7 +36,7 @@ const OFF_AIR: QuestDef = {
       maxDamage: 0.5,
       banter: [
         'Pip: "West? Nobody said west. I have a very full schedule of staying put."',
-        'Pip: "Okay, hear me out: I wave from the car, you do the rest."',
+        'Pip: "I will hold the door. I will hold it from the car."',
         'Pip: "Trees. So many trees. They are all just standing there. Judging."',
       ],
       onBoard: 'Pip climbs in and holds his toolbox like a seat belt.',
@@ -83,10 +83,10 @@ export const STORY: StoryFile = {
     'm22-off-air': {
       0: brief(
         ['sorrel', 'This is Sorrel Tillbrook, 88.7 Fescue Public. The HOA took my rain tapes.'],
-        ['sorrel', 'Fetch Pip from Side-Valve Salvage and bring him west. He knows vans.'],
-        ['sorrel', 'Get my tapes back and there are three hundred acorns in it.'],
+        ['sorrel', 'Fetch Pip from Side-Valve Salvage and bring him west. The Elder asked for him.'],
+        ['sorrel', 'Get my tapes back and I will dedicate a song. A long one.'],
       ),
-      1: call(['pip', 'Okay, hear me out. I am not going in there. I will hold the door.']),
+      1: call(['pip', 'I am not going in there. I will hold the door. From the car.']),
       2: call(['sorrel', 'That is the van. Two guards on it. Be firm with them.']),
       3: call(['sorrel', 'Drive the van to my booth. Bring it all the way in.']),
     },

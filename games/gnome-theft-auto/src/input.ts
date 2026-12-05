@@ -33,6 +33,57 @@ body[data-touch-layout="minimal"] #gta-touch .gta-btn{transform:scale(.9);}
   document.head.appendChild(s);
 }
 
+// ---- The measured cluster top (R2-FX03) -------------------------------------------------------------------------
+// One exported getter for everything that must stay above the touch buttons (the portrait drive framing in camera.ts,
+// the boost bar in hud.ts, the chef's portrait camera). Measured on resize and whenever the cluster changes size, so
+// reading it every frame costs nothing.
+let clusterEl: HTMLElement | null = null;
+let clusterTopPx: number | null = null;
+let clusterDirty = true;
+
+function measureCluster(): void {
+  clusterDirty = false;
+  clusterTopPx = null;
+  if (!clusterEl || typeof window === 'undefined') return;
+  const r = clusterEl.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return; // touch hidden (desktop, cutscene): no cluster on screen
+  clusterTopPx = r.top;
+}
+
+/**
+ * The top edge (CSS px from the top of the viewport) of the visible touch cluster's buttons, or null when the touch
+ * controls are not on screen. Cheap: cached and re-measured only after a resize or a change of the cluster's size.
+ */
+export function touchClusterTop(): number | null {
+  if (clusterDirty) measureCluster();
+  return clusterTopPx;
+}
+
+function watchClusterTop(cluster: HTMLElement): void {
+  clusterEl = cluster;
+  clusterDirty = true;
+  const dirty = (): void => {
+    clusterDirty = true;
+  };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(dirty).observe(cluster);
+  window.addEventListener('resize', dirty);
+  window.addEventListener('orientationchange', dirty);
+}
+
+/** Marks the cached cluster top stale (the touch root was shown or hidden). */
+function clusterTopStale(): void {
+  clusterDirty = true;
+}
+
+/** The driving buttons a seat shot (riding as a passenger and shooting) hides from the cluster. */
+export type SeatShotHidden = 'jump' | 'down' | 'horn' | 'boost' | 'radio' | 'banger' | 'gas' | 'brake';
+
+/** Seat shot: only drive-mode buttons are hidden; Fire, Reload and Enter stay. Other modes hide nothing extra. */
+export function seatShotHidden(mode: CameraMode, seatShot: boolean): SeatShotHidden[] {
+  if (!seatShot || mode !== 'drive') return [];
+  return ['jump', 'down', 'horn', 'boost', 'radio', 'banger', 'gas', 'brake'];
+}
+
 /** `handbrake` says whether the driving model uses one (the Arcade mode does not); it is asked again on `refresh()`. */
 export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { handbrake?: () => boolean; hop?: () => boolean; canLock?: () => boolean } = {}): Input {
   const s: InputState = { moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false, radio: false, banger: false, camYaw: 0, camPitch: 0, boost: false, horn: false };
@@ -67,6 +118,8 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
   // Activity mode (activityMode.ts): the cluster shows only the buttons the activity keeps; holstered hides the combat ones.
   let activity: TouchActivity | null = currentTouchActivity();
   let holstered = false;
+  // Seat shot (passenger shooting): the driving buttons are hidden; see seatShotHidden().
+  let seatShot = false;
 
   const locked = (): boolean => document.pointerLockElement === canvas;
 
@@ -122,6 +175,7 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
   cluster.className = 'gta-cluster';
   cluster.style.cssText = 'gap:10px;pointer-events:none;';
   root.appendChild(cluster);
+  watchClusterTop(cluster);
   // Left-handed flips the stick zone (see pointerdown); the layout is re-read when Options changes it.
   let leftHanded = getTouchLayout() === 'left-handed';
   let minimal = getTouchLayout() === 'minimal';
@@ -259,6 +313,13 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
   /** Which buttons the cluster shows: the mode's set, then the activity mode and the holster take buttons away. */
   function showButtons(mode: CameraMode): void {
     showModeButtons(mode);
+    const hiddenByShot = seatShotHidden(mode, seatShot);
+    if (hiddenByShot.length > 0) {
+      const seatBtns: Record<SeatShotHidden, HTMLButtonElement> = {
+        jump: jumpBtn, down: downBtn, horn: hornBtn, boost: boostBtn, radio: radioBtn, banger: bangerBtn, gas: gasBtn, brake: brakeBtn,
+      };
+      for (const name of hiddenByShot) seatBtns[name].style.display = 'none';
+    }
     if (activity) {
       for (const [name, b] of Object.entries(byName) as [ActivityButton, HTMLButtonElement][]) {
         if (name !== 'enter' && !activity.buttons.includes(name)) b.style.display = 'none';
@@ -318,6 +379,7 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
     if (touchOn) return;
     touchOn = true;
     root.style.display = touchHidden ? 'none' : '';
+    clusterTopStale();
   }
   if (window.matchMedia('(pointer: coarse)').matches) showTouch();
   window.addEventListener('touchstart', showTouch, { capture: true, passive: true });
@@ -426,7 +488,7 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
         reload: s.reload || !!p?.reload,
         radio: s.radio || !!p?.radio,
         banger: s.banger || !!p?.banger,
-        boost: shownMode === 'drive' && (has(...MOVE_KEYS.boost) || boostIds.size > 0 || !!p?.boost),
+        boost: shownMode === 'drive' && !seatShot && (has(...MOVE_KEYS.boost) || boostIds.size > 0 || !!p?.boost),
         horn: s.horn || !!p?.horn,
         aim: mouseAim || aimToggle || !!p?.aim,
         camYaw: s.camYaw + (p?.camYaw ?? 0),
@@ -448,6 +510,7 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
     setVisible(visible: boolean): void {
       touchHidden = !visible;
       root.style.display = visible && touchOn ? '' : 'none';
+      clusterTopStale();
     },
 
     setMode(mode: CameraMode): void {
@@ -469,6 +532,14 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
       holstered = on;
       if (on) document.body.dataset.holster = '1';
       else delete document.body.dataset.holster;
+      if (shownMode) showButtons(shownMode);
+    },
+
+    setSeatShot(on: boolean): void {
+      if (on === seatShot) return;
+      seatShot = on;
+      if (on) document.body.dataset.seatshot = '1';
+      else delete document.body.dataset.seatshot;
       if (shownMode) showButtons(shownMode);
     },
 

@@ -54,7 +54,7 @@ export const WORK_JOBS: Record<WorkJobId, WorkJobDef> = {
   garbage: {
     id: 'garbage', title: 'Bin Crew', icon: '🗑️', employer: 'Turfton Bin Depot', giver: 'Mags Wheelie',
     blurb: 'Drive the Bin Lorry down the kerbs, lift every bin, empty it, set it down neat. Spill nothing. The HOA is watching.',
-    color: '#5bbf4a', place: { name: 'Turfton Bin Depot (by the Compost Heap)', x: -218, z: -89 },
+    color: '#5bbf4a', place: { name: 'Turfton Bin Depot (Mossy Wood edge, by the Compost Heap)', x: -218, z: -89 },
     levelTitles: ['Bin Hopper', 'Kerb Runner', 'Lift-Arm Hand', 'Round Leader', 'Depot Chief', 'Lord of the Lids'],
     uniform: { achievement: 'gta-job-bin-day', prefab: 'bin-crew-cap' },
     unit: 'bin',
@@ -81,15 +81,19 @@ export const WORK_JOBS: Record<WorkJobId, WorkJobDef> = {
 export const WORK_PAY: Record<WorkJobId, { perUnit: readonly number[]; tipPerStarOver3: number; xpPerUnit: number }> = {
   // The side-quest schedule: Dishwasher 8 ... Head Cook 26 a ticket, tips 0-6 per star over the third, 8 tickets a shift.
   chef: { perUnit: [8, 11, 15, 20, 26, 30], tipPerStarOver3: 3, xpPerUnit: 12 },
-  mechanic: { perUnit: [40, 50, 62, 76, 92, 110], tipPerStarOver3: 12, xpPerUnit: 60 },
+  // R1 FX18 (G8#7, #20): base 55 and XP 90 a car, so a car's 3-4 minutes pays and levels like the other jobs.
+  mechanic: { perUnit: [55, 66, 78, 92, 108, 125], tipPerStarOver3: 12, xpPerUnit: 90 },
   // It pays (barely). Hazard pay per tomato comes in as `bonus`.
-  comedy: { perUnit: [6, 7, 8, 9, 10, 12], tipPerStarOver3: 0, xpPerUnit: 70 },
-  // A round is 6-14 bins: about 40-60 Acorns at level 1, 150+ at the top. Neat set-downs tip; spills come off as a fine.
-  garbage: { perUnit: [4, 5, 6, 8, 10, 12], tipPerStarOver3: 1.5, xpPerUnit: 12 },
+  // R1 FX18 (G8#20): XP 35 a set (was 70): sets unlock by level, so the stage still moves, but not four times the mechanic.
+  comedy: { perUnit: [6, 7, 8, 9, 10, 12], tipPerStarOver3: 0, xpPerUnit: 35 },
+  // A round is 6-14 bins: about 60-110 Acorns at level 1, 250+ at the top. Neat set-downs tip; spills come off as a fine
+  // (R1 FX18 G8#7: 8 a bin at level 1, was 4, so a bin pays more than its spill fine).
+  garbage: { perUnit: [8, 9, 11, 13, 15, 18], tipPerStarOver3: 1.5, xpPerUnit: 12 },
   // One call per shift card (1-3 fires and maybe a rescue). Rescue pay comes in as `bonus`.
   firefighter: { perUnit: [30, 38, 48, 60, 74, 90], tipPerStarOver3: 6, xpPerUnit: 70 },
   // Gnomazon does not tip. The quota bonus comes in as `bonus`.
-  gnomazon: { perUnit: [3, 4, 5, 6, 7, 8], tipPerStarOver3: 0, xpPerUnit: 9 },
+  // R1 FX18 (G8#7): 5 a parcel at level 1 (was 3).
+  gnomazon: { perUnit: [5, 6, 7, 8, 9, 10], tipPerStarOver3: 0, xpPerUnit: 9 },
 };
 
 /** E25 garbage: Acorns of HOA litter citation per spilled bin (taken off as a negative bonus). */

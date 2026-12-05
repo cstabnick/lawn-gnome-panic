@@ -21,7 +21,7 @@ Captain Samphire Bilge's first appearance (intro card): theatrical, a tour guide
 | --- | --- | --- | --- | --- |
 | Samphire | keep the tour happy and recruit a thief | the tour is listening | booming, deadpan, a stage whisper | the tour cheers her heist as the finale |
 | Tourists | be entertained | none | questions, applause | rate it |
-| Player | find out what she wants | none | flat, short | "I will need a boat." |
+| Player | find out what she wants | none | flat, short | "I'll need a boat." |
 
 ## 4. Subtext
 Half the pirate tour is real and she has not said which half. "Every word is true" is the lie that is also, partly, true.

@@ -198,3 +198,7 @@ The editors' pointers are in each finding's "Where" line above (file, function, 
 - A test: every ground kind sold by Pay 'n' Glaze either has mounts or is offered only Paint, Repair and Handling; parts survive a reload.
 - All 2 must findings are resolved; should and could findings are resolved or listed as deferred (with the reason) in the lead's report.
 - The lead reports in at most 30 lines: branch, what landed per finding ID, what was deferred, perf numbers (if a density pass), known issues.
+
+## Added after HB3 (orchestrator)
+
+- HB3 moved all NPC drivers onto one model in `npcChassis.ts`. Still open: race rivals use the old steering (tuned to quest-sim race budgets: switch them together with rival pace, FX18), and police aim straight at the player instead of following roads (G7#5 second half, FX17).

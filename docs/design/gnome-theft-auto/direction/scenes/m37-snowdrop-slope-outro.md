@@ -5,11 +5,11 @@
 | Scene | `m37-snowdrop-slope-outro` in `src/cutscene/scenes/story/m37-snowdrop-slope.ts` |
 | Played by | quest `m37-snowdrop-slope` (outro, at the lodge door) |
 | Kind and length | `outro`, aim 15-45 s |
-| Where, when | stage `woolly-sock-door` (the lodge front); morning glare, sky noon |
+| Where, when | stage `woolly-sock-door` (the lodge front); night, sky night (FX23: the warm bunk-night beat); the pot-belly stove on the porch is the key light, with the face fill |
 | Before / after | after: the Wool Run. After: Gentian's mug in `m38-pail-pond-intro` |
 
 ## 1. Purpose in the story
-The crew is given a home. Gentian Bootlace's first scene and card; the lodge becomes the act's base (bunk, wardrobe, a hook for every hat: said here and in the doneText only). One sincere beat for Pip, who is thawing: someone has put a sock out for him.
+The crew is given a home. Gentian Bootlace's first scene and card; the lodge becomes the act's base ("a bunk whenever you pass, and a hook for every hat": said here and in the doneText only; there is no save point and no wardrobe). One sincere beat for Pip, who is thawing: someone has put a sock out for him.
 
 ## 2. The player's feeling
 - **In:** out of breath from the run, the plows left on the slope.
@@ -34,7 +34,7 @@ Pip's family has never kept a place for him; a sock with his name is the first. 
 | 2 | 3-10 | Setup | the plows lost, "I pointed at one. Firmly." |
 | 3 | 10-17 | Pegs | along the wall, a sock on every peg |
 | 4 | 17-26 | Turn | Pip finds his name; music out; one held silence |
-| 5 | 26-32 | Button | the lodge is theirs, "Three layers!" |
+| 5 | 26-32 | Button | the lodge is theirs, "a bunk whenever you pass" |
 
 ## 6. Shot list
 Door ms (Gentian); Pip and Gentian mcu coverage; the pegs along the wall (held, no dialogue); the quiet beat in close, then a held reaction; Gentian ms for the button.
@@ -49,7 +49,7 @@ Eight lines. No gag on the quiet beat: "There is one with my name on it." / "Of 
 Gentian on the threshold, poles planted; player and Pip stamp onto the porch. Sock racks hang on the lodge wall (cutscene dressing).
 
 ## 10. The button
-Gentian, still shouting an order of warmth: "Three layers!". Pip is already in a sock.
+Gentian, still shouting an order of warmth: "Now, soup! Pip, sit." Pip is already in a sock.
 
 ## 11. Self-check
 - [x] One sincere beat with nothing on top. [x] Intro card for Gentian after her first line. [x] Lines under 16 words. [x] `scenes.test.ts` passes.

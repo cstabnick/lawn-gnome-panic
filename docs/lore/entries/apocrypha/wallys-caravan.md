@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/quests/story/54-the-heist-board.ts, docs/lore/rulings.md#r-234]
 related: [wind-sock-wally, desert-airfield, hangar-two, dust-flats]

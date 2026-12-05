@@ -27,7 +27,7 @@ building that is already in the game.
 | bramble | bunkhouse at Granny's barn (ack) | existing:granny-barn | Granny's fields | #31 |
 | juniper | narrow terrace on Kerb Row (ack) | home-01 | City Hall | #7 drop-off, #12 giver at home, #34 pickup, #68 drop-off |
 | reginald | townhouse 404, Patio Heights (interior, ack) | home-03 | HOA audit office, Thorne Tower | #12 break-in, #28 escort from office |
-| mayor-mulch | the Mayor's Residence, red villa, Patio Heights (ack) | home-02 | City Hall | #63 pickup at home |
+| mayor-mulch | the Mayor's Residence, red villa, Patio Heights (ack) | home-02 | City Hall | #63 pickup at Café Pardon (R-234) |
 | mabel | flat over the Kerbstone Cabs garage (ack) | home-04 | Kerbstone Cabs; Central Bus Stop kiosk | #2 the cab |
 | bodega | flat above Bodega & Sons (ack) | existing:bodega-front | Bodega & Sons | #9 Asphalt home, #34 pickup, #68 drop-off |
 | diggs | tin bungalow in Pebblewick (interior, ack) | home-06 | Fort Sandpit | #61 |
@@ -134,7 +134,7 @@ block (1, two flats), the Pebblewick bungalow (in home-06) and the homes on new-
 - **New or existing:** existing (`vesper`)
 - **First / last main quest:** #4 ch1-mowers-keepers (named) / #70 ch5-even-cut
 - **Want / fear / secret:** want a silent, even, beige Turfton and the Golden Acorn as the Combine's ignition; fear cracking (porcelain does not glue back); secret the Tall House and his hairline crack (hinted: he flinches from lanterns and dark doorways; Clara's photo at #66 shows only the crack).
-- **Arc by act:** I: a polite rumour with a lien, named before he is seen, Even-Estates behind him; II: the reasonable man with an offer (#20), then the penthouse viewing (#21), the raid (#35); III: the Combine built in four parts, the tasting (#50, the first shared frame with the player) and the test cut with its broadcast date (#52); IV: seizes City Hall (#67), cancels Cam, unravels on the PA, and loses his top hat in the finale (stopped, not shattered).
+- **Arc by act:** I: a polite rumour with a lien, named before he is seen, Even-Estates behind him; II: the reasonable man with an offer (#20), then the penthouse viewing (#21), the raid (#35); III: the Combine built in four parts, the tasting (#50, the first shared frame since the diner: he knows the player's face) and the test cut with its broadcast date (#52); IV: seizes City Hall (#67), cancels Cam, unravels on the PA, and loses his top hat in the finale (stopped, not shattered).
 - **Voice (for `src/voice/voices.ts` and lines):** soft, slow, complete sentences, perfect grammar, no contractions, no exclamation marks until the finale PA; calls people "friend" or by full name; threats as compliments. "Nice hat. It would be a shame if it were to crack."
 - **Body and visual hook (for a CAST preset):** near-black hat (0x141418), white shirt and trousers, white porcelain skin (0xfafafa), no beard, glasses, holds brass calipers, scale 1.5 (the tallest of the main cast); hairline crack at the temple added in act IV art; a top hat in the finale. Never runs, never sits on anything dirty; tips his hat as a threat.
 - **Vehicle:** the pearl `lowrider` "nobody is driving"; the Grand Combine in act IV (`combine`).
@@ -400,7 +400,7 @@ block (1, two flats), the Pebblewick bungalow (in home-06) and the homes on new-
 
 - **Role / faction:** Keeper of the porcelain refuge; leads escaped Tall House gnomes to safety. Faction: the porcelain refugees.
 - **New or existing:** existing (`clara`)
-- **First / last main quest:** #66 m66-porcelain-hearts / #66 (her plea is carried by Pip's call in #70)
+- **First / last main quest:** #66 m66-porcelain-hearts / #66 / #70 (her plea is her own call in #70)
 - **Want / fear / secret:** want every cracked gnome to reach the oak stump; fear speed bumps and yellow light; secret she once shared the porch with Vesper, and knows him by his first crack (hint only).
 - **Arc by act:** I-III: side quests only (the refugee runs); IV: shows the player Vesper's old hairline crack and asks that he be stopped, not shattered (#66).
 - **Voice (for `src/voice/voices.ts` and lines):** soft, hushed, precise, slightly formal; leaves the end of a line unspoken when it hurts. Tic: counts gently ("Four tonight. Four."). "Slowly, please. We break in the small places." / "Stop him. Do not break him."
@@ -795,8 +795,8 @@ block (1, two flats), the Pebblewick bungalow (in home-06) and the homes on new-
 - **Role / faction:** A small young mole, the player's friend among the Burrowfolk. Runner for Loamdeep's post.
 - **New or existing:** new (CAST key `nubbin` to add)
 - **First / last main quest:** #24 m24-the-burrow-door / #60 m60-the-moles-dig (also #48, #49)
-- **Want / fear / secret:** want to deliver one letter all the way and be thanked; fear the surface and anyone with a spade; secret he is the mole who moved Basil's ball on the ninth green, to save it from a sprinkler.
-- **Arc by act:** I: absent; II: chased through Mossy Wood and driven home by the player (#24); III: found under the ninth green and shown to Basil (#48), meets the player again in Loamdeep (#49); IV: guides the tunnel diggers under Fort Sandpit (#60).
+- **Want / fear / secret:** want to deliver one letter all the way and be thanked; fear the surface and anyone with a spade; secret the mole who moved Basil's ball on the ninth green, to save it from a sprinkler, is his cousin Pim (the Sifts' Hedgeworth branch, whose post he carries: that is how he first got lost above ground).
+- **Arc by act:** I: absent; II: chased through Mossy Wood and driven home by the player (#24); III: comes up under the ninth green to speak for his cousin Pim before Basil (#48), meets the player again in Loamdeep (#49); IV: guides the tunnel diggers under Fort Sandpit (#60).
 - **Voice (for `src/voice/voices.ts` and lines):** Tiny, soft, formal; very polite ("if you please", "most kind"); squeaks on long words; speaks in small tidy sentences and bows to the player. "If you please, the post is late. I am sorry for it." / "Oh. Most kind. I shall carry it with care."
 - **Body and visual hook (for a CAST preset):** No hat (moles do not wear hats); small satchel across one shoulder with a brass buckle; round velvet-grey body, pink nose, tiny spectacles; moves in hurried scampers and stops to sniff the air.
 - **Vehicle:** none

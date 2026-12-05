@@ -23,7 +23,6 @@ const COURSE_LAYER: Record<string, number> = {
 const BODY_LAYER = LAYER.tint;
 const FOAM_LAYER = LAYER.decal;
 
-const FAN_SEGMENTS = 96;
 const SHORE_CHECK = 0.97;
 const FOAM_LIFT = 0.01;
 /** Grid spacing of a loch or sea surface, metres (the waves need ~1.7 m of ripple resolved; the swell is 22 m). */
@@ -107,7 +106,8 @@ function geometryOf(acc: Acc): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(acc.uv, 2));
-  if (acc.col.length) g.setAttribute('color', new THREE.Float32BufferAttribute(acc.col, 3));
+  // Colours are rgb (3 per vertex) or rgba (4 per vertex: three.js then reads the alpha per vertex).
+  if (acc.col.length) g.setAttribute('color', new THREE.Float32BufferAttribute(acc.col, Math.round(acc.col.length / (acc.pos.length / 3))));
   g.setIndex(acc.idx);
   return g;
 }
@@ -133,11 +133,29 @@ function pathNormal(x: number[], z: number[], k: number): [number, number] {
   return [-dz / l, dx / l];
 }
 
-function courseWater(c: WaterCourse, acc: Acc, surface: number[], x: number[], z: number[], s: number[]): void {
+/** Length of the stretch over which the Saltcut dissolves into the sea, metres (G3 N5). */
+const MOUTH_FADE_M = 30;
+
+/**
+ * `fade`: also write an rgba colour per vertex whose alpha runs 1 -> 0 over the last MOUTH_FADE_M metres of each run of
+ * rows before a cut (a body) or the end of the path, so the ribbon dissolves instead of ending in a straight edge.
+ */
+function courseWater(c: WaterCourse, acc: Acc, surface: number[], x: number[], z: number[], s: number[], fade = false): void {
   const off = c.width / 2 + 1.5;
   const rows: (Row | null)[] = [];
+  const inside: boolean[] = x.map((px, k) => insideBody(px, z[k]));
+  // s at the end of the run that row k belongs to.
+  const runEnd = new Array<number>(x.length).fill(0);
+  for (let k = x.length - 1; k >= 0; k--) {
+    if (inside[k]) continue;
+    runEnd[k] = k === x.length - 1 || inside[k + 1] ? s[k] : runEnd[k + 1];
+  }
   for (let k = 0; k < x.length; k++) {
-    if (insideBody(x[k], z[k])) { rows.push(null); continue; }
+    if (inside[k]) { rows.push(null); continue; }
+    if (fade) {
+      const a = Math.max(0, Math.min(1, (runEnd[k] - s[k]) / MOUTH_FADE_M));
+      acc.col.push(1, 1, 1, a, 1, 1, 1, a);
+    }
     const [nx, nz] = pathNormal(x, z, k);
     const y = surface[k];
     const v = s[k] / 6;
@@ -149,20 +167,32 @@ function courseWater(c: WaterCourse, acc: Acc, surface: number[], x: number[], z
   addStrip(acc, rows);
 }
 
-function courseFoam(c: WaterCourse, acc: Acc, surface: number[], x: number[], z: number[]): void {
+/** `s` and `fade`: the Saltcut's bank foam fades out with its ribbon over the last MOUTH_FADE_M metres (G3 N5). */
+function courseFoam(c: WaterCourse, acc: Acc, surface: number[], x: number[], z: number[], s?: number[], fade = false): void {
   const hw = c.width / 2;
+  const inside: boolean[] = x.map((px, k) => insideBody(px, z[k]));
+  const runEnd = new Array<number>(x.length).fill(0);
+  if (s) {
+    for (let k = x.length - 1; k >= 0; k--) {
+      if (inside[k]) continue;
+      runEnd[k] = k === x.length - 1 || inside[k + 1] ? s[k] : runEnd[k + 1];
+    }
+  }
   for (const side of [1, -1]) {
     const rows: (Row | null)[] = [];
     for (let k = 0; k < x.length; k++) {
-      if (insideBody(x[k], z[k])) { rows.push(null); continue; }
+      if (inside[k]) { rows.push(null); continue; }
       const [nx, nz] = pathNormal(x, z, k);
       const y = surface[k] + FOAM_LIFT;
+      const f = fade && s ? Math.max(0, Math.min(1, (runEnd[k] - s[k]) / MOUTH_FADE_M)) : 1;
       const far = side * (hw + 0.3), near = side * (hw - 0.6 + 0.15 * shoreNoise(k, side));
       // The first vertex must sit on the +normal side: order by signed offset, larger first.
       const outer: Vtx = [x[k] + nx * far, y, z[k] + nz * far, 0, 0];
       const inner: Vtx = [x[k] + nx * near, y, z[k] + nz * near, 0, 0];
       const br = 0.75 + 0.25 * (0.5 + 0.5 * shoreNoise(k * 1.7, 4 + side));
-      acc.col.push(br, br, br, br, br, br);
+      // Bank foam: solid at the water's edge, thinner toward the water (the colours follow the row order).
+      if (far > near) acc.col.push(br, br, br, f, br, br, br, 0.4 * f);
+      else acc.col.push(br, br, br, 0.4 * f, br, br, br, f);
       rows.push(far > near ? [outer, inner] : [inner, outer]);
     }
     addStrip(acc, rows);
@@ -220,18 +250,71 @@ function bodyGrid(w: StillWater, level: number): Acc {
   return acc;
 }
 
+/** Row spacing of a body's shore foam, metres. */
+const FOAM_ROW_M = 3;
+/** The foam band sticks this far out past the waterline (it hides the seam), metres. */
+const FOAM_OUT_M = 0.6;
+
+export interface FoamSample { width: number; alpha: number }
+
+/**
+ * Pure: the shore foam along a shore of `perimeterM` metres, one sample per ~FOAM_ROW_M metres (clamped to 64..2400
+ * samples, so the last row closes the loop). `width` is the band's width in metres (base * (1 +- 0.5): three sines of
+ * the arc length at ~23, ~9 and ~4.7 m); `alpha` is 0 on 25-35 % of the shore (gaps of 3-12 m) and rises to 1 between.
+ */
+export function shoreFoamProfile(perimeterM: number, base: number, seed = 1): FoamSample[] {
+  const n = Math.max(64, Math.min(2400, Math.ceil(perimeterM / FOAM_ROW_M)));
+  const rnd = mulberry32(seed * 7919 + 13);
+  const TAU = Math.PI * 2;
+  const wl = [23, 9, 4.7], gl = [31, 13, 6.5];
+  const wp = wl.map(() => rnd() * TAU), gp = gl.map(() => rnd() * TAU);
+  const wk = [0.5, 0.3, 0.2];
+  const out: FoamSample[] = [];
+  for (let i = 0; i <= n; i++) {
+    // Wrap the arc length onto whole wavelengths of the longest sine so the loop closes smoothly enough.
+    const sm = (perimeterM * i) / n;
+    let n1 = 0, g = 0;
+    for (let j = 0; j < 3; j++) {
+      n1 += wk[j] * Math.sin((sm * TAU) / wl[j] + wp[j]);
+      g += wk[j] * Math.sin((sm * TAU) / gl[j] + gp[j]);
+    }
+    n1 = Math.max(-1, Math.min(1, n1 * 1.5));
+    const t = Math.max(0, Math.min(1, (g + 0.23) / 0.18));
+    out.push({ width: base * (1 + 0.5 * n1), alpha: t * t * (3 - 2 * t) });
+  }
+  return out;
+}
+
 function bodyFoam(w: StillWater, level: number): Acc {
   const acc: Acc = { pos: [], uv: [], idx: [], col: [] };
   const y = level + FOAM_LIFT;
+  // Perimeter from 512 shore samples.
+  let perimeter = 0;
+  let prev = shorePoint(w, 0);
+  for (let i = 1; i <= 512; i++) {
+    const q = shorePoint(w, (i / 512) * Math.PI * 2);
+    perimeter += Math.hypot(q.x - prev.x, q.z - prev.z);
+    prev = q;
+  }
+  const base = (WATER.bodies as Record<string, { crest?: number }>)[w.id]?.crest !== undefined ? 4.5 : 2.6;
+  const seed = [...w.id].reduce((a, ch) => a + ch.charCodeAt(0), 1);
+  const prof = shoreFoamProfile(perimeter, base, seed);
+  const n = prof.length - 1;
   const rows: Row[] = [];
-  for (let k = 0; k <= FAN_SEGMENTS; k++) {
-    const p = shorePoint(w, (k / FAN_SEGMENTS) * Math.PI * 2);
-    const f = 0.985 + 0.007 * shoreNoise(k, 1.3);
-    const inner: Vtx = [w.cx + (p.x - w.cx) * f, y, w.cz + (p.z - w.cz) * f, 0, 0];
-    const br = 0.75 + 0.25 * (0.5 + 0.5 * shoreNoise(k * 1.9, 7.1));
-    acc.col.push(br, br, br, br, br, br);
-    const outer: Vtx = [w.cx + (p.x - w.cx) * 1.005, y, w.cz + (p.z - w.cz) * 1.005, 0, 0];
-    // Travel runs with increasing angle, so the inner rim is the +normal side: first = inner.
+  for (let k = 0; k <= n; k++) {
+    const p = shorePoint(w, (k / n) * Math.PI * 2);
+    // Unit direction from the shore point toward the body centre.
+    let dx = w.cx - p.x, dz = w.cz - p.z;
+    const l = Math.hypot(dx, dz) || 1;
+    dx /= l; dz /= l;
+    const { width, alpha } = prof[k];
+    const inner: Vtx = [p.x + dx * width, y, p.z + dz * width, 0, 0];
+    const outer: Vtx = [p.x - dx * FOAM_OUT_M, y, p.z - dz * FOAM_OUT_M, 0, 0];
+    const br = 0.95 + 0.05 * (0.5 + 0.5 * shoreNoise(k * 1.9, 7.1));
+    // Whitest at the waterline, fading out toward open water. Travel runs with increasing angle: first = inner.
+    // A gap keeps a faint lace (0.2) so the shore is never bare; the inner edge keeps a trace of it.
+    const a = 0.2 + 0.8 * alpha;
+    acc.col.push(br * 0.88, br * 0.88, br * 0.92, a * 0.18, br, br, br, a);
     rows.push([inner, outer]);
   }
   addStrip(acc, rows);
@@ -256,14 +339,18 @@ export function buildWaterMeshes(scene: THREE.Scene): WaterMeshes {
 
   const bodyTexs = new Map<string, THREE.CanvasTexture>();
   const waterMats = new Map<number, THREE.MeshStandardMaterial>();
+  const makeWaterMat = (layer: number, map: THREE.Texture, vertexColors = false): THREE.MeshStandardMaterial => {
+    const m = flatLayer(new THREE.MeshStandardMaterial({
+      color: 0xffffff, map, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.88, vertexColors,
+    }), layer);
+    applyWaveShader(m, waveU);
+    return m;
+  };
   const waterMat = (layer: number, map: THREE.Texture): THREE.MeshStandardMaterial => {
     const key = layer * 1000 + (map === bodyTex ? 1 : 0);
     let m = waterMats.get(key);
     if (!m) {
-      m = flatLayer(new THREE.MeshStandardMaterial({
-        color: 0xffffff, map, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.88,
-      }), layer);
-      applyWaveShader(m, waveU);
+      m = makeWaterMat(layer, map);
       waterMats.set(key, m);
     }
     return m;
@@ -285,7 +372,7 @@ export function buildWaterMeshes(scene: THREE.Scene): WaterMeshes {
     }
     return m;
   };
-  const foamMat = flatLayer(new THREE.MeshLambertMaterial({ color: WATER.foam, transparent: true, opacity: 0.45, vertexColors: true }), FOAM_LAYER);
+  const foamMat = flatLayer(new THREE.MeshLambertMaterial({ color: WATER.foam, transparent: true, opacity: 0.8, vertexColors: true }), FOAM_LAYER);
 
   /** `waves`: a surface the wave field displaces (gets the aWaveScale attribute and a grown bounding sphere). */
   const add = (name: string, geometry: THREE.BufferGeometry, material: THREE.Material, waves: boolean): void => {
@@ -310,12 +397,14 @@ export function buildWaterMeshes(scene: THREE.Scene): WaterMeshes {
     const p = courseProfile(c.id);
     if (!p) continue;
     const water: Acc = { pos: [], uv: [], idx: [], col: [] };
-    courseWater(c, water, p.surface, p.x, p.z, p.s);
+    const mouth = c.id === 'saltcut';
+    courseWater(c, water, p.surface, p.x, p.z, p.s, mouth);
     const layer = COURSE_LAYER[c.id] ?? LAYER.area;
-    add(`water:${c.id}`, geometryOf(water), waterMat(layer, riverTex), true);
+    // The Saltcut has its own material (rgba vertex colours) so its mouth can fade into the sea.
+    add(`water:${c.id}`, geometryOf(water), mouth ? makeWaterMat(layer, riverTex, true) : waterMat(layer, riverTex), true);
 
     const foam: Acc = { pos: [], uv: [], idx: [], col: [] };
-    courseFoam(c, foam, p.surface, p.x, p.z);
+    courseFoam(c, foam, p.surface, p.x, p.z, p.s, mouth);
     add(`water-foam:${c.id}`, geometryOf(foam), foamMat, false);
   }
 
@@ -331,7 +420,7 @@ export function buildWaterMeshes(scene: THREE.Scene): WaterMeshes {
   return {
     update(dt: number) {
       washT += dt;
-      foamMat.opacity = 0.38 + 0.1 * Math.sin(washT * 0.5);
+      foamMat.opacity = 0.8 + 0.06 * Math.sin(washT * 0.5);
       for (const t of bodyTexs.values()) t.offset.x += 0.01 * dt;
       riverTex.offset.y -= (WATER.flowSpeed / 6) * dt;
       bodyTex.offset.x += 0.01 * dt;

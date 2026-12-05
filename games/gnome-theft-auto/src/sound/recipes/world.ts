@@ -45,6 +45,23 @@ const stepAsphalt: Recipe = (c, out, t, info) => {
   return Math.max(0.06, hh.dt + 0.06);
 };
 
+// Built floors: wood is a hollow knock, stone a hard dry tick.
+const stepWood: Recipe = (c, out, t, info) => {
+  const hh = heelToe(info);
+  tone(c, out, 'sine', t, 0.07, pitch(info, 320), pitch(info, 190), stepLevel(info, 0.22));
+  burst(c, out, t, 0.04, 'bandpass', pitch(info, 900), pitch(info, 600), stepLevel(info, 0.14), 3);
+  heelHit(c, out, t, hh, 0.04, 'bandpass', pitch(info, 900), pitch(info, 600), stepLevel(info, 0.14), 3);
+  return Math.max(0.09, hh.dt + 0.09);
+};
+
+const stepStone: Recipe = (c, out, t, info) => {
+  const hh = heelToe(info);
+  burst(c, out, t, 0.02, 'highpass', pitch(info, 3200), pitch(info, 3200), stepLevel(info, 0.18));
+  heelHit(c, out, t, hh, 0.02, 'highpass', pitch(info, 3200), pitch(info, 3200), stepLevel(info, 0.18));
+  tone(c, out, 'sine', t, 0.035, pitch(info, 260), pitch(info, 170), stepLevel(info, 0.14));
+  return Math.max(0.06, hh.dt + 0.06);
+};
+
 const stepIce: Recipe = (c, out, t, info) => {
   burst(c, out, t, 0.02, 'highpass', pitch(info, 4500), pitch(info, 4500), stepLevel(info, 0.15));
   tone(c, out, 'sine', t, 0.03, pitch(info, 1800), pitch(info, 1800), stepLevel(info, 0.05));
@@ -288,6 +305,8 @@ export const WORLD_RECIPES: RecipeTable<StepSoundId | WorldOnlySoundId> = {
   'step-dirt': stepDirt,
   'step-gravel': stepGravel,
   'step-water': stepWater,
+  'step-wood': stepWood,
+  'step-stone': stepStone,
   'splash-small': splashSmall,
   'splash-big': splashBig,
   'shop-bell': shopBell,

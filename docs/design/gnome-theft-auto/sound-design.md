@@ -44,7 +44,7 @@ audio.ts master 0.5 (-6 dB)
 | World one-shots | bus `world` x World slider (`gta.vol.world`) | 0 dB at slider 1 | Each sound's own peak is at most 0.5 (recipes), then distance falloff. |
 | Ambience beds + spots | bus `ambience` x Ambience slider (`gta.vol.ambience`) | 0 dB at slider 1 | Bed layers are tiny: 0.01-0.06 each (-40 to -24 dB). They are a floor, not a feature. |
 | Cutscene cue (music, beds, stingers, foley) | `CUE_LEVEL` 0.9 | -0.9 dB | Music pads peak at `PAD_PEAK` 0.1. Cue sound is not ducked by the world duck. |
-| Music / radio | `@lawn/music` volume 0..1 | 0 dB | Cutscenes set it with the `radio` step (below). |
+| Music / radio | `@lawn/music` volume 0..1, plus the Radio and music slider (`gta.vol.music`, default 1; also scales the cue pads) | 0 dB at slider 1 | Cutscenes set it with the `radio` step (below). |
 | Player sfx and UI | straight to master | 0 dB | Not ducked. Menu and shop sounds are short and dry. |
 
 ### Ducking and muffling
@@ -53,6 +53,7 @@ audio.ts master 0.5 (-6 dB)
 | --- | --- | --- |
 | Cutscene runs: world + ambience duck | 0.3 (-10.5 dB), fade 0.35 s in, 0.6 s out | `sound/index.ts` `duck('cutscene', 0.3)` |
 | Shop open: world + ambience duck, shop bell in, door creak out | 0.45 (-6.9 dB) | `duck('shop', 0.45)` |
+| Mission call / briefing: radio duck | 0.35 (-9.1 dB), 0.3 s in, 0.6 s out | `radio.setCallDuck(on)`, from the briefing's `onActiveChange` |
 | Several ducks at once | the deepest wins (`duckLevel` takes the minimum) | `sound/spatial.ts` |
 | Not ducked | voices, cutscene cue, music and radio, player sfx | by design: the duck is on world + ambience only |
 | Radio during a scene | `script.radio` or 0.25 (-12 dB) by default; `{ do: 'radio', level }` changes it; `stopAll` puts it back to 1 | `cutscene/director.ts`, `cue.radio()` |

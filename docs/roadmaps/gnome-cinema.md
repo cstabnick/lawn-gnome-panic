@@ -5,7 +5,7 @@ trailer for Gnome Theft Auto: a skydive with the parachute opening as the plane 
 moments, fake rave reviews over the picture, "Powered by gnomeAI" at the end, scored with GTA radio songs.
 
 Foundation (planner): the game scaffold, `src/config.ts` (all contracts + the timeline), `director.ts`, `stage.ts`,
-`sets.ts`, `main.ts`, stubs, `snap.mjs`; Club Gnome's GNOMEPLEX building and spot in Links Park; docs and lore (R-255).
+`sets.ts`, `main.ts`, stubs, `snap.mjs`; Club Gnome's GNOMEPLEX building and spot in Links Park; docs and lore (R-279).
 
 | Epic | Done when | Issues |
 |---|---|---|

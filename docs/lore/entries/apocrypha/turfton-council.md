@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Zoning Board, The Council]
 sources: [docs/lore/rulings.md, docs/design/gnome-theft-auto/society.md, docs/design/gnome-theft-auto/story.md, games/gnome-theft-auto/src/city/cityCast.ts]

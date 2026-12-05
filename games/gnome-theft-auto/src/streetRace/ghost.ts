@@ -67,6 +67,39 @@ export function ghostPose(g: GhostTrace, t: number): { x: number; y: number; z: 
   return { x: lerp(0), y: lerp(1), z: lerp(2), yaw };
 }
 
+/**
+ * The ghost's race time when it passes a gate at (x, z): the first close pass of the trace at or after `afterT` (so a
+ * multi-lap trace gives the right lap), interpolated along the nearer of the two segments around the nearest sample.
+ * Null when the ghost never comes within `reach` m of it.
+ */
+export function ghostTimeAtGate(g: GhostTrace, gate: { x: number; z: number }, afterT = 0, reach = 40): number | null {
+  const n = Math.floor(g.pts.length / 4);
+  if (n === 0) return null;
+  const px = (k: number) => g.pts[k * 4] / 10;
+  const pz = (k: number) => g.pts[k * 4 + 2] / 10;
+  const d = (k: number) => Math.hypot(px(k) - gate.x, pz(k) - gate.z);
+  let k = Math.max(0, Math.ceil(afterT * g.hz));
+  // Walk to the first sample within reach, then downhill to the local minimum of the distance.
+  while (k < n && d(k) > reach) k++;
+  if (k >= n) return null;
+  while (k + 1 < n && d(k + 1) < d(k)) k++;
+  let bestT = k / g.hz;
+  let bestD = d(k);
+  for (const j of [k - 1, k + 1]) {
+    if (j < 0 || j >= n) continue;
+    const ax = px(k), az = pz(k), bx = px(j), bz = pz(j);
+    const vx = bx - ax, vz = bz - az;
+    const len2 = vx * vx + vz * vz;
+    const u = len2 > 0 ? Math.min(1, Math.max(0, ((gate.x - ax) * vx + (gate.z - az) * vz) / len2)) : 0;
+    const dd = Math.hypot(ax + vx * u - gate.x, az + vz * u - gate.z);
+    if (dd < bestD) {
+      bestD = dd;
+      bestT = (k + (j - k) * u) / g.hz;
+    }
+  }
+  return Math.min(bestT, g.time);
+}
+
 /** The browser's localStorage, or null when absent or blocked (the access itself can throw). */
 function defaultStorage(): Storage | null {
   try {

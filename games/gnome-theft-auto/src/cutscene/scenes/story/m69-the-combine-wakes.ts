@@ -27,6 +27,8 @@ const HE = coverage('ernie', 'player', 1);
 const C1: Vec2 = [-293, -103];
 const C2: Vec2 = [-276, -86];
 const C3: Vec2 = [-262, -72];
+/** The yard behind the Heap where the Combine slept, empty now (it stood here in m68's last shot). */
+const YARD_EMPTY: Vec2 = [-232, -66];
 const FACE_HEAP = (p: Vec2): number => Math.atan2(-232 - p[0], -42 - p[1]);
 
 /**
@@ -61,6 +63,10 @@ export const M69_INTRO: SceneScript = {
     { do: 'say', who: 'ernie', text: 'Furnace went out. First time in forty years. ...Years.' },
     cut(HE.single('player', 'mcu', { height: 'low' })),
     { do: 'gesture', who: 'player', name: 'think', s: 1.0 },
+    // Where it slept: the yard behind the Heap, a flattened oblong of grass and nothing in it (R-235 (9)).
+    cut({ kind: 'dolly', from: up(-216, -50, 2.2), to: up(-221, -55, 1.7), look: up(YARD_EMPTY[0], YARD_EMPTY[1], 0.5), s: 3.4, fov: 46 }),
+    { do: 'sfx', id: 'rustle', at: up(YARD_EMPTY[0], YARD_EMPTY[1], 1), gain: 0.25, async: true },
+    { do: 'wait', s: 3.4 },
     // Turn: the ridge behind him lights up.
     cut(shot('ernie', 'ms', { toward: 'player', side: -40 })),
     { do: 'spawn', id: 'combine', at: C2, yaw: FACE_HEAP(C2) },
@@ -86,7 +92,7 @@ export const M69_INTRO: SceneScript = {
     { do: 'spawn', id: 'combine', at: C3, yaw: FACE_HEAP(C3) },
     { do: 'sfx', id: 'engine-rev', at: up(C3[0], C3[1], 3), gain: 0.7, async: true },
     { do: 'shake', amp: 0.04, s: 2.4 },
-    { do: 'wait', s: 2.6 },
+    { do: 'wait', s: 4.2 },
   ],
 };
 
@@ -183,6 +189,8 @@ export const M69_OUTRO: SceneScript = {
   music: 'tension',
   ambience: 'street',
   radio: 0,
+  // G12#11: no pedestrian or car crosses the junction while Hyssop says "Stop." (actors and cameras are all inside r 40).
+  clearArea: { at: [-12, 0], r: 40 },
   direction: { notes: `${NOTES}m69-the-combine-wakes-outro.md`, kind: 'outro' },
   actors: [
     { id: 'hyssop', preset: 'hyssop', held: 'stop-sign-lollipop', at: X_HYSSOP.at, yaw: X_HYSSOP.yaw },
@@ -226,7 +234,7 @@ export const M69_OUTRO: SceneScript = {
     { do: 'wait', s: 1.8 },
     // Chard, on the verge, hard hat in both hands: what a straight line is.
     cut(XC.single('chard', 'mcu')),
-    { do: 'say', who: 'chard', text: 'That is a good straight line. I would have built on it.' },
+    { do: 'say', who: 'chard', text: 'North first, then down. That is a good straight line. I would have built on it.' },
     ...reaction('player', { toward: 'chard', gesture: 'nod', hold: 'pause', side: 25 }),
     // Button: Hyssop hands the player a note; the lollipop is still up.
     cut(XH.single('hyssop', 'mcu')),

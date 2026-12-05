@@ -11,7 +11,7 @@ import { BRIM_GAP_SPOTS } from './defs/brimGapRoad';
 import { BRIM_WALK_SPOTS } from './defs/brimWalk';
 import { HATBAND_SPOTS } from './defs/hatband';
 import { HATBRIM_PADS } from './defs/hatbrimPads';
-import { padLocal } from './pads';
+import { padDistance, padLocal } from './pads';
 import { ROUTES } from './routes';
 import type { PadDef, RouteDef, RouteSpot } from './types';
 
@@ -314,7 +314,8 @@ describe('the Brim Walk', () => {
 
   it('starts at the Mittenholt stile, away from the road, and ends at the tarn bothy', () => {
     expect((WALK.def as RouteDef).kind).toBe('trail');
-    expect(WALK.def.width).toBe(2.5);
+    expect(WALK.def.width).toBeGreaterThanOrEqual(1.2);
+    expect(WALK.def.width).toBeLessThanOrEqual(1.4);
     expect(WALK.length()).toBeGreaterThanOrEqual(1500);
     expect(WALK.length()).toBeLessThanOrEqual(2600);
     expect(dist(S[0].x, S[0].z, MITTENHOLT.x, MITTENHOLT.z)).toBeLessThanOrEqual(90);
@@ -324,12 +325,26 @@ describe('the Brim Walk', () => {
     for (const p of S) expect(rectDist(p.x, p.z, TARN), `tarn at s=${p.s.toFixed(0)}`).toBeGreaterThanOrEqual(12);
   });
 
-  it('keeps its grade under 0.45 and curves at 4 m radius or more', () => {
+  it('keeps its grade under 1.25 (a footpath hugs the land and scrambles where it is steep) and curves at 4 m radius or more', () => {
     const g = maxGrade(WALK);
-    expect(g.grade, `grade at s=${g.s.toFixed(0)}`).toBeLessThanOrEqual(0.45);
+    expect(g.grade, `grade at s=${g.s.toFixed(0)}`).toBeLessThanOrEqual(1.25);
     expect(maxCurv(WALK)).toBeLessThanOrEqual(0.25);
     const c = maxCutFill(WALK);
-    expect(c.v, `cut/fill at s=${c.s.toFixed(0)}`).toBeLessThanOrEqual(8);
+    expect(c.v, `cut/fill at s=${c.s.toFixed(0)}`).toBeLessThanOrEqual(3);
+  });
+
+  it('cuts and fills at most 0.3 m on the Bobble\'s dome (against the land smoothed over 5 m: a rock under 2 m wide is not ground)', () => {
+    const near = BRIM_WALK_SPOTS.summit;
+    let worst = 0, at = '';
+    for (let i = 2; i < S.length - 2; i++) {
+      if (dist(S[i].x, S[i].z, near.x, near.z) > 60) continue;
+      if (nearest(ROAD, S[i].x, S[i].z).d < 14) continue; // the road crossing is the road's cut
+      let sum = 0;
+      for (let k = -2; k <= 2; k++) sum += naturalHeightAt(S[i + k].x, S[i + k].z);
+      const d = Math.abs(WALK.roadTopAt(S[i], 0) - sum / 5);
+      if (d > worst) { worst = d; at = `s=${S[i].s.toFixed(0)} (${S[i].x.toFixed(0)},${S[i].z.toFixed(0)})`; }
+    }
+    expect(worst, `cut/fill ${worst.toFixed(2)} m at ${at}`).toBeLessThanOrEqual(0.3);
   });
 
   it('climbs Old Pate, crosses the road once at the gap, summits the Bobble and crosses the Hatband once', () => {
@@ -383,9 +398,17 @@ describe('the Hatbrim pads', () => {
     }
     const cafe = by.get('cafe-terrace')!;
     expect(Math.max(cafe.hw, cafe.hd) * 2).toBeGreaterThanOrEqual(26);
-    expect(cafe.surface).toBe('asphalt');
-    expect(by.get('summit-platform')!.surface).toBe('rock');
+    expect(cafe.surface).toBe('gravel');
+    expect(by.get('summit-platform')!.surface).toBe('snow');
     expect(by.get('bothy-terrace')!.surface).toBe('dirt');
+  });
+
+  it('makes the summit pad small and round (2.5 m radius at most), with the summit spot inside it', () => {
+    const sum = HATBRIM_PADS.find((p) => p.id === 'summit-platform')!;
+    expect(sum.round).toBe(true);
+    expect(sum.hw).toBeLessThanOrEqual(2.5);
+    expect(padDistance(sum, BRIM_WALK_SPOTS.summit.x, BRIM_WALK_SPOTS.summit.z)).toBe(0);
+    expect(padDistance(sum, sum.x + sum.hw * 0.8, sum.z + sum.hw * 0.8), 'a corner of its old square is off the pad').toBeGreaterThan(0);
   });
 
   it('keeps every pad off every other route\'s road', () => {

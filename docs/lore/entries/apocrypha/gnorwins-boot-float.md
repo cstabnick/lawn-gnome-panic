@@ -12,7 +12,7 @@ sources: [docs/design/gnome-theft-auto/story.md]
 related: [founders-trim-day, turfton-amphitheater, pip-potsworth]
 ---
 
-A thirty-foot papier-mâché parade float shaped like Gnorwin Clayfoot's mud-caked boot, built on a tractor chassis with a confetti-and-acorn horn cannon.
+A papier-mâché parade float the size of a shed, shaped like Gnorwin Clayfoot's mud-caked boot, built on a tractor chassis with a confetti-and-acorn horn cannon.
 
 ## Story: The Tribunal Crasher
 

@@ -3,13 +3,17 @@
 // cutscene-only Grand Combine, prefab grand-combine-boss at the boss runner's scale 5, its opened deck, the beacon fire).
 // - e70a-bobble-dawn: the Bobble, the Hatbrim's summit (R-234), where Hogweed stood the beacon in row 64 p2 and lights it
 //   at dawn on the longest day (p1 intro's hook).
+// - e70a-crossing-dawn: the downtown crossing (the z = 0 road at the meridian) at dawn, where row 69 leaves the player
+//   and Tansy waits by the Zero-Turn (the giver meridian-crossing, defined in 70a-even-cut.ts and staged in s69's
+//   m69-crossing): p1 intro's last beat and the chapter title, looking north up the closed meridian (G12#1, FX24).
 // - e70a-camp-dawn: inside the coalition camp's ring at the overlook (W16, worldChanges/rows/coalitionCamp.ts, centre
 //   (246, 82), ring 9): the camera stands in the gap between the Underspanners' tent (81 deg) and the Unmowed's (133 deg)
 //   and looks north over the crate table (p1 intro's montage).
 // - e70a-meridian: the meridian (the x = 0 road) north of downtown, where the Vanguard walked in front of the Combine and
-//   the boss runner starts it (z -240, rolling south, +z). p1 outro, p2 intro's key, p2 outro's landing.
+//   the boss runner starts it (z -240, rolling south, +z: it went to the top first and cuts downwards). p1 outro, p2
+//   intro's key and the copter lift, p2 outro's landing and the slide off the tail to the road (G12#7).
 // - e70a-overlook-plane: the open dust east of the safehouse where the air-drop objective spawns the plane (planeAt
-//   (305, 40)): p2 intro's button.
+//   (305, 40)): p2 intro's button, where Diggs's copter sets the player down beside it (G12#1, FX24).
 // The montage also stands on existing stages (USES below): the canal, the Dirt Bowl's tower, the Burrow Door, Café
 // Pardon's terrace, the Brassknock forecourt, the Anthill forecourt, and the safehouse map table.
 import { cam, car, mark, type Stage } from '../kit';
@@ -19,6 +23,8 @@ const P2 = 'ch5-even-cut-p2';
 const BOTH = [P1, P2];
 /** The beacon's iron basket on the Bobble's highest stones (as row 64 p2 stood it). */
 const BEACON: [number, number] = [697.4, -1688.4];
+/** The giver meridian-crossing's exit (70a-even-cut.ts): where the player stands when p1 starts. */
+const CROSS_PLAYER: [number, number] = [-12.5, 5.5];
 
 export const STAGES: readonly Stage[] = [
   {
@@ -42,6 +48,32 @@ export const STAGES: readonly Stage[] = [
     ],
     walks: [],
     vehicles: [],
+    paths: [],
+    set: [],
+  },
+  {
+    id: 'e70a-crossing-dawn',
+    name: 'The downtown crossing at dawn, Tansy by the Zero-Turn, the meridian closed to the north',
+    region: 'turfton',
+    center: [-12, 4],
+    radius: 12,
+    facing: Math.PI,
+    time: 'dawn',
+    built: 'existing',
+    usedBy: [P1],
+    look: 'The empty junction after the machine has gone by: shutters down, the amber lights blinking, a red mower on the south kerb, striped barriers across the mouth of the meridian and a long straight road going north into the light.',
+    sounds: 'An amber light ticking, a mower engine cooling, and a long way north a diesel the size of a street.',
+    marks: [
+      mark('tansy', [-10.2, 4.4], CROSS_PLAYER, 'stand', 'by the Zero-Turn on the south kerb, the leaf-blower cannon slung'),
+      mark('player', CROSS_PLAYER, [-10.2, 4.4], 'stand', 'where row 69 left them, a pace off the kerb (the giver exit)'),
+    ],
+    cameras: [
+      cam('crossing-north', [-1, 1.25, -12], [-11, 1.4, 4.8], 'from the mouth of the closed meridian, past the barriers: the two of them on the kerb, looking up the road they are about to take', 40),
+    ],
+    walks: [],
+    vehicles: [
+      car('e70a-zero-turn', 'parked', 'zero-turn', [-7.4, 6.8], -Math.PI / 2, 'tansy', "Tansy's Zero-Turn, pulled up on the kerb"),
+    ],
     paths: [],
     set: [],
   },
@@ -87,12 +119,15 @@ export const STAGES: readonly Stage[] = [
       mark('pip', [1.4, -188.6], [3.2, -192], 'stand', 'p1 outro: off the push-bike, the parachute pack on his back'),
       mark('pip', [1.8, -254.6], 0, 'stand', "p2 intro: at the Combine's tail with the Countess's key in the lock plate"),
       mark('pip', [9.6, -231.4], [0, -240], 'stand', 'p2 outro: on the verge, waving both arms at the deck'),
+      mark('player', [0.5, -247.6], 0, 'stand', "p2 outro: off the Combine's tail onto the road, the silk round them (where p3 begins)"),
     ],
     cameras: [
       cam('road-north', [-7, 2.4, -176], [0, 4, -215], 'over the player in the road: the empty meridian, and far up it the Combine', 50),
       cam('under-low', [4.5, 0.5, -204], [0, 6, -246], 'ground level on the road, looking up the meridian into the Combine coming on', 48),
       cam('deck-high', [-9, 9.5, -254], [0, 5.8, -250], "high off the Combine's west flank onto its rear hull: the shield grates, then the open beige deck", 44),
       cam('sky-low', [5, 0.6, -226], [0, 22, -238], 'low on the road ahead of the machine, straight up at the sky over its deck', 50),
+      cam('lift', [-9, 1.4, -180], [12.5, 3, -201.5], 'p2 intro: low on the road, the copter lifting off the verge with the player aboard', 50),
+      cam('tail-slide', [-6.8, 1.3, -251], [0.5, 2.2, -245], "p2 outro: low on the west verge behind the machine: the player sliding off its tail to the road", 48),
     ],
     walks: [],
     vehicles: [
@@ -121,10 +156,12 @@ export const STAGES: readonly Stage[] = [
     ],
     cameras: [
       cam('plane', [297.6, 1.5, 47.6], [304, 1.4, 40], 'from the safehouse side onto the player at the wing and the plane', 46),
+      cam('copter-land', [292.5, 1.6, 48], [300.5, 1.9, 39.5], "wide from the safehouse side: Diggs's copter coming down on the dust beside the warm plane", 50),
     ],
     walks: [],
     vehicles: [
       car('e70a-plane', 'parked', 'plane', [305, 40], 0, undefined, 'where the air-drop objective spawns the plane (planeAt)'),
+      car('e70a-copter-land', 'pull-up', 'sycamore-copter', [296.6, 37.4], Math.PI / 2, 'diggs', 'Diggs sets the copter down west of the plane and the player climbs out'),
     ],
     paths: [],
     set: [],
@@ -132,11 +169,11 @@ export const STAGES: readonly Stage[] = [
 ];
 
 /**
- * Existing stage id -> this part's quest ids. The safehouse is the giver's (both parts start there and p1's intro ends at
- * its map table); the rest are the montage's places and the two callers'.
+ * Existing stage id -> this part's quest ids. The crossing is the giver's (s69 m69-crossing: both parts' giver,
+ * meridian-crossing); the rest are the montage's places and the two callers'.
  */
 export const USES: Record<string, string[]> = {
-  'dust-safehouse': BOTH,
+  'm69-crossing': BOTH,
   'brenda-throne': [P1],
   'rutbottom-tower': [P1],
   'burrow-door': [P1],

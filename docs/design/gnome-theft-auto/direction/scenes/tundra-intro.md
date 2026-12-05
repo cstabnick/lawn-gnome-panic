@@ -3,14 +3,14 @@
 | | |
 | --- | --- |
 | Scene | `tundra-intro` in `src/cutscene/scenes/story/ch3c.ts` |
-| Played by | quest `ch3-tundra-drift-run` ("Volatile on Ice", story row 53) as its intro, given at the Frozen Birdbath Basin |
-| Kind and length | `intro`, aim 30-60 s; 38.0 s at Normal text speed, no faults |
+| Played by | quest `ch3-tundra-drift-run` ("The Stopping Stone", story row 53; retitled in FX23) as its intro, given at the Frozen Birdbath Basin |
+| Kind and length | `intro`, aim 30-60 s; 49.4 s at Normal text speed, no faults (FX23) |
 | Where, when | stage `birdbath-basin` (the parked ice-packed Zero-Turn); dusk, `sky: 'golden'` |
 | Before / after | before: the Test Cut and the night the longest day was named (row 52). After: the drive east across the Ring Road with the Stone; then `tundra-outro` |
 
 ## 1. Purpose in the story
 
-The Previously, in one breath (the Combine cut its test line, Vesper named the day), and one sincere beat: Elder Bracken
+Loam's reaction to the broadcast, in one breath (the whole Fells heard it), and one sincere beat: Elder Bracken
 lends the Stopping Stone. Lent, not given. The only thing that ever stopped one of the machines goes into a Zero-Turn
 seat, and Bracken says so in words. Pip, steadier with his glued arm, is told to "hold the arm level": the elder who
 shamed him in Mossy Wood now trusts him with a sentence. No jokes near Bracken; the horn gag comes after, and Bracken
@@ -32,7 +32,8 @@ does not blink.
 
 ## 4. Subtext
 
-- "One. Nothing since." is Bracken saying the Stone is a promise, not a weapon.
+- "The last machine that came for the Unmowed met this, and turned round." is Bracken saying what the Stone did, and
+  that it is a promise, not a weapon (FX23, G11#20).
 - "Hold the arm level" is Bracken forgiving Pip without using the word.
 
 ## 5. Beat sheet
@@ -40,7 +41,7 @@ does not blink.
 | # | Time | Beat | What happens (picture first, then words) |
 | --- | --- | --- | --- |
 | 1 | 0-6 | Hook | Bracken carries the Stone across the basin ice, slow |
-| 2 | 6-13 | Previously | Loam: the cut line, the named day |
+| 2 | 6-13 | Reaction | Loam: the whole Fells heard it (no news repeated) |
 | 3 | 13-18 | Loading | The Stone goes into the seat; a thud, a creak; Loam bows |
 | 4 | 18-30 | Turn | "I lend it. I do not give it." The player's promise; Bracken's nod |
 | 5 | 30-38 | Button | Bracken to Pip; Loam's blessing; Pip honks; Bracken does not blink |
@@ -55,12 +56,14 @@ Pip ms for the horn; Bracken mcu held, unmoved.
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Loam | The Combine cut its line through Hedgeworth. Vesper has named the day. | the Previously |
-| Bracken | This Stone stopped one machine. One. Nothing since. | |
+| Loam | The whole Fells heard it, my child. Even the ice sat up. | a reaction, not a recap (G11#20) |
+| Bracken | The last machine that came for the Unmowed met this, and turned round. | what it stopped (G11#20) |
 | Bracken | I lend it. I do not give it. Bring it back uncracked. | |
 | Player | Uncracked. I will. | |
 | Bracken | Potsworth. Hold the arm level, and the load will follow. | |
 | Pip | Level. Yes, Elder. | |
+| Pip | Bracken made me carry the scarf! All the way down from the wood! | why Pip is at the Basin (G11#31), to the player |
+| Pip | I didn't try it on. ...I tried it on once. | his self-undoing second sentence |
 | Loam | Go with the Kiln, and keep the ice under you. | |
 
 ## 8. Music and sound
@@ -84,7 +87,7 @@ not stop it either.
 
 ## 11. Self-check
 
-- [x] The Previously is in the first beat; Bracken has no joke.
+- [x] Loam reacts in the first beat (no spoken recap); Bracken has no joke; Pip's scarf is the one laugh, after the lending.
 - [x] Every line is under 16 words.
 - [x] One side of the line per conversation.
 - [x] `npm run cutscene-report` shows the scene OK.

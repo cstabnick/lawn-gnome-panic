@@ -122,7 +122,8 @@ export const KILN_RESIN_INTRO: SceneScript = {
 function hook(): SceneScript['steps'] {
   const L = coverage('loam', 'pip', 1);
   return [
-    // The Previously: the basin at dusk, Pip shivering on his bench, one sleeve empty.
+    // The basin at dusk, Pip shivering on his bench, one sleeve empty.
+    { do: 'face', who: 'loam', at: 'pip', s: 0.3, async: true },
     cut(spot(BASIN, 'wide')),
     { do: 'sfx', id: 'cloth', at: 'pip', gain: 0.5, async: true },
     { do: 'gesture', who: 'pip', name: 'flinch', s: 1.2, async: true },
@@ -136,7 +137,7 @@ function hook(): SceneScript['steps'] {
     cut(L.single('loam', 'mcu')),
     { do: 'sfx', id: 'knock', at: 'loam' },
     { do: 'gesture', who: 'loam', name: 'lean', s: 1.0, async: true },
-    { do: 'say', who: 'loam', text: 'And the jar is empty. The Kiln is not a patient god.' },
+    { do: 'say', who: 'loam', text: "And the jar is empty. The Kiln isn't a patient god." },
     cut(L.single('pip', 'mcu')),
     { do: 'say', who: 'pip', text: 'How empty? A-little-bit empty?' },
     cut(L.single('loam', 'mcu')),
@@ -154,6 +155,7 @@ function arrangeBasin(): SceneScript['steps'] {
   const P = coverage('plow1', 'plow2', 1);
   return [
     // Loam sends the player up the highway.
+    { do: 'face', who: 'loam', at: 'player', s: 0.4, async: true },
     cut(M),
     { do: 'say', who: 'loam', text: 'The northern shrine weeps fresh resin. Up the highway, past the bend.' },
     ...reaction('player', { toward: 'loam', size: 'mcu', hold: 'pause' }),
@@ -169,11 +171,13 @@ function arrangeBasin(): SceneScript['steps'] {
     { do: 'music', track: 'frost', fade: 0.5 },
     cut(spot(BASIN, 'wide')),
     beat('pause'),
+    { do: 'face', who: 'loam', at: 'pip', s: 0.4, async: true },
     cut(L.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'They are salting the ice. Who salts ice?' },
+    { do: 'say', who: 'pip', text: "They're salting the ice! Who salts ice? It's already cold!" },
     cut(L.single('loam', 'mcu')),
     { do: 'say', who: 'loam', text: 'Men who are afraid to skid.' },
     // The job, to the player, then the button.
+    { do: 'face', who: 'loam', at: 'player', s: 0.4, async: true },
     cut(M),
     { do: 'say', who: 'loam', text: 'Bring me the resin. Then hold the basin while it sets.' },
     cut(L.single('pip', 'mcu')),
@@ -225,6 +229,7 @@ export const KILN_RESIN_OUTRO: SceneScript = {
     beat('pause'),
     // 3. The sincere beat: music out, close singles on one side of the line, one held silence.
     { do: 'music', track: null, fade: 0.6 },
+    { do: 'face', who: 'player', at: 'pip', s: 0.3, async: true },
     ...sincere(),
     { do: 'music', track: 'warm', fade: 1.5 },
     // 4. The snail-mail: the scroll, and the note as the scene's only caption.
@@ -245,6 +250,7 @@ export const KILN_RESIN_OUTRO: SceneScript = {
     beat('pause'),
     { do: 'caption', text: null },
     // 5. Pip reads it aloud and takes it badly, then well.
+    { do: 'face', who: 'player', at: 'pip', s: 0.3, async: true },
     cut(PT.single('pip', 'ms')),
     { do: 'say', who: 'pip', text: "'Parts. Out at the edges. Find friends there.' Friends. Out there." },
     { do: 'gesture', who: 'pip', name: 'shrug', s: 1.0, async: true },

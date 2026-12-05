@@ -1,5 +1,5 @@
 // Story row 43 (docs/design/gnome-theft-auto/story-outline.md): Saltbucket Boardwalk. Driftwood phones the player at the Rutbottom
-// Dirt Bowl gate: he crossed the dunes and stands on the Saltwater's shore with a tube hut. The player drives south to the
+// Dirt Bowl gate: he got across the dunes as far as the edge, and stands on the Saltwater's shore with a tube hut. The player drives south to the
 // boardwalk, rides the Spokewheel with Marram Teaspoon (E11: the ride probe) and sees three black HOA barges far out, tow-skis
 // out behind Driftwood's boat to read their numbers (E11: the tow probe), and ends at the hut at dusk, where Driftwood sits
 // in a deckchair with the sea in front of him. The sincere payoff of rows 25 and 32: no gag on top; what is across the
@@ -81,19 +81,19 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['driftwood', 'Previously: I saw the glow and could not cross. Friend, I crossed.'],
-        ['driftwood', 'I have a hut now. Drive south through the dunes to the boardwalk.'],
-        ['driftwood', 'Come and see the Saltwater. Three hundred acorns for the trouble, and the sea for free.'],
+        ['driftwood', "Friend, I made it to the edge. The glow's still out there, same as ever."],
+        ['driftwood', "Steer south through the dunes, friend. They're only slow waves. There's a hut at the boardwalk."],
+        ['driftwood', 'Come and see the Saltwater. The trouble is paid in sea-spray, and the view is free.'],
       ),
       1: call(
-        ['marram', 'First ride is free, pet. Mind the teacups, and look south past the pier.'],
-        ['marram', 'Three black barges, HOA flags. Count them from the top.'],
+        ["marram", "First ride's free, pet! Hold your hat, and look south past the pier."],
+        ['marram', 'Three black barges, HOA flags. Count them from the top, pet!'],
       ),
       2: call(
-        ['driftwood', 'Skis are at the rack. I will tow you out past the third gate.'],
-        ['driftwood', 'Read the numbers off the barges as you go by. I want them written down.'],
+        ['driftwood', "Skis are on the rack. I'll tow you past the third gate. Stand like a mast."],
+        ['driftwood', "Read the numbers off the barges as you pass. I want them in the log."],
       ),
-      3: call(['driftwood', 'Numbers noted. Come and sit down, friend. I would like to sit with it.']),
+      3: call(['driftwood', "Numbers noted. Come and sit down, friend. I'd like to sit with it a while."]),
     },
   },
   givers: { 'driftwood-call': CALL_GIVER },

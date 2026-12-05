@@ -43,7 +43,7 @@ export function finishShift(deps: WorkDeps, job: WorkJobId, end: ShiftEnd): PayR
   const prog = levelProgress(s.work[job].xp);
   showShiftCard(deps.ui, {
     icon: def.icon,
-    title: `${def.title} shift: ${def.employer}`,
+    title: `Shift at ${def.employer}`,
     quote: end.quote ?? null,
     stars: end.units.length ? pay.stars : 0,
     lines: end.units.length ? pay.notes : ['Nothing done, nothing paid.'],

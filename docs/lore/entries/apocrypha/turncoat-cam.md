@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Cam, Cameron]
 sources: [docs/design/gnome-theft-auto/characters.md, docs/design/gnome-theft-auto/story-outline.md, games/gnome-theft-auto/src/cutscene/cast.ts, games/gnome-theft-auto/src/cutscene/castIntros.ts, games/gnome-theft-auto/src/homes/data.ts, docs/lore/rulings.md]
@@ -24,7 +24,7 @@ Cam's real name is Cameron (R-071). He sweeps the Side-Valve apron from the prol
 
 Voice: near silent until the betrayal, then short, flat, transactional, ending sentences on the price ("Noted." / "That is fine. It is what it costs.").
 
-Look: the game's preset is a pale cap and a tan shirt, a push-broom in hand (the HOA vest replaces the apron after #35). The bible's first draft said "drab olive cap"; the preset is what players see, so it is pale. Hunched, eyes on the bay and never on the person talking.
+Look: a drab olive cap, no beard, and a Side-Valve work apron, a push-broom in hand (R-280). The HOA's beige valet vest goes on at the Patio Gate in #21 and stays on from #35, so the costume never gives the betrayal away early. Hunched, eyes on the bay and never on the person talking.
 
 Home: a hidden cot in Side-Valve's storeroom; an HOA rental in Patio Heights after #35; the HOA lockup in the Double Pot at #62. Work: sweeper at Side-Valve; HOA valet at the Patio Gate.
 
@@ -33,7 +33,7 @@ Arc: the broom in the background of every Side-Valve shot, a part run for the Ca
 Tansy trusts him and he is her blind spot; Pip likes him and does not notice; Lulu laughs at him without meaning harm; Vesper uses him and drops him; Midge once had him in her waiting room.
 
 ## In the games
-- Cast look (`src/cutscene/cast.ts`, preset `turncoat cam`): pale cap, tan shirt, holds a broom, scale 1.4. Intro card (`src/cutscene/castIntros.ts`): "Side-Valve sweeper." / "Broom always in hand, eyes on the bay, never on the person talking."
+- Cast look (`src/cutscene/cast.ts`, preset `turncoat cam`): olive cap, rust-brown Side-Valve apron, no beard, holds a broom, scale 1.4; `CAM_VEST_LOOK` is the beige valet vest (#21's gate, #35 on). Intro card (`src/cutscene/castIntros.ts`): "Side-Valve sweeper." / "Broom always in hand, eyes on the bay, never on the person talking."
 - Story rows: #1 prologue-fresh-kiln, #4, #5 m05-sweepers-wages, #8, #21 m21-penthouse-viewing (in a vest at the gate), #23, #30 m30-cams-big-night, #33, #34, #35 ch3-salvage-raid, #62 m62-cams-cell (the last main quest).
 
 ## Loose threads

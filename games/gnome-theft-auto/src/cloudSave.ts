@@ -115,7 +115,7 @@ const MERGES: Record<GtaSaveKey, ((a: string, b: string) => string) | null> = {
   'gta-stunts-v1': unionArrays,
   'gta-speedway-laps-v1': bestLaps,
   'gta-boats-helmed-v1': unionArrays,
-  'gta-intro-seen-v1': (a, b) => (a === '1' || b === '1' ? '1' : a),
+  'gta-intro-seen-v1': (a, b) => (a === '2' || b === '2' ? '2' : a === '1' || b === '1' ? '1' : a), // '2' = intro seen and guide walk-through done
   'gta-hunting-v1': null,
   'gta-craft-tune-v1': null,
   'gta-air-flown-v1': unionArrays,

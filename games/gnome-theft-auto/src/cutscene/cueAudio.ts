@@ -10,6 +10,7 @@ import type { AmbienceBed, CueSfx, MusicTrack, Stinger } from './script';
 import { biquad, decay, hz, noiseBuffer, noiseBurst, noiseSource, note, ping, release, swell } from './cueSynth';
 import { EXTRA_BED_BUILDERS } from './cueBeds';
 import { FOLEY, INTRO_STINGER } from './cueFoley';
+import { getMusicVolume } from '../sound/bus';
 
 export interface EngineVoice {
   /** speed01 0 = idle .. 1 = flat out; gain 0..1 (distance from the camera). */
@@ -678,7 +679,7 @@ export function createCueAudio(): CueAudio {
     if (!out) return null;
     if (!cue || cue.ctx !== out.ctx) {
       const gain = out.ctx.createGain();
-      gain.gain.value = CUE_LEVEL;
+      gain.gain.value = CUE_LEVEL * getMusicVolume();
       gain.connect(out.master);
       cue = { ctx: out.ctx, gain };
     }

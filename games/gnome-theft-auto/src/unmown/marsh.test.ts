@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Box } from '../types';
 import { rooftopById, rooftopSurfaceBelow } from '../interiors/rooftops';
-import { buildReedmere, distToBoardwalk, planReeds } from './marsh';
+import { buildReedmere, distToBoardwalk, hideSpur, planHerons, planLilyPads, planReeds } from './marsh';
+import { waterAt } from '../terrain';
 
 describe('Reedmere', () => {
   it('builds without throwing and registers the walkable decks', () => {
@@ -21,9 +22,22 @@ describe('Reedmere', () => {
 
   it('keeps reeds off the boardwalk', () => {
     const reeds = planReeds();
-    expect(reeds.length).toBeGreaterThanOrEqual(120);
-    expect(reeds.length).toBeLessThanOrEqual(200);
+    expect(reeds.length).toBeGreaterThanOrEqual(400);
+    expect(reeds.length).toBeLessThanOrEqual(700);
     for (const r of reeds) expect(distToBoardwalk(r.x, r.z)).toBeGreaterThanOrEqual(3);
     expect(planReeds()).toEqual(reeds);
+  });
+
+  it('keeps the hide view open and has lilies and herons', () => {
+    const hx = -1070, hz = -1597, ux = -90 / Math.hypot(90, 68), uz = -68 / Math.hypot(90, 68);
+    for (const r of planReeds()) {
+      const px = r.x - hx, pz = r.z - hz;
+      const along = px * ux + pz * uz, across = px * uz - pz * ux;
+      expect(along > -2 && along < 25 && Math.abs(across) < 5).toBe(false);
+    }
+    expect(planLilyPads().length).toBeGreaterThan(40);
+    expect(planHerons().length).toBe(2);
+    for (const h of planHerons()) expect(waterAt(h.x, h.z)).not.toBeNull();
+    expect(hideSpur().length).toBeGreaterThanOrEqual(3);
   });
 });

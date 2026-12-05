@@ -35,12 +35,13 @@ export const SIDE_UNLOCKS: readonly SideUnlock[] = [
   { questId: 'nc-good-neighbour', after: 'prologue-fresh-kiln', why: 'Street events happen from the first minute; Mabel hands every new gnome the card.' },
   { questId: 'nc-strike-a-pose', after: 'm02-roof-on-credit', why: 'Emotes need nothing but the gnome; Neon-Moth Nina stamps the card on the walk home to Saucer Court.' },
   { questId: 'sq-on-the-house', after: 'first-contract', why: "Cass at Pay 'n' Glaze: the player now has a mower, a debt and their first dents, so free repairs come early." },
+  { questId: 'sq-change-for-a-twenty', after: 'first-contract', why: "Mabel's meter has been cheated; the player has a gun now and a seat is free in her ride-on." },
   { questId: 'nc-wheel-and-kit', after: 'first-contract', why: 'The first contract hands out guns; the wheel and the Pocket Kit come next.' },
   // The Kerbside Exchange city contracts (cityQuests.ts, R-150): each also needs its prereq (Kerbside Rounds first).
   { questId: 'city-kerbside-rounds', after: 'ch1-mowers-keepers', why: "The player knows Side-Valve and the Watch; Dot puts them on the Exchange's books. Kept here (the schedule says #18) because the Impound Run at #8 needs it." },
   { questId: 'sq-snail-rigging', after: 'ch1-two-coat-tail', why: "The player has met Tansy, Cam and the Watch; Shelldon's alley is a block from Side-Valve." },
   { questId: 'nc-mind-the-verges', after: 'ch1-two-coat-tail', why: 'After the tail to Patio Heights, where the golf cart lives.' },
-  { questId: 'sq-big-lou-embargo', after: 'm09-where-asphalt-sleeps', why: "Lou's embargo is already on and the player has tailed and fought by #6." },
+  { questId: 'sq-big-lou-embargo', after: 'm11-the-dons-cigars', why: "G10#24: Big Lou meets the player in m11 (the Don's cigars); his towel embargo makes sense once you know him." },
   { questId: 'city-impound-run', after: 'ch1-tax-break-in', why: "Pip's Zero-Turn is towed after the Glaze & Tax break-in; fetch it back and fix it." },
   { questId: 'sq-levelright-night-shift', after: 'm07-even-estates', why: 'Chard is short of hands at the fringe site the tail went past; he meets the player properly in m07.' },
   { questId: 'nc-bent-pin', after: 'm11-the-dons-cigars', why: "Fishing intro: a calm hobby after the first heist. m11 takes the player to New Puddle Marina, by Wenna's bait stall on the canal." },
@@ -49,8 +50,8 @@ export const SIDE_UNLOCKS: readonly SideUnlock[] = [
   { questId: 'sq-mulch-pyramid', after: 'ch1-founders-boot', why: 'Patio Heights to Side-Valve haul; end of act I, before the bay is seized.' },
   { questId: 'nc-skyway', after: 'ch1-founders-boot', why: 'End of act I: the player can drive well enough for the deck.' },
   { questId: 'nc-odd-jobs', after: 'ch1-founders-boot', why: 'Act II costs Acorns and the flat has a loan; the sim jobs earn them.' },
-  { questId: 'sq-gutter-bowls-sessions', after: 'ch1-founders-boot', why: "Fennel gave the cap back and keeps a list of lines nobody has skated; the Gutter Bowls are in Founders' Green." },
-  { questId: 'sq-court-regulars', after: 'm14-drainpipe-court', why: "Swish's court is in Founders' Green, open once the player has been through the park; Cardoon beats Pip in m14." },
+  { questId: 'sq-gutter-bowls-sessions', after: 'ch1-founders-boot', why: "Fennel gave the cap back and keeps a list of lines nobody has skated; the Gutter Bowls, condemned until #15, are in Founders' Green now." },
+  { questId: 'sq-court-regulars', after: 'm14-drainpipe-court', why: "Swish's court is on the condemned blocks, a squat the regulars run; open once the player has been through the park; Cardoon beats Pip in m14." },
   // E17 societies (societyQuests.ts, loamdeepQuests.ts) and the Dewdrop (E18, dewdropQuests.ts): Hogweed under the Span.
   { questId: 'sq-underspan-verticality', after: 'm10-under-the-span', why: 'Hogweed under the Unfinished Span; the player can drive the Skyway by now. He meets the player in m10.' },
   { questId: 'sq-dewdrop-1', after: 'm10-under-the-span', why: "The Rolling Prototype: Hogweed's ball rolls loose past the player under the Span (m10)." },
@@ -62,18 +63,18 @@ export const SIDE_UNLOCKS: readonly SideUnlock[] = [
   { questId: 'sq-castaway-drydock', after: 'm19-squall-box-forecast', why: 'Driftwood hung about the barn through the gauntlet (#18).' },
   { questId: 'nc-sky-spotting', after: 'ch2-sprinkler-gauntlet', why: "Once the player has looked up from the Cloverfield fields; Hedda wants eyes on the sky." },
   { questId: 'nc-last-stop-pebblewick', after: 'ch2-sprinkler-gauntlet', why: 'Pebblewick is past the Dust Flats, open since the dew run.' },
-  { questId: 'sq-windfall-croft-deed', after: 'm31-granny-cracks', why: 'The player meets the Cloverfield farmers here; Bramble knows who holds the deed.' },
+  { questId: 'sq-windfall-croft-deed', after: 'm32-driftwoods-chart', why: "G10#24: not on Granny's crack (#31); the row after, once she is home, Bramble knows who holds the deed." },
   { questId: 'nc-take-off', after: 'ch2-vespers-offer', why: 'The Dust Flats and the airfield are open; the player must be able to fly before #46.' },
   { questId: 'nc-reedwatch', after: 'm25-one-leg-to-stand-on', why: "Birding intro: Loch Moss is near and Dunnock's hide is quiet after Vesper's offer. m25 lands the player at the loch." },
   { questId: 'sq-porcelain-blues', after: 'm21-penthouse-viewing', why: "Vesper's offer put porcelain guards on every corner; the porch gnomes have views." },
   { questId: 'city-penthouse-exclusive', after: 'm22-off-air', why: 'Vesper made his offer; the Tattler wants dirt on him.' },
   { questId: 'sr-boucle', after: 'ch2-vespers-offer', why: 'Pardonlin is reached by the same roads as Vesper; the Commissaire wants a closed road.' },
   { questId: 'nc-tuft-and-tally', after: 'ch2-unmowed-tablet', why: "Hunting intro: the Tablet takes the player into Mossy Wood, where Hazel's lodge keeps the licence desk." },
-  { questId: 'sq-fescue-fugitive', after: 'm24-the-burrow-door', why: 'The Cracked Tablet opened the Hollow; Elder Bracken has a fugitive.' },
+  { questId: 'sq-fescue-fugitive', after: 'ch2-unmowed-tablet', why: 'G10#24: Sorrel ends #23 with "The Elder has another stone on his mind. Come back for it."; the Hollow is open.' },
   { questId: 'sq-burrow-post', after: 'm25-one-leg-to-stand-on', why: 'Nubbin at the Burrow Door, a walk from the Hollow (he meets the player in m24).' },
   { questId: 'sq-flock-errands', after: 'm27-heap-of-trouble', why: "The Flock at Wader's Rest (Saxifrage preaches at the player in m25)." },
   { questId: 'nc-hangar-and-boathouse', after: 'm32-driftwoods-chart', why: 'The player can afford a big shed by now; Driftwood\'s chart (m32) puts a boat shed in their head.' },
-  { questId: 'nc-party', after: 'm34-forty-seven-wrenches', why: "Optional and online only; Tansy's party for the rezoned Green (m34) is the cue." },
+  { questId: 'nc-party', after: 'm34-forty-seven-wrenches', why: "Optional and online only; Tansy's party for the Tattler's front page (m34) is the cue." },
   { questId: 'race-rookie-mowdown', after: 'm30-cams-big-night', why: 'Lugnut Lulu laughs at Cam in m30 and notices the player; until then the Speedway calls once act II ends.' },
   { questId: 'sq-hedgeworth-lost-balls', after: 'm29-the-kicked-board', why: 'Thrift chases the player off the wet fairway in m29; until then he finds them after the raid.' },
   { questId: 'sq-dewdrop-2', after: 'm28-sibling-rivalry', why: 'Hogweed Rolls Out: Hogweed phones after the Tattler chase (m28), having read about the Compost Heap furnace. Needs sq-dewdrop-1.' },
@@ -97,7 +98,7 @@ export const SIDE_UNLOCKS: readonly SideUnlock[] = [
   { questId: 'sq-hedgeworth-pro-lesson', after: 'm49-loamdeep', why: 'Basil wants to see the swing of whoever came through the board (needs Lost Balls).' },
   { questId: 'sq-loamdeep-lamps', after: 'm50-trellisdown-tasting', why: 'The Burrowfolk agreed to help; the lamp round is next (needs Sorting the Post).' },
   { questId: 'sq-loamdeep-under-chorus', after: 'm50-trellisdown-tasting', why: 'The lamps are lit; now the Under-Chorus wants its DJ (needs Lamplighters).' },
-  { questId: 'sq-hedgeworth-ninth-green', after: 'm50-trellisdown-tasting', why: "Thrift's moles under the ninth green (needs Lost Balls)." },
+  { questId: 'sq-hedgeworth-ninth-green', after: 'm50-trellisdown-tasting', why: "Thrift's moles are in his shed since m48; they go home to the green once Basil makes his peace (m52). Needs Lost Balls." },
   { questId: 'sq-hedgeworth-members-cup', after: 'm52-the-test-cut', why: "Peony's cup, on the first of the month (needs the pro's lesson)." },
   { questId: 'sq-hoa-audit', after: 'ch4-runway-flares', why: 'Spans all five biomes: only once the Fells and the Dust Flats are open.' },
   { questId: 'sr-ring-road', after: 'ch4-runway-flares', why: 'The last of the chain: the Ring Road time trial once the player has the airfield and the Fizz Cup nerve.' },
@@ -133,6 +134,25 @@ export function unlockMet(questId: string, saves: Record<string, QuestSave>): bo
 /** The table's quests that are unlocked in this save, in table order. */
 export function unlockedSideIds(saves: Record<string, QuestSave>): string[] {
   return SIDE_UNLOCKS.filter((u) => unlockMet(u.questId, saves)).map((u) => u.questId);
+}
+
+/** The story beat after which Driftwood lives at the Last Tube (his hut on the Saltbucket beach). */
+export const TESSIE_TUBE_AFTER = 'm43-saltbucket-boardwalk';
+/** The giver at the Last Tube (coastQuests.ts), where Driftwood waits once the boardwalk is done. */
+export const TESSIE_TUBE_GIVER = 'coast-last-tube';
+
+/** FX23: has Driftwood moved from the Loch Moss shore to the Last Tube (m43 done)? He cannot stand in two places. */
+export function tessieAtLastTube(saves: Record<string, QuestSave>): boolean {
+  return saves[TESSIE_TUBE_AFTER]?.state === 'done';
+}
+
+/** The same, read from the stored quest save (the live game; false when there is no storage, e.g. in a node test). */
+export function tessieAtLastTubeNow(): boolean {
+  try {
+    return tessieAtLastTube(JSON.parse(localStorage.getItem('gta-quests-v1') ?? '{}') as Record<string, QuestSave>);
+  } catch {
+    return false;
+  }
 }
 
 /** Story quests' marker colour (maps, 3D beam and badge). */

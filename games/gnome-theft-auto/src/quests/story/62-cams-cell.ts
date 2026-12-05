@@ -43,7 +43,7 @@ const QUEST: QuestDef = {
       targets: [
         { id: 'lockup-guard-1', name: 'Lockup Guard Stile', near: [115.6, -94.4], hint: 'The lockup yard, west wall of the tunnel', look: WATCH_LOOK },
         { id: 'lockup-guard-2', name: 'Lockup Guard Hasp', near: [115.6, -101.0], hint: 'The lockup yard, west wall of the tunnel', look: WATCH_LOOK },
-        { id: 'lockup-guard-3', name: 'Lockup Guard Rivet', near: [118.0, -97.6], hint: 'The lockup yard, west wall of the tunnel', look: WATCH_LOOK },
+        { id: 'lockup-guard-3', name: 'Lockup Guard Grommet', near: [118.0, -97.6], hint: 'The lockup yard, west wall of the tunnel', look: WATCH_LOOK },
       ],
     },
     {
@@ -79,9 +79,9 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['juniper', "Previously: the fort is ours, and Cam's charter was a lie."],
+        ['juniper', "The fort is ours, and Cam's charter was a lie. I checked."],
         ['juniper', 'Vesper cancelled it and locked him in the Double Pot lockup, back west in town.'],
-        ['juniper', "Cam knows the Combine's PA code. Fetch it. Four hundred acorns."],
+        ['juniper', "Cam knows the Combine's PA code. Fetch it."],
       ),
       1: call(
         ['juniper', 'The tunnel watch changes on the hour. Go in while they swap.'],

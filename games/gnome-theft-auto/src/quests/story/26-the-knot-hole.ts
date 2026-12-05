@@ -88,10 +88,10 @@ export const STORY: StoryFile = {
     'm26-the-knot-hole': {
       0: brief(
         ['pip', 'Could you drive me to the Fence gap? Sorrel is recording the rain there tonight.'],
-        ['pip', 'I will not talk. Probably. Tansy says the lift is worth two hundred fifty acorns.'],
+        ['pip', 'I will not talk. Probably.'],
       ),
       1: call(['sorrel', 'Come and stand beside him, quietly. Hold the button, and look when he looks.']),
-      2: call(['pip', 'Okay, hear me out. Your engine has opinions. Listen. Wheeze, cough, wheeze. Gorgeous.']),
+      2: call(['pip', 'Your engine has opinions. Mostly wrong. Gorgeous, though.']),
     },
   },
   plans: { 'm26-the-knot-hole': { suite: 'story', expect: 'pass' } },

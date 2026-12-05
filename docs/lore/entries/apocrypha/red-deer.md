@@ -5,7 +5,7 @@ kind: creature
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Trellisdown Red Deer, Hill Goats]
 sources: [docs/lore/rulings.md#r-205, docs/lore/rulings.md#r-049, games/gnome-theft-auto/src/country/types.ts]

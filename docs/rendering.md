@@ -64,3 +64,13 @@ Run it after adding scenery to a 3D game. It reads the whole scene, so it also f
 - **Raising the camera's `near`** sharpens depth everywhere (0.1 to 0.3 is 3x). It helps, but the camera then clips into walls it gets close to. Fine for cameras that never get close to anything.
 - **`logarithmicDepthBuffer: true`** on the renderer fixes precision at any range. But it writes depth from the fragment shader: that disables early depth testing (costly on phones), and polygon offset stops working, so the layer ladder breaks. Not used here.
 - **`renderOrder` with `depthWrite: false`** for decals works for transparent overlays. But the decal then shows through anything in front that also skips depth writes, and it does nothing for opaque pairs.
+
+## Painted ground: blend, do not switch (Gnome Theft Auto)
+
+Gnome Theft Auto's terrain paint is a 2 m grid, but no border may show it. The ground is one material
+(`textures.ts` `groundBlendMaterial`) that reads the paint grid as an RGBA8 texture (base kind, overlay kind,
+overlay weight) and the ground textures as one array texture; each pixel looks the grid up at a noise-warped position,
+blends the four nearest cells with clumpy per-kind noise, then mixes in the overlay by its weight (frost, thin snow,
+sandy grass, damp patches). A new paint rule goes in `src/paintRules/` and shapes its borders at the 5-50 m scale with
+noisy thresholds and overlay weights; it never draws a flat mesh over the ground to recolour it. The blend's scales
+are `GROUND_BLEND` in `src/paintRules/types.ts`.

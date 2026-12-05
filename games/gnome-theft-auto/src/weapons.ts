@@ -452,7 +452,7 @@ export function createWeapons(scene: THREE.Scene, fx: Fx): Weapons {
       if (m.armedIn > 0) { m.armedIn -= dt; continue; }
       let tripped = false;
       for (const v of ctx.vehicles) {
-        if (v.driver === 'player' || v.exploded || v.y > 1.5) continue;
+        if (v.driver === 'player' || v.exploded || aboveGround(v.x, v.y, v.z) > 1.5) continue;
         if (Math.hypot(v.x - m.x, v.z - m.z) <= 2.2 + v.spec.radius * 0.5) {
           fx.spark(m.x, 0.4, m.z);
           fx.crack(m.x, 0.5, m.z, 0xd4af37);

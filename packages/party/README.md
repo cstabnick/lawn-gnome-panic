@@ -127,6 +127,9 @@ Every new game adds its row: a slice idea, or why not (yet).
 | — | tribute-schedule | later: solo 3am first-person domestic horror; could become a "nod & chirp on cue" reaction slice once mechanics settle | later |
 | gta-getaway | gnome-theft-auto | 45 s getaway from The Gnomecino through 5 Turfton checkpoints to Pay 'n' Glaze while dodging Hat Watch cruisers | building |
 | boat-regatta | gnome-theft-auto | 45 s regatta on Loch Moss: four gnomes in Walnut Dinghies round three buoys and Tessie's island, first back to the dock wins (one verb: steer; reuses boats.ts stepBoat and waterAt) | later |
+| gta-chef-rush | gnome-theft-auto | 45 s chef rush: four cooks, one ticket rail at the Acorn Diner, most stars served (one verb: do the step widget shown; built from the pure chef/menu.ts tickets and chef/stepWidgets.ts). Not in R1: the kitchen UI was being reworked (FX18) | later |
+| gta-pack-race | gnome-theft-auto | 45 s Gnomazon pack race: most parcels packed right, four stations side by side, same orders (pick, box, tape; pure gnomazon/orders.ts scoring). Not in R1 (GR9: no new systems in a fix round) | later |
+| gta-gnomey-bird | gnome-theft-auto | 30 s Gnomey Bird: four flappers, one seed, last bird flying (one verb: flap; pure gnomlet/apps/gnomeyBirdSim.ts) | later |
 | cake-stir | cooking-gnoma | later: a cake is five steps over about 90 s with different verbs (scoop, stir, pour, bake, frost). A party round needs one verb, e.g. 30 s of stirring to the beat with most even circles, once the steps settle | later |
 | jam-shootout | gba-gjam | later: 2v2 full-court basketball has multiple verbs (move, shoot/dunk, pass/steal, turbo); a 40 s 4-gnome 3-point or dunk shootout slice (one verb: jump & release) fits once the core court sim settles | later |
 | no-answer | wordle-gnome | later: a 20 s everyone-types-five-letters round needs a text input kind in PadState, and the answer is always gnome | later |

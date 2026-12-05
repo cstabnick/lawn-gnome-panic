@@ -46,8 +46,9 @@ describe('street meets', () => {
         expect(m.area.hw).toBeGreaterThanOrEqual(14);
         expect(m.area.hw).toBeLessThanOrEqual(30);
         const d = Math.hypot(m.organiser.x - m.bookie.x, m.organiser.z - m.bookie.z);
-        expect(d).toBeGreaterThanOrEqual(3);
-        expect(d).toBeLessThanOrEqual(6);
+        // The pair at a kerb table stands side by side behind it.
+        expect(d).toBeGreaterThanOrEqual(m.kerbTable ? 0.5 : 3);
+        expect(d).toBeLessThanOrEqual(m.kerbTable ? 1.5 : 6);
         for (const t of m.tracks) expect(meetOfTrack(t)?.id).toBe(id);
       });
 
@@ -76,10 +77,28 @@ describe('street meets', () => {
         }
       });
 
+      it('keeps a tarmac pad (if any) inside the area and off the roads', () => {
+        if (!m.pad) return;
+        const { x, z, hw, hd } = m.area;
+        const p = m.pad;
+        const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+        for (const [lx, lz] of [[-p.hw, -p.hd], [p.hw, -p.hd], [-p.hw, p.hd], [p.hw, p.hd], [0, 0], [p.hw, 0], [-p.hw, 0]]) {
+          const px = p.x + lx * c + lz * s, pz = p.z - lx * s + lz * c;
+          expect(Math.abs(px - x), `${id} pad point (${px}, ${pz}) outside the area`).toBeLessThanOrEqual(hw);
+          expect(Math.abs(pz - z), `${id} pad point (${px}, ${pz}) outside the area`).toBeLessThanOrEqual(hd);
+          expect(nearestRoad(segs, px, pz).over, `${id} pad point (${px}, ${pz}) is on a road`).toBeGreaterThan(0);
+        }
+      });
+
       it('puts the people inside the area and the flagger beside the first grid', () => {
         const { x, z, hw, hd } = m.area;
         for (const [name, s] of spots()) {
           if (name === 'flagger' || name.startsWith('crowd')) continue;
+          // The organiser and bookie of a meet with a kerb table stand at the table, not inside the area.
+          if (m.kerbTable && (name === 'organiser' || name === 'bookie')) {
+            expect(Math.hypot(s.x - m.kerbTable.x, s.z - m.kerbTable.z), `${id} ${name} away from the kerb table`).toBeLessThanOrEqual(3);
+            continue;
+          }
           expect(Math.abs(s.x - x), `${id} ${name} outside the area`).toBeLessThanOrEqual(hw);
           expect(Math.abs(s.z - z), `${id} ${name} outside the area`).toBeLessThanOrEqual(hd);
         }

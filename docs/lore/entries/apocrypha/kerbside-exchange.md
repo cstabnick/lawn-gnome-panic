@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Exchange, Dot's Board]
 sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/quests/defs.ts, games/gnome-theft-auto/src/quests/cityQuests.ts]

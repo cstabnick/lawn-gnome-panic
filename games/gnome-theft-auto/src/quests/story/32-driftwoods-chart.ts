@@ -63,9 +63,9 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['driftwood', 'Previously: you hauled my raft to the canal. The chart says the canal goes on.'],
+        ['driftwood', 'Last time you brought my raft to the canal. The chart says it goes on.'],
         ['driftwood', 'Tow it down the canal in the dinghy. Steady. A scratched raft is a sunk raft.'],
-        ['driftwood', 'Three hundred acorns, and my chart goes in your journal.'],
+        ['driftwood', 'My chart goes in your journal. Mind the lock.'],
       ),
       1: call(['brenda', 'We proclaim a toll at the lock. Come and be taxed, vessel!']),
       2: call(

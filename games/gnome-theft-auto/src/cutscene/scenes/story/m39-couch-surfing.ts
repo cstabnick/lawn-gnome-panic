@@ -1,8 +1,8 @@
 // Story row 39: Couch Surfing. Three scenes. Intro (night, the Central Bus Stop): Pip rings from behind a dumpster while two HOA
 // watchers walk past in step, asks for a couch, and is stuck with a COMPLIANT sticker. Mid (night, Saucer Court): Hyssop Doormat
 // at her stairwell door in a dressing gown asks if Pip is a lodger, and her old crossing-warden's paddle does the rest. Outro
-// (night, the Under-Deck drain): Tansy climbs out of the dark, the one sincere beat of the row (her act III hug), then Silt-Diver Sal
-// and the crew's two maps, side by side. Timing follows batch-3-notes section 7 (night; "pre-dawn" is the 'night' sky with lamps).
+// (night, the Under-Deck drain): Tansy climbs out of the dark, the one sincere beat of the row (her act III hug), then her one
+// raised voice of the act (the bay), Silt-Diver Sal and the crew's two maps, side by side; the four parts are split in three lines. Timing follows batch-3-notes section 7 (night; "pre-dawn" is the 'night' sky with lamps).
 // Notes: docs/design/gnome-theft-auto/direction/scenes/m39-couch-surfing-{intro,mid,outro}.md
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
@@ -59,16 +59,16 @@ export const M39_INTRO: SceneScript = {
     // Setup: the call. Pip does the talking for both ends.
     cut(PW.single('pip', 'ms')),
     { do: 'gesture', who: 'pip', name: 'think', s: 1.0, async: true },
-    { do: 'say', who: 'pip', text: 'Do not say my name. I am a bin.' },
+    { do: 'say', who: 'pip', text: "Don't say my name! I'm a bin." },
     cut(PW.single('pip', 'mcu')),
     { do: 'gesture', who: 'pip', name: 'shrug', s: 1.2, async: true },
-    { do: 'say', who: 'pip', text: 'Side-Valve is chained. My hammock is evidence. Tansy says edges. I say roof.' },
+    { do: 'say', who: 'pip', text: "Side-Valve's chained. My hammock's evidence. Tansy says edges. I say roof." },
     // The watchers, from where Pip can hear them: a clipboard tapped in step.
     cut(PW.single('w1', 'mcu')),
     { do: 'sfx', id: 'tap', at: 'w1', gain: 0.4, async: true },
     beat('pause'),
     cut(PW.single('pip', 'cu')),
-    { do: 'say', who: 'pip', text: 'So. A couch. Yours. And please do not get spotted.' },
+    { do: 'say', who: 'pip', text: "So. A couch. Yours. And please don't get spotted." },
     // Turn: the first watcher stops at the bin.
     { do: 'music', track: 'mystery', fade: 1.5 },
     cut(PW.single('w1', 'mcu')),
@@ -79,10 +79,14 @@ export const M39_INTRO: SceneScript = {
     cut(spot(BUS, 'sticker')),
     { do: 'stinger', id: 'comic' },
     { do: 'wait', s: 1.6 },
-    // Button: the watchers walk on in step; the lid lifts an inch and Pip is very pleased.
+    // Pip's face, after the sticker: nobody has ever called him compliant.
     cut(PW.single('pip', 'mcu')),
+    { do: 'gesture', who: 'pip', name: 'flinch', s: 0.8, async: true },
+    { do: 'say', who: 'pip', text: "He stickered me! Nobody's ever called me compliant!" },
+    // Button: the watchers walk on in step; the lid lifts an inch and Pip is very pleased.
+    cut(PW.single('pip', 'cu')),
     { do: 'gesture', who: 'pip', name: 'cheer', s: 1.0, async: true },
-    { do: 'say', who: 'pip', text: 'Tell Tansy I passed an inspection.' },
+    { do: 'say', who: 'pip', text: "Tell Tansy I passed an inspection! ...Tell her I'm a bin." },
     cut(spot(BUS, 'wide')),
     { do: 'walk', who: 'w1', path: [[B_W1.at[0], 27]], speed: 2.0, async: true },
     { do: 'walk', who: 'w2', path: [[B_W2.at[0], 27]], speed: 2.0, async: true },
@@ -124,7 +128,7 @@ export const M39_MID: SceneScript = {
     { do: 'wait', s: 1.6 },
     // Setup: the question.
     cut(DOOR.single('hyssop', 'mcu')),
-    { do: 'say', who: 'hyssop', text: 'For the record, it is nine at night? Who is the short one?' },
+    { do: 'say', who: 'hyssop', text: "For the record, it's nine at night? Who's the short one?" },
     cut(DOOR_YOU.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'A friend.' },
     cut(DOOR.single('hyssop', 'mcu')),
@@ -132,7 +136,7 @@ export const M39_MID: SceneScript = {
     { do: 'say', who: 'hyssop', text: 'With a toolbox. Is that a lodger?' },
     // Pip tries luggage.
     cut(DOOR.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'I am luggage. Very quiet luggage.' },
+    { do: 'say', who: 'pip', text: "I'm luggage. Very quiet luggage!" },
     // Turn: the paddle.
     cut(pushIn('hyssop', 'mcu', 3.0, { toward: 'pip', side: 25 })),
     { do: 'sfx', id: 'cloth', at: 'hyssop', gain: 0.4, async: true },
@@ -143,7 +147,7 @@ export const M39_MID: SceneScript = {
     { do: 'sfx', id: 'squeak', at: 'pip', gain: 0.5, async: true },
     { do: 'wait', s: 1.8 },
     cut(DOOR.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'Stopped. Looked. Listening. I fold, if that helps.' },
+    { do: 'say', who: 'pip', text: "Stopped! Looked! Listening! I fold, if that helps. ...Luggage can fold, right?" },
     ...reaction('hyssop', { toward: 'pip', hold: 'pause', size: 'mcu' }),
     // The ruling.
     cut(DOOR.single('hyssop', 'mcu')),
@@ -152,7 +156,7 @@ export const M39_MID: SceneScript = {
     // Button: she writes it down.
     cut(shot('hyssop', 'cu', { toward: 'player', side: 30 })),
     { do: 'sfx', id: 'tap', at: 'hyssop', gain: 0.5, async: true },
-    { do: 'say', who: 'hyssop', text: 'I am putting it on the door.' },
+    { do: 'say', who: 'hyssop', text: "I'm putting it on the door." },
     { do: 'wait', s: 1.0 },
   ],
 };
@@ -213,16 +217,16 @@ export const M39_OUTRO: SceneScript = {
     cut(spot(DRAIN, 'portal-low')),
     { do: 'sfx', id: 'clatter', at: up(-10, -10.4, 0.3), gain: 0.5, async: true },
     { do: 'sfx', id: 'creak', at: up(-10, -10.4, 0.3), gain: 0.4, async: true },
-    { do: 'wait', s: 2.0 },
+    { do: 'wait', s: 1.5 },
     // Setup: Pip, who has not stopped talking for a year, is waiting.
     cut(shot('pip', 'mcu', { toward: 'tansy', side: 25 })),
-    { do: 'say', who: 'pip', text: 'She is going to be so angry. Or nice. I do not know which is worse.' },
+    { do: 'say', who: 'pip', text: "She's going to be so angry! Or nice! I don't know which is worse." },
     // Tansy climbs out of the dark.
     cut(spot(DRAIN, 'wide')),
     { do: 'spawn', id: 'tansy' },
     { do: 'walk', who: 'tansy', path: [[-10, -8.4], [-8.2, -8.4], MEET_TANSY], speed: 1.1, async: true },
     { do: 'face', who: 'pip', at: 'tansy', s: 0.6, async: true },
-    { do: 'wait', s: 2.6 },
+    { do: 'wait', s: 2.0 },
     cut(TP.single('tansy', 'mcu')),
     { do: 'say', who: 'tansy', text: 'You got your arm back.' },
     cut(TP.single('pip', 'mcu')),
@@ -243,34 +247,45 @@ export const M39_OUTRO: SceneScript = {
     beat('silence'),
     { do: 'music', track: 'turfton-dusk', fade: 2.4 },
     cut(TP.single('tansy', 'mcu')),
-    { do: 'say', who: 'tansy', text: 'Do not lose that arm again.' },
+    { do: 'say', who: 'tansy', text: "Don't lose that arm again." },
+    // Pip says the one thing nobody has said: the bay.
+    cut(TP.single('pip', 'mcu')),
+    { do: 'say', who: 'pip', text: 'They chained the bay, Tansy. I watched.' },
+    // Tansy's one raised voice of the act: the bay, and the drain gives it back. The rest of the act she stays level.
+    cut(TP.single('tansy', 'mcu')),
+    { do: 'gesture', who: 'tansy', name: 'stomp', s: 0.8, async: true },
+    { do: 'sfx', id: 'thud', at: 'tansy', gain: 0.6, async: true },
+    { do: 'say', who: 'tansy', text: 'They chained my bay. MY bay.' },
+    beat('pause'),
     // The warmth gives way to the trade: Sal, who prices everything including a hankie.
     { do: 'spawn', id: 'sal' },
     cut(SAL_TP.single('sal', 'mcu')),
     { do: 'sfx', id: 'clink', at: 'sal', gain: 0.5, async: true },
-    { do: 'say', who: 'sal', text: 'Touching. Two hankies, one drain, no charge. For clean socks, the whole map.' },
+    { do: 'say', who: 'sal', text: 'Lovely. Echoes nicely, too. Two hankies, no charge. For clean socks, the whole map.' },
     { do: 'intro', who: 'sal' },
     // The two maps, side by side on the crate.
     { do: 'spawn', id: 'map' },
     { do: 'sfx', id: 'paper', at: 'map', gain: 0.5, async: true },
     cut(spot(DRAIN, 'crate')),
-    { do: 'wait', s: 1.4 },
+    { do: 'wait', s: 1.0 },
     { do: 'spawn', id: 'sock' },
     { do: 'sfx', id: 'paper', at: 'sock', gain: 0.5, async: true },
-    { do: 'wait', s: 1.4 },
+    { do: 'wait', s: 1.0 },
     cut(TP.single('tansy', 'mcu')),
-    { do: 'say', who: 'tansy', text: 'Four parts, four edges. Power first. We split them from here.' },
+    { do: 'say', who: 'tansy', text: "Four parts, four edges. I've got the culvert and the radio net." },
     cut(TP.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'I sleep on the couch. Hyssop has written it down.' },
+    { do: 'say', who: 'pip', text: "I'll watch Hedgeworth from the couch! Hyssop's already written it down." },
+    cut(TP.single('tansy', 'mcu')),
+    { do: 'say', who: 'tansy', text: 'You take the far edges. Power first.' },
     // Button: Sal and the sock.
     cut(SOCKS.single('sal', 'mcu')),
     { do: 'gesture', who: 'sal', name: 'think', s: 1.2, async: true },
     { do: 'say', who: 'sal', text: 'Fine sock.' },
     cut(SOCKS.single('pip', 'mcu')),
-    { do: 'say', who: 'pip', text: 'That is the map!' },
+    { do: 'say', who: 'pip', text: "That's the map!" },
     cut(SOCKS.single('sal', 'mcu')),
     { do: 'say', who: 'sal', text: 'Fine map.' },
-    { do: 'wait', s: 1.4 },
+    { do: 'wait', s: 1.0 },
   ],
 };
 

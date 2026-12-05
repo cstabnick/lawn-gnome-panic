@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Mabel's Card]
 sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/quests/newcomerQuests.ts]

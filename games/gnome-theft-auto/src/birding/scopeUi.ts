@@ -5,6 +5,7 @@
 import { registerAction } from '../ui/actions';
 import { dockButton } from '../ui/dock';
 import { fillHint } from '../ui/glyphs';
+import { Z } from '../ui/layers';
 
 export interface ScopeUiHandlers {
   /** The binocular button went down / up (pointer events). */
@@ -29,6 +30,8 @@ export interface ScopeHudState {
   wind: string;
   /** One short line, or null. */
   hint: string | null;
+  /** Show the life-list and wind pill (binoculars up, near birding, or a recent call). */
+  pill: boolean;
 }
 
 export interface ScopeTarget {
@@ -65,6 +68,19 @@ const ARROW_TIME = 2.5;
 const ARROW_SLOTS = 4;
 const FLASH_TIME = 0.25;
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const STYLE_ID = 'gta-birding-style';
+// The birding UI never shows above the big map, the Gnomlet tablet or a cutscene (D39, G9#11). Nor over an activity
+// (court, skate park) or a workplace panel, where a floating call arrow reads as a stray marker (R2-FX03, G9 N3).
+const HIDE_CSS = 'body.gta-bigmap-open #gta-birding-ui, body[data-more="open"] #gta-birding-ui, body.gta-in-scene #gta-birding-ui,'
+  + ' body[data-activity] #gta-birding-ui, body[data-workpanel] #gta-birding-ui{display:none !important;}';
+
+function injectStyle(): void {
+  if (document.getElementById(STYLE_ID)) return;
+  const st = document.createElement('style');
+  st.id = STYLE_ID;
+  st.textContent = HIDE_CSS;
+  document.head.appendChild(st);
+}
 
 function makeDiv(css: string, text?: string): HTMLDivElement {
   const d = document.createElement('div');
@@ -104,6 +120,7 @@ function makeButton(text: string, aria: string, css: string, onPress: () => void
 }
 
 export function createScopeUi(ui: HTMLElement, handlers: ScopeUiHandlers): ScopeUi {
+  injectStyle();
   const root = document.createElement('div');
   root.id = 'gta-birding-ui';
   root.style.cssText = 'pointer-events:none;';
@@ -112,13 +129,15 @@ export function createScopeUi(ui: HTMLElement, handlers: ScopeUiHandlers): Scope
   let hudVisible = false;
   let viewing = false;
   let hidden = false;
+  let pillShown = false;
+  let hintShown = false;
 
   // HUD row: binoculars, journal, life-list pill, wind, hint.
   const row = makeDiv([
     'position:fixed',
     'left:calc(env(safe-area-inset-left) + 12px)',
     'top:calc(env(safe-area-inset-top) + 268px)',
-    'z-index:40',
+    `z-index:${Z.hudChrome}`,
     'display:none',
     'flex-direction:column',
     'align-items:flex-start',
@@ -163,7 +182,7 @@ export function createScopeUi(ui: HTMLElement, handlers: ScopeUiHandlers): Scope
   let lastHint: string | null | undefined = undefined;
 
   // Overlay: vignette, two lens rings, reticle, labels, touch buttons.
-  const overlay = makeDiv('position:fixed;inset:0;pointer-events:none;z-index:35;display:none;');
+  const overlay = makeDiv(`position:fixed;inset:0;pointer-events:none;z-index:${Z.hudChrome + 1};display:none;`);
   overlay.append(
     makeDiv('position:absolute;inset:0;background:radial-gradient(ellipse at center, transparent 38%, rgba(0,0,0,0.92) 62%);'),
     makeDiv('position:absolute;left:calc(50% - 9vmin);top:50%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(20,20,20,0.9);'),
@@ -283,7 +302,7 @@ export function createScopeUi(ui: HTMLElement, handlers: ScopeUiHandlers): Scope
   for (let i = 0; i < ARROW_SLOTS; i++) {
     const box = makeDiv([
       'position:fixed',
-      'z-index:36',
+      `z-index:${Z.hudChrome + 2}`,
       'display:none',
       'transform:translate(-50%,-50%)',
       'text-align:center',
@@ -303,14 +322,15 @@ export function createScopeUi(ui: HTMLElement, handlers: ScopeUiHandlers): Scope
   let nextArrow = 0;
 
   // Shutter flash.
-  const flashEl = makeDiv('position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:50;display:none;');
+  const flashEl = makeDiv(`position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:${Z.hudChrome + 3};display:none;`);
   root.appendChild(flashEl);
   let flashLeft = 0;
 
   function applyLayout(): void {
     const rootDisp = hidden ? 'none' : 'block';
     if (root.style.display !== rootDisp) root.style.display = rootDisp;
-    const rowDisp = hudVisible && !viewing ? 'flex' : 'none';
+    // The row is empty when the pill is hidden and there is no hint: hide it too.
+    const rowDisp = hudVisible && !viewing && (pillShown || hintShown) ? 'flex' : 'none';
     if (row.style.display !== rowDisp) row.style.display = rowDisp;
     const scopeDisp = hudVisible && !viewing ? '' : 'none';
     if (scopeBtn.style.display !== scopeDisp) scopeBtn.style.display = scopeDisp;
@@ -322,6 +342,10 @@ export function createScopeUi(ui: HTMLElement, handlers: ScopeUiHandlers): Scope
   return {
     setHud(s: ScopeHudState): void {
       hudVisible = s.visible;
+      pillShown = s.pill && !viewing;
+      hintShown = s.hint !== null;
+      const pillDisp = pillShown ? '' : 'none';
+      if (pill.style.display !== pillDisp) pill.style.display = pillDisp;
       applyLayout();
       if (s.seen !== lastSeen || s.total !== lastTotal || s.claimable !== lastClaim || s.wind !== lastWind) {
         lastSeen = s.seen;

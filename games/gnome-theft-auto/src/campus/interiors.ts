@@ -17,7 +17,7 @@ const LIBRARY_THEME: InteriorTheme = { floor: 0x6d4a2e, wall: 0xcdb48a, trim: 0x
 /** White tiles, black benches. */
 const LAB_THEME: InteriorTheme = { floor: 0xe6eaec, wall: 0xf3f6f7, trim: 0x2b2f33, ceiling: 0xf7f9fa, light: 0xf2fbff };
 /** Stone and oak. */
-const LECTURE_THEME: InteriorTheme = { floor: 0x8a6a45, wall: 0x9b958a, trim: 0x5b3d22, ceiling: 0xb4aea2, light: 0xffe6b8 };
+const LECTURE_THEME: InteriorTheme = { floor: 0xa47b4f, wall: 0xa8a296, trim: 0xb88d5c, ceiling: 0xb4aea2, light: 0xffe6b8 };
 
 function building(id: string) {
   const b = CAMPUS_BUILDINGS.find((c) => c.id === id);
@@ -71,11 +71,11 @@ defineInterior({
     for (let x = -11.4; x <= 11.5; x += 1.2) kit.put('bookshelf', x, -7.7, 0, { tint: 0x9c7a55 });
     kit.sign('THE LONG SHELF\nEST. BEFORE THE ALPHABET', 0, 3.6, -7.95, 0, { w: 4, h: 0.9, bg: 0x2f5a3c, fg: 0xf5e6b8 });
     kit.put('library-ladder', 5, -7.1, 0);
-    putIf(kit, 'book-pile', 5.9, -6.4, 0.5, { solid: false, size: 0.5 });
+    putIf(kit, 'book-pile', 5.9, -6.4, 0.5, { size: 0.5 });
 
     // The librarian's desk behind her post (the quest spot stays clear).
     kit.put('reception-desk', 0, -5.9, 0);
-    kit.put('lamp', -1.6, -5.9, 0, { y: 0.95, solid: false, tint: 0x6aa86f });
+    kit.put('lamp', -1.0, -5.9, 0, { y: 0.95, solid: false, tint: 0x6aa86f });
     kit.npc({
       id: 'uni-librarian', name: 'The Librarian', x: LIB.librarian[0], z: LIB.librarian[1], yaw: 0,
       look: { hat: 0x2f5a3c, shirt: 0x6b4a8a, beard: 0xe0e0e0 },
@@ -90,7 +90,7 @@ defineInterior({
       putIf(kit, 'book-pile', x - 0.5, z, i, { y: 0.74, solid: false, size: 0.45 });
       kit.put('lamp', x + 0.6, z - 0.2, 0, { y: 0.74, solid: false, tint: 0x6aa86f });
     });
-    kit.put('lamp', LIB.essayDesk[0] + 1.5, LIB.essayDesk[1], 0, { solid: false, tint: 0x6aa86f });
+    kit.put('lamp', LIB.essayDesk[0] + 1.5, LIB.essayDesk[1], 0, { tint: 0x6aa86f });
 
     // Vignette: the returns crate, overflowing, and a corner reserved for the landlords.
     kit.put('crate', -10.4, 6.2, 0.2);
@@ -141,7 +141,7 @@ defineInterior({
     });
 
     // The board.
-    putIf(kit, 'chalk-equation-board', 6, -6.85, 0, { size: 4, solid: false });
+    putIf(kit, 'chalk-equation-board', 6, -6.85, 0, { size: 4 });
     kit.sign('GRAVITY:\nPROVISIONAL', 6, 3.9, -6.95, 0, { w: 2.4, h: 0.8, bg: 0x2b2f33, fg: 0xf5f0e1 });
     kit.sign('NO EXPERIMENTS BEFORE LUNCH\n(ANY EXPERIMENT IS BEFORE LUNCH)', -6, 3, -6.95, 0, { w: 3.2, h: 0.8, bg: 0xf5f0e1, fg: 0x263238 });
     kit.window(-9.95, 0, PI / 2);
@@ -174,17 +174,20 @@ defineInterior({
     kit.room();
     kit.door(LEC.door[0], LEC.door[1], PI);
 
-    // Tiers (daises) rising toward the door end, with a gap between each so no faces are shared; rows sit on them.
-    const tiers: [number, number][] = [[-1, 0.35], [1.6, 0.7], [4.2, 1.05]];
+    // Tiers rise toward the door (the back), a clear aisle runs down the middle from the door to the lectern.
+    // Two blocks per tier (west and east of the aisle), a gap between tiers so no faces are shared. Benches at life size.
+    const tiers: [number, number][] = [[0.4, 0.3], [2.9, 0.6], [5.4, 0.9]];
     for (const [z, h] of tiers) {
-      kit.block(20, h, 2.4, 0, z, { color: 0x7a5230 });
-      putIf(kit, 'lecture-bench-row', 0, z, PI, { y: h, solid: false, size: 18 });
+      for (const side of [-1, 1]) {
+        kit.block(8.5, h, 2.2, side * 5.75, z, { color: 0xb88d5c });
+        for (const bx of [3.5, 7.5]) putIf(kit, 'lecture-bench-row', side * bx, z, PI, { y: h, solid: false, tint: 0xd9b17a });
+      }
     }
 
     // The front: lectern, big board behind it, the professor mid-lecture.
     kit.put('lectern', LEC.lectern[0], LEC.lectern[1], 0);
-    putIf(kit, 'chalk-equation-board', 0, -8.8, 0, { size: 9, solid: false });
-    kit.sign('THE PHYSICS OF GNOMES:\nWHY WE FALL OVER\nAND HOW TO DO IT BETTER', 0, 5.6, -8.95, 0, { w: 5.4, h: 1.3, bg: 0x2b2f33, fg: 0xf5f0e1 });
+    putIf(kit, 'chalk-equation-board', 0, -8.8, 0, { size: 9 });
+    kit.sign('THE PHYSICS OF GNOMES:\nWHY WE FALL OVER\nAND HOW TO DO IT BETTER', 0, 5.2, -8.55, 0, { w: 5.4, h: 1.3, bg: 0x2b2f33, fg: 0xf5f0e1 });
     kit.npc({
       id: 'uni-professor', name: 'Dr Clod Furrow', x: 1.5, z: LEC.lectern[1], yaw: 0,
       look: { hat: 0x37474f, shirt: 0x8d6e63, beard: 0xcfcfcf },
@@ -192,7 +195,11 @@ defineInterior({
     });
     kit.spot({ id: 'uni-professor-listen', x: 1.5, z: -4.7, prompt: 'Listen to the lecture', run: () => say('Dr Clod Furrow', nextProfessor()) });
     // Vignette: a student asleep over the notes is a stack of books on the back row bench.
-    putIf(kit, 'book-pile', 7, 4.2, 0.3, { y: 1.05 + 0.5, solid: false, size: 0.5 });
+    putIf(kit, 'book-pile', 7.5, 5.4, 0.3, { y: 0.9 + 0.5, solid: false, size: 0.5 });
+    // The board's light: a glowing lamp bar over it, and a pendant either side, so it is the brightest thing in the room.
+    kit.block(6, 0.12, 0.3, 0, -8.55, { y: 6.45, color: 0xfff1c8, emissive: 0xffe6a8, solid: false });
+    kit.put('pendant-lamp', -3.5, -7.2, 0, { y: 5.6, solid: false });
+    kit.put('pendant-lamp', 3.5, -7.2, 0, { y: 5.6, solid: false });
     kit.sign('LECTURE RECORDING:\nTHE PROFESSOR, ON REPEAT', -7, 2.4, 8.95, PI, { w: 2.8, h: 0.8, bg: 0xf5f0e1, fg: 0x263238 });
 
     // The roof stairs, west end of the board wall.

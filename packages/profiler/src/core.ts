@@ -2,6 +2,8 @@
 // or long task over the threshold, a ring buffer of reports and a worst-systems summary.
 // Off, every entry point is one boolean check.
 
+import { formatGpu } from './gpu';
+
 export type HitchKind = 'frame' | 'longtask' | 'gap' | 'mark' | 'sample';
 
 export interface HitchReport {
@@ -33,6 +35,8 @@ export interface RenderStats {
   programs: number;
   /** GPU time of the render (see createGpuTimer), 0 when unknown. */
   gpuMs: number;
+  /** Whether this browser has a GPU timer at all (createGpuTimer().available). Undefined = not reported. */
+  gpuAvailable?: boolean;
   pixelRatio: number;
 }
 
@@ -327,7 +331,8 @@ export class Profiler {
     if (this.log) {
       const what = parts.map(([n, t]) => `${n} ${t}ms`).join(', ') || (kind === 'frame' ? '(nothing timed)' : '');
       const where = Object.keys(ctx).length ? ` [${Object.entries(ctx).map(([k, v]) => `${k}=${v}`).join(' ')}]` : '';
-      console.warn(`[hitch] ${kind} ${r.ms}ms${what ? `: ${what}` : ''}${where}`);
+      const gpu = r.render ? ` | ${formatGpu(r.render)}` : '';
+      console.warn(`[hitch] ${kind} ${r.ms}ms${what ? `: ${what}` : ''}${where}${gpu}`);
     }
     for (const fn of this.listeners) {
       try {
@@ -368,6 +373,7 @@ class FrameWindow {
       this.r.textures = render.textures;
       this.r.programs = render.programs;
       this.r.pixelRatio = render.pixelRatio;
+      this.r.gpuAvailable = render.gpuAvailable;
       if (render.gpuMs > 0) {
         this.r.gpuMs += render.gpuMs;
         this.gpuN++;

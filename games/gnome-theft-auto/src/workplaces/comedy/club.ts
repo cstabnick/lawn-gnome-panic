@@ -122,7 +122,7 @@ defineInterior({
       const talk = SEAT_TALK[i];
       kit.npc({ id: `groan-crowd-${i}`, name: talk?.name, x: s.x, z: s.z, yaw: N, sit: true, look: LOOKS[i], line: talk?.line });
     });
-    const tables: [number, number][] = [[-3, 0.5], [0, 0.5], [3, 0.5], [-3.7, 2.5], [0, 2.5], [3.7, 2.5], [0, 4.4]];
+    const tables: [number, number][] = [[-3, 0.5], [0, 0.5], [3, 0.5], [-3.7, 2.5], [0, 2.5], [3.7, 2.5]]; // none on the stairs' landing (0, 4.4): the spawn stands there;
     for (const [x, z] of tables) {
       if (getPrefab('groan-cafe-table-small')) kit.put('groan-cafe-table-small', x, z, 0);
       else kit.put('cocktail-table', x, z, 0, { solid: false });
@@ -136,7 +136,7 @@ defineInterior({
     // --- Vignette 3: the critics' table, laid out like evidence ---------------------------------------------
     const cx = -w / 2 + 1.3;
     const cz = -1.0;
-    const crit = kit.put('cocktail-table', cx, cz, 0, { solid: false });
+    const crit = kit.put('cocktail-table', cx, cz, 0);
     const top = new THREE.Box3().setFromObject(crit).max.y;
     [[-0.18, -0.1], [0.12, -0.18], [0.0, 0.2]].forEach(([dx, dz], i) => {
       putIf(kit, 'espresso-cup', cx + dx, cz + dz, i * 1.3, { y: top, solid: false });
@@ -146,7 +146,7 @@ defineInterior({
     kit.sign('RESERVED: THE CRITICS\n(THEY WILL NOT LAUGH)', -w / 2 + 0.05, 2.0, cz, Math.PI / 2, { w: 1.9, h: 0.6, bg: 0x1a0c10, fg: 0xf5e6b8 });
 
     // --- Signs ----------------------------------------------------------------------------------------------
-    kit.sign('TONIGHT: YOU', -4.6, 2.7, north + 0.05, 0, { w: 1.8, h: 0.6, bg: 0xf5e6b8, fg: 0x1a0c10 });
+    // The "TONIGHT:" poster grows with the comedian's level: a runtime sign (runtime.ts), not a static one.
     kit.sign('PLEASE DO NOT\nFEED THE COMEDIANS', -w / 2 + 0.05, 2.0, 3.0, Math.PI / 2, { w: 1.9, h: 0.7, bg: 0x1a0c10, fg: 0xf5e6b8 });
   },
 });

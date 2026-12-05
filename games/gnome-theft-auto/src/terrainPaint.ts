@@ -10,7 +10,10 @@
 //   4. within TERRAIN.mudReach of a river or canal bank (outside Turfton) -> mud
 //   5. otherwise unpainted: the region's own ground texture and surface
 //
-// Then the borders between kinds are feathered (finishPaint): border cells wobble up to one cell; trail cells never shrink.
+// Then the JS paint rules run (src/paintRules: the east's seam and crest, the north's frost, the coast strand, the west),
+// which may repaint cells and lay a weighted overlay (frost, thin snow), and the borders between kinds are feathered
+// (finishPaint): border cells wobble up to one cell; trail cells never shrink. The ground shader then blends
+// neighbouring cells softly (textures.ts groundBlendMaterial, R2-FX01), so no border shows the 2 m grid.
 //
 // Pure (no three.js): imports only types from textures.ts.
 import { distToSeg } from '@lawn/level';
@@ -22,22 +25,25 @@ import { GRID_N, heightGrid, terrainFlat, terrainOptions } from './terrain';
 import type { GroundKind } from './textures';
 import { LANDSCAPE } from './landforms/macro';
 import { distToPolyline, valueNoise } from './landforms/noise';
+import { OVERLAY_SOLID, PAINT_RULES, type PaintGrids } from './paintRules';
 import { wasmBuildPaintGrid } from './wasm/gtaWasm';
 
 /** How each paint kind drives. */
 export const PAINT_SURFACE: Record<PaintKind, SurfaceKind> = {
   rock: 'rock', dirt: 'dirt', gravel: 'gravel', mud: 'mud', ice: 'ice', snow: 'snow', sand: 'sand', grass: 'grass',
-  farm: 'farm', forest: 'grass', moss: 'grass', meadow: 'grass',
+  farm: 'farm', forest: 'grass', moss: 'grass', meadow: 'grass', straw: 'grass',
 };
 
 /** How each paint kind looks (ground texture). */
 export const PAINT_GROUND: Record<PaintKind, GroundKind> = {
   rock: 'rock', dirt: 'dirt', gravel: 'gravel', mud: 'mud', ice: 'ice', snow: 'snow', sand: 'sand', grass: 'grass',
-  farm: 'farm', forest: 'forest', moss: 'moss', meadow: 'meadow',
+  farm: 'farm', forest: 'forest', moss: 'moss', meadow: 'meadow', straw: 'straw',
 };
 
 let paint: Uint8Array | null = null;
 let raw: Uint8Array | null = null;
+let ruled: Uint8Array | null = null;
+let shade: { base: Uint8Array; overlay: Uint8Array; weight: Uint8Array } | null = null;
 let builtFor: Float32Array | null = null;
 
 /** Where the lore says rock (D58): the Hatbrim, and the Highland Spine where the Spine Cut and the Keyhole are. */
@@ -111,6 +117,8 @@ function rawPaint(g: Float32Array): Uint8Array {
   return out;
 }
 
+export { DUST_SEAM_X, WIND_SITE } from './paintRules/east';
+
 /** Pass 1: rock outside the rock sites takes the region's own paint (rules 3-4). Pass 2: feather the borders. */
 function finishPaint(rawGrid: Uint8Array, g: Float32Array): Uint8Array {
   const N = GRID_N, C = N - 1, S = TERRAIN.step, H = WORLD_HALF;
@@ -136,9 +144,14 @@ function finishPaint(rawGrid: Uint8Array, g: Float32Array): Uint8Array {
       base[idx] = own ? PAINT_KINDS.indexOf(own) + 1 : facts.riverDist < TERRAIN.mudReach ? MUD : 0;
     }
   }
-  // Pass 2: border cells read from a noise-warped neighbour, so a border wobbles by up to a cell. Trail cells stay put.
   const trailMask = new Uint8Array(C * C);
   rasterTrails(trailMask, 1);
+  // R2-FX01: the JS paint rules (src/paintRules/*), which may also lay a weighted overlay.
+  const overlay = new Uint8Array(C * C), weight = new Uint8Array(C * C);
+  const grids: PaintGrids = { C, base, overlay, weight, trail: trailMask, raw: rawGrid, heights: g };
+  for (const rule of PAINT_RULES) rule(grids);
+  ruled = base.slice();
+  // Pass 2: border cells read from a noise-warped neighbour, so a border wobbles by up to a cell. Trail cells stay put.
   const out = base.slice();
   const jitter = (a: number, b: number): number => ((Math.imul(a, 73856093) ^ Math.imul(b, 19349663)) >>> 0) / 4294967296 - 0.5;
   for (let j = 0; j < C; j++) {
@@ -155,7 +168,11 @@ function finishPaint(rawGrid: Uint8Array, g: Float32Array): Uint8Array {
       out[idx] = base[nj * C + ni];
     }
   }
-  return out;
+  shade = { base: out, overlay, weight };
+  // The discrete paint (surfaces, minimap, paintAt): the overlay where it is at least half on.
+  const fin = out.slice();
+  for (let k = 0; k < fin.length; k++) if (overlay[k] !== 0 && weight[k] >= OVERLAY_SOLID) fin[k] = overlay[k];
+  return fin;
 }
 
 function buildPaint(g: Float32Array): Uint8Array {
@@ -169,6 +186,20 @@ function ensure(): Uint8Array | null {
   if (!g) return null;
   if (!paint || builtFor !== g) { paint = buildPaint(g); builtFor = g; }
   return paint;
+}
+
+/**
+ * What the ground shader draws (R2-FX01), or null: the feathered base paint, and the overlay kind and its 0..255 weight
+ * per cell (same coding as paintGridBytes). The shader blends neighbouring cells softly; paintGridBytes is the
+ * discrete answer (overlay where weight >= OVERLAY_SOLID).
+ */
+export function paintShadeBytes(): { base: Uint8Array; overlay: Uint8Array; weight: Uint8Array } | null {
+  return ensure() ? shade : null;
+}
+
+/** For tests: the base grid after the JS paint rules and before the feather, or null. */
+export function paintRuledBytes(): Uint8Array | null {
+  return ensure() ? ruled : null;
 }
 
 /** Finished (GRID_N - 1)^2 surface paint byte raster (0 = unpainted, 1..12 = PAINT_KINDS[v - 1] -> PAINT_GROUND), or null. */

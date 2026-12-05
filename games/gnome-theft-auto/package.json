@@ -36,6 +36,7 @@
     "@lawn/party": "*",
     "@lawn/portal": "*",
     "@lawn/prefabs": "*",
+    "@lawn/procedural": "*",
     "@lawn/profiler": "*",
     "@lawn/trickboard": "*",
     "@lawn/vehicle": "*",

@@ -61,14 +61,14 @@ export const STORY: StoryFile = {
   comms: {
     'm24-the-burrow-door': {
       0: brief(
-        ['sorrel', 'Previously: the tablet is home and Pip is still stung. This one is smaller.'],
+        ['sorrel', 'The tablet is home and Pip is still stung. This one is smaller.'],
         ['sorrel', 'Gnomes with spades are chasing a mole through Mossy Wood. I cannot watch.'],
-        ['sorrel', 'Moles eat grubs, not roots. Find him, and bring him home. Three hundred fifty acorns.'],
+        ['sorrel', 'Moles eat grubs, not roots. Find him, and bring him home. I will owe you one.'],
       ),
       1: call(['sorrel', 'Those two with the spades. Crack them, and mind the log; he is under it.']),
       2: call(
         ['nubbin', 'If you please, the door is west, where the wood ends. Gently, most kind.'],
-        ['sorrel', 'Barrow buggy, Nubbin aboard. Mind the bumps; he is carrying the post.'],
+        ['sorrel', 'Barrow buggy, Nubbin aboard. Mind the bumps; he carries the Burrow\'s post.'],
       ),
     },
   },

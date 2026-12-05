@@ -8,7 +8,7 @@ Watch it at `?no-intro&cutscene=m39-couch-surfing-intro`.
 | Played by | quest `m39-couch-surfing` as its intro, given by Pip's call on the Woolly Sock Lodge porch (giver `pip-call-lodge`) |
 | Kind and length | `intro`, aim 30-60 s; 26.8 s at Normal text speed (a phone call: short on purpose) |
 | Where, when | stage `bus-stop-bin` (the Central Bus Stop, a dumpster by the shelter); night (batch-3 notes section 7: "back into Turfton in disguise") |
-| Before / after | before: row 38, the radio's four parts and Pip's sock-map at the lodge. After: the ride south with a plain cap over the hat |
+| Before / after | before: row 38, the radio's four parts and Pip's sock-map at the lodge. After: the ride south, eyes down (the plain cap is dressing in the scenes only) |
 
 ## 1. Purpose in the story
 
@@ -65,11 +65,12 @@ One side of the line for the whole scene. No crossing.
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Pip | Do not say my name. I am a bin. | first words are a joke and an instruction |
-| Pip | Side-Valve is chained. My hammock is evidence. Tansy says edges. I say roof. | the previously-line, in his voice |
-| Pip | So. A couch. Yours. And please do not get spotted. | the ask; the quest's objective in his voice |
+| Pip | Don't say my name! I'm a bin. | first words are a joke and an instruction |
+| Pip | Side-Valve's chained. My hammock's evidence. Tansy says edges. I say roof. | the recap, in his voice |
+| Pip | So. A couch. Yours. And please don't get spotted. | the ask; the quest's objective in his voice |
 | Watcher | Lid shut. Bin upright. Compliant. | the turn |
-| Pip | Tell Tansy I passed an inspection. | the button |
+| Pip | He stickered me! Nobody's ever called me compliant! | the sticker lands on his face (FX23 added beat; brings the scene into its aim) |
+| Pip | Tell Tansy I passed an inspection! ...Tell her I'm a bin. | the button |
 
 ## 8. Music and sound
 

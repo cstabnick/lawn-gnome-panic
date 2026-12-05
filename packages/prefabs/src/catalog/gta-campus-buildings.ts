@@ -12,7 +12,7 @@ export const GTA_CAMPUS_BUILDINGS: readonly PrefabDef[] = [
     tags: ['dorm', 'dormitory', 'student', 'brick', 'slate', 'university', 'rootwell', 'campus', 'sock', 'house'], emoji: [],
     tint: 'clay',
     footprint: { r: 9.8, h: 8.6 },
-    about: 'Gnome Theft Auto: Bedstraw House, the Rootwell dorm. Half-size (game 36 x 16 m, placed at scale 2), front door on +z. A three-storey brick block with a slate roof, three dormers, 12 framed windows and one sock hanging out.',
+    about: 'Gnome Theft Auto: Bedstraw House, the Rootwell dorm. Half-size (game 36 x 16 m, placed at scale 2), front door on +z. A three-storey brick block with a slate roof, three dormers, 12 framed windows (panes named window) and one sock hanging out. The door stands proud of the plinth in a white surround, with an opaque dark fanlight and a step.',
     examine: [
       'A long brick block of three storeys under a slate roof with three dormers poking out of it like sleepy eyebrows.',
       'Saying: a student who can see the lawn from the window has already decided not to revise.',
@@ -30,19 +30,22 @@ export const GTA_CAMPUS_BUILDINGS: readonly PrefabDef[] = [
       { s: 'box', d: [0.8, 0.6, 0.03], at: [0, 7.2, 3.615], c: DARK_GLASS },                             // dormer window
       { s: 'box', d: [0.8, 0.6, 0.03], at: [4.5, 7.2, 3.615], c: DARK_GLASS, mirror: true },
       { s: 'box', d: [1.0, 1.1, 0.03], at: [2.5, 1.6, 4.015], c: 'white', mirror: true },                // window frames
-      { s: 'box', d: [0.8, 0.9, 0.04], at: [2.5, 1.6, 4.02], c: DARK_GLASS, mirror: true },              // window panes
+      { s: 'box', d: [0.8, 0.9, 0.04], at: [2.5, 1.6, 4.02], c: DARK_GLASS, name: 'window', mirror: true },              // window panes
       { s: 'box', d: [1.0, 1.1, 0.03], at: [6.5, 1.6, 4.015], c: 'white', mirror: true },
-      { s: 'box', d: [0.8, 0.9, 0.04], at: [6.5, 1.6, 4.02], c: DARK_GLASS, mirror: true },
+      { s: 'box', d: [0.8, 0.9, 0.04], at: [6.5, 1.6, 4.02], c: DARK_GLASS, name: 'window', mirror: true },
       { s: 'box', d: [1.0, 1.1, 0.03], at: [2.5, 3.2, 4.015], c: 'white', mirror: true },
-      { s: 'box', d: [0.8, 0.9, 0.04], at: [2.5, 3.2, 4.02], c: DARK_GLASS, mirror: true },
+      { s: 'box', d: [0.8, 0.9, 0.04], at: [2.5, 3.2, 4.02], c: DARK_GLASS, name: 'window', mirror: true },
       { s: 'box', d: [1.0, 1.1, 0.03], at: [6.5, 3.2, 4.015], c: 'white', mirror: true },
-      { s: 'box', d: [0.8, 0.9, 0.04], at: [6.5, 3.2, 4.02], c: DARK_GLASS, mirror: true },
+      { s: 'box', d: [0.8, 0.9, 0.04], at: [6.5, 3.2, 4.02], c: DARK_GLASS, name: 'window', mirror: true },
       { s: 'box', d: [1.0, 1.1, 0.03], at: [2.5, 4.8, 4.015], c: 'white', mirror: true },
-      { s: 'box', d: [0.8, 0.9, 0.04], at: [2.5, 4.8, 4.02], c: DARK_GLASS, mirror: true },
+      { s: 'box', d: [0.8, 0.9, 0.04], at: [2.5, 4.8, 4.02], c: DARK_GLASS, name: 'window', mirror: true },
       { s: 'box', d: [1.0, 1.1, 0.03], at: [6.5, 4.8, 4.015], c: 'white', mirror: true },
-      { s: 'box', d: [0.8, 0.9, 0.04], at: [6.5, 4.8, 4.02], c: DARK_GLASS, mirror: true },
-      { s: 'box', d: [1.4, 2.2, 0.05], at: [0, 1.1, 4.025], c: 'wood-dark' },                            // front door
-      { s: 'box', d: [1.2, 0.5, 0.04], at: [0, 2.45, 4.02], c: 'glass' },                                // fanlight
+      { s: 'box', d: [0.8, 0.9, 0.04], at: [6.5, 4.8, 4.02], c: DARK_GLASS, name: 'window', mirror: true },
+      { s: 'box', d: [1.38, 2.2, 0.05], at: [0, 1.1, 4.085], c: 'wood-dark' },                           // front door, face z 4.11 (plinth is 4.05)
+      { s: 'box', d: [1.38, 0.48, 0.04], at: [0, 2.46, 4.095], c: DARK_GLASS },                          // fanlight, opaque dark glass, face z 4.115
+      { s: 'box', d: [0.3, 2.7, 0.14], at: [0.85, 1.35, 4.08], c: 'white', mirror: true },               // door surround, jambs, face z 4.15
+      { s: 'box', d: [2.0, 0.2, 0.16], at: [0, 2.8, 4.09], c: 'white' },                                 // door surround, lintel, face z 4.17
+      { s: 'box', d: [2.2, 0.2, 0.7], at: [0, 0.1, 4.42], c: 'stone-dark' },                            // door step
       { s: 'box', d: [0.22, 0.5, 0.08], at: [2.5, 2.35, 4.06], c: 'red' },                               // sock, leg
       { s: 'box', d: [0.3, 0.14, 0.1], at: [2.56, 2.1, 4.06], c: 'red' },                                // sock, foot
     ],
@@ -52,7 +55,7 @@ export const GTA_CAMPUS_BUILDINGS: readonly PrefabDef[] = [
     tags: ['refectory', 'hall', 'dining', 'canteen', 'sugar', 'slate', 'lantern', 'university', 'rootwell', 'campus'], emoji: [],
     tint: 'clay',
     footprint: { r: 9.6, h: 11.8 },
-    about: 'Gnome Theft Auto: the Trencher, the Rootwell refectory. Half-size (game 30 x 24 m, placed at scale 2), double door on +z. A great brick hall under a steep slate roof with a glazed lantern on the ridge, and a low stone lean-to at the back with a cellar hatch.',
+    about: 'Gnome Theft Auto: the Trencher, the Rootwell refectory. Half-size (game 30 x 24 m, placed at scale 2), double door on +z. A great brick hall under a steep slate roof with a glazed lantern on the ridge, and a low stone lean-to at the back with a cellar hatch, a kitchen door (with canopy and step) at x 3.3 and a vent hood above it.',
     examine: [
       'A great brick hall under a steep slate roof, with a glazed lantern on the ridge that is lit even in the middle of the day.',
       'Saying: the Trencher feeds everyone, and the one who pays for the sugar is the one who is never invited to eat.',
@@ -73,6 +76,11 @@ export const GTA_CAMPUS_BUILDINGS: readonly PrefabDef[] = [
       { s: 'box', d: [9.2, 0.2, 3.8], at: [0, 2.5, -7.75], rot: [-15, 0, 0], c: ROOF_SLATE },           // lean-to roof
       { s: 'box', d: [1.1, 0.1, 1.2], at: [1.15, 0.45, -10.4], rot: [-30, 0, 0], c: 'wood-dark', mirror: true }, // cellar hatch
       { s: 'box', d: [0.04, 2.0, 1.2], at: [7.52, 2.4, 0], c: DARK_GLASS, mirror: true },                // side windows
+      { s: 'box', d: [0.9, 1.8, 0.05], at: [3.3, 0.9, -9.525], c: 'wood-dark', name: 'kitchen-door' },   // kitchen door on the lean-to back, face z -9.55
+      { s: 'box', d: [1.4, 0.08, 0.6], at: [3.3, 2.05, -9.8], c: 'iron-dark' },                           // door canopy
+      { s: 'box', d: [1.1, 0.14, 0.5], at: [3.3, 0.07, -9.75], c: 'stone-dark' },                         // door step
+      { s: 'box', d: [1.0, 0.5, 0.5], at: [3.3, 3.6, -6.25], c: 'iron' },                                 // vent hood on the hall's back wall
+      { s: 'cyl', d: [0.1, 0.1, 0.7], at: [3.3, 4.1, -6.2], c: 'iron-dark', seg: 6 },                     // vent pipe
     ],
   },
   {
@@ -196,7 +204,7 @@ export const GTA_CAMPUS_BUILDINGS: readonly PrefabDef[] = [
     tags: ['grandstand', 'stadium', 'seats', 'stand', 'tiers', 'press', 'clod', 'sport', 'university', 'rootwell'], emoji: [],
     tint: 'stone',
     footprint: { r: 12.6, h: 3.4 },
-    about: 'Gnome Theft Auto: the Clod grandstand, one side of the Clod stadium. Half-size (game 50 x 8 x 8 m, placed at scale 2), front (lowest tier) on +z. Four stepped stone tiers with red and cream seat strips, a back wall, a cantilevered roof on thin posts and a press box.',
+    about: 'Gnome Theft Auto: the Clod grandstand, one side of the Clod stadium. Half-size (game 50 x 8 x 8 m, placed at scale 2), front (lowest tier) on +z. Four stepped stone tiers with red and cream seat strips, a cantilevered roof on thin posts and a press box. The back (local -z) is a pale stone entrance front: pilasters, a plinth course and cornice, a dark gateway (x +-1, y 0..2) for a turnstile, a ticket hatch each side (x +-6.25), blank poster frames (parts named poster, x +-3.1) and a blank fascia band (part named fascia, 10 x 0.5 at y 2.5) for the lettering.',
     examine: [
       'Four stone tiers of seats climb toward the back, with red and cream strips along the edges and a roof over the top two.',
       'Saying: the best seat in the Clod is the one in the back row, and it is also the one nearest to the roof when it rains.',
@@ -213,7 +221,23 @@ export const GTA_CAMPUS_BUILDINGS: readonly PrefabDef[] = [
       { s: 'box', d: [24.5, 0.04, 0.5], at: [0, 1.05, 0.75], c: 'wool' },                                // seat strip
       { s: 'box', d: [24.5, 0.04, 0.5], at: [0, 1.55, -0.25], c: 'red' },                                // seat strip
       { s: 'box', d: [24.5, 0.04, 0.2], at: [0, 2.05, -1.0], c: 'wool' },                                // seat strip
-      { s: 'box', d: [25, 3.0, 0.3], at: [0, 1.5, -2.15], c: 'stone-dark' },                             // back wall
+      { s: 'box', d: [25, 3.0, 0.3], at: [0, 1.5, -2.15], c: 0xcbbd9f },                                 // back wall, warm pale stone (face z -2.30)
+      { s: 'box', d: [11.3, 0.3, 0.16], at: [6.95, 0.15, -2.38], c: 0xa89c84, mirror: true },            // plinth course, broken at the gateway
+      { s: 'box', d: [0.4, 2.45, 0.08], at: [5, 1.525, -2.34], c: 0xd8cbb0, mirror: true },              // pilasters, 0.08 proud
+      { s: 'box', d: [0.4, 2.45, 0.08], at: [7.5, 1.525, -2.34], c: 0xd8cbb0, mirror: true },
+      { s: 'box', d: [0.4, 2.45, 0.08], at: [10, 1.525, -2.34], c: 0xd8cbb0, mirror: true },
+      { s: 'box', d: [0.4, 2.45, 0.08], at: [12.2, 1.525, -2.34], c: 0xd8cbb0, mirror: true },
+      { s: 'box', d: [25.4, 0.2, 0.28], at: [0, 2.85, -2.42], c: 0xb5a98f },                             // cornice
+      { s: 'box', d: [10, 0.5, 0.05], at: [0, 2.5, -2.325], c: 0xe8dfc8, name: 'fascia' },               // blank fascia band for THE CLOD letters
+      { s: 'box', d: [2.0, 2.0, 0.04], at: [0, 1.0, -2.35], c: 0x2a2623 },                               // gateway, dark opening (face z -2.37)
+      { s: 'box', d: [0.3, 2.0, 0.14], at: [1.15, 1.0, -2.37], c: 0xd8cbb0, mirror: true },              // gateway jambs
+      { s: 'box', d: [2.6, 0.2, 0.16], at: [0, 2.1, -2.38], c: 0xb5a98f },                               // gateway lintel
+      { s: 'box', d: [1.2, 1.6, 0.04], at: [3.1, 1.3, -2.32], c: 'wood-dark', mirror: true },            // poster frames
+      { s: 'box', d: [1.0, 1.4, 0.03], at: [3.1, 1.3, -2.355], c: 0xf2ead8, name: 'poster', mirror: true }, // blank poster paper
+      { s: 'box', d: [1.0, 0.7, 0.04], at: [6.25, 1.3, -2.35], c: 0x2a2623, mirror: true },              // ticket hatch, opening
+      { s: 'box', d: [1.0, 0.35, 0.03], at: [6.25, 1.475, -2.385], c: 'iron', mirror: true },            // hatch shutter, half raised
+      { s: 'box', d: [1.4, 0.1, 0.2], at: [6.25, 0.9, -2.4], c: 0xb5a98f, mirror: true },                // hatch sill
+      { s: 'box', d: [1.3, 0.12, 0.16], at: [6.25, 1.71, -2.38], c: 0xb5a98f, mirror: true },            // hatch lintel
       { s: 'box', d: [25.2, 0.2, 2.6], at: [0, 3.15, -0.9], rot: [-6, 0, 0], c: 'slate' },               // cantilevered roof
       { s: 'cyl', d: [0.06, 0.06, 2.2], at: [11.5, 2.05, 0.2], c: 'iron', seg: 6, mirror: true },        // roof posts
       { s: 'box', d: [2.6, 0.9, 0.9], at: [0, 2.45, -1.6], c: 'wood' },                                  // press box

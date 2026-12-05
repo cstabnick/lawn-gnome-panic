@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: []
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-163]
@@ -22,11 +22,11 @@ A reedy camp in Trellisdown, about 400 m west of Loch Moss (not on its shore), a
 
 ## The truth
 
-The camp sits on a firm gravel spit, which is why the reeds there are tall and the ground is the only dry patch for a mile. The Flock think this is an omen. It is gravel.
+The camp sits on a firm gravel spit, which is why the reeds there are tall and the ground is the only dry patch for a mile. The Flock think this is an omen. It is gravel. A reed wall several clumps deep rings the camp, broken only at the east gate, where a low reed fence, a bell on a post ("PLEASE STAND ON ONE LEG") and a pale gravel path lead in to the circle; shallow lily pools lie in the reed margin (R-272).
 
 ## In the games
 
-Planned (batch 3). The cult-camp site in the Loch Moss area, with the big tent of Mother Saxifrage Wader at its centre and the Standing Lady on a sand mound before it. Quests 25 (`m25-one-leg-to-stand-on`) and 51 (`m51-the-flock-stands`) are set here. E17 builds the camp: the ritual circle, the big tent, grey washing, the tea urn and the rota board. Quests `sq-flock-errands` and `sq-flock-vigil`; achievements "Birds of a Feather" and "Sat Down" (`gta-birds-of-a-feather`, `gta-sat-down`).
+The cult-camp site in the Loch Moss area, with the big tent of Mother Saxifrage Wader at its centre and the Standing Lady on a sand mound before it. Quests 25 (`m25-one-leg-to-stand-on`) and 51 (`m51-the-flock-stands`) are set here. E17 builds the camp: the ritual circle, the big tent, grey washing, the tea urn and the rota board. Quests `sq-flock-errands` and `sq-flock-vigil`; achievements "Birds of a Feather" and "Sat Down" (`gta-birds-of-a-feather`, `gta-sat-down`).
 
 ## Everyday
 

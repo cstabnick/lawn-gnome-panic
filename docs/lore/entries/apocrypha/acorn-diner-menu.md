@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E24-jobs-2.md]
 related: [route-south-acorn-diner, sage-ladle, fence-post-frank, highway-south]

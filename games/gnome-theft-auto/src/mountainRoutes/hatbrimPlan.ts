@@ -31,7 +31,7 @@ export const GATE_LATS = [-6, -3, 0, 3] as const;
 export const REGISTER_LINES: readonly string[] = [
   'Reached the top. Hat blew off. Worth it. - B.',
   'Came for the view. Got the wind. Fair trade. - P.T.',
-  'Wore two hats. Needed three. - M.',
+  'Brought a spare hat. Lent it at the gap. - M.',
   'You can see the Fence from here. Wish I could not. - anon',
   'Restacked a cairn on the way up. Do not tell the others. - ?',
   'Page one says "we were here, and so were our hats". Page two says the same, only windier. - K.',
@@ -167,7 +167,7 @@ export function hatbrimPlan(): HatbrimPlan {
   // ---- The stile at Mittenholt (stands across the path: no collider, walkers climb it) ----------------------------------
   put(bw, 'stone-stile', sStile + 2, 0, 'along');
   street(bw, sStile + 0.5, -(bwEdge + 1.2), 'route',
-    'BRIM WALK\nOld Pate  1.1 km\nThe Bobble  2.4 km\nHigh Tarn  3.8 km\nWear two hats.');
+    'BRIM WALK\nOld Pate  1.1 km\nThe Bobble  2.4 km\nHigh Tarn  3.8 km\nMind the gap. It minds you.');
 
   // ---- Old Pate's cairn, with a hat on a stick (a bet) ------------------------------------------------------------------
   {
@@ -242,9 +242,10 @@ export function hatbrimPlan(): HatbrimPlan {
 
   // ---- The summit -------------------------------------------------------------------------------------------------------
   {
-    const cairnLat = -(bwEdge + 1.1);
-    const cairn = put(bw, 'hamlet-stone-cairn', sSummit, cairnLat, 'route', { scale: 1.6 });
-    const reg = put(bw, 'summit-register-box', sSummit - 1.3, bwEdge + 0.6, 'route');
+    // FX13 D2: the summit pad is a small round patch (2.2 m), so the cairn and the register stand just off it, on the land
+    // as it is, 3.4 m from the summit spot (the pad's edge plus the cairn's own radius and a step).
+    const cairn = put(bw, 'hamlet-stone-cairn', sSummit, -3.4, 'route', { scale: 1.6 });
+    const reg = put(bw, 'summit-register-box', sSummit - 1.3, 3.1, 'route');
     board(bw, sSummit + 4.5, -(bwEdge + 1.9), 'route', `THE BOBBLE · ${SUMMIT_HEIGHT_TEXT}\nthe top of the yard\nMind the hat.`, 2.2, 0.9);
     const rp = at(bw, sSummit + 1.6, bwEdge + 0.9);
     residents.push({

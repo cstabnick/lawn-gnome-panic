@@ -7,6 +7,7 @@ import { heightAt, naturalHeightAt, resetTerrainOptions, setTerrainOptions } fro
 import { padDistance } from './pads';
 import { ROUTES } from './routes';
 import { SPINE_CUT, SPINE_CUT_SPOTS, SPINE_PADS } from './defs/spineCut';
+import { ARCH_HEIGHT, ARCH_SCALE } from './spinePlan';
 
 vi.mock('../audio', () => ({ play: () => undefined }));
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
@@ -119,6 +120,19 @@ describe('the Spine Cut geometry', () => {
     for (let k = 0; k < S.length; k += 5) for (let j = 0; j < run.length; j += 5) {
       expect(Math.hypot(S[k].x - run[j].x, S[k].z - run[j].z)).toBeGreaterThanOrEqual(30);
     }
+  });
+
+  it('lifts the Keyhole arch so its top meets the lower gorge rim (within 1.5 m), with 8.5 m clear over the road', () => {
+    const k = SPINE_CUT_SPOTS.keyhole;
+    const ground = heightAt(k.x, k.z);
+    const rimOf = (side: number): number => {
+      let m = -Infinity;
+      for (let d = 9; d <= 16; d += 1) m = Math.max(m, heightAt(k.x + side * d * Math.cos(k.yaw), k.z - side * d * Math.sin(k.yaw)));
+      return m;
+    };
+    const rim = Math.min(rimOf(-1), rimOf(1));
+    expect(Math.abs(ground + ARCH_HEIGHT * ARCH_SCALE - rim)).toBeLessThanOrEqual(1.5);
+    expect(7 * ARCH_SCALE).toBeGreaterThanOrEqual(8.5); // the soffit is 7 m up at the shoulders in prefab units
   });
 
   it('names every spot and pad, near the road, the pads off it', () => {

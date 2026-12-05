@@ -53,9 +53,9 @@ const GRANNY_CRACKS: QuestDef = {
       // The damage limit is the meter: the quest's achievement is the ride with no bump at all.
       maxDamage: 0.15,
       banter: [
-        'Granny: Slowly, sugar. The crust is not set.',
-        'Granny: Is that a pothole? It feels like a pothole.',
-        'Granny: I have never been driven. I find I do not mind.',
+        'Granny: "Slowly, sugar. The crust is not set."',
+        'Granny: "Is that a pothole? It feels like a pothole."',
+        'Granny: "I have never been driven. I find I do not mind."',
       ],
       onBoard: 'Granny settles in with her pie tin held in both hands, and her shotgun left on the porch.',
       onDrop: 'Granny stands very straight at the clinic door and does not go in yet.',
@@ -79,7 +79,7 @@ export const STORY: StoryFile = {
       0: brief(
         ['bramble', "Don't look up. Just listen. Bailiffs came at dawn. They cracked Granny."],
         ['bramble', 'Two are still at her farmhouse. Crack them. Then fetch her, gently.'],
-        ['bramble', 'Three hundred fifty acorns. Granny would say pie.'],
+        ['bramble', 'Granny would say pie.'],
       ),
       1: call(['midge', 'Bring her this way! Keep her still! Smooth roads! A hundred forty!']),
       2: call(['granny', 'Walk me in, sugar. Tell Midge I am not frightened. I am sensible.']),
@@ -101,7 +101,7 @@ export const STORY: StoryFile = {
   bulletins: {
     'm31-granny-cracks': [
       'HOA Foreclosure Services confirms two bailiffs are on leave after a Cloverfield visit. Both are expected to return with smaller clipboards.',
-      'The Glaze Clinic reports a busy dusk and an intern who has not blinked since Tuesday. A baker was treated and sent home with her pie tin.',
+      'The Glaze Clinic reports a busy dusk and an intern who has not blinked since Thursday. A baker was treated and sent home with her pie tin.',
     ],
   },
 };

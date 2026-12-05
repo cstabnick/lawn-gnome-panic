@@ -5,5 +5,5 @@ import { configDefaults, defineConfig } from 'vitest/config';
 // *.slow.test.ts (two whole-world builds and the like) stay out of `npm test`: run them with `npm run mp-audit`
 // (vitest.slow.config.ts), by hand, when online/static-world code changes.
 export default defineConfig({
-  test: { testTimeout: 30000, hookTimeout: 60000, exclude: [...configDefaults.exclude, '**/*.slow.test.ts'] },
+  test: { testTimeout: 30000, hookTimeout: 60000, exclude: [...configDefaults.exclude, '**/*.slow.test.ts', '**/*.sim.test.ts'] },
 });

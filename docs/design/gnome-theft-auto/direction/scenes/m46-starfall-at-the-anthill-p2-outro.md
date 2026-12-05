@@ -33,9 +33,9 @@ the way up is open, and the player knows why the next part is at the top.
 | # | Beat | What happens (picture first, then words) |
 | --- | --- | --- |
 | 1 | Hook | Dawn on the step: the landlord taps every cube in the bowl |
-| 2 | Setup | Pip: "It is counting." Betony: "Twice. They always count twice." "And if it is short?" "Then it is short twice." |
+| 2 | Setup | Pip: "It's counting. I lost count at four." Betony: "Twice. They always count twice." "And if it's short?" "Then it's short twice." |
 | 3 | Turn | The tapping stops. Wide: the line of ants across the way up parts down the middle; `warm` comes in |
-| 4 | Pip | "They are letting us up." He tips his hat to the ant: "Thank you, sir. Or madam. Thank you." |
+| 4 | Pip | "They're letting us up!" He tips his hat to the ant: "Thank you, sir! Or madam! Thank you!" |
 | 5 | Button | The ant taps once. Pip, low angle, beaming |
 
 ## 6. Shot list
@@ -54,8 +54,8 @@ the way up is open, and the player knows why the next part is at the top.
 | Who | Line | Note |
 | --- | --- | --- |
 | Betony | Twice. They always count twice. | the custom |
-| Betony | Then it is short twice. | the gag from character: precise |
-| Pip | Thank you, sir. Or madam. Thank you. | Pip moved: courtesy beats fear |
+| Betony | Then it's short twice. | the gag from character: precise |
+| Pip | Thank you, sir! Or madam! Thank you! | Pip moved: courtesy beats fear |
 
 ## 8. Music and sound
 

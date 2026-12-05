@@ -396,6 +396,8 @@ export interface Input {
   setActivity(t: import('./activityMode').TouchActivity | null): void;
   /** D30: the gun is put away (activityMode.activityHidesGun()): hide Guns / Reload / Aim / Fire on foot. */
   setHolstered(on: boolean): void;
+  /** Seat shot (passenger shooting in a car): hide the driving buttons (gas, brake, horn, boost, handbrake/hop, radio, banger); Fire, Reload and Enter stay. Sets body[data-seatshot]. */
+  setSeatShot(on: boolean): void;
 }
 
 /** 'chute' is free fall and parachuting (the touch controls match 'foot', without Jump). */
@@ -442,6 +444,8 @@ export interface ChaseCamera {
    * Foot view only: closer, tighter over the shoulder, narrower lens, slower look. Ignored in the other modes and in the showroom.
    */
   setAim(t: number, zoom: number): void;
+  /** S1 passenger seat shot: while on, the chase view stops drifting back behind the vehicle, so the player can look and shoot backwards. */
+  setHoldLook(on: boolean): void;
 }
 
 export interface Player {
@@ -466,6 +470,8 @@ export interface Player {
   /** Draws the gnome for one frame of a mount sequence (see mount.ts). The vehicle is not set until the gnome is seated. `v` and
    *  `seat`: the vehicle being got into or out of, so a seated gnome holds its wheel and lets go of it smoothly (driverHands.ts). */
   drawMount(pose: MountPose, dt: number, v?: Vehicle, seat?: number): void;
+  /** A mount sequence was cut short: drop its entry pose. (Runs by itself on a finished sequence.) */
+  endMount?(): void;
   enter(v: Vehicle, seat?: number): void;
   /** Leave the vehicle; stand at its left side. */
   exit(): void;
@@ -673,6 +679,8 @@ export interface Traffic {
   update(dt: number, vehicles: Vehicle[], world: World, playerX: number, playerZ: number, view?: TrafficView): void;
   /** Tests and ?debug: every ambient car, near (live) or off-screen. */
   debugGhosts?(): readonly { id: number; kind: VehicleKind; x: number; z: number; live: boolean; from: number; to: number }[];
+  /** Tests: the road segment a live driver is on and what it is doing (pulling out, backing out, parked, blocked), or null. */
+  debugDriver?(id: number): { from: number; to: number; next: number | null; passing: boolean; reversing: boolean; visiting: boolean; blocked: boolean } | null;
   /** The NPC driver leaves v (rider model removed, v.driver = 'none'). Returns where they stand, their look and where they were headed (an errand, "to the park for a picnic"), or null if none. */
   ejectDriver(v: Vehicle): { x: number; z: number; look: GnomeLook; reason: string | null } | null;
   /**

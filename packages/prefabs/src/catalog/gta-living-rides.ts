@@ -112,7 +112,7 @@ export const GTA_LIVING_RIDES: readonly PrefabDef[] = [
       { s: 'box', d: [0.76, 0.1, 0.08], at: [0, 0.52, 0.7], c: 'black', name: 'dash' },
       { s: 'box', d: [0.2, 0.06, 0.2], at: [0.18, 0.28, 0.47], c: 'black', mirror: true },
       { s: 'box', d: [0.2, 0.2, 0.04], at: [0.18, 0.4, 0.34], c: 'black', mirror: true },
-      { s: 'ball', d: [0.07], at: [-0.28, 0.32, 0.8], c: 'spark', glow: true, seg: 8, mirror: true },
+      { s: 'ball', d: [0.07], at: [-0.28, 0.32, 0.8], c: 'spark', glow: true, seg: 8, mirror: true, name: 'lamp' },
       { s: 'box', d: [0.3, 0.2, 0.02], at: [0.2, 0.7, 0.27], c: 0xd0607a, mirror: true, name: 'curtains' },
       { s: 'ball', d: [0.45], scale: [0.9, 1.15, 1.2], at: [0, 0.75, -0.35], c: 'tint', seg: 12, name: 'shell' },
       { s: 'ring', d: [0.3, 0.03], rot: [0, 90, 0], at: [0.36, 0.78, -0.35], c: 'trim', seg: 10, mirror: true, name: 'swirl-a' },
@@ -130,6 +130,7 @@ export const GTA_LIVING_RIDES: readonly PrefabDef[] = [
       { s: 'cyl', d: [0.11, 0.11, 0.08], rot: [0, 0, 90], at: [0.4, 0.11, 0.5], c: TYRE, seg: 10, group: 'wheel-3' },
       { s: 'box', d: [0.03, 0.36, 0.34], at: [0.435, 0.42, 0.48], c: 0x4f8f94, group: 'door-left' },
       { s: 'box', d: [0.03, 0.36, 0.34], at: [-0.435, 0.42, 0.48], c: 0x4f8f94, group: 'door-right' },
+      { s: 'box', d: [0.7, 0.05, 0.05], at: [0, 0.2, 0.86], c: 'black', name: 'bumper' },
     ],
     damage: [
       {
@@ -158,8 +159,9 @@ export const GTA_LIVING_RIDES: readonly PrefabDef[] = [
       'wheel-2': [-0.4, 0.11, 0.5], 'wheel-3': [0.4, 0.11, 0.5],
       'door-left': [0.445, 0.42, 0.62], 'door-right': [-0.445, 0.42, 0.62],
       steer: [0.18, 0.64, 0.54],
+      'hatch-flap': [-0.47, 0.69, -0.2],
     },
-    about: 'Gnome Theft Auto: the Ninety-Nine Cone Van. A boxy pastel pink ice-cream van (tint) with a white stripe and roof (trim), a serving hatch on the right (-x) side with an awning, a giant plastic ninety-nine cone with a flake on the roof, a chime speaker and a glass cab. Nose +z.',
+    about: 'Gnome Theft Auto: the Ninety-Nine Cone Van. A boxy pastel pink ice-cream van (tint) with a white stripe and roof (trim), a serving hatch on the right (-x) side that is a hinged flap (pivot hatch-flap, opens up and out) with an awning, a giant plastic ninety-nine cone with a flake on the roof, a chime speaker and a glass cab. Nose +z.',
     examine: [
       'A pastel pink ice-cream van with a serving hatch, a striped awning and a giant plastic cone and flake on the roof.',
       'Saying: nobody ever bought an ice cream in a hurry, and the van knows it.',
@@ -175,7 +177,7 @@ export const GTA_LIVING_RIDES: readonly PrefabDef[] = [
       { s: 'box', d: [0.9, 0.08, 1.16], at: [0, 0.42, -0.2], c: 'trim', name: 'stripe' },
       { s: 'box', d: [0.94, 0.04, 1.2], at: [0, 0.83, -0.2], c: 'trim', name: 'roof-strip' },
       { s: 'ball', d: [0.05], scale: [1, 1, 0.5], at: [-0.28, 0.32, 0.725], c: 'spark', glow: true, seg: 8, mirror: true },
-      { s: 'box', d: [0.05, 0.26, 0.3], at: [-0.445, 0.56, -0.2], c: 'black', name: 'hatch' },
+      { s: 'box', d: [0.05, 0.26, 0.3], at: [-0.445, 0.56, -0.2], c: 'black', name: 'hatch', group: 'hatch-flap' },
       { s: 'box', d: [0.1, 0.03, 0.34], at: [-0.52, 0.44, -0.2], c: 'trim', name: 'counter' },
       { s: 'box', d: [0.16, 0.03, 0.4], rot: [0, 0, 25], at: [-0.54, 0.74, -0.2], c: 0xe8587a, name: 'awning' },
       { s: 'cone', d: [0.14, 0.3], rot: [180, 0, 0], at: [0, 1.0, -0.2], c: 0xd9a65a, seg: 8, name: 'cone' },

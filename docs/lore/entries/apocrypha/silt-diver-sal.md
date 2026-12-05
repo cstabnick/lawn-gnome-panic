@@ -16,9 +16,9 @@ Rubber-wader-wearing Under-Deck scavenger in a colander helmet who fishes lost a
 
 ## Journal: Storm-Drain Salvage Log
 
-> *Grate 14 (Downtown): Two Acorn-Cola tabs, one Hat Watch badge (scrubbed clean), three 9mm casings. Quiet down here today. Heard an HOA van roll overhead and stop right over the pipe. Held my breath for four minutes. Found a soggy blueprint scrap floating toward the Tall-One Pencil.*
+> *Grate 14 (Downtown): Two Acorn-Cola tabs, one Hat Watch badge (scrubbed clean), three spent brass shell cases. Quiet down here today. Heard an HOA van roll overhead and stop right over the pipe. Held my breath for four minutes. Found a soggy blueprint scrap floating toward the Tall-One Pencil.*
 
-Sal knows every culvert shortcut beneath Turfton's 60-unit grid and trades dry matches and drain maps for clean socks.
+Sal knows every culvert shortcut beneath Turfton's whole grid of streets and trades dry matches and drain maps for clean socks.
 
 ## What gnomes say
 

@@ -61,6 +61,35 @@ export const STAGES: readonly Stage[] = [
     paths: [],
     set: [],
   },
+  {
+    id: 'driftwood-mooring',
+    name: "Driftwood's mooring, the north bank of the canal",
+    region: 'cloverfield-farms',
+    center: [53, 220.6],
+    radius: 10,
+    facing: 0,
+    time: 'golden',
+    built: 'existing',
+    usedBy: ['m25-one-leg-to-stand-on'],
+    look: 'The north bank of the Southern Drainage Canal at the east lock road in low gold light: Driftwood\'s raft at its mooring on the water, a barrow buggy on the bank with the tow rope still taut, the stubble beyond.',
+    sounds: 'Canal water against the bank, a rope creaking, the buggy ticking over, Driftwood humming something to a boat.',
+    marks: [
+      mark('driftwood', [53.6, 220.2], [57, 228], 'stand', 'cap in both hands, rocking heel to toe on the bank as if on a deck, looking at the raft'),
+      mark('player', [49.4, 219.8], [53.6, 220.2], 'stand', 'climbs down from the barrow buggy at the end of the tow'),
+    ],
+    cameras: [
+      cam('raft', [62, 1.7, 241], [57, 1.2, 228.5], 'from the south bank across the canal: the raft and its plume, Driftwood on the far bank behind it'),
+      cam('pair', [51.2, 1.4, 216.4], [53.2, 1.4, 221.4], 'a two-shot of Driftwood and the player on the bank'),
+      cam('wide', [64, 3.4, 214], [54, 1.0, 224], 'the whole mooring: the buggy, the bank, the raft on the canal in the golden light'),
+    ],
+    walks: [],
+    vehicles: [
+      car('mooring-buggy', 'pull-up', 'barrow-buggy', [47, 219.6], Math.PI / 2, undefined, 'the barrow buggy stopped on the bank with the tow rope still taut'),
+      car('mooring-raft', 'parked', 'walnut-dinghy', [57, 228.5], Math.PI / 2, 'driftwood', "Driftwood's raft at its mooring, a pink plume tied to the tiller"),
+    ],
+    paths: [],
+    set: [],
+  },
 ];
 
 /** Existing stage id -> quest ids (this row's) to add to its usedBy. */

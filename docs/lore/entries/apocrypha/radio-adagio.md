@@ -4,7 +4,7 @@ name: 96.1 Radio Adagio
 kind: object
 tier: apocrypha
 setting: apocrypha
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Radio Adagio, 96.1, the slow station]
 sources: [games/gnome-theft-auto/src/radio/adagioStation.ts, docs/lore/entries/apocrypha/pardonlin.md]

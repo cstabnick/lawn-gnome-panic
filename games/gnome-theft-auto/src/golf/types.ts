@@ -73,6 +73,10 @@ export const CART_SHELTER = { x: -1028, z: 452, w: 12, d: 8, yaw: 0 } as const;
 export const CART_SPOTS: readonly { x: number; z: number; yaw: number }[] = [
   { x: -1032, z: 466, yaw: 0 },
   { x: -1026, z: 466, yaw: 0 },
+  // HB2: one parked on the cart path behind the first tee, facing down the 1st, and one by the Turn Gate for the
+  // Bottom Garden's holes, so a cart is to hand wherever a round starts.
+  { x: -1068, z: 497, yaw: -Math.PI / 2 },
+  { x: -1132, z: 842, yaw: Math.PI },
 ];
 /** The terrace in front of the clubhouse (Peony stands here; tables and parasols). */
 export const TERRACE = { minX: -1074, maxX: -1046, minZ: 455, maxZ: 465 } as const;
@@ -546,7 +550,35 @@ export interface HudView {
   banner: string | null;
   /** The player is at the ball and may address it / swing. */
   atBall: boolean;
+  /** HB2: the club's id (DR..PT) for the HUD's club badge and icon; the runtime fills it (hudView may leave it out). */
+  club?: ClubId;
+  /** HB2: the player is driving a golf cart (the 'to-ball' button reads "Drive to ball"). */
+  inCart?: boolean;
 }
+
+/** HB2: where the ball is on screen, for the HUD's ball marker (the off-screen arrow and the on-screen tag). Pixels in
+ *  the viewport (CSS px, 0,0 top left); when the ball is behind the camera, x/y are mirrored to the screen edge side it
+ *  is on and onScreen is false. metres = player (or cart) to ball. */
+export interface BallPointer {
+  x: number;
+  y: number;
+  onScreen: boolean;
+  metres: number;
+}
+
+/** HB2: the four club shapes the gnome can hold. */
+export type ClubKind = 'driver' | 'iron' | 'wedge' | 'putter';
+/** HB2: club id -> the held shape: woods and the hybrid are drivers, 5I..9I irons, PW/GW/SW wedges, PT the putter. */
+export function clubKind(id: ClubId): ClubKind {
+  if (id === 'PT') return 'putter';
+  if (id === 'DR' || id === '3W' || id === '4H') return 'driver';
+  if (id === 'PW' || id === 'GW' || id === 'SW') return 'wedge';
+  return 'iron';
+}
+/** HB2: the held prefab per club shape (packages/prefabs/src/catalog/gta-golf-gear.ts). 'golf-club' is the iron. */
+export const CLUB_PREFAB: Readonly<Record<ClubKind, string>> = {
+  driver: 'golf-driver', iron: 'golf-club', wedge: 'golf-wedge', putter: 'golf-putter',
+};
 
 export interface CardView {
   holes: readonly { number: number; name: string; par: number; strokes: number | null; best: number | null }[];
@@ -561,6 +593,9 @@ export interface GolfHud {
   set(view: HudView): void;
   /** Show the scorecard (null hides it). */
   card(view: CardView | null): void;
+  /** HB2: the ball marker (an arrow at the screen edge with the distance when the ball is off screen, a small tag over
+   *  it when on screen); null hides it. Called every frame during a round. */
+  ballPointer(p: BallPointer | null): void;
   onAction(cb: (a: HudAction) => void): void;
   destroy(): void;
 }

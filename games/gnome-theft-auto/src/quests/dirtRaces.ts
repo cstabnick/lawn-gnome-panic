@@ -119,8 +119,9 @@ export const DIRT_QUESTS: readonly QuestDef[] = [
     objectives: [{
       kind: 'race', text: 'Finish the Capwood Run on the podium', raceId: 'capwood-open', trackId: 'capwood-run', vehicle: 'euro-hatch', laps: 1,
       rivals: [GERTIE, FOGG, MOSS], mustPlace: 3, hint: 'Capwood Run paddock, Frostbite Fells', tint: 0x8e44ad,
-      // Gold: the quest-sim bot (racing line) finishes in 150..165 s (bisected), so 1.08 x ~160 s = 175 s.
-      timeAchievement: { seconds: 175, id: 'gta-rally-gold' },
+      // Gold: 1.08 x the racing-line bot's time. The bot took ~160 s over the old 2,732 m route; the re-laid 2,551 m one scales
+      // that to ~149 s, so 1.08 x ~149 s = 161 s; 175 x 2551 / 2732 = 163, rounded to 5 s = 165 s.
+      timeAchievement: { seconds: 165, id: 'gta-rally-gold' },
     }],
     doneText: 'You finish with mud to the axles and your hat still on. Lulu stamps your card, the one nobody has ever filled in.',
   },

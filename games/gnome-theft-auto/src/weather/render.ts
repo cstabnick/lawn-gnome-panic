@@ -70,6 +70,70 @@ function makeCanvasTexture(draw: (g: CanvasRenderingContext2D, size: number) => 
   return tex;
 }
 
+export interface SoftPointsOptions {
+  /** Material opacity (default 1). */
+  opacity?: number;
+  /** Blending (default normal; spores keep additive). */
+  blending?: THREE.Blending;
+  /** Largest on-screen sprite, CSS pixels (default 14): no point ever grows into a big square near the camera. */
+  maxPx?: number;
+  /** View-space distance (m) over which a point fades in from the camera: [hidden at, full at] (default [1, 2.5]). */
+  nearFade?: readonly [number, number];
+  /** Distance shrinks the sprite (default true). */
+  sizeAttenuation?: boolean;
+  /** Shader cache key: one per distinct maxPx / nearFade pair (default from them). */
+  cacheKey?: string;
+}
+
+let softFlake: THREE.CanvasTexture | null | undefined;
+/** The shared round flake sprite (white radial gradient, clear at the rim); null without a DOM (tests). */
+export function softFlakeTexture(): THREE.CanvasTexture | null {
+  if (softFlake !== undefined) return softFlake;
+  softFlake = makeCanvasTexture((g, s) => {
+    const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.35, 'rgba(255,255,255,0.75)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, s, s);
+  }, 32);
+  return softFlake;
+}
+
+/**
+ * A soft round point material (D58, GR8): the round flake sprite as its map, alpha test, an on-screen size cap and a
+ * fade as points reach the camera, so no point cloud ever draws hard squares. Every world PointsMaterial goes through
+ * this (points.test.ts checks). Snow, Capwood's spores and Hedgeworth's sprinkler spray use it.
+ */
+export function softPointsMaterial(color: THREE.ColorRepresentation, size: number, opts: SoftPointsOptions = {}): THREE.PointsMaterial {
+  const maxPx = opts.maxPx ?? 14;
+  const [n0, n1] = opts.nearFade ?? [1, 2.5];
+  const mat = new THREE.PointsMaterial({
+    color, size, transparent: true, depthWrite: false, opacity: opts.opacity ?? 1,
+    sizeAttenuation: opts.sizeAttenuation ?? true, blending: opts.blending ?? THREE.NormalBlending,
+  });
+  const tex = softFlakeTexture();
+  if (tex) mat.map = tex;
+  mat.alphaTest = 0.02;
+  const pixelRatio = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+  const f = (v: number): string => v.toFixed(3);
+  const key = opts.cacheKey ?? `gta-soft-points-${f(maxPx)}-${f(n0)}-${f(n1)}`;
+  mat.customProgramCacheKey = () => key;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uPixelRatio = { value: pixelRatio };
+    shader.vertexShader =
+      'uniform float uPixelRatio;\nvarying float vNear;\n' +
+      shader.vertexShader.replace(
+        '#include <logdepthbuf_vertex>',
+        `#include <logdepthbuf_vertex>\n\tgl_PointSize = min(gl_PointSize, ${f(maxPx)} * uPixelRatio);\n\tvNear = smoothstep(${f(n0)}, ${f(n1)}, -mvPosition.z);`,
+      );
+    shader.fragmentShader =
+      'varying float vNear;\n' +
+      shader.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\n\tdiffuseColor.a *= vNear;');
+  };
+  return mat;
+}
+
 export function createWeatherView(scene: THREE.Scene): WeatherView {
   const root = new THREE.Group();
   root.name = 'weather';
@@ -102,32 +166,7 @@ export function createWeatherView(scene: THREE.Scene): WeatherView {
   snowAttr.setUsage(THREE.DynamicDrawUsage);
   snowGeo.setAttribute('position', snowAttr);
   snowGeo.setDrawRange(0, 0);
-  const flakeTex = makeCanvasTexture((g, s) => {
-    const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.35, 'rgba(255,255,255,0.75)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, s, s);
-  }, 32);
-  const snowMat = new THREE.PointsMaterial({ size: 0.3, transparent: true, depthWrite: false, color: 0xf4f8ff });
-  if (flakeTex) snowMat.map = flakeTex;
-  // Flakes: alpha-tested round sprites, capped in size on screen and faded out as they reach the camera (no hard squares).
-  const snowPixelRatio = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-  snowMat.alphaTest = 0.02;
-  snowMat.customProgramCacheKey = () => 'gta-snow';
-  snowMat.onBeforeCompile = (shader) => {
-    shader.uniforms.uPixelRatio = { value: snowPixelRatio };
-    shader.vertexShader =
-      'uniform float uPixelRatio;\nvarying float vNear;\n' +
-      shader.vertexShader.replace(
-        '#include <logdepthbuf_vertex>',
-        '#include <logdepthbuf_vertex>\n\tgl_PointSize = min(gl_PointSize, 14.0 * uPixelRatio);\n\tvNear = smoothstep(1.0, 2.5, -mvPosition.z);',
-      );
-    shader.fragmentShader =
-      'varying float vNear;\n' +
-      shader.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\n\tdiffuseColor.a *= vNear;');
-  };
+  const snowMat = softPointsMaterial(0xf4f8ff, 0.3, { cacheKey: 'gta-snow' });
   const snow = new THREE.Points(snowGeo, snowMat);
   const snowBase = new THREE.Color(0xf4f8ff);
   const snowNight = new THREE.Color(0x8a93a8);
@@ -315,7 +354,6 @@ export function createWeatherView(scene: THREE.Scene): WeatherView {
       rainMat.dispose();
       snowGeo.dispose();
       snowMat.dispose();
-      flakeTex?.dispose();
       puffTex?.dispose();
       for (const m of cloudMats) m.dispose();
     },

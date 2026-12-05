@@ -14,6 +14,10 @@ export interface DealerCard {
   blurb: string;
   /** Why it cannot be bought now ("Not enough Acorns", "Lock-Up full"), or null. */
   note: string | null;
+  /** Icon colour for a fleet variant (its first tint), or undefined to keep the model's stock colour. */
+  tint?: number;
+  /** Ground rides only: top speed (m/s) and handling (turn rate). Undefined for boats and aircraft (no bars). */
+  stats?: { speed: number; handling: number };
 }
 
 export interface DealerUiDeps {
@@ -79,6 +83,9 @@ const CSS = `
 #gta-dealer .gta-dealer-fee{font-size:12px;opacity:0.85;}
 #gta-dealer .gta-dealer-blurb{font-size:12px;opacity:0.8;}
 #gta-dealer .gta-dealer-cardnote{font-size:12px;color:#ffb3a0;}
+#gta-dealer .gta-dealer-stat{display:grid;grid-template-columns:50px minmax(0,1fr);align-items:center;gap:6px;font-size:11px;}
+#gta-dealer .gta-dealer-stat-track{height:6px;border-radius:3px;background:rgba(255,255,255,0.14);overflow:hidden;}
+#gta-dealer .gta-dealer-stat-fill{height:100%;border-radius:3px;}
 #gta-dealer .gta-dealer-card .gta-dealer-btn{width:100%;margin-top:auto;}
 `;
 
@@ -121,11 +128,28 @@ export function createDealerUi(ui: HTMLElement, deps: DealerUiDeps): DealerUi {
     return node;
   }
 
-  function cardEl(card: DealerCard): HTMLElement {
+  /** One labelled bar (Speed or Handling): the fill is value / max, kept between 8 % and 100 %. */
+  function statRow(label: string, value: number, max: number, color: string): HTMLElement {
+    const row = el('div', 'gta-dealer-stat');
+    const name = el('span');
+    name.textContent = label;
+    row.appendChild(name);
+    const track = el('div', 'gta-dealer-stat-track');
+    const fill = el('div', 'gta-dealer-stat-fill');
+    const ratio = max > 0 ? value / max : 0;
+    fill.style.width = `${Math.round(Math.min(1, Math.max(0.08, ratio)) * 100)}%`;
+    fill.style.background = color;
+    track.appendChild(fill);
+    row.appendChild(track);
+    return row;
+  }
+
+  /** `maxSpeed` / `maxHandling`: the highest value among this sheet's ground cards (the bars' full length). */
+  function cardEl(card: DealerCard, maxSpeed: number, maxHandling: number): HTMLElement {
     const c = el('div', 'gta-dealer-card');
 
     const thumb = el('div', 'gta-dealer-thumb');
-    thumb.appendChild(prefabIconElement(card.prefab, '🚜', 56));
+    thumb.appendChild(prefabIconElement(card.prefab, '🚜', 56, card.tint));
     c.appendChild(thumb);
 
     const name = el('div', 'gta-dealer-name');
@@ -135,6 +159,11 @@ export function createDealerUi(ui: HTMLElement, deps: DealerUiDeps): DealerUi {
     const price = el('div', 'gta-dealer-price');
     price.textContent = `${card.price} 🌰`;
     c.appendChild(price);
+
+    if (card.stats) {
+      c.appendChild(statRow('Speed', card.stats.speed, maxSpeed, '#ffd23f'));
+      c.appendChild(statRow('Handling', card.stats.handling, maxHandling, '#7bd67b'));
+    }
 
     if (coverOn) {
       const fee = el('div', 'gta-dealer-fee');
@@ -217,7 +246,16 @@ export function createDealerUi(ui: HTMLElement, deps: DealerUiDeps): DealerUi {
     modal.appendChild(msg);
 
     const grid = el('div', 'gta-dealer-grid');
-    for (const card of deps.cards(d)) grid.appendChild(cardEl(card));
+    const list = deps.cards(d);
+    // Bars scale to the best ground ride in this sheet, computed once per render.
+    let maxSpeed = 0;
+    let maxHandling = 0;
+    for (const card of list) {
+      if (!card.stats) continue;
+      maxSpeed = Math.max(maxSpeed, card.stats.speed);
+      maxHandling = Math.max(maxHandling, card.stats.handling);
+    }
+    for (const card of list) grid.appendChild(cardEl(card, maxSpeed, maxHandling));
     modal.appendChild(grid);
   }
 

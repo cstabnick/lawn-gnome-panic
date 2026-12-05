@@ -4,7 +4,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
+import { createGnomeModel } from '@lawn/gnome';
 import { buildStaticCells } from '../cull';
+import { DEFAULT_LOOK } from '../config';
+import { textPlate } from '../homes/pieces';
+import { gnomeState } from '../gnomes';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
 import { parkHeight, pieceHeight } from './park';
@@ -384,10 +388,9 @@ class Paint {
 type Art = 'acorn' | 'crown' | 'gb';
 
 /** One piece of graffiti at world point (x, z) on a wall with outward normal (nx, nz), its centre `y` m up. */
-function paint(art: Art, x: number, z: number, nx: number, nz: number, y: number, sc: number, out: { pos: number[]; col: number[] }): void {
+function paint(art: Art, x: number, z: number, nx: number, nz: number, y: number, sc: number, out: { pos: number[]; col: number[] }, off = 0.02): void {
   const tx = nz, tz = -nx;
   const ground = heightAt(x, z);
-  const off = 0.02;
   const p = new Paint(x + nx * off, ground + y, z + nz * off, tx, tz, sc);
   if (art === 'acorn') {
     p.disc(0, -0.1, 0.3, 0.38, 0xb06a2c, Math.PI, Math.PI * 2, 10);   // nut
@@ -410,6 +413,31 @@ function paint(art: Art, x: number, z: number, nx: number, nz: number, y: number
   out.col.push(...p.col);
 }
 
+/** A flat painted splash on the street wall: a rect or a disc, `off` m off the wall (backdrops 0.02, discs 0.03, art 0.04). */
+function splash(shape: 'rect' | 'disc', x: number, z: number, y: number, w: number, h: number, col: number, off: number, out: { pos: number[]; col: number[] }): void {
+  const p = new Paint(x, heightAt(x, z) + y, z + off, 1, 0, 1);
+  if (shape === 'rect') p.rect(0, 0, w, h, col); else p.disc(0, 0, w / 2, h / 2, col, 0, Math.PI * 2, 16);
+  out.pos.push(...p.pos);
+  out.col.push(...p.col);
+}
+
+/** Where the street stair, its plate and the two benches stand (world x), on the south wall of the Long Gutter. */
+const STAIR_X = -32, PLATE_X = -29.0, BENCH_XS = [-40, -24] as const;
+
+/** The street face of the Long Gutter (z = zs, x -46..-18): colour backdrops with a big acorn, the GB tag, the crown, and
+ *  room for the lettering plate; the middle is left to the stair. Backdrops 0.02 m off the wall, discs 0.03, art 0.04. */
+function streetMural(zs: number, out: { pos: number[]; col: number[] }): void {
+  splash('rect', -40.5, zs, 1.0, 10.6, 1.8, 0x2c7a8a, 0.02, out);       // teal: acorn and the tag
+  splash('disc', -42.2, zs, 1.0, 1.8, 1.8, 0xf2c230, 0.03, out);        // sun behind the acorn
+  paint('acorn', -42.2, zs, 0, 1, 0.95, 1.8, out, 0.04);
+  paint('gb', -37.6, zs, 0, 1, 1.15, 1.5, out, 0.04);
+  splash('rect', STAIR_X, zs, 1.0, 5.0, 1.8, 0xd9a441, 0.02, out);      // mustard: behind the stair
+  for (let i = 0; i < 10; i++) splash('rect', -34.15 + i * 0.5, zs, 1.8, 0.25, 0.1, 0x2b2e34, 0.03, out); // hazard dashes
+  splash('rect', -25.1, zs, 1.0, 6.8, 1.8, 0xc2502e, 0.02, out);        // brick red: behind the lettering plate
+  splash('rect', -19.75, zs, 1.0, 3.0, 1.8, 0x8e3f8a, 0.02, out);       // plum: the crown
+  paint('crown', -19.75, zs, 0, 1, 1.0, 1.9, out, 0.04);
+}
+
 function buildGraffiti(): THREE.Mesh {
   const out = { pos: [] as number[], col: [] as number[] };
   const gutter = SKATE_PIECES.find((p) => p.kind === 'halfpipe');
@@ -419,8 +447,7 @@ function buildGraffiti(): THREE.Mesh {
     paint('gb', wx(-10), zn, 0, -1, 1.1, 1, out);
     paint('acorn', wx(-3), zn, 0, -1, 1.0, 1, out);
     paint('crown', wx(6), zn, 0, -1, 1.1, 1, out);
-    paint('acorn', wx(-8), zs, 0, 1, 1.0, 1, out);
-    paint('gb', wx(4), zs, 0, 1, 1.1, 1, out);
+    streetMural(zs, out);
   }
   if (BOWL_P && BOWL_P.kind === 'bowl') {
     const n = 48, R = BOWL_OUTER * Math.cos(Math.PI / n);
@@ -437,6 +464,74 @@ function buildGraffiti(): THREE.Mesh {
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'skate-graffiti';
   return mesh;
+}
+
+// ---- The street side of the Long Gutter: stair, plate, benches and their spectators ------------------------------------
+
+const STAIR = { steps: 8, rise: 0.25, run: 0.3, hw: 1.2 };
+const SPECTATORS = [
+  { bench: 0, dx: -0.35, look: { hat: 0xe84393, shirt: 0x2f64c9, beard: 0xdddddd } },
+  { bench: 0, dx: 0.4, look: { hat: 0x1abc9c, shirt: 0xf5f5dc, beard: null } },
+  { bench: 1, dx: -0.2, look: { hat: 0xf08a24, shirt: 0x6b4a2e, beard: 0x3b2a1a } },
+] as const;
+
+function buildStreetSide(group: THREE.Group, zs: number): Box[] {
+  const boxes: Box[] = [];
+  const g = new THREE.Group();
+  g.name = 'skate-street-side';
+
+  // The stair up the middle of the wall: solid steps (each a walk-on box, 0.25 m rise) and a handrail either side.
+  const sz = zs + 0.02, sg = heightAt(STAIR_X, zs) + PAD_LIFT;
+  const stair = buildPrefab('gutter-wall-stair');
+  stair.position.set(STAIR_X, sg, sz);
+  stair.name = 'skate-street-stair';
+  g.add(stair);
+  for (let k = 1; k <= STAIR.steps; k++) {
+    boxes.push({
+      minX: STAIR_X - STAIR.hw, maxX: STAIR_X + STAIR.hw,
+      minZ: sz + (STAIR.steps - k) * STAIR.run, maxZ: sz + (STAIR.steps - k + 1) * STAIR.run,
+      h: sg + k * STAIR.rise,
+    });
+  }
+
+  // The plate beside the stair, on the wall.
+  const plate = textPlate('NO SKATING\nON THE WALL\n(SKATE IN THE WALL)', PLATE_X, heightAt(PLATE_X, zs) + 1.3, zs + 0.12, 0, { w: 1.6, h: 1.0, bg: 0xf4f1e6, fg: 0x8a1c1c });
+  plate.name = 'skate-street-plate';
+  g.add(plate);
+  // The mural's words: a painted-look plate in the brick-red field.
+  const words = textPlate('THE GUTTER BOWLS\nest. the day it rained', -25.1, heightAt(-25.1, zs) + 1.0, zs + 0.12, 0, { w: 6.0, h: 1.4, bg: 0x1d2b3a, fg: 0xf4e2b0 });
+  words.name = 'skate-street-words';
+  g.add(words);
+
+  // Two benches on the pavement, facing the street, with spectators (one has a board).
+  const bz = zs + 1.2;
+  const benches = BENCH_XS.map((x) => {
+    const o = buildPrefab('park-bench');
+    o.position.set(x, heightAt(x, bz) + PAD_LIFT, bz);
+    o.name = 'skate-street-bench';
+    g.add(o);
+    boxes.push({ minX: x - 0.9, maxX: x + 0.9, minZ: bz - 0.35, maxZ: bz + 0.35, h: heightAt(x, bz) + PAD_LIFT + 0.5 });
+    return x;
+  });
+  SPECTATORS.forEach((s, i) => {
+    const x = benches[s.bench] + s.dx;
+    const m = createGnomeModel({ ...DEFAULT_LOOK, ...s.look });
+    m.object.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+    m.object.position.set(x, heightAt(x, bz) + PAD_LIFT + 0.15, bz - 0.02);
+    m.object.rotation.y = i === 1 ? 0.25 : 0;
+    m.update(gnomeState(x, 0, bz, 0, 0, true), 1);
+    m.object.name = 'skate-street-spectator';
+    g.add(m.object);
+  });
+  const board = buildPrefab('gta-skateboard');
+  const bx = BENCH_XS[1] + 1.15;
+  board.position.set(bx, heightAt(bx, bz) + PAD_LIFT, bz - 0.1);
+  board.rotation.set(-1.2, 0.3, 0);
+  board.name = 'skate-street-board';
+  g.add(board);
+
+  group.add(g);
+  return boxes;
 }
 
 // ---- Everything ------------------------------------------------------------------------------------------------------
@@ -518,6 +613,8 @@ export function buildGutterBowls(scene: THREE.Scene): SkateBuild {
     minZ: BOARD_LIBRARY.z - 0.2, maxZ: BOARD_LIBRARY.z + 0.2,
     h: heightAt(BOARD_LIBRARY.x, BOARD_LIBRARY.z) + 1.1,
   });
+
+  if (gutter && gutter.kind === 'halfpipe') boxes.push(...buildStreetSide(group, wz(gutter.v + 1.5 + Math.sqrt(2.5 * 2.5 - 0.5 * 0.5) + 1.5)));
 
   group.add(buildGraffiti());
   scene.add(group);

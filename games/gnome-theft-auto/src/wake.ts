@@ -1,4 +1,4 @@
-// Boat wakes (Wild World Epic 4): flat foam quads trailing behind moving boats. A fixed pool, no allocation per frame.
+// Boat wakes (Wild World Epic 4): soft foam stretches trailing behind moving boats. A fixed pool, no allocation per frame.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { WATER } from './config';
@@ -13,12 +13,81 @@ export interface Wakes {
 
 const POOL = 160;
 const LIFE = 1.6;
-const SPAWN_EVERY = 0.08;
+const SPAWN_EVERY = 0.06;
 const DRIFT = 0.8;
 const SIZE_FROM = 0.6;
 const SIZE_TO = 2.6;
-const OPACITY = 0.5;
+/** A quad is this many times longer along the boat's heading than across it. */
+const LENGTH_RATIO = 1.6;
+const OPACITY = 0.55;
 const MIN_SPEED = 2;
+/** Seconds over which a quad eases in from nothing (no pop). */
+const EASE_IN = 0.12;
+/** Max random yaw (radians) per pool slot, so the ribbon edge is not a regular saw. */
+const YAW_JITTER = 0.25;
+const TEX = 64;
+
+/** Small seeded PRNG (mulberry32), so the texture and jitter are the same every run. */
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Opacity of one wake quad at `age` seconds: eases in over EASE_IN, then fades out with (1 - t)^1.5. */
+export function wakeAlpha(age: number): number {
+  if (age <= 0 || age >= LIFE) return 0;
+  const r = Math.min(1, age / EASE_IN);
+  const ease = r * r * (3 - 2 * r);
+  const t = age / LIFE;
+  return OPACITY * ease * Math.pow(1 - t, 1.5);
+}
+
+let foamTex: THREE.CanvasTexture | null | undefined;
+
+/** Soft foam dot: a radial gradient with clear edges and a few brighter flecks. Lazily made; null without a document. */
+function foamTexture(): THREE.CanvasTexture | null {
+  if (foamTex !== undefined) return foamTex;
+  if (typeof document === 'undefined') {
+    foamTex = null;
+    return foamTex;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = TEX;
+  canvas.height = TEX;
+  const g = canvas.getContext('2d');
+  if (!g) {
+    foamTex = null;
+    return foamTex;
+  }
+  const c = TEX / 2;
+  const grad = g.createRadialGradient(c, c, 0, c, c, c);
+  grad.addColorStop(0, 'rgba(255,255,255,0.85)');
+  grad.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, TEX, TEX);
+  const rnd = mulberry32(7);
+  const flecks = 10 + Math.floor(rnd() * 5);
+  for (let i = 0; i < flecks; i++) {
+    const a = rnd() * Math.PI * 2;
+    const d = Math.sqrt(rnd()) * c * 0.6;
+    const r = 1.5 + rnd() * 1.5;
+    g.fillStyle = `rgba(255,255,255,${(0.15 + rnd() * 0.15).toFixed(2)})`;
+    g.beginPath();
+    g.arc(c + Math.cos(a) * d, c + Math.sin(a) * d, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  foamTex = tex;
+  return foamTex;
+}
 
 interface Quad {
   mesh: THREE.Mesh;
@@ -32,21 +101,31 @@ interface Quad {
   dz: number;
   /** The still water level under it (surface minus the wave when it was laid). */
   baseY: number;
+  /** Fixed yaw offset for this pool slot (radians). */
+  yawJitter: number;
 }
 
 export function createWakes(scene: THREE.Scene): Wakes {
   const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const base = flatLayer(
-    new THREE.MeshBasicMaterial({ color: WATER.foam, transparent: true, opacity: OPACITY, depthWrite: false }),
+    new THREE.MeshBasicMaterial({
+      color: WATER.foam,
+      map: foamTexture(),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    }),
     LAYER.marking,
   );
+  const rng = mulberry32(31);
   const quads: Quad[] = [];
   for (let i = 0; i < POOL; i++) {
     const mat = base.clone();
     const mesh = new THREE.Mesh(geo, mat);
     mesh.visible = false;
     scene.add(mesh);
-    quads.push({ mesh, mat, active: false, age: 0, side: 1, dx: 0, dz: 0, baseY: 0 });
+    const yawJitter = (rng() * 2 - 1) * YAW_JITTER;
+    quads.push({ mesh, mat, active: false, age: 0, side: 1, dx: 0, dz: 0, baseY: 0, yawJitter });
   }
 
   /** Time since each boat last spawned a pair of quads. */
@@ -77,7 +156,8 @@ export function createWakes(scene: THREE.Scene): Wakes {
       v.z - fz * r * 0.8 + rz * side * r * 0.3,
     );
     q.baseY = surface - waveSurfaceOffset(q.mesh.position.x, q.mesh.position.z);
-    q.mesh.rotation.y = v.yaw;
+    q.mesh.rotation.y = v.yaw + q.yawJitter;
+    q.mat.opacity = 0;
     q.mesh.visible = true;
   }
 
@@ -111,8 +191,8 @@ export function createWakes(scene: THREE.Scene): Wakes {
         // Ride the waves (waves.ts): the still level it was laid on plus the wave here now; no allocation.
         q.mesh.position.y = q.baseY + waveSurfaceOffset(q.mesh.position.x, q.mesh.position.z) + 0.04;
         const size = SIZE_FROM + (SIZE_TO - SIZE_FROM) * t;
-        q.mesh.scale.set(size, 1, size);
-        q.mat.opacity = OPACITY * (1 - t);
+        q.mesh.scale.set(size, 1, size * LENGTH_RATIO);
+        q.mat.opacity = wakeAlpha(q.age);
       }
     },
   };

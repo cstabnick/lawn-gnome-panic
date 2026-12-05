@@ -56,7 +56,7 @@ export function createIntroTour(
     isActive = false;
     tl = null;
     root.classList.remove('on');
-    try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* ignore */ }
+    try { if (localStorage.getItem(SEEN_KEY) !== '2') localStorage.setItem(SEEN_KEY, '1'); } catch { /* ignore */ }
     hooks.setUiVisible(true);
     hooks.onDone();
   }

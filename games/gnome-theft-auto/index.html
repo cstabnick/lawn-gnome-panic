@@ -117,6 +117,19 @@
         });
       })();
     </script>
+    <script>
+      // Before the game's own crash panel (src/crashReport.ts) is up: a script that fails to load or parse on this
+      // browser says so on the loading screen instead of leaving it spinning (HB1, L120).
+      (function () {
+        var show = function (msg) {
+          if (window.__gtaCrashReport) return;
+          var stage = document.getElementById('gta-loader-stage');
+          if (stage) { stage.textContent = 'Could not start: ' + msg + ' (try reloading)'; stage.style.color = '#ffd2c8'; }
+        };
+        window.addEventListener('error', function (e) { if (e && (e.error || e.message)) show(String(e.message || e.error)); });
+        window.addEventListener('unhandledrejection', function (e) { show(String(e && e.reason && (e.reason.message || e.reason))); });
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

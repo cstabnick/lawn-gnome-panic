@@ -37,11 +37,11 @@ face, one long look, no line, then turns back to his hostess. Countess Wisteria 
 
 | # | Time | Beat | What happens |
 | --- | --- | --- | --- |
-| 1 | 0-5 | Hook | The lit terrace; glasses lifted; the lectern at its centre. |
+| 1 | 0-5 | Hook | The lit terrace; glasses lifted; the side table under the awning at its heart. |
 | 2 | 5-13 | Setup | "Friends. A vineyard is only patience, kept in bottles." Card. Vesper: "Generous, Countess. And so very even." |
-| 3 | 13-18 | Turn | "Generous is a word for other people. One merely signs." The ledger; a shutter under the toast. |
-| 4 | 18-24 | The look | Vesper turns his head; the villain stinger; then the profile two-shot, music out, a held silence: both in one frame. |
-| 5 | 24-29 | Button | "Vesper. You are staring at the help." He turns back. The tray chimes under a thumb. |
+| 3 | 13-18 | Turn | "Generous is a word for other people. One merely signs." The ledger on its side table; a shutter under the toast. |
+| 4 | 18-26 | The look | Vesper turns his head; the villain stinger; then the profile two-shot, music out, a held silence: both in one frame. It is a recognition, not a first meeting (the diner, the penthouse): his single soft line, "The gnome who would not take a penthouse." |
+| 5 | 26-32 | Button | "Vesper. You are staring at the help." He turns back. The tray chimes under a thumb. |
 
 ## 6. Shot list
 
@@ -51,7 +51,7 @@ face, one long look, no line, then turns back to his hostess. Countess Wisteria 
 | 2 | `W_V.single('wisteria','mcu',{height:'low'})` | 35 | locked, low | Wisteria | the toast; the card |
 | 3 | `W_V.single('vesper','mcu')` | 35 | locked | Vesper | his line |
 | 4 | `W_V.single('wisteria','mcu',{height:'low'})` | 35 | locked, low | Wisteria | the signing |
-| 5 | stage camera `lectern` | 50 | locked | the ledger | the insert |
+| 5 | stage camera `table` | 50 | locked | the ledger on its side table under the awning | the insert |
 | 6 | `shot('player','mcu',{toward:'wisteria'})` | 35 | locked | the player | the shutter |
 | 7 | `shot('vesper','mcu',{toward:'player',side:60})` | 35 | locked | Vesper | his head turns |
 | 8 | stage camera `profile` | 36 | locked, level, from the north | the player and Vesper in profile, the Countess lit behind | **the one frame** |
@@ -68,7 +68,8 @@ Wisteria and Vesper share `coverage('wisteria','vesper',1)` so the camera does n
 | Wisteria | Friends. A vineyard is only patience, kept in bottles. | slow, grand; card after the line |
 | Vesper | Generous, Countess. And so very even. | no contractions; "even" is his religion |
 | Wisteria | Generous is a word for other people. One merely signs. | "one", per her bible entry |
-| Wisteria | Vesper. You are staring at the help. | the only voice in the long look |
+| Vesper | The gnome who would not take a penthouse. | one soft line, to nobody; no contractions; "first shared frame since the diner" |
+| Wisteria | Vesper. You are staring at the help. | breaks the long look |
 
 Vesper says nothing during the look. Names checked: `npm run lore -- find "Wisteria"`, `"Brassknock"`, `"Vesper"`.
 

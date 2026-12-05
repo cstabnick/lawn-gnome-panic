@@ -1,8 +1,9 @@
 // Hedgeworth's golf HUD (A4): the hole strip, the swing meter, touch buttons for every golf action, the banner and the
 // scorecard. DOM only, no game logic: the runtime calls set(view) every frame and listens to onAction.
 import { SWING } from '@lawn/golf';
+import { getPrefab, prefabIconElement } from '@lawn/prefabs';
 import { registerActivityPanel, setActivityOn, setTouchActivity } from '../activityMode';
-import type { CardView, GolfHud, HudAction, HudView } from './types';
+import { CLUB_PREFAB, clubKind, type BallPointer, type CardView, type GolfHud, type HudAction, type HudView } from './types';
 
 // Meter layout, in percent of the bar width (the same numbers as Gnome Golf's meter).
 const LINE = 12;
@@ -62,6 +63,7 @@ const CSS = `
 #golf-hud .gh-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #golf-hud .gh-sw{display:none;}
 #golf-hud .gh-sw + span::before{content:' · ';}
+#golf-hud .gh-club{position:absolute;left:calc(env(safe-area-inset-left) + 16px);bottom:calc(env(safe-area-inset-bottom) + 68px);}
 #golf-hud .gh-acts{flex:0 0 auto;display:flex;gap:8px;}
 #golf-hud .gh-acts button{min-width:48px;padding:0 8px;font-size:14px;}
 @media (orientation:landscape){
@@ -70,16 +72,22 @@ const CSS = `
 @media (min-width:601px){
   #golf-hud .gh-strip{min-width:min(480px,calc(100vw - 440px));}
   #golf-hud .gh-sw{display:inline;}
+  /* HB2: clear of the ball's distance tag (the camera centres the landed ball). */
+  #golf-hud .gh-banner{top:25vh;}
   #golf-hud .gh-sw + span::before{content:' ';}
 }
 @media (max-height:500px){
   #golf-hud .gh-l{font-size:12px!important;}
+  /* HB2: a short landscape phone has no room above the buttons (the weather pill sits there) and the ball is in the
+     middle below: the badge goes top left, under the money panel. */
+  #golf-hud .gh-club{top:calc(env(safe-area-inset-top) + 136px);bottom:auto;}
 }
 @media (max-width:600px){
   #golf-hud .gh-left{flex-wrap:wrap;width:152px;}
   #golf-hud .gh-sq{width:72px;min-width:72px;padding:0!important;white-space:nowrap;font-size:14px!important;}
   #golf-hud .gh-l{font-size:12px!important;}
   #golf-hud .gh-banner{font-size:22px!important;}
+  #golf-hud .gh-club{bottom:calc(env(safe-area-inset-bottom) + 122px);}
 }
 `;
 let cssDone = false;
@@ -89,6 +97,25 @@ function ensureCss(): void {
   const st = document.createElement('style');
   st.textContent = CSS;
   document.head?.appendChild(st);
+}
+
+/** HB2: the held club's icon (28 px); the emoji stands in when the prefab cannot be drawn (no WebGL, tests). */
+function clubIconFor(id: string): HTMLElement {
+  try {
+    return prefabIconElement(id, '🏌', 28);
+  } catch {
+    const span = document.createElement('span');
+    span.textContent = '🏌';
+    return span;
+  }
+}
+
+/** The viewport size for the ball marker (the HUD box is the full window). */
+function viewW(): number {
+  return typeof window !== 'undefined' ? window.innerWidth : 960;
+}
+function viewH(): number {
+  return typeof window !== 'undefined' ? window.innerHeight : 600;
 }
 
 function xOf(marker: number): number {
@@ -186,8 +213,8 @@ export function createGolfHud(ui: HTMLElement): GolfHud {
   swingBtn.className = 'gh-swing';
   const aimLeft = button('◀ Aim', '', 'Aim left');
   const aimRight = button('Aim ▶', '', 'Aim right');
-  const clubPrev = button('Club −', '', 'Previous club');
-  const clubNext = button('Club +', '', 'Next club');
+  const clubPrev = button('◀ Club', '', 'Previous club');
+  const clubNext = button('Club ▶', '', 'Next club');
   for (const b of [aimLeft, aimRight, clubPrev, clubNext]) b.className = 'gh-sq';
   const toBallBtn = button('To my ball', '', 'Walk to my ball');
   const nextHoleBtn = button('Next hole', '', 'Next hole');
@@ -199,6 +226,52 @@ export function createGolfHud(ui: HTMLElement): GolfHud {
   for (const b of [aimLeft, aimRight, clubPrev, clubNext, toBallBtn, nextHoleBtn]) leftRow.appendChild(b);
   stripActs.appendChild(cardBtn);
   stripActs.appendChild(quitBtn);
+
+  // HB2 club badge: the held club's icon, full name and carry, just above the left button group (pointer-events none).
+  const clubBadge = div(
+    'display:none;align-items:center;gap:8px;box-sizing:border-box;max-width:min(260px,calc(100vw - 32px));'
+      + 'padding:4px 12px 4px 6px;pointer-events:none;' + PANEL + 'background:rgba(10,30,20,0.92);border:2px solid #ffd23f;',
+  );
+  clubBadge.className = 'gh-club';
+  const clubIcon = div('display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:rgba(243,233,210,0.9);');
+  const clubTexts = div('display:flex;flex-direction:column;gap:1px;min-width:0;text-align:left;');
+  const clubName = div('font-weight:800;font-size:18px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;');
+  const clubCarry = div('font-weight:600;font-size:14px;line-height:1.1;white-space:nowrap;');
+  clubTexts.appendChild(clubName);
+  clubTexts.appendChild(clubCarry);
+  clubBadge.appendChild(clubIcon);
+  clubBadge.appendChild(clubTexts);
+  let shownIcon = '';
+
+  // HB2 ball marker: a tag over the ball when it is on screen, a 44 px arrow disc at the screen edge when it is not.
+  const ballTag = div(
+    ABS + 'display:none;padding:3px 8px;border-radius:10px;white-space:nowrap;font:800 14px/1.2 system-ui,sans-serif;'
+      + 'transform:translate(-50%,-100%);pointer-events:none;' + PANEL,
+  );
+  ballTag.className = 'gh-ball-tag';
+  const ballEdge = div(
+    ABS + 'display:none;flex-direction:column;align-items:center;gap:2px;transform:translate(-50%,-50%);pointer-events:none;' + FONT,
+  );
+  ballEdge.className = 'gh-ball-edge';
+  const ballDisc = div(
+    'display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;border-radius:22px;'
+      + 'border:2px solid #fff;background:rgba(10,30,20,0.8);color:#fff8d6;font-size:20px;line-height:1;' + SHADOW,
+  );
+  const ballArrow = div('display:inline-block;', '➤');
+  ballDisc.appendChild(ballArrow);
+  const ballEdgeM = div('font:800 13px/1.2 system-ui,sans-serif;color:#fff8d6;white-space:nowrap;' + SHADOW);
+  ballEdge.appendChild(ballDisc);
+  ballEdge.appendChild(ballEdgeM);
+  const placed = new Map<object, { x: number; y: number }>();
+  let ballDeg = NaN;
+  /** Moves an element only when the target moved by more than 1 px (no style writes while the ball is still). */
+  const place = (el: HTMLElement, x: number, y: number): void => {
+    const prev = placed.get(el);
+    if (prev && Math.abs(prev.x - x) <= 1 && Math.abs(prev.y - y) <= 1) return;
+    placed.set(el, { x, y });
+    el.style.left = `${Math.round(x)}px`;
+    el.style.top = `${Math.round(y)}px`;
+  };
 
   swingBtn.addEventListener('pointerdown', (e) => { swallow(e); emit('swing'); });
   for (const [b, a] of [[aimLeft, 'aim-left'], [aimRight, 'aim-right']] as const) {
@@ -227,6 +300,9 @@ export function createGolfHud(ui: HTMLElement): GolfHud {
   box.appendChild(meter);
   box.appendChild(swingBtn);
   box.appendChild(leftRow);
+  box.appendChild(clubBadge);
+  box.appendChild(ballTag);
+  box.appendChild(ballEdge);
   box.appendChild(cardPanel);
   ui.appendChild(box);
 
@@ -273,7 +349,27 @@ export function createGolfHud(ui: HTMLElement): GolfHud {
       for (const b of [aimLeft, aimRight, clubPrev, clubNext]) b.style.display = phase === 'aim' ? 'flex' : 'none';
       const toBall = phase === 'walk' && !view.atBall;
       toBallBtn.style.display = toBall ? 'flex' : 'none';
+      toBallBtn.textContent = view.inCart ? 'Drive to ball' : 'To my ball';
+      toBallBtn.setAttribute?.('aria-label', view.inCart ? 'Drive to ball' : 'Walk to my ball');
       nextHoleBtn.style.display = phase === 'holed' ? 'flex' : 'none';
+
+      // Club badge: full in aim and swing, smaller while walking, hidden otherwise.
+      const badge = phase === 'aim' || phase === 'swing' || phase === 'walk';
+      clubBadge.style.display = badge ? 'flex' : 'none';
+      if (badge) {
+        const want = CLUB_PREFAB[clubKind(view.club ?? '7I')];
+        const id = getPrefab(want) ? want : 'golf-club';
+        if (id !== shownIcon) {
+          shownIcon = id;
+          clubIcon.textContent = '';
+          clubIcon.appendChild(clubIconFor(id));
+        }
+        const small = phase === 'walk';
+        clubName.style.fontSize = small ? '14px' : '18px';
+        clubCarry.style.fontSize = small ? '12px' : '14px';
+        clubName.textContent = view.clubName;
+        clubCarry.textContent = `${Math.round(view.clubYards)} yd`;
+      }
     },
 
     card(view: CardView | null): void {
@@ -335,6 +431,36 @@ export function createGolfHud(ui: HTMLElement): GolfHud {
         emit('card-close');
       });
       cardPanel.appendChild(close);
+    },
+
+    ballPointer(p: BallPointer | null): void {
+      if (!p) {
+        ballTag.style.display = 'none';
+        ballEdge.style.display = 'none';
+        return;
+      }
+      const m = Math.round(p.metres);
+      if (p.onScreen) {
+        ballEdge.style.display = 'none';
+        ballTag.style.display = p.metres > 12 ? 'block' : 'none';
+        if (p.metres > 12) {
+          ballTag.textContent = `▼ ${m} m`;
+          place(ballTag, p.x, p.y - 28);
+        }
+        return;
+      }
+      // Off screen: clamp into the screen inset by 48 px (120 px at the top, under the strip), arrow toward the real point.
+      const w = viewW();
+      const h = viewH();
+      ballTag.style.display = 'none';
+      ballEdge.style.display = 'flex';
+      ballEdgeM.textContent = `${m} m`;
+      place(ballEdge, Math.max(48, Math.min(w - 48, p.x)), Math.max(120, Math.min(h - 48, p.y)));
+      const deg = (Math.atan2(p.y - h / 2, p.x - w / 2) * 180) / Math.PI;
+      if (!(Math.abs(deg - ballDeg) <= 1)) {
+        ballDeg = deg;
+        ballArrow.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+      }
     },
 
     onAction(cb: (a: HudAction) => void): void {

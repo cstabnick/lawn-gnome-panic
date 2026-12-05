@@ -13,6 +13,8 @@ import { markTrainerModified } from '../trainer/mark';
 import { registerTrainerSection, registerTrainerSpawnable } from '../trainer/registry';
 import { button, grid, heading, note, status } from '../trainer/ui';
 import type { Blip, Box, Hud, Player, Sfx, World } from '../types';
+import { toggleGnomletApp } from '../gnomlet/gnomlet';
+import { mountGnomletApp } from '../gnomlet/registry';
 import { createFishHud, type FishHudState } from './fishHud';
 import { createFishInput } from './fishInput';
 import { createFishPose } from './fishPose';
@@ -188,10 +190,8 @@ export function createFishing(deps: FishingDeps): Fishing {
     play: deps.play,
   });
 
-  const hud = createFishHud(deps.ui, input, () => {
-    if (shopUi.isOpen()) shopUi.close();
-    else shopUi.open('journal', false);
-  });
+  mountGnomletApp('fishJournal', (root) => shopUi.mountJournal(root));
+  const hud = createFishHud(deps.ui, input, () => toggleGnomletApp('fishJournal'));
 
   function derbyLine(): string | null {
     if (!derby) return null;

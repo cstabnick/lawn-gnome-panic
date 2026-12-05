@@ -6,7 +6,10 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { buildStaticCells } from '../../cull';
+import { buildGrassField, type GrassClump } from '../../unmown/tallGrass';
 import { prefabBox, textPlate } from '../../homes/pieces';
+import { placeRoundBox } from '../../collide';
+import { rectColliders } from '../../solidProps';
 import { heightAt } from '../../terrain';
 import type { Box } from '../../types';
 import { WADERS_REST } from '../config';
@@ -18,7 +21,7 @@ const { site, centre, lady, circle, bigTent, gate, tentRing, washingLine, teaUrn
   WADERS_REST;
 
 /** One static placement (absolute y). Matches StaticPrefabPlacement in cull.ts. */
-export interface WadersPlacement { id: string; x: number; y: number; z: number; yaw: number; tint?: number }
+export interface WadersPlacement { id: string; x: number; y: number; z: number; yaw: number; tint?: number; scale?: number }
 
 const dist = (ax: number, az: number, bx: number, bz: number): number => Math.hypot(ax - bx, az - bz);
 /** Distance from (px, pz) to the segment a..b. */
@@ -41,12 +44,41 @@ const urnYaw = yawTo(teaUrn.x, teaUrn.z, circle.x, circle.z);
 const trailYaw = yawTo(circle.x, circle.z, teaUrn.x, teaUrn.z);
 
 /** Prefab ids whose footprint is a solid collider. */
-const SOLID_IDS: ReadonlySet<string> = new Set(['flock-tent', 'grey-washing-line', 'reed-tea-urn', 'rota-board', 'tuesday-bench']);
+const SOLID_IDS: ReadonlySet<string> = new Set([
+  'flock-tent', 'grey-washing-line', 'reed-tea-urn', 'rota-board', 'tuesday-bench', 'flock-reed-fence', 'flock-gate-bell',
+]);
 
-/** Where the reed-bed and clumps must not go (within 10 m). */
+/** The shallow pools in the reed margin (A is in view of the gate). */
+const POOLS: readonly { x: number; z: number; rx: number; rz: number; yaw: number }[] = [
+  { x: -1058, z: -622, rx: 5.5, rz: 3.6, yaw: 0.4 },
+  { x: -1192, z: -587, rx: 5, rz: 3.4, yaw: -0.5 },
+  { x: -1072, z: -703, rx: 4.6, rz: 3.2, yaw: 0.9 },
+];
+/** The gate lane: fence rows run west from the gate at this offset either side of the track. */
+const LANE_OFF = 2.6;
+/** The south row stands further out: the lane widens there into a pull-in for carts (and m25's van at (-1054, -636)). */
+const LANE_OFF_S = 6.2;
+const FENCE_PANELS = 6;
+const FENCE_X0 = gate.x - 2.5;
+/** The bell post stands at the east end of the north fence row (in place of its first panel). */
+const BELL = { x: FENCE_X0, z: gate.z - LANE_OFF };
+
+/** Where reed clumps must not go: set pieces, the gate lane and its fences, the pools. */
 const reedBlocked = (x: number, z: number): boolean =>
   dist(x, z, circle.x, circle.z) < 10 || dist(x, z, lady.x, lady.z) < 10 || dist(x, z, bigTent.x, bigTent.z) < 10 ||
-  dist(x, z, gate.x, gate.z) < 10 || segDist(x, z, centre.x, centre.z, gate.x, gate.z) < 10;
+  (x > -1100 && z > gate.z - LANE_OFF - 0.8 && z < gate.z + LANE_OFF_S + 0.8) ||
+  dist(x, z, gate.x, gate.z - 2.5) < 1.4 || dist(x, z, gate.x, gate.z + 2.5) < 1.4 ||
+  POOLS.some((p) => {
+    const dx = x - p.x, dz = z - p.z, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+    const u = (dx * c + dz * s) / (p.rx + 1), v = (-dx * s + dz * c) / (p.rz + 1);
+    return u * u + v * v < 1;
+  });
+
+/** The pale gravel path's centre line z at world x (straight from the gate, easing to the circle's east edge). */
+const pathZ = (x: number): number => {
+  const t = Math.max(0, Math.min(1, (gate.x - x) / (gate.x - (circle.x + circle.r + 1))));
+  return gate.z + (circle.z - gate.z) * 0.6 * t * t * (3 - 2 * t);
+};
 
 /** Where a ring tent must not go. */
 const ringBlocked = (x: number, z: number): boolean =>
@@ -60,9 +92,10 @@ const ringBlocked = (x: number, z: number): boolean =>
  */
 export function planWadersRest(): WadersPlacement[] {
   const out: WadersPlacement[] = [];
-  const put = (id: string, x: number, z: number, yaw: number, lift = 0, tint?: number): void => {
+  const put = (id: string, x: number, z: number, yaw: number, lift = 0, tint?: number, scale?: number): void => {
     const p: WadersPlacement = { id, x, y: heightAt(x, z) + lift, z, yaw };
     if (tint !== undefined) p.tint = tint;
+    if (scale !== undefined) p.scale = scale;
     out.push(p);
   };
 
@@ -109,19 +142,55 @@ export function planWadersRest(): WadersPlacement[] {
   // A tipped-over cup of reed tea beside the stool (the stool itself is built separately, on its side).
   put('reed-tea-cup', -1191, -698, 0);
 
-  // Reeds: a dense band along the west and south edges, clumps elsewhere, none near the set pieces.
-  for (let i = 0; i < 150; i++) {
-    const u = hash(i, 1), v = hash(i, 2);
-    let x: number, z: number;
-    if (i % 2 === 0) {
-      if (i % 4 === 0) { x = site.minX + 0.6 + u * 9; z = site.minZ + 0.6 + v * 179; }
-      else { x = site.minX + 0.6 + u * 179; z = site.maxZ - 0.6 - v * 9; }
-    } else {
-      x = site.minX + 8 + u * 164; z = site.minZ + 8 + v * 164;
+  // The reed wall: three rows deep round the whole site edge, wobbling, broken only at the gate lane.
+  const width = site.maxX - site.minX, depth = site.maxZ - site.minZ;
+  let n = 0;
+  const clump = (x: number, z: number): void => {
+    n++;
+    if (reedBlocked(x, z)) return;
+    const bul = n % 3 === 0;
+    put(bul ? 'bulrush-clump' : 'reed-clump', x, z, hash(n, 3) * Math.PI * 2, 0, undefined,
+      (bul ? 1.1 : 0.95) + hash(n, 4) * 0.25);
+  };
+  for (let row = 0; row < 4; row++) {
+    const inset = 1.3 + row * 1.8;
+    for (let side = 0; side < 4; side++) {
+      const len = side % 2 === 0 ? width : depth;
+      for (let t = inset; t < len - inset; t += 2.3) {
+        const along = t + (hash(n, 1) - 0.5) * 1.6;
+        const d = Math.max(0.6, inset + Math.sin(along * 0.07 + side * 1.3 + row) * 1.3 + (hash(n, 2) - 0.5) * 1.2);
+        if (side === 0) clump(site.minX + along, site.minZ + d);
+        else if (side === 1) clump(site.maxX - d, site.minZ + along);
+        else if (side === 2) clump(site.minX + along, site.maxZ - d);
+        else clump(site.minX + d, site.minZ + along);
+      }
     }
-    if (reedBlocked(x, z)) continue;
-    put(i % 3 === 0 ? 'bulrush-clump' : 'reed-clump', x, z, hash(i, 3) * Math.PI * 2);
   }
+  // A few clumps just inside the wall; the middle stays open.
+  for (let i = 0; i < 40; i++) {
+    const side = i % 4, u = 12 + hash(i, 5) * (180 - 24), d = 9.5 + hash(i, 6) * 6;
+    if (side === 0) clump(site.minX + u, site.minZ + d);
+    else if (side === 1) clump(site.maxX - d, site.minZ + u);
+    else if (side === 2) clump(site.minX + u, site.maxZ - d);
+    else clump(site.minX + d, site.minZ + u);
+  }
+
+  // The gate lane: low reed fences either side of the gap, the bell post at the north row's east end.
+  for (let k = 0; k < FENCE_PANELS; k++) {
+    const x = FENCE_X0 - 2 * k;
+    if (k > 0) put('flock-reed-fence', x, gate.z - LANE_OFF, N);
+    put('flock-reed-fence', x, gate.z + LANE_OFF_S, 0);
+  }
+  put('flock-gate-bell', BELL.x, BELL.z, 0);
+
+  // Lily pads on the pools.
+  POOLS.forEach((p, pi) => {
+    for (let k = 0; k < 5; k++) {
+      const a = hash(pi * 9 + k, 7) * Math.PI * 2, r = 0.25 + hash(pi * 9 + k, 8) * 0.55;
+      const lx = r * p.rx * Math.cos(a), lz = r * p.rz * Math.sin(a), c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+      put('lily-pad', p.x + lx * c - lz * s, p.z + lx * s + lz * c, hash(pi * 9 + k, 9) * Math.PI * 2, 0.07);
+    }
+  });
   return out;
 }
 
@@ -157,7 +226,20 @@ function flatDisc(
 
 export function buildWadersRest(scene: THREE.Scene, boxes: Box[]): void {
   const plan = planWadersRest();
-  scene.add(buildStaticCells(plan, { name: 'waders-rest' }));
+  // Perf (GR9): the reed wall is about a thousand clumps. One in three stays a prefab reed or bulrush clump (the
+  // heads, the stems that catch the light); the rest are drawn as the Unmown's instanced long grass at reed height,
+  // about a tenth of the triangles, no shadows.
+  const reedGrass: GrassClump[] = [];
+  let reedN = 0;
+  const statics = plan.filter((p) => {
+    if (p.id !== 'reed-clump' && p.id !== 'bulrush-clump') return true;
+    if (reedN++ % 3 === 0) return true;
+    const s = p.scale ?? 1;
+    reedGrass.push({ x: p.x, z: p.z, yaw: p.yaw, h: 1.7 * s + (reedN % 5) * 0.08, kind: reedN % 4 === 0 ? 1 : 2 });
+    return false;
+  });
+  scene.add(buildStaticCells(statics, { name: 'waders-rest' }));
+  if (reedGrass.length) buildGrassField(scene, reedGrass, 'waders-reed-wall');
 
   // Colliders: every solid prefab on the plan, the big tent's shell (its door spot left clear) and the Lady's leg.
   for (const p of plan) if (SOLID_IDS.has(p.id)) solidBox(p.id, p.x, p.z, p.yaw, boxes);
@@ -182,6 +264,9 @@ export function buildWadersRest(scene: THREE.Scene, boxes: Box[]): void {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, y + h / 2, 0.1), mat(WOOD));
     post.position.set(x, heightAt(x, z) + (y + h / 2) / 2, z);
     signs.add(post);
+    // Solid: the stake, and along the plate when it hangs low enough for a gnome to walk into.
+    if (y - h / 2 >= 0.95) placeRoundBox(boxes, x, z, 0.1, heightAt(x, z) + y + h / 2);
+    else boxes.push(...rectColliders([{ u0: -w / 2, u1: w / 2, v0: -0.06, v1: 0.06, top: y + h / 2 }], x, heightAt(x, z), z, yaw));
     plate(text, x + Math.sin(yaw) * 0.08, heightAt(x, z) + y, z + Math.cos(yaw) * 0.08, yaw, w, h, bg);
   };
 
@@ -210,6 +295,35 @@ export function buildWadersRest(scene: THREE.Scene, boxes: Box[]): void {
   {
     const x = gate.x + 1.6, z = gate.z + 2.5;
     plate('She is not an ornament.\nShe is standing.', x + 0.08, heightAt(x, z) + 0.9, z, E, 1.0, 0.3, 0xf6f0dc);
+  }
+
+  // The bell post's sign (on the post, facing the lane).
+  plate('PLEASE STAND\nON ONE LEG', BELL.x, heightAt(BELL.x, BELL.z) + 1.15, BELL.z + 0.1, 0, 0.9, 0.4);
+
+  // The gravel spit under the camp, the pale path from the gate to the circle, and the reed-margin pools.
+  {
+    const up = new THREE.Vector3(0, 1, 0);
+    const finish = (pos: number[], tris: number[], color: number, layer: number, side = THREE.DoubleSide): void => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => [up.x, up.y, up.z][i % 3]), 3));
+      geo.setIndex(tris);
+      ground.add(new THREE.Mesh(geo, flatLayer(new THREE.MeshLambertMaterial({ color, side }), layer)));
+    };
+    // The spit under the camp is ground paint now (paintRules/west.ts, outline in spit.ts): no mesh hides the terrain.
+    // Path: a ribbon from just outside the gate to the circle's east edge, 2.4 m wide, following the ground.
+    {
+      const x0 = gate.x + 5, x1 = circle.x + circle.r + 1;
+      const pos: number[] = [], tris: number[] = [];
+      const steps = Math.ceil((x0 - x1) / 3);
+      for (let i = 0; i <= steps; i++) {
+        const x = x0 - ((x0 - x1) * i) / steps, z = pathZ(x);
+        for (const off of [-1.2, 1.2]) pos.push(x, heightAt(x, z + off) + 0.04, z + off);
+        if (i > 0) { const b = (i - 1) * 2; tris.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+      }
+      finish(pos, tris, 0xe9e3cc, LAYER.road);
+    }
+    for (const p of POOLS) flatDisc(ground, 1, 0x4f7f8a, LAYER.area, p.x, p.z, p.rx, p.rz, -p.yaw, 0.03);
   }
 
   // Worn earth under the circle, drawn on the marking layer.

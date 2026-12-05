@@ -5,16 +5,16 @@ import type { BoxSize, Order, PackedParcel, ParcelScore, StockItem } from './typ
 
 // Every prefab id below is in packages/prefabs/src/catalog.
 export const STOCK: readonly StockItem[] = [
-  { id: 'trowel', name: 'Trowel', prefab: 'old-trowel', emoji: '🪛', size: 1 },
-  { id: 'can', name: 'Watering Can', prefab: 'watering-can', emoji: '🚿', size: 4 },
+  { id: 'trowel', name: 'Trowel', prefab: 'old-trowel', emoji: '', size: 1 },
+  { id: 'can', name: 'Watering Can', prefab: 'watering-can', emoji: '', size: 4 },
   { id: 'pot', name: 'Flower Pot', prefab: 'flower-pot', emoji: '🪴', size: 2 },
   { id: 'duck', name: 'Rubber Duck', prefab: 'rubber-duck', emoji: '🦆', size: 1 },
   { id: 'spade', name: 'Bucket and Spade', prefab: 'bucket-and-spade', emoji: '🪣', size: 3 },
   { id: 'gloves', name: 'Work Gloves', prefab: 'work-gloves', emoji: '🧤', size: 1 },
   { id: 'candle', name: 'Candle', prefab: 'candle', emoji: '🕯️', size: 1 },
   { id: 'flour', name: 'Acorn Flour', prefab: 'acorn-flour-sack', emoji: '🌰', size: 3 },
-  { id: 'doormat', name: 'Doormat', prefab: 'rolled-doormat-pack', emoji: '🧺', size: 4 },
-  { id: 'hose', name: 'Hose Reel', prefab: 'hose-reel', emoji: '🧵', size: 5 },
+  { id: 'doormat', name: 'Doormat', prefab: 'rolled-doormat-pack', emoji: '', size: 4 },
+  { id: 'hose', name: 'Hose Reel', prefab: 'hose-reel', emoji: '', size: 5 },
   { id: 'bin-bags', name: 'Bin Bags (roll)', prefab: 'bin-bag', emoji: '🗑️', size: 2 },
   { id: 'ladder', name: 'Step Ladder', prefab: 'ladder', emoji: '🪜', size: 5 },
 ];

@@ -6,8 +6,10 @@
 //   cutscene-only fleet); "one yard, dusk"; the lock "has been seen to"; Gary: the valet is on charter business.
 // - ch3-salvage-raid-p2-intro (p2, noon): the wrenches come off the wall into the crate; the acorn stays in the bench
 //   lock, "the safest thing in Turfton"; HOA mowers roll up the street early.
-// - ch3-salvage-raid-p2-mid (p2's outro, dusk): the mowers leave; the bench lock is open and the acorn cell is gone; Tansy
-//   counts who had the number, and the broom is gone from the storeroom wall. No gag. The final's intro follows it.
+// - ch3-salvage-raid-p2-mid (p2's outro, dusk): the mowers leave; the bench lock is open and the acorn cell is gone. Then
+//   pictures only (G10#4): the shackle, the cot made up square, the bare wall where the broom stood, the clock, Tansy's
+//   face. Nobody counts who had the number (#33: the code was hers alone); the final's van door carries the reveal, once.
+//   No gag. The final's intro follows it.
 // Stages: quests/stages/story/s35-salvage-raid.ts. Notes: docs/design/gnome-theft-auto/direction/scenes/<id>.md.
 import type { ScriptActor, SceneScript, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, reaction, shot } from '../../direct';
@@ -284,6 +286,8 @@ export const P2_MID: SceneScript = {
   id: 'ch3-salvage-raid-p2-mid',
   stage: { kind: 'world' },
   sky: 'golden',
+  // Overcast before the storm: the rain comes in on the button and is still falling in the final's intro.
+  weather: 'cloud',
   ambience: 'street',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/ch3-salvage-raid-p2-mid.md', kind: 'outro' },
   actors: [
@@ -297,6 +301,8 @@ export const P2_MID: SceneScript = {
     { id: 'crate', prefab: 'cargo-crate', at: CRATE_AT, yaw: 0.2, size: 1.0 },
     { id: 'lock', prefab: 'bench-lock', at: LOCK_AT, yaw: Math.PI, size: 0.3 },
     { id: 'cot', prefab: 'camp-bedroll', at: COT_AT, yaw: 0, size: 1.6 },
+    // The shop clock that ticked past six at dawn (p1), over a wall with no broom against it.
+    { id: 'clock', prefab: 'wall-clock', at: CLOCK_AT, yaw: -Math.PI / 2, size: 0.5 },
   ],
   vehicles: [
     { id: 'pip-ride', ...rideOf('pip'), at: PIP_RIDE.at, yaw: PIP_RIDE.yaw },
@@ -330,37 +336,71 @@ export const P2_MID: SceneScript = {
     { do: 'face', who: 'tansy', at: 'pip', s: 0.4 },
     cut(COUNT.single('tansy', 'cu')),
     { do: 'say', who: 'tansy', text: 'It\'s open. The cell\'s gone.' },
-    // 5. The count.
+    // 5. Pip comes in behind her. Nobody counts anything (#33: the code was hers, nobody else's).
     { do: 'walk', who: 'pip', path: [PIP_BEHIND], speed: 1.4, async: true },
     cut(COUNT.single('pip', 'mcu')),
     { do: 'wait', s: 1.0 },
     { do: 'face', who: 'pip', at: 'tansy', s: 0.3 },
     { do: 'say', who: 'pip', text: 'We were all out front. All of us.' },
-    cut(pushIn('tansy', 'mcu', 3.4, { toward: 'pip', side: -25 })),
-    { do: 'say', who: 'tansy', text: 'Two of us had the number.' },
-    cut(COUNT.single('pip', 'cu')),
-    { do: 'say', who: 'pip', text: 'I never wrote it down. I can\'t even keep a number.' },
-    cut(COUNT.single('tansy', 'mcu')),
-    { do: 'say', who: 'tansy', text: 'I know.' },
-    // 6. The turn: her eyes go to the corner of the block, the storeroom wall. The cot. No broom.
-    { do: 'face', who: 'tansy', at: [-163, 80], s: 0.6 },
+    // 6. Pictures only (G10#4): the reveal is the final's van door, once. The shackle again, close and still.
+    cut({ kind: 'cut', pos: up(-157.7, 74.0, 0.98), look: up(-158, 75.7, 0.74), fov: 32 }),
+    { do: 'wait', s: 1.6 },
+    // Her eyes go to the corner of the block: the cot, made up square and cold since dawn.
+    { do: 'face', who: 'tansy', at: [-163, 80], s: 0.6, async: true },
     cut(spot(STORE, 'door-wide')),
-    { do: 'stinger', id: 'reveal' },
-    { do: 'wait', s: 2.2 },
-    { do: 'face', who: 'tansy', at: 'pip', s: 0.4 },
-    cut(COUNT.single('tansy', 'cu')),
-    beat('beat'),
-    { do: 'say', who: 'tansy', text: 'Three.' },
+    { do: 'wait', s: 2.0 },
+    // The wall where the broom stood. Nothing against it. The clock over it, still going.
+    { do: 'cam', shot: { kind: 'dolly', from: up(-167.6, 78.0, 1.3), to: up(-166.6, 78.8, 1.3), look: up(-162.2, 81.2, 1.6), s: 2.0, fov: 40 } },
+    { do: 'sfx', id: 'tap', at: CLOCK_AT, gain: 0.45 },
+    { do: 'wait', s: 0.9 },
+    { do: 'sfx', id: 'tap', at: CLOCK_AT, gain: 0.45 },
+    { do: 'wait', s: 1.0 },
+    // Tansy's face. To herself, not to Pip.
+    cut(shot('tansy', 'cu', { side: 15 })),
+    beat('pause'),
+    { do: 'say', who: 'tansy', text: 'Nobody else had it.' },
     // 7. Button: the first thunder, and the rain coming in over the bay. Nobody moves.
     { do: 'sfx', id: 'thunder', gain: 0.7 },
     { do: 'ambience', bed: 'rain', fade: 1.5 },
     ...reaction('pip', { toward: 'tansy', gesture: 'slump', size: 'mcu', side: 25, hold: 'pause' }),
-    cut(shot('tansy', 'ms', { toward: 'pip', side: -60, height: 'high' })),
+    // She is still looking at the storeroom corner: hold her from the front, a little above, as the rain comes in.
+    cut(shot('tansy', 'ms', { side: -35, height: 'high' })),
     beat('pause'),
   ],
 };
 
+/** Tuesday, sign-off: the photographs on the bay wall, six vans against a crate; Tansy sends everyone to pack. */
+export const P1_OUTRO: SceneScript = {
+  id: 'ch3-salvage-raid-p1-outro',
+  stage: { kind: 'world' },
+  sky: 'golden',
+  music: 'tension',
+  ambience: 'street',
+  direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/ch3-salvage-raid-p1-outro.md', kind: 'outro' },
+  actors: [
+    { id: 'player', player: true, at: BAY_PLAYER, yaw: towards(BAY_PLAYER, RACK_TANSY) },
+    { id: 'tansy', preset: 'tansy', at: RACK_TANSY, yaw: towards(RACK_TANSY, BAY_PLAYER), held: 'box-camera' },
+    { id: 'pip', preset: 'pip', at: CRATE_PIP, yaw: towards(CRATE_PIP, RACK_TANSY), held: null },
+  ],
+  steps: [
+    // 1. Hook: the camera changes hands.
+    { do: 'cam', shot: { kind: 'cut', pos: up(-143.4, 68.8, 1.5), look: up(-147, 77.9, 1.1), fov: 44 } },
+    { do: 'sfx', id: 'paper', at: 'tansy', gain: 0.5, async: true },
+    { do: 'wait', s: 2.2 },
+    cut(shot('tansy', 'mcu', { toward: 'player', side: 25 })),
+    { do: 'say', who: 'tansy', text: 'Six vans. One yard. Dusk. We have a crate.' },
+    cut(shot('pip', 'mcu', { toward: 'tansy', side: -25 })),
+    { do: 'gesture', who: 'pip', name: 'shrug', s: 0.9, async: true },
+    { do: 'say', who: 'pip', text: 'And a lot of cold tea.' },
+    // 2. Button: the day's work, pointed at the bay.
+    cut(shot('tansy', 'mcu', { toward: 'player', side: 25 })),
+    { do: 'say', who: 'tansy', text: 'Wrenches off the wall. Noon. Go.' },
+    { do: 'wait', s: 2.5 },
+  ],
+};
+
 export const SCENES: Record<string, SceneScript> = {
+  'ch3-salvage-raid-p1-outro': P1_OUTRO,
   'ch3-salvage-raid-p1-intro': P1_INTRO,
   'ch3-salvage-raid-p1-mid': P1_MID,
   'ch3-salvage-raid-p2-intro': P2_INTRO,

@@ -93,6 +93,8 @@ export interface PackOpts {
   shiftS: number;
   /** Show one Kippy line (the runtime toasts and plays the chime). */
   kippy(line: string): void;
+  /** A new order came up on the slip (the next tote slides in). */
+  onOrder?(): void;
   /** A parcel was sent (sounds). */
   onParcel?(s: ParcelScore): void;
   /** The shift is over (time up or clocked out). The UI has closed itself. */

@@ -71,9 +71,9 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['clara', 'Previously: the Countess has relented. The Combine has a face. I know the face.'],
+        ['clara', 'The Combine has a face. I know the face.'],
         ['clara', 'Come to the porch, in Mossy Wood. I have something to show you.'],
-        ['clara', 'Mind the tape. It is new. I can pay three hundred acorns. Not more.'],
+        ['clara', 'Mind the tape. It is new. I can give what I kept. Not much.'],
       ),
       1: call(['clara', 'That is him. Look under the hat. Please.']),
       2: call(['clara', 'Come out to the steps. Slowly. The boards are old.']),

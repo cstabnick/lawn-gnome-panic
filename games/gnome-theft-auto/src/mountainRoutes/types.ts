@@ -39,6 +39,8 @@ export interface PadDef {
   fade?: number;
   /** Metres above the road height (default 0). */
   lift?: number;
-  /** What it drives like (default 'gravel'). */
-  surface?: 'asphalt' | 'gravel' | 'dirt' | 'rock';
+  /** What it drives like (default 'gravel'). 'snow' is trodden snow (a summit). */
+  surface?: 'asphalt' | 'gravel' | 'dirt' | 'rock' | 'snow';
+  /** A round pad: `hw` is its radius (`hd` is ignored but keep it equal), the yaw does not matter. */
+  round?: boolean;
 }

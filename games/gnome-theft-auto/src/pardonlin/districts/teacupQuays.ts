@@ -5,7 +5,7 @@ import { euroBuilding } from '../../eurokit/catalog';
 import { planStreetRow, type EuroPlacement } from '../../eurokit/street';
 import { districtById, footprintProblem, frontage, inRect, pathPoints, roadClearance, type Footprint } from '../layout';
 import { buildingFootprint, emptyPlan, keepClear, local, propFootprint, type DistrictPlan, type PlanProp, type PlanSign } from '../plan';
-import { BUILDING_BANNERS, MENUS, POSTERS, RESIDENTS, STREET_SIGNS, VIGNETTES } from './teacupQuays.data';
+import { BUILDING_BANNERS, HOUSE_PLAQUES, MENUS, nameDealer, PLAIN_NAMES, POSTERS, RESIDENTS, STREET_SIGNS, VIGNETTES } from './teacupQuays.data';
 
 const PI = Math.PI;
 const PLACE = { x: -1500, z: 450 };
@@ -44,9 +44,11 @@ export function planTeacupQuays(): DistrictPlan {
   // The lane and its two mouths stay open.
   taken.push(rect(-1526, -1521, 121, 244), rect(-1529, -1518.8, 100, 121), rect(-1529, -1518.8, 244, 262));
 
+  // FX10: homes on the side and quay rows; shops keep Teacup Row, the Rue Haute and the ring round Place du Pot.
   const TALL = ['euro-townhouse-tall', 'euro-townhouse-mansard', 'euro-half-timbered'];
-  const SHOPS = ['euro-shopfront-cheese', 'euro-shopfront-chemist', 'euro-shopfront-antiques', 'euro-bakery', 'euro-bistro', 'euro-townhouse-mansard'];
-  const CAFES = ['euro-bistro', 'euro-bistro', 'euro-shopfront-cheese', 'euro-townhouse-mansard', 'euro-shopfront-antiques', 'euro-bakery'];
+  /** Side streets: homes only (the corner café at a row's end is the one exception). */
+  const HOMES = ['euro-townhouse-mansard', 'euro-townhouse-tall', 'euro-half-timbered'];
+  const SHOPS = ['euro-shopfront-cheese', 'euro-shopfront-chemist', 'euro-shopfront-antiques', 'euro-bakery', 'euro-bistro', 'euro-townhouse-mansard', 'euro-townhouse-tall', 'euro-half-timbered'];
   const LANE_MIX = ['euro-bistro', 'euro-bistro', 'euro-shopfront-cheese', 'euro-townhouse-mansard', 'euro-shopfront-antiques', 'euro-half-timbered', 'euro-shopfront-chemist'];
   let seed = 100;
   const rows = (path: string, side: 'left' | 'right', offset: number, gap: number, mix: readonly string[] | undefined, corner: boolean, keep?: (b: EuroPlacement) => boolean): void => {
@@ -63,15 +65,15 @@ export function planTeacupQuays(): DistrictPlan {
   wall(-1518.2, -PI / 2, 132.4, 61.6, false);
   wall(-1518.2, -PI / 2, 200, 43.5, false);
   // The streets round it: shopfronts on the Rue Haute, tall townhouses on the quay road, a corner café at each corner.
-  rows('pl-rue-c', 'right', 7.8, 2, CAFES, true);
-  rows('pl-rue-d', 'left', 7.8, 2, CAFES, true);
+  rows('pl-rue-c', 'right', 7.8, 2, HOMES, true);
+  rows('pl-rue-d', 'left', 7.8, 2, HOMES, true);
   rows('pl-quai-sud', 'left', 7.8, 5, TALL, true);
   rows('pl-rue-haute', 'right', 7.8, 5, SHOPS, true, (b) => b.z < 300);
   rows('pl-rue-haute', 'left', 7.8, 5, SHOPS, true);
-  rows('pl-avenue-se', 'left', 7.8, 3, SHOPS, false);
+  rows('pl-avenue-se', 'left', 7.8, 3, HOMES, false);
   rows('pl-avenue-se', 'right', 7.8, 3, TALL, false);
-  rows('pl-rue-c', 'left', 7.8, 2, SHOPS, false);
-  rows('pl-rue-d', 'right', 7.8, 2, SHOPS, true);
+  rows('pl-rue-c', 'left', 7.8, 2, HOMES, false);
+  rows('pl-rue-d', 'right', 7.8, 2, HOMES, false);
   // Place du Pot: a ring of cafés and townhouses facing the roundabout (keepClear drops what the roads forbid).
   const RING = ['euro-bistro', 'euro-townhouse-mansard', 'euro-shopfront-cheese', 'euro-half-timbered', 'euro-bakery', 'euro-townhouse-tall', 'euro-bistro', 'euro-shopfront-antiques'];
   for (let i = 0, a = 0.1; a < 2 * PI - 0.1; a += 0.235, i++) {
@@ -155,7 +157,8 @@ export function planTeacupQuays(): DistrictPlan {
   };
   /** World point on a building's front: lx along the front (local +x), lz out from the body centre (front wall at depth / 2). */
   const front = (b: EuroPlacement, lx: number, lz: number): [number, number] => local(b.x, b.z, b.yaw, lx, lz);
-  const nameIx: Record<string, number> = {};
+  const dealer = nameDealer(150);
+  let houseN = 0;
   let bi = 0;
   const isLane = (b: EuroPlacement): boolean => Math.abs(b.x + 1523.5) < 12 && b.z > 110 && b.z < 250 && Math.abs(Math.sin(b.yaw)) > 0.9;
 
@@ -187,12 +190,18 @@ export function planTeacupQuays(): DistrictPlan {
         put('euro-geranium-pot', px, pz, { scale: 0.9 });
       }
     }
-    // A name over the door (every lane building, one in four elsewhere).
-    if (!fixed && (lane || (bi % 4 === 1 && b.id !== 'euro-townhouse-tall'))) {
+    // A name over every shop door: plain lettering, with a joke on every third (never twice within 150 m). Homes get a
+    // house plaque now and then.
+    if (!fixed) {
       const [sx, sz] = front(b, 0, D / 2 + 0.05);
-      const names = BUILDING_BANNERS[b.id] ?? BUILDING_BANNERS['euro-townhouse-mansard'];
-      const name = names[(nameIx[b.id] = (nameIx[b.id] ?? -1) + 1) % names.length];
-      sign({ kind: 'banner', text: name, x: sx, z: sz, yaw: b.yaw, y: b.id === 'euro-townhouse-tall' ? 3.2 : 3.6, w: Math.min(W - 0.4, 2.8), h: 0.5 });
+      const plain = PLAIN_NAMES[b.id];
+      if (plain) {
+        const text = dealer.deal(b.id, BUILDING_BANNERS[b.id] ?? [], plain, sx, sz, b.id === 'euro-corner-cafe' ? 2 : 3);
+        sign({ kind: 'banner', text, x: sx, z: sz, yaw: b.yaw, y: 3.6, w: Math.min(W - 0.4, 2.8), h: 0.5 });
+      } else if (b.id === 'euro-townhouse-tall' && lane && houseN++ % 4 === 1) {
+        const text = dealer.deal('house', HOUSE_PLAQUES, '', sx, sz, 1, 0);
+        if (text) sign({ kind: 'banner', text, x: sx, z: sz, yaw: b.yaw, y: 3.2, w: Math.min(W - 0.4, 2.4), h: 0.5 });
+      }
     }
   }
 

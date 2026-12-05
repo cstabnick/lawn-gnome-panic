@@ -11,6 +11,7 @@ import { playAt } from '../sound/bus';
 import { textPlate } from '../homes/pieces';
 import { activeInventory, addItem, count, registerItem } from '../inventory';
 import { buyProperty, onPropertyChange, ownsProperty, registerProperty } from '../ownership';
+import { setCroftOwned } from '../country/croft';
 import { emitHarvest } from './events';
 import { applyOffline, bedSecondsLeft, bedStatus, harvest, oakReady, oakSecondsLeft, parseFarm, plantCrop, plantOak, serializeFarm,
   shakeOak, stepFarm, waterBed } from './state';
@@ -82,7 +83,7 @@ export function installFarm(deps: JobsDeps): FarmRuntime {
   // ---- registration (the Ledger lists the property; the produce is food the bag can hold) ----
   registerProperty({
     id: FARM.propertyId, name: FARM.name, price: FARM.price, down: FARM.down, interest: FARM.interest, blurb: FARM.blurb,
-    buyHint: FARM.buyHint,
+    buyHint: FARM.buyHint, remoteBuy: true,
   });
   for (const c of CROPS) {
     if (!c.item) continue;
@@ -101,6 +102,7 @@ export function installFarm(deps: JobsDeps): FarmRuntime {
   applyOffline(s, now);
 
   const owned = () => ownsProperty(FARM.propertyId);
+  setCroftOwned(owned());
 
   function save(): void {
     try {
@@ -189,7 +191,7 @@ export function installFarm(deps: JobsDeps): FarmRuntime {
   drawBoard();
 
   onPropertyChange((id) => {
-    if (id === FARM.propertyId) drawBoard();
+    if (id === FARM.propertyId) { drawBoard(); setCroftOwned(owned()); }
   });
 
   // ---- selling ----

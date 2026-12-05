@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Ammu Gnation, Ammu-Gnation Gun Store]
 sources: [games/gnome-theft-auto/src/gunStore.ts, games/gnome-theft-auto/src/brands.ts]

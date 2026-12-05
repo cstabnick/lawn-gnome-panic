@@ -2,6 +2,8 @@
 // (key KEYS.snack) that eats the best snack, the effects of every item, and the Crumbs & Co. shop.
 import type { Economy } from '../economy';
 import { ECON_ACH } from '../econAchievements';
+import { toggleGnomletApp } from '../gnomlet/gnomlet';
+import { mountGnomletApp } from '../gnomlet/registry';
 import { type Inventory, ITEM_TUNING, STACK_MAX, itemDef, type ItemDef } from '../inventory';
 import { KEYS, isTyping } from '../keys';
 import type { Phone } from '../phone/phone';
@@ -162,17 +164,18 @@ export function createBag(deps: BagDeps): Bag {
 
   // ---- The sheet, the phone app and the More-menu entry ----
 
-  const ui = createBagUi(deps.ui, {
+  const ui = createBagUi({
     inventory,
     acorns: () => deps.economy.state().acorns,
     useItem: tryUse,
     buy,
   });
+  mountGnomletApp('bag', (root) => ui.mount(root));
 
   function openSheet(): void {
     const why = deps.blocked();
     if (why) deps.hud.toast(why);
-    else ui.open('bag');
+    else toggleGnomletApp('bag');
   }
 
   deps.phone.addApp({

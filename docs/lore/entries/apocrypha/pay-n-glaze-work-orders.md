@@ -19,7 +19,7 @@ How the custom shop takes work. A client drops their mower at the Turfton lot wi
 
 ## In the games
 
-Planned (E24). The mechanic job: take a card from Cass's pegboard, fit parts within the budget, and hand the mower back for a rating. See R-197 for who pays what.
+The mechanic job: take a card from Cass's pegboard, fit parts within the budget, and hand the mower back for a rating. See R-197 for who pays what.
 
 ## Loose threads
 

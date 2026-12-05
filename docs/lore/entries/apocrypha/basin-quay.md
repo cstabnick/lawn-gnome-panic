@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Basin Quay]
 sources: [docs/lore/rulings.md#r-179, games/gnome-theft-auto/src/pardonlin/layout.ts, games/gnome-theft-auto/src/pardonlin/districts/gardens.ts]

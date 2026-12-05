@@ -10,11 +10,11 @@ games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/capwood/forestPlan.ts]
 related: [capwood, chanterelle-stook, the-velvet-toadstools]
 ---
-The watcher of Capwood's glowing cap: navy hat, grey beard, spectacles, pointing at the ring where the glow is supposed to be and waiting for dark.
+The glow-collector of Capwood: navy hat, grey beard, spectacles, waiting by the Great Ring with an empty jar for the glow to be worth keeping (R-264).
 
 ## What gnomes say
 
-"It glows at night. I am told it glows tonight. I have been told that for six years."
+"Glow keeps in a jar for one night. I have been told it glows tonight. I have been told that for six years."
 
 ## The truth
 
@@ -22,7 +22,7 @@ He has never seen it glow; the one night it did, he was asleep in the hide. The 
 
 ## In the games
 
-Gnome Theft Auto (E08): stands at the glow ring at about (174, -1104), "point" idle.
+Gnome Theft Auto (E08): stands at the Great Ring at about (174, -1104) with his empty jar, "look-around" idle (R-264).
 
 ## Loose threads
 

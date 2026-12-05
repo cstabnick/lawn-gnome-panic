@@ -16,7 +16,7 @@ const SITE_GATE: [number, number] = [-326, -120];
 const CITY_HALL_STEPS: [number, number] = workOf('juniper')!.at as [number, number];
 
 const WATCH: TargetDef[] = [
-  { id: 'levelright-watch-1', name: 'Night-Watchman Plumb', near: [-298, -122], hint: 'Even-Estates, Plot 1', look: WATCH_LOOK },
+  { id: 'levelright-watch-1', name: 'Night-Watchman Dowel', near: [-298, -122], hint: 'Even-Estates, Plot 1', look: WATCH_LOOK },
   { id: 'levelright-watch-2', name: 'Night-Watchman Bevel', near: [-303, -116], hint: 'Even-Estates, Plot 1', look: WATCH_LOOK },
 ];
 
@@ -91,9 +91,9 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['juniper', 'Previously: you caught the Mayor handing Vesper the medians. Now I want the money.'],
+        ['juniper', 'You caught the Mayor handing Vesper the medians. Now I want the money.'],
         ['juniper', 'Something is being built with my median money. I want to see it. Drive me.'],
-        ['juniper', 'Collect me at City Hall at dusk. Three hundred fifty acorns.'],
+        ['juniper', 'Collect me at City Hall at dusk.'],
       ),
       1: call(['juniper', 'Photograph all three permits. Gate, sign board, then the first show-home.']),
       2: call(['juniper', 'The night-watch is coming. Deal with it. Keep the camera dry.']),

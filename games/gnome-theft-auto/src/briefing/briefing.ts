@@ -7,6 +7,8 @@ import { speech, unlockSpeech } from '../voice/speech';
 import { portraitElement } from './portrait';
 import { fillHint } from '../ui/glyphs';
 import { CHARS_PER_SECOND, getTextSpeed } from '../cutscene/textSpeed';
+import { Z } from '../ui/layers';
+import { playUiSound } from '../sound/ui';
 
 /** Who is talking: display name, look (for the portrait), voice, and a stable key (portrait cache). */
 export interface BriefingCaller {
@@ -61,7 +63,7 @@ const EXTRA_HOLD_SECONDS = 0.8;
 
 const STYLE_ID = 'gta-briefing-style';
 const STYLE = `
-#gta-briefing{position:fixed;inset:0;z-index:45;pointer-events:none;font-family:system-ui,sans-serif;}
+#gta-briefing{position:fixed;inset:0;z-index:${Z.comms};pointer-events:none;font-family:system-ui,sans-serif;}
 #gta-briefing .gb-card{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);
   width:min(560px,calc(100vw - 24px));box-sizing:border-box;padding:12px 14px;border-radius:16px;background:rgba(12,14,18,.9);
   border:1px solid rgba(255,255,255,.2);box-shadow:0 10px 28px rgba(0,0,0,.6);color:#f5f7fa;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
@@ -89,7 +91,7 @@ const STYLE = `
 #gta-briefing .gb-chip.gb-chip-on{display:-webkit-box;}
 /* Phone portrait: a compact strip under the minimap, scrollable text, icon buttons. */
 @media (max-width:700px) and (orientation:portrait){
-  #gta-briefing .gb-card{top:calc(env(safe-area-inset-top,0px) + max(18px,4vw) + var(--gta-map,128px) + 60px);bottom:auto;
+  #gta-briefing .gb-card{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 280px);
     left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));width:auto;transform:none;
     padding:8px 10px;max-height:28vh;display:flex;flex-direction:column;overflow:hidden;}
   #gta-briefing .gb-head{margin-bottom:6px;gap:10px;}
@@ -122,6 +124,27 @@ const STYLE = `
   #gta-briefing .gb-icon{display:inline;}
   #gta-briefing .gb-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
   #gta-briefing button{width:44px;height:44px;min-width:44px;padding:0;font-size:20px;line-height:1;}
+}
+/* The big map or the Gnomlet tablet is open: the card folds to a one-line pill in a corner (top right; bottom left on a
+   phone, clear of the map buttons), so it never covers the panel. Kept last so it wins over the phone and landscape rules above. */
+body.gta-bigmap-open #gta-briefing .gb-card,body[data-more="open"] #gta-briefing .gb-card{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;
+  left:auto;right:calc(env(safe-area-inset-right,0px) + 8px);transform:none;width:auto;max-width:min(420px,calc(100vw - 24px));max-height:none;
+  padding:4px 12px 4px 6px;border-radius:999px;pointer-events:none;}
+body.gta-bigmap-open #gta-briefing .gb-head,body[data-more="open"] #gta-briefing .gb-head{margin:0;}
+body.gta-bigmap-open #gta-briefing .gb-who,body[data-more="open"] #gta-briefing .gb-who{flex:0 1 auto;}
+body.gta-bigmap-open #gta-briefing .gb-ring,body[data-more="open"] #gta-briefing .gb-ring{width:28px;height:28px;}
+body.gta-bigmap-open #gta-briefing .gb-portrait,body[data-more="open"] #gta-briefing .gb-portrait{width:22px;height:22px;}
+body.gta-bigmap-open #gta-briefing .gb-text,body.gta-bigmap-open #gta-briefing .gb-actions,body.gta-bigmap-open #gta-briefing .gb-chip,body.gta-bigmap-open #gta-briefing .gb-tag,
+body[data-more="open"] #gta-briefing .gb-text,body[data-more="open"] #gta-briefing .gb-actions,body[data-more="open"] #gta-briefing .gb-chip,body[data-more="open"] #gta-briefing .gb-tag{display:none !important;}
+body.gta-bigmap-open #gta-briefing .gb-name::before,body[data-more="open"] #gta-briefing .gb-name::before{content:'📞 ';}
+@media (max-width:700px) and (orientation:portrait){
+  body.gta-bigmap-open #gta-briefing .gb-ring,body[data-more="open"] #gta-briefing .gb-ring{width:26px;height:26px;}
+  body.gta-bigmap-open #gta-briefing .gb-card,body[data-more="open"] #gta-briefing .gb-card{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);
+    left:calc(env(safe-area-inset-left,0px) + 8px);right:auto;}
+}
+@media (max-height:500px){
+  body.gta-bigmap-open #gta-briefing .gb-card,body[data-more="open"] #gta-briefing .gb-card{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);
+    left:calc(env(safe-area-inset-left,0px) + 8px);right:auto;}
 }`;
 
 function ensureStyle(): void {
@@ -142,7 +165,7 @@ function holdSeconds(text: string): number {
 }
 
 /** Builds the comms panel inside ui (hidden until show()). */
-export function createBriefing(ui: HTMLElement): Briefing {
+export function createBriefing(ui: HTMLElement, deps: { onActiveChange?(active: boolean): void } = {}): Briefing {
   ensureStyle();
   const el = document.createElement('div');
   el.id = 'gta-briefing';
@@ -233,6 +256,7 @@ export function createBriefing(ui: HTMLElement): Briefing {
   const finish = (): void => {
     if (!active) return;
     active = false;
+    deps.onActiveChange?.(false);
     el.style.display = 'none';
     speech().stop();
     const cb = onDone;
@@ -309,6 +333,7 @@ export function createBriefing(ui: HTMLElement): Briefing {
       // A phone call rings first: the incoming caller shows where the line will type.
       phase = 'ring';
       ringLeft = RING_SECONDS;
+      playUiSound('ring');
       nameEl.classList.add('gb-hidden');
       typedEl.textContent = `📞 Incoming: ${caller.name}`;
       restEl.textContent = '';
@@ -378,6 +403,7 @@ export function createBriefing(ui: HTMLElement): Briefing {
       lines = newLines;
       onDone = opts?.onDone;
       active = true;
+      deps.onActiveChange?.(true);
       el.style.display = 'block';
       paintChip();
       startLine(0);

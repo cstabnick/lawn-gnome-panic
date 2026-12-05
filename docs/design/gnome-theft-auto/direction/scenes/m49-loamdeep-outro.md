@@ -38,9 +38,9 @@ ever asks". The player answers it ("I am asking") and the Burrowfolk promise to 
 | --- | --- | --- | --- |
 | 1 | 0-5 | Hook | Ground level along the lit lamps to the open door; a napkin tucked in too early: "Is it supper?" |
 | 2 | 5-12 | Setup | "Presently, dear. First, the table." She bows and sets a root on it. |
-| 3 | 12-23 | Sincere | "We dig where we are asked, dear one. And nobody ever asks." "I am asking." "Then we shall dig. Ask on the day, and the ground will be ready." |
+| 3 | 12-23 | Sincere | "Our people dig when they are asked, dear one. In all these years, nobody has." "I am asking." "Then we shall dig. Ask on the day, and the ground will be ready." |
 | 4 | 23-25 | Turn | Music out; one bass note through the table. |
-| 5 | 25-28 | Button | "That is a yes, Ma'am. He is very loud about it." One more thud; the wide, the lamps, the door. |
+| 5 | 25-30 | Button | "Roots for the market, now we're asked. We shall trade topside." (W13's root stall.) "That is a yes, Ma'am. He is very loud about it." One more thud; the wide, the lamps, the door. |
 
 ## 6. Shot list
 
@@ -61,9 +61,10 @@ ever asks". The player answers it ("I am asking") and the Burrowfolk promise to 
 | --- | --- | --- |
 | Nubbin | Is it supper? It feels very much like supper. | he is early, and right |
 | Tumblesoil | Presently, dear. First, the table. | |
-| Tumblesoil | We dig where we are asked, dear one. And nobody ever asks. | the row's line, said once, plainly |
+| Tumblesoil | Our people dig when they are asked, dear one. In all these years, nobody has. | the row's line, said once, plainly (the bible's own wording is the side quest's) |
 | Player | I am asking. | three words; the beat after is a held pause |
 | Tumblesoil | Then we shall dig. Ask on the day, and the ground will be ready. | says it: they dig in #60 |
+| Tumblesoil | Roots for the market, now we're asked. We shall trade topside. | the Burrowfolk open a stall (W13) |
 | Nubbin | That is a yes, Ma'am. He is very loud about it. | Moleman, unexplained |
 
 ## 8. Music and sound

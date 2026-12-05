@@ -23,6 +23,7 @@ export function padLocal(p: PadDef, x: number, z: number): { u: number; v: numbe
 /** Distance from (x, z) to the pad's rectangle (0 inside). */
 export function padDistance(p: PadDef, x: number, z: number): number {
   const { u, v } = padLocal(p, x, z);
+  if (p.round) return Math.max(Math.hypot(u, v) - p.hw, 0);
   return Math.hypot(Math.max(Math.abs(u) - p.hw, 0), Math.max(Math.abs(v) - p.hd, 0));
 }
 

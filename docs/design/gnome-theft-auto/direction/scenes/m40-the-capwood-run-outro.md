@@ -45,7 +45,7 @@ free of the charter, and the next quest's convoy appears from here.
 | 2 | 3-14 | Setup | Chanterelle (intro card): "Section Nine. Eleven bruised caps." The slip; the insert; "Eleven? I was winning." |
 | 3 | 14-19 | Beat | "Eleven acorns each. One hundred twenty-one. Section Nine does not round." |
 | 4 | 19-26 | Turn | Lulu unfolds the charter: "Clause one: the Carburettors shall be quiet." (Bertha's facepalm) "Clause two: beige." (Fennimore flinches) |
-| 5 | 26-30 | Gesture | "You won. The Carburettors are yours. Low and loud!" She tears it; the halves land in the grass; horns. |
+| 5 | 26-30 | Gesture | "You won! The Carburettors are yours. Make some noise!" She tears it; the halves land in the grass; horns. |
 | 6 | 30-32 | Button | The wide of the clearing, the halves in the grass; Chanterelle: "Littering. Four acorns. Section Ten." |
 
 ## 6. Shot list
@@ -71,9 +71,9 @@ free of the charter, and the next quest's convoy appears from here.
 | Chanterelle | Section Nine. Eleven bruised caps. | first line, then the card |
 | Player | Eleven? I was winning. | the player's one line |
 | Chanterelle | Eleven acorns each. One hundred twenty-one. Section Nine does not round. | 11 x 11, prim |
-| Lulu | Clause one: the Carburettors shall be quiet. | |
+| Lulu | Ha! Clause one: the Carburettors shall be quiet. | she laughs first |
 | Lulu | Clause two: the Carburettors shall be beige. | the groan |
-| Lulu | You won. The Carburettors are yours. Low and loud! | the outline's comms line, and her taunt from the character sheet |
+| Lulu | You won! The Carburettors are yours. Make some noise! | the outline's comms line; her "low and loud" taunt is spent elsewhere (D25) |
 | Chanterelle | Littering. Four acorns. Section Ten. | the button; Section Ten is Chanterelle's refund clause in the Cap Count |
 
 ## 8. Music and sound

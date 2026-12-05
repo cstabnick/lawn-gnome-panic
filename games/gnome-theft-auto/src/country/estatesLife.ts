@@ -12,7 +12,9 @@ import { registerCull } from '../cull';
 import { gnomeState, makeGnome } from '../gnomes';
 import { buildPieces, textPlate, type HomePiece } from '../homes/pieces';
 import { playAt } from '../sound/bus';
+import { LAYER, flatLayer } from '@lawn/depth';
 import { heightAt } from '../terrain';
+import { estateGroup, estateStage, stageScoped } from './estates';
 import { EVEN_ESTATES, estateLocal, type CountryPart, type EstateSite } from './types';
 
 const FAR_AWAY = 250;
@@ -184,15 +186,62 @@ const PLANS = plansSpot();
 /** Static vignettes and signs at each site's story spots. */
 export function buildEstatesStory(scene: THREE.Scene, boxes: Box[]): void {
   EVEN_ESTATES.forEach((s, i) => {
+    // One group per site (vignettes and hoarding signs), shown while the hoardings stand: build, and the beige ending.
+    const group = new THREE.Group();
+    group.name = `estates-story-${s.id}`;
     const pieces: HomePiece[] = [];
     for (const v of VIGNETTES[i]) pieces.push(...v(s));
-    boxes.push(...buildPieces(scene, pieces, `estates-story-${s.id}`));
+    const mine = buildPieces(group as unknown as THREE.Scene, pieces, `estates-story-${s.id}`);
     for (const sign of SIGNS[i]) {
       const p = signSpot(s, sign.side, sign.p);
       const mesh = textPlate(sign.text, p.x, heightAt(p.x, p.z) + 1.6, p.z, p.yaw, { w: sign.w, h: sign.h, bg: SIGN_BG, fg: SIGN_FG });
-      scene.add(mesh);
+      group.add(mesh);
     }
+    scene.add(group);
+    stageScoped(group, mine, boxes, (st) => st === 'build' || st === 'beigeB');
   });
+}
+
+// ---- Night lights ----------------------------------------------------------------------------------------------------
+
+const LAMP_WARM = 0xffc46b;
+
+/** Two flood-lamp posts per site (in the build group, so they stand and fall with the hoardings), and a night group: a lit caravan window and a warm pool under each lamp. Emissive only, no point lights. */
+function buildSiteLights(scene: THREE.Scene): THREE.Group[] {
+  const groups: THREE.Group[] = [];
+  const poolMat = flatLayer(new THREE.MeshBasicMaterial({ color: LAMP_WARM, transparent: true, opacity: 0.3, depthWrite: false }), LAYER.decal);
+  const paneMat = new THREE.MeshBasicMaterial({ color: 0xffd98a, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  EVEN_ESTATES.forEach((s, i) => {
+    const night = new THREE.Group();
+    night.name = `estates-night-${s.id}`;
+    night.visible = false;
+    const centre = estateLocal(s, -2, s.half - 9);
+    for (const lx of [-7.8, 3.8]) {
+      const lp = estateLocal(s, lx, s.half - 13.4);
+      const lamp = buildPrefab('site-flood-lamp', { lights: false });
+      lamp.position.set(lp.x, heightAt(lp.x, lp.z), lp.z);
+      lamp.rotation.y = Math.atan2(centre.x - lp.x, centre.z - lp.z);
+      estateGroup(i, 'build').add(lamp);
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(4.5, 20), poolMat);
+      const pp = estateLocal(s, lx + (lx < 0 ? 3 : -3), s.half - 10.5);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(pp.x, heightAt(pp.x, pp.z) + 0.02, pp.z);
+      night.add(pool);
+    }
+    // The caravan's two windows (+z face of the prefab: z 0.97, x 0.2 and 1.2, y 1.7), lit from inside.
+    const c = s.caravan;
+    const sn = Math.sin(c.yaw), cs = Math.cos(c.yaw);
+    for (const lx of [0.2, 1.2]) {
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.4), paneMat);
+      const lz = 1.0;
+      pane.position.set(c.x + lx * cs + lz * sn, heightAt(c.x, c.z) + 1.7, c.z - lx * sn + lz * cs);
+      pane.rotation.y = c.yaw;
+      night.add(pane);
+    }
+    scene.add(night);
+    groups.push(night);
+  });
+  return groups;
 }
 
 // ---- Living parts ----------------------------------------------------------------------------------------------------
@@ -233,14 +282,28 @@ function stepCrew(c: Crew, dt: number, awake: boolean): void {
   c.model.update(gnomeState(c.x, heightAt(c.x, c.z), c.z, c.yaw, moving ? CREW_SPEED : 0), dt);
 }
 
-/** The crews at work, Chard Levelright, the night watch, site sounds, the door and the plans. */
+/** Hold `def`'s gnome in its own group so the whole figure can be hidden with its stage (a Group is a Scene's add/remove subset). */
+function held(def: AmbientGnomeDef): { holder: THREE.Group; ambient: { update(dt: number, px: number, pz: number): void } } {
+  const holder = new THREE.Group();
+  holder.visible = false;
+  return { holder, ambient: createAmbientGnomes(holder as unknown as THREE.Scene, [def]) };
+}
+
+/**
+ * The people of the sites, by stage (estates.ts): survey: a Levelright surveyor at each tripod; build: crews, Chard at his
+ * caravan, the night watch, site sounds; cancelledA and beigeB: nobody works (the beige crews are gone).
+ * The show-home door answers whenever homes stand; the plans table only in build.
+ */
 export function installEstatesLife(deps: JobsDeps): CountryPart {
   const scene = deps.scene;
   const crews: Crew[] = [];
-  const chardDefs: AmbientGnomeDef[] = [];
-  const watchDefs: AmbientGnomeDef[] = [];
-  const holders: THREE.Group[] = [];
   const soundT: number[] = EVEN_ESTATES.map(() => 6 + Math.random() * 6);
+  const surveyors: ReturnType<typeof held>[] = [];
+  const chards: (ReturnType<typeof held> | null)[] = [];
+  const watches: ReturnType<typeof held>[] = [];
+  const pivots: THREE.Group[] = [];
+  const nightLights = buildSiteLights(scene);
+  let swing = 0;
 
   EVEN_ESTATES.forEach((s, n) => {
     // Two hard-hat crew gnomes per site, starting at points 0 and 2 of the loop.
@@ -254,48 +317,81 @@ export function installEstatesLife(deps: JobsDeps): CountryPart {
     const H = s.half;
     const toCentre = (x: number, z: number): number => Math.atan2(s.x - x, s.z - z);
 
+    // Survey stage: a Levelright surveyor beside the tripod (buildSurvey puts it at local -10, 8). Chard himself at Plot 1.
+    const tp = estateLocal(s, -10, 8);
+    const sp = estateLocal(s, -11.3, 8.6);
+    const toTripod = Math.atan2(tp.x - sp.x, tp.z - sp.z);
+    const surveyor = held(s.hq
+      ? {
+        id: 'estates-chard-survey', name: 'Chard Levelright', x: sp.x, z: sp.z, yaw: toTripod, idle: 'think',
+        look: { hat: 0xd9c8a5, shirt: 0xe8731c, pants: 0x5a3e2b, beard: 0xb8b8b8 },
+        bubble: "Measuring the future. It's coming out level, which is how I know it's wrong.",
+      }
+      : {
+        id: `estates-surveyor-${n}`, name: 'Levelright Surveyor', x: sp.x, z: sp.z, yaw: toTripod, idle: 'think',
+        look: { hat: 0xd9c8a5, shirt: 0xe8731c, pants: 0x5a3e2b, beard: null },
+        bubble: 'Hold still. The plot is being measured, and so, a little, are you.',
+      });
+    scene.add(surveyor.holder);
+    surveyors.push(surveyor);
+
     if (s.hq) {
-      // Chard stands 2.5 m from his caravan, on the gate side.
+      // Chard stands 2.5 m from his caravan, on the gate side (build stage only).
       const c = estateLocal(s, -H + 8 - 2.5, H - 7);
-      chardDefs.push({
+      const chard = held({
         id: 'estates-chard-levelright', name: 'Chard Levelright', x: c.x, z: c.z, yaw: toCentre(c.x, c.z), idle: 'think',
         look: { hat: 0xd9c8a5, shirt: 0xe8731c, pants: 0x5a3e2b, beard: 0xb8b8b8 },
         bubble: 'That wall is out of square. Everything else is fine.',
       });
-    }
+      scene.add(chard.holder);
+      chards.push(chard);
+    } else chards.push(null);
 
-    // The night watchman stands just inside the gate. His holder group (a real group, so it can hide him) shows only at night.
+    // The night watchman stands just inside the gate. His holder group (a real group, so it can hide him) shows only at night in build.
     const w = estateLocal(s, -H + 4, 6);
-    const holder = new THREE.Group();
-    holder.visible = false;
-    scene.add(holder);
-    holders.push(holder);
-    watchDefs.push({
+    const watch = held({
       id: `estates-watch-${n}`, name: 'Night Watch', x: w.x, z: w.z, yaw: toCentre(w.x, w.z), idle: 'lean-back',
       look: { hat: 0x2b2b2b, shirt: 0x1e242b, pants: 0x1e242b, beard: 0x888888 },
       bubble: "Site's closed. The houses are closed too. They're always closed.",
     });
+    scene.add(watch.holder);
+    watches.push(watch);
     if (getPrefab('night-shift-lantern')) {
+      // Hung from a pivot above the hand so it swings; the flame is emissive and has a soft halo.
+      const pivot = new THREE.Group();
+      pivot.position.set(w.x + 0.4, heightAt(w.x, w.z) + 1.15, w.z + 0.2);
       const lantern = buildPrefab('night-shift-lantern', { lights: false });
-      lantern.position.set(w.x + 0.4, heightAt(w.x, w.z) + 0.9, w.z + 0.2);
-      holder.add(lantern);
+      lantern.position.set(0, -0.3, 0);
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: LAMP_WARM, transparent: true, opacity: 0.45, depthWrite: false }));
+      halo.position.set(0, -0.2, 0);
+      pivot.add(lantern, halo);
+      watch.holder.add(pivot);
+      pivots.push(pivot);
     }
   });
-
-  const chard = createAmbientGnomes(scene, chardDefs);
-  // createAmbientGnomes only adds to the scene it is given; the holder group stands in for it (THREE.Group is a Scene's add/remove subset).
-  const watch = holders.map((holder, n) => createAmbientGnomes(holder as unknown as THREE.Scene, [watchDefs[n]]));
 
   return {
     update(dt: number): void {
       const p = deps.player;
+      const stage = estateStage();
       const night = deps.timeLabel() === 'Neon Night';
+      const building = stage === 'build';
+      swing += dt;
       EVEN_ESTATES.forEach((s, n) => {
         const d = Math.hypot(p.x - s.x, p.z - s.z);
-        holders[n].visible = night;
-        watch[n].update(dt, p.x, p.z);
-        // Site sounds: daytime only, within earshot of the site.
-        if (!night && d <= SOUND_RANGE) {
+        surveyors[n].holder.visible = stage === 'survey';
+        if (stage === 'survey') surveyors[n].ambient.update(dt, p.x, p.z);
+        const chard = chards[n];
+        if (chard) {
+          chard.holder.visible = building;
+          if (building) chard.ambient.update(dt, p.x, p.z);
+        }
+        const lit = building && night;
+        nightLights[n].visible = lit;
+        watches[n].holder.visible = lit;
+        if (lit) watches[n].ambient.update(dt, p.x, p.z);
+        // Site sounds: daytime build only, within earshot of the site.
+        if (building && !night && d <= SOUND_RANGE) {
           soundT[n] -= dt;
           if (soundT[n] <= 0) {
             soundT[n] = 6 + Math.random() * 6;
@@ -306,20 +402,22 @@ export function installEstatesLife(deps: JobsDeps): CountryPart {
           }
         }
       });
-      for (const c of crews) stepCrew(c, dt, Math.hypot(p.x - c.site.x, p.z - c.site.z) <= FAR_AWAY);
-      chard.update(dt, p.x, p.z);
+      for (const pv of pivots) pv.rotation.z = Math.sin(swing * 1.7) * 0.14;
+      for (const c of crews) stepCrew(c, dt, building && Math.hypot(p.x - c.site.x, p.z - c.site.z) <= FAR_AWAY);
     },
     prompt(x: number, z: number): string | null {
-      if (DOORS.some((d) => Math.hypot(x - d.x, z - d.z) <= DOOR_RANGE)) return 'Knock on the door';
-      if (Math.hypot(x - PLANS.x, z - PLANS.z) <= DOOR_RANGE) return 'Read the plans';
+      const stage = estateStage();
+      if (stage !== 'survey' && DOORS.some((d) => Math.hypot(x - d.x, z - d.z) <= DOOR_RANGE)) return 'Knock on the door';
+      if (stage === 'build' && Math.hypot(x - PLANS.x, z - PLANS.z) <= DOOR_RANGE) return 'Read the plans';
       return null;
     },
     interact(x: number, z: number): boolean {
-      if (DOORS.some((d) => Math.hypot(x - d.x, z - d.z) <= DOOR_RANGE)) {
+      const stage = estateStage();
+      if (stage !== 'survey' && DOORS.some((d) => Math.hypot(x - d.x, z - d.z) <= DOOR_RANGE)) {
         deps.hud.toast('Nobody answers. Nobody has ever answered.', 3000);
         return true;
       }
-      if (Math.hypot(x - PLANS.x, z - PLANS.z) <= DOOR_RANGE) {
+      if (stage === 'build' && Math.hypot(x - PLANS.x, z - PLANS.z) <= DOOR_RANGE) {
         deps.hud.toast('The plans show the same house forty times, and a note: DO NOT ASK WHO FOR.', 3600);
         return true;
       }

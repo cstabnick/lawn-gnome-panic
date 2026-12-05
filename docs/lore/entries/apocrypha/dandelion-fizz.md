@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Fizz]
 sources: [docs/design/gnome-theft-auto/brands.md, docs/design/gnome-theft-auto/society.md]

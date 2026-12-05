@@ -1,10 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { VehicleController, v3 } from '@lawn/vehicle';
 import { VEHICLES } from './config';
 import { DEFAULT_MODE_ID, tuneById, vehicleConfig } from './handling';
-import { rampContactAt, rampGroundProbe, pushOutOfRampSides, rampNormal, attachRampGround } from './ramps';
-import { STUNT_RAMPS } from './stunts';
+import { rampContactAt, rampGroundProbe, pushOutOfRampSides, rampNormal, rampSlope, attachRampGround } from './ramps';
+import { RAMP_LAUNCH, STUNT_RAMPS, evaluateStuntJump, type StuntRamp } from './stunts';
 import { heightAt, terrainProbe } from './terrain';
+import type { Vehicle, World } from './types';
+
+vi.mock('./audio', () => ({ play: () => undefined }));
+// vehicles.ts and simdrive.ts read location when they load; the test runs in node (same stub as airtime.test.ts).
+(globalThis as { location?: { search: string } }).location ??= { search: '' };
+const { ARCADE_AIR } = await import('./vehicles');
+const { createSimDrive, stepChassis } = await import('./simdrive');
 
 const ramp = STUNT_RAMPS.find((r) => r.id === 'greenhouse-neon')!;
 const hl = ramp.length / 2;
@@ -122,5 +129,79 @@ describe('ramp as ground for the physics chassis (the bug)', () => {
   it('without the ramp probe the car drives through the wedge and stays low', () => {
     const { maxHeight } = driveUp(false);
     expect(maxHeight).toBeLessThan(0.8);
+  });
+});
+
+/** Every ramp must still give a qualifying stunt jump in both modes (D65: the airtime values stay, no gravity changes). */
+describe('every stunt ramp clears its jump (D65)', () => {
+  const DT = 1 / 60;
+  const idle = { steer: 0, throttle: 0, brake: 0, handbrake: 0, source: 'keyboard' as const };
+  const world = { boxes: [], half: 2000 } as unknown as World;
+  const rows = new Map<string, { arcade?: string; casual?: string }>();
+
+  /** Arcade: a car at 22 m/s leaves the lip with the arcade launch vy, then falls under ARCADE_AIR.gravity; forward speed is flat. */
+  function arcadeJump(ramp: StuntRamp): { air: number; dist: number } {
+    const fx = Math.sin(ramp.yaw), fz = Math.cos(ramp.yaw);
+    const lipX = ramp.x + (ramp.length / 2) * fx;
+    const lipZ = ramp.z + (ramp.length / 2) * fz;
+    const y0 = heightAt(lipX, lipZ) + ramp.height;
+    const speed = 22;
+    const vy = speed * Math.sin(rampSlope(ramp)) * RAMP_LAUNCH.arcadeBoost;
+    const step = 1 / 120;
+    for (let t = step; t < 12; t += step) {
+      const x = lipX + fx * speed * t;
+      const z = lipZ + fz * speed * t;
+      if (y0 + vy * t - 0.5 * ARCADE_AIR.gravity * t * t <= heightAt(x, z)) {
+        return { air: t, dist: Math.hypot(x - lipX, z - lipZ) };
+      }
+    }
+    throw new Error(`${ramp.id}: arcade car never landed`);
+  }
+
+  /** Casual: the sim chassis 8 m before the entry at 18 m/s, throttle 0.6; the longest airborne spell and its distance. */
+  function casualJump(ramp: StuntRamp): { air: number; dist: number } {
+    const v = {
+      spec: VEHICLES['zero-turn'], x: 0, y: 0, z: 0, yaw: ramp.yaw, speed: 18, vy: 0, driver: 'player', steerVis: 0,
+    } as unknown as Vehicle;
+    const back = ramp.length / 2 + 8;
+    v.x = ramp.x - Math.sin(ramp.yaw) * back;
+    v.z = ramp.z - Math.cos(ramp.yaw) * back;
+    v.y = heightAt(v.x, v.z);
+    const sd = createSimDrive(v);
+    attachRampGround(sd.ctrl);
+    let best = { air: 0, dist: 0 };
+    let cur = { air: 0, dist: 0 };
+    let lx = 0, lz = 0, wasGround = true;
+    for (let i = 0; i < 6 * 60; i++) {
+      stepChassis(v, sd, { ...idle, throttle: 0.6 }, DT, world);
+      const grounded = sd.ctrl.telemetry.groundedWheels > 0;
+      if (wasGround && !grounded) { lx = v.x; lz = v.z; cur = { air: 0, dist: 0 }; }
+      if (!grounded) {
+        cur.air += DT;
+        cur.dist = Math.hypot(v.x - lx, v.z - lz);
+        if (cur.air > best.air) best = { ...cur };
+      }
+      wasGround = grounded;
+    }
+    return best;
+  }
+
+  const qualifies = (j: { air: number; dist: number }) => evaluateStuntJump(j.air, j.dist, 0, true).qualifies;
+
+  afterAll(() => {
+    const lines = [...rows].map(([id, r]) => `${id.padEnd(20)} | ${(r.arcade ?? '-').padEnd(24)} | ${r.casual ?? '-'}`);
+    console.log(['ramp                 | arcade (air s, dist m)   | casual (air s, dist m)', ...lines].join('\n'));
+  });
+
+  it.each(STUNT_RAMPS.map((r) => [r.id, r] as const))('%s clears a stunt jump in Arcade', (id, ramp) => {
+    const j = arcadeJump(ramp);
+    rows.set(id, { ...rows.get(id), arcade: `${j.air.toFixed(2)}, ${j.dist.toFixed(1)}` });
+    expect(qualifies(j), `${id} arcade: air ${j.air.toFixed(2)} s, dist ${j.dist.toFixed(1)} m`).toBe(true);
+  });
+
+  it.each(STUNT_RAMPS.map((r) => [r.id, r] as const))('%s clears a stunt jump in Casual', (id, ramp) => {
+    const j = casualJump(ramp);
+    rows.set(id, { ...rows.get(id), casual: `${j.air.toFixed(2)}, ${j.dist.toFixed(1)}` });
+    expect(qualifies(j), `${id} casual: air ${j.air.toFixed(2)} s, dist ${j.dist.toFixed(1)} m`).toBe(true);
   });
 });

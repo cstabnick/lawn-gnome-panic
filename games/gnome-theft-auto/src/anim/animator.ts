@@ -3,8 +3,11 @@
 // Call apply() every frame AFTER model.update(...) and after any other arm pose.
 import * as THREE from 'three';
 import { buildGear, type GnomeModel } from '@lawn/gnome';
+import { applyBlend, type Pose } from '@lawn/procedural';
 import { animById } from './index';
+import { clampArmZ } from './armClear';
 import type { AnimDef, AnimPart, AnimPose } from './types';
+import { toSignals, type ProceduralLayer, type WorldSignals } from './procedural/layer';
 
 /** Seconds to blend an animation in, and out again. */
 export const BLEND = 0.2;
@@ -31,6 +34,13 @@ export interface Animator {
   readonly active: boolean;
   /** Start a row by id (replaces any playing one, keeping its blend weight). False for an unknown id. */
   play(id: string, opts?: PlayOptions): boolean;
+  /**
+   * Play a procedural layer in place of a row (replaces any playing row or layer): blends in over BLEND, solves its pose
+   * from `signals()` every apply(), and runs until stop() (then blends out). `signals` returning null poses the rest pose.
+   */
+  playLayer(layer: ProceduralLayer, signals: () => WorldSignals | null, opts?: { onEnd?: () => void }): void;
+  /** The layer playing (or blending out), or null. */
+  readonly layer: ProceduralLayer | null;
   /** Blend out over BLEND seconds, then end. */
   stop(): void;
   /** End now: parts and prop back to rest at once (no onEnd). Pass the model it was playing on. */
@@ -39,7 +49,6 @@ export interface Animator {
   apply(model: GnomeModel, dt: number): void;
 }
 
-const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 const ZERO: readonly [number, number, number] = [0, 0, 0];
 
 function limb(model: GnomeModel, part: AnimPart): THREE.Object3D | undefined {
@@ -58,14 +67,30 @@ function limb(model: GnomeModel, part: AnimPart): THREE.Object3D | undefined {
  * ADDED to what update() gave (the walk swing stays). Exported for tests and the cutscene.
  */
 export function applyPose(model: GnomeModel, parts: readonly AnimPart[], pose: AnimPose, w: number, additive = false): void {
+  // The blend is the package's (applyBlend): from what the model has now (a limb keeps its x, the rest starts at 0) to the
+  // target pose, at weight w. Only the arm clamp and the three.js writes are GTA's.
+  const from: Pose<AnimPart> = {};
+  const to: Pose<AnimPart> = {};
+  const live: AnimPart[] = [];
   for (const part of parts) {
     const o = limb(model, part);
     if (!o) continue;
+    live.push(part);
     const r = pose[part] ?? ZERO;
-    if (part === 'body') o.rotation.set(r[0] * w, r[1] * w, r[2] * w);
-    else o.rotation.set(additive ? o.rotation.x + r[0] * w : lerp(o.rotation.x, r[0], w), r[1] * w, r[2] * w);
+    const x0 = part === 'body' ? 0 : o.rotation.x;
+    from[part] = [x0, 0, 0];
+    to[part] = [additive && part !== 'body' ? x0 + r[0] : r[0], r[1], r[2]];
   }
-  if (pose.lift && model.rig) model.rig.position.y += pose.lift * w;
+  if (pose.lift) to.lift = pose.lift;
+  const out = applyBlend(w, to, from);
+  for (const part of live) {
+    const o = limb(model, part)!;
+    const [rx, ry, rz0] = out[part]!;
+    // An arm tucked in (hands on chest, crossed arms) rests against the torso rather than going through it.
+    const rz = part === 'armL' || part === 'armR' ? clampArmZ(part === 'armL', rx, ry, rz0) : rz0;
+    o.rotation.set(rx, ry, rz);
+  }
+  if (out.lift && model.rig) model.rig.position.y += out.lift;
 }
 
 /** Put the listed parts back to rest (arms and legs hang, body upright). update() restores rotation.x next frame. */
@@ -85,6 +110,8 @@ export function createAnimator(): Animator {
   let loop = false;
   let stopping = false;
   let onEnd: (() => void) | undefined;
+  let layer: ProceduralLayer | null = null;
+  let layerSignals: (() => WorldSignals | null) | null = null;
   /** The prop in the hand, and the model it hangs on. */
   let prop: THREE.Object3D | null = null;
   let propId: string | null = null;
@@ -115,13 +142,16 @@ export function createAnimator(): Animator {
 
   const a: Animator = {
     get current() { return def; },
+    get layer() { return layer; },
     get time() { return t; },
     get weight() { return w; },
-    get active() { return def !== null; },
+    get active() { return def !== null || layer !== null; },
 
     play(id, opts = {}) {
       const next = animById(id);
       if (!next) return false;
+      layer = null;
+      layerSignals = null;
       def = next;
       t = opts.offset ?? 0;
       speed = opts.speed ?? 1;
@@ -131,12 +161,25 @@ export function createAnimator(): Animator {
       return true;
     },
 
+    playLayer(l, signals, opts = {}) {
+      def = null;
+      layer = l;
+      layerSignals = signals;
+      t = 0;
+      loop = true;
+      stopping = false;
+      onEnd = opts.onEnd;
+    },
+
     stop() {
-      if (def) stopping = true;
+      if (def || layer) stopping = true;
     },
 
     cancel(model) {
       if (def) resetParts(model, def.parts);
+      if (layer) resetParts(model, layer.parts);
+      layer = null;
+      layerSignals = null;
       dropProp();
       def = null;
       w = 0;
@@ -144,6 +187,21 @@ export function createAnimator(): Animator {
     },
 
     apply(model, dt) {
+      if (layer) {
+        t += dt;
+        w = stopping ? Math.max(0, w - dt / BLEND) : Math.min(1, w + dt / BLEND);
+        const world = layerSignals?.() ?? null;
+        applyPose(model, layer.parts, layer.update(dt, world && toSignals(world)), w);
+        if (stopping && w <= 0) {
+          resetParts(model, layer.parts);
+          layer = null;
+          layerSignals = null;
+          const cb = onEnd;
+          onEnd = undefined;
+          cb?.();
+        }
+        return;
+      }
       if (!def) return;
       t += dt * speed;
       if (!loop && t >= def.duration) stopping = true;

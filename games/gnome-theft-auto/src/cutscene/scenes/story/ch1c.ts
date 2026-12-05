@@ -1,12 +1,9 @@
 // Chapter 1 story scenes, third file: Mower's Keepers payoff and the Glaze & Tax break-in (Side-Valve Salvage scenes).
 // Owner: the Story A re-direction lane (docs/roadmaps/gta-redirect-story-a.md). Every id here is played by a quest in quests/chapter1.ts and checked by scenes.test.ts.
-import type { ScriptActor, ScriptVehicle, SceneScript, Vec2 } from '../../script';
+import type { ScriptVehicle, SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { markOf, pathOf, rideOf, spot, up } from './kit';
 
-type Look = NonNullable<ScriptActor['look']>;
-
-const TURNCOAT_LOOK: Look = { hat: 0xf4f4f8, shirt: 0xc9b99b };
 
 /** A cast member's own vehicle (rideOf: kind and Pay 'n' Glaze look) at a point. */
 function ride(id: string, castId: string, at: Vec2, yaw: number, extra: Partial<ScriptVehicle> = {}): ScriptVehicle {
@@ -49,6 +46,7 @@ export const MOWERS_KEEPERS_OUTRO: SceneScript = {
     { do: 'face', who: 'tansy', at: 'pip', s: 0.5 },
     cut(CREW.single('tansy', 'mcu')),
     { do: 'say', who: 'tansy', text: 'Eviction notice. Taped to my bay door. Who sends an eviction to a salvage yard?' },
+    { do: 'face', who: 'pip', at: 'tansy', s: 0.3, async: true },
     { do: 'gesture', who: 'pip', name: 'stand', s: 0.9, async: true },
     cut(CREW.single('pip', 'mcu')),
     { do: 'say', who: 'pip', text: 'Eviction? We don\'t even pay rent.' },
@@ -63,6 +61,7 @@ export const MOWERS_KEEPERS_OUTRO: SceneScript = {
     { do: 'wait', s: 5 },
     cut(CREW.single('tansy', 'mcu')),
     { do: 'say', who: 'tansy', text: 'Vesper Thorne. Runs the HOA from Thorne Tower. He doesn\'t knock. He files.' },
+    { do: 'face', who: 'pip', at: 'vesper-car', s: 0.3 },
     cut(CREW.single('pip', 'mcu')),
     { do: 'say', who: 'pip', text: 'Is anyone driving that? Nobody\'s driving that.' },
     cut(CREW.single('tansy', 'mcu')),
@@ -81,6 +80,7 @@ export const TAX_BREAK_IN_INTRO: SceneScript = {
   id: 'tax-break-in-intro',
   stage: { kind: 'world' },
   ambience: 'street',
+  sky: 'golden',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/tax-break-in-intro.md' },
   actors: [
     { id: 'player', player: true, at: BAY_PLAYER.at, yaw: BAY_PLAYER.yaw },
@@ -174,7 +174,7 @@ export const TAX_BREAK_IN_OUTRO: SceneScript = {
     { id: 'player', player: true, seatedIn: 'ride', seat: 0, at: [0, 0] },
     { id: 'tansy', preset: 'tansy', at: BAY_TANSY.at, yaw: BAY_TANSY.yaw },
     { id: 'pip', preset: 'pip', at: BAY_PIP.at, yaw: BAY_PIP.yaw },
-    { id: 'turncoat', name: 'Turncoat Cam', look: TURNCOAT_LOOK, at: BAY_TURNCOAT.at, yaw: BAY_TURNCOAT.yaw },
+    { id: 'turncoat', preset: 'turncoat cam', name: 'Turncoat Cam', at: BAY_TURNCOAT.at, yaw: BAY_TURNCOAT.yaw },
   ],
   vehicles: [
     { id: 'ride', kind: 'combine', from: 'player', at: [-122.5, 57.5], yaw: -Math.PI / 2 },

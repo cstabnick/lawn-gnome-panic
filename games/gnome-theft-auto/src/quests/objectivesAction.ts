@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab } from '@lawn/prefabs';
-import { angleDiff } from '../collide';
 import { gnomeState, makeGnome, randomTownLook } from '../gnomes';
 import type { Blip, Npc, Vehicle } from '../types';
-import { collideVehicles, createVehicle, removeVehicle, stepVehicle, syncVehicleMesh } from '../vehicles';
+import { collideVehicles, createVehicle, removeVehicle, syncVehicleMesh } from '../vehicles';
+import { driveToward } from '../npcChassis';
 import type { ObjectiveDef, QuestDeps, QuestSave, Run } from './types';
 import { heightAt } from '../terrain';
 import { placeOnGround } from '../terrainMesh';
@@ -157,10 +157,7 @@ export function surviveDerbyRun(
       }
       for (const v of attackers) {
         if (v.exploded || v.driver !== 'npc') continue;
-        const dx = px - v.x;
-        const dz = pz - v.z;
-        const diff = angleDiff(Math.atan2(dx, dz), v.yaw);
-        stepVehicle(v, { throttle: 0.9, steer: Math.max(-1, Math.min(1, -diff * 2.5)), lift: 0 }, dt, deps.world);
+        driveToward(v, px, pz, 0.9 * v.spec.maxSpeed, dt, deps.world);
         syncVehicleMesh(v, dt);
       }
       if (deps.vehicles) collideVehicles(deps.vehicles);

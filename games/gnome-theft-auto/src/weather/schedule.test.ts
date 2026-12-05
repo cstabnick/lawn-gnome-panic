@@ -147,4 +147,26 @@ describe('weather index', () => {
     off();
     _resetWeatherForTests();
   });
+
+  it('the first update starts in the scheduled weather at once, without a toast (G9#26)', () => {
+    // Find blocks whose Turfton weather is rain and cloud, and start the game in each.
+    for (const want of ['rain', 'cloud'] as const) {
+      let b = 0;
+      while (weatherForTime(blockTime(b), 'turfton').kind !== want && b < BLOCKS) b++;
+      const t = blockTime(b) + 10;
+      _resetWeatherForTests(() => t);
+      const calls: WeatherState[] = [];
+      const off = onWeather((w) => calls.push(w));
+      const first = updateWeather(0.016, 0, 0);
+      expect(first).toEqual(weatherForTime(t, 'turfton'));
+      expect(first.kind).toBe(want);
+      expect(calls).toHaveLength(0);
+      // Later frames hold it (no fade from clear) and still say nothing.
+      for (let i = 0; i < 30; i++) updateWeather(1, 0, 0);
+      expect(getWeather()).toEqual(first);
+      expect(calls).toHaveLength(0);
+      off();
+    }
+    _resetWeatherForTests();
+  });
 });

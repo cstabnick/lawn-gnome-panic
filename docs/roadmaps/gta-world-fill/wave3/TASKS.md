@@ -1,0 +1,9 @@
+# Wave 3 task rows (written before any lead starts)
+
+| Task | Request words | Owner | Files it owns | Done when | Status |
+|---|---|---|---|---|---|
+| W3-1 terrain smoothing | "the topography looks robotic and random ... a little more smoothing" | Sonnet lead, Haiku workers | `src/landforms/noise.ts`, `src/landforms/macro.ts`, `src/terrain.ts` (blur pass only), `src/wasm/` only if the kernel needs a rebuild | step 1 probe baseline recorded (roughness, creases, slope share); after: roughness and creases lower, slope share not higher; roads, sites, Turfton and water still flat; `terrain*.test.ts` pass; Wasm parity test passes; shots from the mountain and the Dust Flats | not started |
+| W3-2 painted-ground blend | "the blending of the bounds so they aren't sharp edges" (painted ground still hard) | Sonnet lead | `src/terrainPaint.ts`, `src/wasm/gtaWasm.ts` only through the existing paint path | painted ground (rock, mud, trail paint) blends across region borders the way unpainted ground already does; `gtaWasm.test.ts` parity passes; shots at one border | not started |
+| W3-3 outer-world content, first epic (Loch Moss glen) | "more interesting stuff as we get further out ... roads that spiral out ... little neighbourhoods" | Sonnet lead, Haiku workers | `src/levels.ts` (region content hooks only), a new `src/lochMoss/` folder, `docs/design/` note | the audit's WF-1 gets: a village (3–5 houses, a jetty, a spiral road into the glen), named residents from the lore, 2 scripted events from `events/catalog/life*.ts` placed there; no prefab repeated more than 3 times in the glen; tests; shots | not started |
+
+Checks for each: `npm run build -w games/gnome-theft-auto`; `npx vitest run` on the touched files; `npx tsc --noEmit -p .`; smoke on a port the lead picks; shots where stated.

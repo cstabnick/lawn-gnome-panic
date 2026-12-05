@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Kerbstone, the cab rank]
 sources: [games/gnome-theft-auto/src/jobs/defs.ts, docs/roadmaps/gta-sim-jobs-and-tubing.md]

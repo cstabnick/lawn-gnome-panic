@@ -2,18 +2,20 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
-import { buildCourseGround } from './greens';
+import { HOLES } from './types';
+import { buildCourseGround, pondReeds, teeMarkerSpots } from './greens';
 
 let restore: () => void = () => {};
 const scene = new THREE.Scene();
+let ground: ReturnType<typeof buildCourseGround>;
 
 beforeAll(() => {
   restore = installFakeDom();
-  buildCourseGround(scene);
+  ground = buildCourseGround(scene);
 });
 afterAll(() => restore());
 
-const PREFAB_GROUPS = ['hedgeworth-flags', 'hedgeworth-tee-markers', 'hedgeworth-reeds'];
+const PREFAB_GROUPS = ['hedgeworth-flags', 'hedgeworth-tee-markers', 'hedgeworth-tee-furniture', 'hedgeworth-reeds'];
 
 function flatMeshes(): THREE.Mesh[] {
   const out: THREE.Mesh[] = [];
@@ -68,5 +70,34 @@ describe('Hedgeworth course ground', () => {
     const markers = scene.getObjectByName('hedgeworth-tee-markers');
     expect(flags).toBeTruthy();
     expect(markers).toBeTruthy();
+  });
+
+  it('keeps every reed 8 m clear of the tee to green line of the Drip and of the Long Week pond', () => {
+    for (const num of [3, 6]) {
+      const h = HOLES.find((x) => x.number === num)!;
+      const reeds = pondReeds().filter((r) => r.hole === num);
+      expect(reeds.length, `hole ${num}`).toBeGreaterThan(0);
+      const dx = h.green.x - h.tee.x, dz = h.green.z - h.tee.z, l2 = dx * dx + dz * dz;
+      for (const r of reeds) {
+        const t = Math.min(1, Math.max(0, ((r.x - h.tee.x) * dx + (r.z - h.tee.z) * dz) / l2));
+        expect(Math.hypot(r.x - h.tee.x - dx * t, r.z - h.tee.z - dz * t)).toBeGreaterThan(8);
+      }
+    }
+  });
+
+  it('keeps the tee markers 1.5 m or more from the tee centre, and gives each tee a mown top', () => {
+    for (const h of HOLES) {
+      for (const m of teeMarkerSpots(h)) expect(Math.hypot(m.x - h.tee.x, m.z - h.tee.z), `hole ${h.number}`).toBeGreaterThan(1.5);
+      expect(scene.getObjectByName(`tee-${h.number}`), `tee ${h.number}`).toBeTruthy();
+      expect(scene.getObjectByName(`tee-stripe-${h.number}-3`), `stripes ${h.number}`).toBeTruthy();
+    }
+  });
+
+  it('animates the drip ripples and the water glint', () => {
+    const ring = scene.getObjectByName('pond-ripple-6-0') as THREE.Mesh;
+    ground.update(0.016, 0.5);
+    const early = ring.scale.x;
+    ground.update(0.016, 1.5);
+    expect(ring.scale.x).not.toBe(early);
   });
 });

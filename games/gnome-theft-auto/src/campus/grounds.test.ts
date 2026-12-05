@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { installFakeDom } from '../testing/fakeDom';
 import type { Box } from '../types';
-import { buildCampusGrounds } from './grounds';
+import { SIDE_GATES, buildCampusGrounds, driveDashes, railRuns } from './grounds';
 import { CAMPUS, CAMPUS_BUILDINGS } from './types';
 
 const inside = (b: Box, x: number, z: number, m = 0): boolean =>
@@ -52,6 +52,53 @@ describe('Rootwell grounds', () => {
         expect(overlap, `box overlaps ${bd.id}`).toBe(false);
       }
     }
+  });
+
+  it('runs the railing round the site with an opening at the main gate and every side gate', () => {
+    const runs = railRuns();
+    const s = CAMPUS.site;
+    const covers = (x: number, z: number, m = 0.3): boolean => runs.some((r) => {
+      const [ax, az] = r.a, [bx, bz] = r.b;
+      return x >= Math.min(ax, bx) - m && x <= Math.max(ax, bx) + m && z >= Math.min(az, bz) - m && z <= Math.max(az, bz) + m;
+    });
+    // Each edge is fenced somewhere...
+    expect(covers(s.minX + 1, -300)).toBe(true);
+    expect(covers(s.maxX - 1, -300)).toBe(true);
+    expect(covers(1020, s.minZ + 1)).toBe(true);
+    expect(covers(1100, s.maxZ - 1)).toBe(true);
+    // ...with a way through at the main gate (the whole drive width) and at each side gate.
+    for (let z = CAMPUS.gate.z - 4; z <= CAMPUS.gate.z + 4; z += 1) expect(covers(s.minX + 1, z), `main gate at z ${z}`).toBe(false);
+    expect(SIDE_GATES.map((g) => g.id).sort()).toEqual(['east', 'north', 'south']);
+    for (const g of SIDE_GATES) {
+      for (let d = -2.5; d <= 2.5; d += 0.5) {
+        const x = g.axis === 'x' ? g.x + d : g.x, z = g.axis === 'x' ? g.z : g.z + d;
+        expect(covers(x, z, 0.05), `${g.id} gate at ${d}`).toBe(false);
+      }
+    }
+  });
+
+  it('keeps railing runs off the buildings, the door spots and the drive', () => {
+    for (const r of railRuns()) {
+      const [ax, az] = r.a, [bx, bz] = r.b;
+      const box = { minX: Math.min(ax, bx) - 0.1, maxX: Math.max(ax, bx) + 0.1, minZ: Math.min(az, bz) - 0.1, maxZ: Math.max(az, bz) + 0.1 };
+      for (const bd of CAMPUS_BUILDINGS) {
+        const swap = Math.abs(Math.sin(bd.yaw)) > 0.5;
+        const hx = (swap ? bd.d : bd.w) / 2, hz = (swap ? bd.w : bd.d) / 2;
+        const overlap = box.minX < bd.x + hx && box.maxX > bd.x - hx && box.minZ < bd.z + hz && box.maxZ > bd.z - hz;
+        expect(overlap, `railing through ${bd.id}`).toBe(false);
+        const nearDoor = bd.door.x > box.minX - 2 && bd.door.x < box.maxX + 2 && bd.door.z > box.minZ - 2 && bd.door.z < box.maxZ + 2;
+        expect(nearDoor, `railing at the door of ${bd.id}`).toBe(false);
+      }
+      const { from, to, width } = CAMPUS.drive;
+      const onDrive = box.maxX > from.x && box.minX < to.x && box.maxZ > from.z - width / 2 && box.minZ < from.z + width / 2;
+      expect(onDrive, 'railing across the drive').toBe(false);
+    }
+  });
+
+  it('has no centre dashes inside the gate', () => {
+    const xs = driveDashes();
+    expect(xs.length).toBeGreaterThan(3);
+    for (const x of xs) expect(x + 3).toBeLessThan(CAMPUS.gate.x);
   });
 
   it('leaves the quad open except the centrepiece and the hedge rows', () => {

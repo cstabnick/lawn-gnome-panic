@@ -26,6 +26,7 @@ describe('the Bathtub Queen', () => {
   it('keeps the rail colliders off the gangplank', () => {
     for (const b of boxes) {
       if (b.h < deckY + 0.5) continue;
+      if (b.shape === 'round' && b.maxX - b.minX < 0.3) continue; // the rope posts at the plank's corners
       const overlaps = b.minX < gangplank.maxX && b.maxX > gangplank.minX && b.minZ < gangplank.maxZ && b.maxZ > gangplank.minZ;
       // The cabin, masts and cannons are far from the plank; only rails could touch it.
       expect(overlaps, JSON.stringify(b)).toBe(false);

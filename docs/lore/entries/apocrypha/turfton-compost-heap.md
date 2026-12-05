@@ -28,4 +28,4 @@ Whose armored Combine chassis is half-buried under the easternmost mulch mound.
 
 ## In the games
 
-Planned (E25). The Turfton Bin Depot tips every round into the Heap, which is why it is so warm. See R-207.
+The Turfton Bin Depot tips every round into the Heap, which is why it is so warm. See R-207.

@@ -17,9 +17,12 @@ import { payFor } from './rating';
 import { LAND_PLACES, placeById } from './places';
 import { surgeFor } from './surge';
 import { createJobHud } from './hud';
+import { showShiftCard } from '../workplaces/shiftCard';
 import type { JobHudView } from './hud';
 import { createJobBoard } from './board';
 import type { BoardActions, BoardRow, BoardView, WorkRow } from './board';
+import { openGnomlet } from '../gnomlet/gnomlet';
+import { mountGnomletApp } from '../gnomlet/registry';
 import { WORK_JOBS, workPerkLines, workTitle } from './workDefs';
 import { createJobVisuals } from './visuals';
 import type { JobVisuals, SeatMood } from './visuals';
@@ -208,11 +211,22 @@ export function installJobs(deps: JobsDeps): Jobs {
     if (dutyVehicle) visuals.clearVehicle(dutyVehicle);
     clearLoad();
     if (shift.done || shift.failed) {
-      const avg = shift.starN ? (shift.stars / shift.starN).toFixed(1) : '-';
-      hud.summary('Shift over', [
-        `Gigs done: ${shift.done}`, `Failed: ${shift.failed}`, `Earned: ${shift.earned} 🌰`,
-        `Best tip: ${shift.bestTip} 🌰`, `Average stars: ${avg}`,
-      ]);
+      const def = JOBS[duty];
+      const prog = levelProgress(store.get().jobs[duty].xp);
+      showShiftCard(deps.ui, {
+        icon: def.icon,
+        title: `Shift at ${def.employer}`,
+        quote: null,
+        stars: shift.starN ? Math.max(1, Math.min(5, Math.round(shift.stars / shift.starN))) : 0,
+        lines: [
+          `${shift.done} gig${shift.done === 1 ? '' : 's'} done`,
+          ...(shift.failed ? [`Failed: ${shift.failed}`] : []),
+          ...(shift.bestTip ? [`Best tip: ${shift.bestTip} 🌰`] : []),
+        ],
+        total: shift.earned,
+        level: `${def.title} (level ${prog.level})`,
+        xpFrac: prog.need > 0 ? prog.into / prog.need : 1,
+      });
     }
     duty = null;
     dutyVehicle = null;
@@ -542,7 +556,7 @@ export function installJobs(deps: JobsDeps): Jobs {
   }
 
   function openBoard(): void {
-    board.open(boardView());
+    openGnomlet('jobs');
   }
 
   const actions: BoardActions = {
@@ -636,6 +650,7 @@ export function installJobs(deps: JobsDeps): Jobs {
     detail: () => (duty ? 'On duty: ' + JOBS[duty].title : 'Taxi, courier, pilot, boat, chef, mechanic, comedian'),
     run: openBoard,
   });
+  mountGnomletApp('jobs', (root) => board.mount(root, boardView()));
   hud.onAction(() => {
     const label = actionLabel();
     if (label === 'Drop cargo') actionFlag = true;

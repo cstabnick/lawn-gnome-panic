@@ -1,0 +1,11 @@
+## Environment (every FX18 issue)
+- Working directory: the worktree C:\Users\cpsai\cstabnick\lawn-gnome-panic\.claude\worktrees\agent-a82d58429a2cfc62c (Git Bash: /c/Users/cpsai/cstabnick/lawn-gnome-panic/.claude/worktrees/agent-a82d58429a2cfc62c). Branch fix/FX18. Never commit, push, stash or switch branches.
+- Toolchain: Git Bash. If node is missing: `export PATH="/c/Program Files/nodejs:$PATH"`. npm install is done.
+- Game: games/gnome-theft-auto (three.js + TypeScript). Paths are under games/gnome-theft-auto/src/ unless they start with packages/, docs/ or tools/.
+- Other workers edit OTHER files of this game at the same time. Edit only the files your issue lists. If you need a change elsewhere, stop and say so in your report.
+- Keep LF line endings (files already stored CRLF stay CRLF). Small, targeted edits; never rewrite a whole file.
+- Type-check: `cd games/gnome-theft-auto && npx tsc --noEmit -p .` (other workers' files may be mid-edit; only errors in YOUR files count). Run single test files with `npx vitest run <path>`. Do NOT run `vite build` or `npm run build` (the lead does).
+- The machine is loaded: if a test times out, rerun that file alone once.
+- Rules: UI goes in your own container appended to the shared #ui element (never restyle #ui). Mobile by default: every button >= 44 px, works at 390x844 portrait and 844x390 landscape with safe-area insets, no hover-only UI, no keyboard-only action. New visible objects come from @lawn/prefabs (buildPrefab / prefabIcon / prefabIconElement); anything flat laid on a surface uses `flatLayer(material, LAYER.x)` from @lawn/depth. Keep the game's voice: dry, gentle, gnome-sized jokes.
+- Optional visual check (issues that name a port): start your own dev server on YOUR port only, in the background: `cd games/gnome-theft-auto && npx vite --port <port> --strictPort`; then `node tools/gta-shots.mjs "http://localhost:<port>/?<flags>" <your scratch dir> name:x,z,yaw --size 960x600` (and `--size 390x844`) and look at the PNGs with the Read tool. Keep shots out of the repo. Stop your server when done.
+- Report at the end: files changed, what you did per finding, check results, anything left undone.

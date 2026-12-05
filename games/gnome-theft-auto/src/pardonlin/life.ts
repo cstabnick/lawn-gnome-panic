@@ -2,11 +2,14 @@
 // footpaths. app.ts creates it once and updates it every frame with the player's position.
 import type * as THREE from 'three';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
-import { buildPrefab } from '@lawn/prefabs';
+import { buildPrefab, buildStaticPrefabs } from '@lawn/prefabs';
 import { gnomeState, makeGnome } from '../gnomes';
 import { heightAt, waterAt } from '../terrain';
 import { animStride, newAnimClock, stepAnimClock, type AnimClock } from '../animStride';
+import { ROUNDABOUTS } from '../roundabouts';
 import { pathPoints } from './layout';
+import { createQueueCrowds } from './queues';
+import { stepPardonlinNight } from './nightGlow';
 
 export interface PardonlinLife {
   /** px, pz: the player (1e6 during a cutscene's hide). night: 0 day .. 1 night. */
@@ -35,7 +38,6 @@ const TOWN_CENTRE = { x: -1600, z: 100 };
 /** Swans glide at this speed (m/s) between these z values along the Thymes. */
 const SWAN_SPEED = 0.6;
 const SWAN_Z = { lo: -500, hi: 500 };
-const WALK_SPEED = 1.1;
 const CYCLE_SPEED = 4;
 
 const CONTINENTAL_LOOKS: readonly Partial<GnomeLook>[] = [
@@ -156,6 +158,135 @@ function advance(m: Mover, dt: number): void {
     m.s = 0;
     m.dir = 1;
   }
+}
+
+// ---- Cycle routes (FX10) ----
+
+type Pt = { x: number; z: number };
+
+/** Cycle path: this far (m) from a road's centre line, on the right of the way of travel (the pavement edge). */
+export const CYCLE_OFFSET = 4.3;
+/** Cyclists round the Hatwheel at this radius (m), on the paved outside of the ring. */
+export const RING_RIDE_R = 24.3;
+/** Strollers walk this far (m) from a road's centre line (the pavement). */
+const PAVEMENT_OFFSET = 5.5;
+/** Everything farther than this (m) from the player is hidden and not posed. */
+const NEAR_DIST = 120;
+/** How much of each street (m, measured from the ring) a ride uses. */
+const SPOKE_LEN = 150;
+
+/**
+ * A polyline moved sideways by `off` metres: positive to the right of the way of travel (seen from above, +z down the
+ * screen), each vertex pushed along the mean of its two segment normals so corners stay joined.
+ */
+export function offsetPolyline(pts: readonly Pt[], off: number): Pt[] {
+  const out: Pt[] = [];
+  const normal = (a: Pt, b: Pt): Pt => {
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const d = Math.hypot(dx, dz) || 1;
+    return { x: -dz / d, z: dx / d };
+  };
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[Math.min(pts.length - 1, i + 1)];
+    const n1 = i > 0 ? normal(a, b) : normal(b, c);
+    const n2 = i < pts.length - 1 ? normal(b, c) : n1;
+    let nx = n1.x + n2.x, nz = n1.z + n2.z;
+    const d = Math.hypot(nx, nz);
+    if (d < 1e-6) { nx = n1.x; nz = n1.z; } else { nx /= d; nz /= d; }
+    // Limit the mitre so a sharp bend does not fling the vertex out.
+    const k = Math.min(1.6, 1 / Math.max(0.6, nx * n1.x + nz * n1.z));
+    out.push({ x: b.x + nx * off * k, z: b.z + nz * off * k });
+  }
+  return out;
+}
+
+/** Angle on a ring, anticlockwise seen from above with north (-z) up: the way traffic goes round the Hatwheel. */
+export function ringAngle(c: Pt, p: Pt): number {
+  return Math.atan2(-(p.z - c.z), p.x - c.x);
+}
+
+export function ringPoint(c: Pt, r: number, angle: number): Pt {
+  return { x: c.x + Math.cos(angle) * r, z: c.z - Math.sin(angle) * r };
+}
+
+/**
+ * The angle (radians, > 0) a cyclist travels round a ring from where it joins to where it leaves, going round `laps`
+ * times (1..3): the way round from entry to exit (at least a quarter turn) plus a whole turn for every lap after the first.
+ */
+export function ringArc(entry: number, exit: number, laps: number): number {
+  const TAU = Math.PI * 2;
+  let a = (((exit - entry) % TAU) + TAU) % TAU;
+  if (a < Math.PI / 2) a += TAU;
+  return a + TAU * (Math.max(1, Math.min(3, Math.round(laps))) - 1);
+}
+
+export interface Ride { pts: Pt[]; laps: number }
+
+/**
+ * One ride: in along `spokeIn` (a street, far end first, already on the cycle path), round the ring `laps` times,
+ * out along `spokeOut` (first point next to the ring). The street ends are joined to the ring at RING_RIDE_R.
+ */
+export function buildRide(spokeIn: readonly Pt[], spokeOut: readonly Pt[], ring: { x: number; z: number }, laps: number, ringR = RING_RIDE_R): Ride {
+  const entry = ringAngle(ring, spokeIn[spokeIn.length - 1]);
+  const exit = ringAngle(ring, spokeOut[0]);
+  const arc = ringArc(entry, exit, laps);
+  const pts: Pt[] = [...spokeIn, ringPoint(ring, ringR, entry)];
+  const steps = Math.max(2, Math.ceil(arc / (Math.PI / 12)));
+  for (let i = 1; i < steps; i++) pts.push(ringPoint(ring, ringR, entry + (arc * i) / steps));
+  pts.push(ringPoint(ring, ringR, entry + arc), ...spokeOut);
+  return { pts, laps: Math.max(1, Math.min(3, Math.round(laps))) };
+}
+
+/**
+ * The streets that run into a ring, as cycle-path spokes: for each road passing within `reach` of the ring's centre,
+ * its half(s) on each side of that point, cut where they come within RING_RIDE_R + 4 of the centre. `inbound` spokes run
+ * far end first (on the right of travel towards the ring), `outbound` start next to the ring.
+ */
+export function ringSpokes(roads: readonly (readonly [number, number][])[], ring: { x: number; z: number }, reach = 30): { inbound: Pt[][]; outbound: Pt[][] } {
+  const inbound: Pt[][] = [];
+  const outbound: Pt[][] = [];
+  const cut = RING_RIDE_R + 4;
+  for (const road of roads) {
+    const pts = road.map(([x, z]) => ({ x, z }));
+    let k = 0, best = Infinity;
+    pts.forEach((p, i) => {
+      const d = Math.hypot(p.x - ring.x, p.z - ring.z);
+      if (d < best) { best = d; k = i; }
+    });
+    if (best > reach) continue;
+    const halves: Pt[][] = [];
+    if (k > 0) halves.push(pts.slice(0, k + 1)); // far end ... ring
+    if (k < pts.length - 1) halves.push(pts.slice(k)); // ring ... far end
+    halves.forEach((half, hi) => {
+      const towardRing = k > 0 && hi === 0; // this half is ordered far end -> ring
+      const ordered = towardRing ? half : half.slice().reverse(); // far end first
+      // Keep the last SPOKE_LEN metres, stop where the street comes within `cut` of the centre.
+      let stop = ordered.length;
+      for (let i = 0; i < ordered.length; i++) {
+        if (Math.hypot(ordered[i].x - ring.x, ordered[i].z - ring.z) <= cut) { stop = i + 1; break; }
+      }
+      let trimmed = ordered.slice(0, stop);
+      let len = 0, from = 0;
+      for (let i = trimmed.length - 1; i > 0; i--) {
+        len += Math.hypot(trimmed[i].x - trimmed[i - 1].x, trimmed[i].z - trimmed[i - 1].z);
+        if (len >= SPOKE_LEN) { from = i - 1; break; }
+      }
+      trimmed = trimmed.slice(from);
+      if (trimmed.length < 2) return;
+      inbound.push(offsetPolyline(trimmed, CYCLE_OFFSET));
+      // Outbound: the same street run away from the ring, on the right of that way of travel.
+      outbound.push(offsetPolyline(trimmed.slice().reverse(), CYCLE_OFFSET));
+    });
+  }
+  return { inbound, outbound };
+}
+
+/** A one-way rider: runs its route once; `done` when it has reached the end. */
+interface Rider { poly: Poly; s: number; speed: number }
+
+function advanceOnce(r: Rider, dt: number): boolean {
+  r.s = Math.min(r.poly.len, r.s + r.speed * dt);
+  return r.s >= r.poly.len;
 }
 
 // ---- Pigeons ----
@@ -320,12 +451,28 @@ interface Stroller {
   gnome: GnomeModel;
   clock: AnimClock;
   mover: Mover;
-  bike?: THREE.Group;
   speed: number;
-  seat: number;
+  /** Metres to the side of the path (a pair walks side by side). */
+  lateral: number;
 }
 
-export function createPardonlinLife(scene: THREE.Scene): PardonlinLife {
+interface Cyclist {
+  gnome: GnomeModel;
+  clock: AnimClock;
+  bike: THREE.Group;
+  rand: () => number;
+  rider: Rider | null;
+  /** Seconds before the next ride starts. */
+  wait: number;
+  laps: number;
+}
+
+export interface PardonlinLifeOptions {
+  /** The world clock's phase (atmosphere.ts; clock.ts turns it into hours). Default: always noon. */
+  phase?: () => number;
+}
+
+export function createPardonlinLife(scene: THREE.Scene, opts: PardonlinLifeOptions = {}): PardonlinLife {
   const flocks = PIGEON_SPOTS.map((spot, i) => buildFlock(scene, spot, i));
 
   const swanPoly = makePoly(clipZ(pathPoints('thymes'), SWAN_Z.lo, SWAN_Z.hi));
@@ -339,25 +486,78 @@ export function createPardonlinLife(scene: THREE.Scene): PardonlinLife {
     };
   });
 
+  const lookOf = (i: number): GnomeLook => ({ ...BASE_LOOK, ...CONTINENTAL_LOOKS[i % CONTINENTAL_LOOKS.length] });
+  const poly = (pts: readonly (readonly [number, number])[]): Poly => makePoly(pts.map(([x, z]) => ({ x, z })));
+
+  // Strollers: the two riverside walks, then the Rue Haute pavements, the Rue Ouest and the cobbled lanes (some in pairs).
   const strollers: Stroller[] = [];
-  const walkPaths = ['trail/thymes-walk', 'trail/rive-gauche'].map((id) => makePoly(pathPoints(id).map(([x, z]) => ({ x, z }))));
-  for (let i = 0; i < 9; i++) {
-    const cyclist = i >= 6;
+  const addStroller = (p: Poly, i: number, lateral = 0, like?: Stroller): Stroller => {
     const rand = seededRandom(5000 + i);
-    const poly = walkPaths[i % 2];
-    const look: GnomeLook = { ...BASE_LOOK, ...CONTINENTAL_LOOKS[i % CONTINENTAL_LOOKS.length] };
-    const gnome = makeGnome(scene, look);
-    const bike = cyclist ? buildPrefab('push-mower-bike', { lights: false }) : undefined;
-    if (bike) scene.add(bike);
-    strollers.push({
-      gnome,
+    const speed = 0.9 + rand() * 0.4;
+    const s: Stroller = {
+      gnome: makeGnome(scene, lookOf(i)),
       clock: newAnimClock(i),
-      mover: { poly, s: poly.len * rand(), dir: rand() < 0.5 ? 1 : -1, speed: cyclist ? CYCLE_SPEED : WALK_SPEED },
-      bike,
-      speed: cyclist ? CYCLE_SPEED : WALK_SPEED,
-      seat: cyclist ? 0.55 : 0,
-    });
+      mover: like ? { ...like.mover } : { poly: p, s: p.len * rand(), dir: rand() < 0.5 ? 1 : -1, speed },
+      speed: like ? like.speed : speed,
+      lateral,
+    };
+    strollers.push(s);
+    return s;
+  };
+  const sideWalk = (id: string, off: number, lo: number, hi: number): Poly => makePoly(offsetPolyline(clipZ(pathPoints(id), lo, hi), off));
+  const riverWalks = ['trail/thymes-walk', 'trail/rive-gauche'].map((id) => poly(pathPoints(id)));
+  for (let i = 0; i < 6; i++) addStroller(riverWalks[i % 2], i);
+  const streetWalks: { path: Poly; pair: boolean }[] = [
+    { path: sideWalk('pl-rue-haute', PAVEMENT_OFFSET, -400, -60), pair: true },
+    { path: sideWalk('pl-rue-haute', -PAVEMENT_OFFSET, -400, -60), pair: false },
+    { path: sideWalk('pl-rue-haute', PAVEMENT_OFFSET, -400, -60), pair: false },
+    { path: sideWalk('pl-rue-haute', -PAVEMENT_OFFSET, -400, -60), pair: false },
+    { path: sideWalk('pl-rue-ouest', PAVEMENT_OFFSET, -250, 150), pair: true },
+    { path: sideWalk('pl-rue-ouest', -PAVEMENT_OFFSET, -250, 150), pair: false },
+    { path: poly(pathPoints('trail/pl-tasse')), pair: true },
+    ...['trail/pl-scarabees', 'trail/pl-violons', 'trail/pl-pas-perdus', 'trail/pl-chat-qui-passe', 'trail/pl-bouchons'].map((id) => ({ path: poly(pathPoints(id)), pair: false })),
+  ];
+  let si = 6;
+  for (const w of streetWalks) {
+    const first = addStroller(w.path, si++);
+    // A pair: the partner keeps step with the first, a metre to the side.
+    if (w.pair) addStroller(w.path, si++, 0.95, first);
   }
+
+  // Cyclists: in along a street to the Hatwheel, round it 1-3 times, out along another street.
+  const ring = ROUNDABOUTS.find((r) => r.id === 'roundabout/hatwheel') ?? { x: -1555, z: -30 };
+  const spokes = ringSpokes(
+    ['pl-rue-haute', 'pl-rue-a', 'pl-rue-b', 'pl-boulevard', 'pl-rue-ouest', 'pl-avenue-ne', 'pl-avenue-se', 'pl-grand-route'].flatMap((id) => {
+      try { return [pathPoints(id)]; } catch { return []; }
+    }),
+    ring,
+  );
+  const bikeBake = buildStaticPrefabs([{ id: 'push-mower-bike', x: 0, z: 0 }], { lights: false });
+  const startRide = (c: Cyclist): void => {
+    if (spokes.inbound.length === 0) return;
+    const ins = Math.floor(c.rand() * spokes.inbound.length);
+    let outs = Math.floor(c.rand() * spokes.outbound.length);
+    if (outs === ins && spokes.outbound.length > 1) outs = (outs + 1) % spokes.outbound.length;
+    c.laps = 1 + Math.floor(c.rand() * 3);
+    const ride = buildRide(spokes.inbound[ins], spokes.outbound[outs], ring, c.laps);
+    c.rider = { poly: makePoly(ride.pts), s: 0, speed: CYCLE_SPEED * (0.9 + c.rand() * 0.25) };
+  };
+  const cyclists: Cyclist[] = [];
+  for (let i = 0; i < 7; i++) {
+    const bike = bikeBake.clone();
+    scene.add(bike);
+    const c: Cyclist = {
+      gnome: makeGnome(scene, lookOf(i + 3)), clock: newAnimClock(100 + i), bike, rand: seededRandom(7000 + i),
+      rider: null, wait: 0, laps: 1,
+    };
+    startRide(c);
+    // Stagger the first rides along the street so the ring is busy from the start.
+    if (c.rider) c.rider.s = c.rider.poly.len * (0.1 + 0.5 * c.rand());
+    cyclists.push(c);
+  }
+
+  // FX10: the baked queues (queues.ts), and the night glow of windows and lamps (nightGlow.ts).
+  const queues = createQueueCrowds(scene, opts.phase ?? (() => 0.25));
 
   let farHidden = false;
   let elapsed = 0;
@@ -374,7 +574,10 @@ export function createPardonlinLife(scene: THREE.Scene): PardonlinLife {
           for (const s of swans) s.obj.visible = false;
           for (const s of strollers) {
             s.gnome.object.visible = false;
-            if (s.bike) s.bike.visible = false;
+          }
+          for (const c of cyclists) {
+            c.gnome.object.visible = false;
+            c.bike.visible = false;
           }
         }
         return;
@@ -382,6 +585,8 @@ export function createPardonlinLife(scene: THREE.Scene): PardonlinLife {
       farHidden = false;
 
       elapsed += dt;
+      stepPardonlinNight(night, dt);
+      queues.update(dt, px, pz);
       const t = elapsed;
 
       // Pigeons: flush when the player comes close, roost at night once settled.
@@ -422,23 +627,56 @@ export function createPardonlinLife(scene: THREE.Scene): PardonlinLife {
         s.obj.visible = true;
       }
 
-      // Strollers and cyclists: pose is stepped on the animation LOD, movement every frame.
+      // Strollers: pose is stepped on the animation LOD, movement every frame; nobody beyond NEAR_DIST is posed.
       for (const s of strollers) {
         advance(s.mover, dt);
         const p = pointAt(s.mover.poly, s.mover.s);
         const yaw = Math.atan2(p.tx * s.mover.dir, p.tz * s.mover.dir);
-        const ground = heightAt(p.x, p.z);
-        const y = ground + s.seat;
-        if (s.bike) {
-          s.bike.position.set(p.x, ground, p.z);
-          s.bike.rotation.set(0, yaw, 0);
-          s.bike.visible = true;
+        const x = p.x + p.tz * s.lateral, z = p.z - p.tx * s.lateral;
+        const dist = Math.hypot(x - px, z - pz);
+        if (dist > NEAR_DIST) {
+          s.gnome.object.visible = false;
+          continue;
         }
         s.gnome.object.visible = true;
-        const dist = Math.hypot(p.x - px, p.z - pz);
+        const y = heightAt(x, z);
         const step = stepAnimClock(s.clock, dt, animStride(dist));
-        if (step > 0) s.gnome.update(gnomeState(p.x, y, p.z, yaw, s.speed, s.seat > 0), step);
-        else s.gnome.object.position.set(p.x, y, p.z);
+        if (step > 0) s.gnome.update(gnomeState(x, y, z, yaw, s.speed, false), step);
+        else s.gnome.object.position.set(x, y, z);
+      }
+
+      // Cyclists: one-way rides (street, round the Hatwheel, street); a finished rider waits, then starts a new ride.
+      for (const c of cyclists) {
+        if (!c.rider) {
+          c.gnome.object.visible = false;
+          c.bike.visible = false;
+          c.wait -= dt;
+          if (c.wait <= 0) startRide(c);
+          continue;
+        }
+        if (advanceOnce(c.rider, dt)) {
+          c.rider = null;
+          c.wait = 2 + c.rand() * 8;
+          c.gnome.object.visible = false;
+          c.bike.visible = false;
+          continue;
+        }
+        const p = pointAt(c.rider.poly, c.rider.s);
+        const yaw = Math.atan2(p.tx, p.tz);
+        const dist = Math.hypot(p.x - px, p.z - pz);
+        if (dist > NEAR_DIST) {
+          c.gnome.object.visible = false;
+          c.bike.visible = false;
+          continue;
+        }
+        const ground = heightAt(p.x, p.z);
+        c.bike.position.set(p.x, ground, p.z);
+        c.bike.rotation.set(0, yaw, 0);
+        c.bike.visible = true;
+        c.gnome.object.visible = true;
+        const step = stepAnimClock(c.clock, dt, animStride(dist));
+        if (step > 0) c.gnome.update(gnomeState(p.x, ground + 0.55, p.z, yaw, c.rider.speed, true), step);
+        else c.gnome.object.position.set(p.x, ground + 0.55, p.z);
       }
     },
   };

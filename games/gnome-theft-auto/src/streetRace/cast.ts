@@ -26,6 +26,7 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       takeLines: ['Twenty-five on you? Brave. Noted.', 'Your acorns are on the counter, which is a bonnet.', 'Stake taken. Do not make me look at the receipt.'],
       winLines: ['Paid, and I am smiling through it.', 'You have beaten the odds. I set those odds.', 'Winner. Here, double, and a look.'],
       loseLines: ['Lovely. The house thanks you.', 'Better luck next heat. The house will be here.', 'Your acorns are with me now. They like it here.'],
+      capLine: 'The big one has run tonight. The house does not race the same mug twice before supper. A hundred, though?',
     },
     flagger: {
       id: 'street-skyway-foot-flagger', name: 'Wick "Chequers" Lisle', look: { hat: 0xf4f4f4, shirt: 0x1a1a1a, beard: null, freckles: true },
@@ -72,6 +73,14 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       { hat: 0xd8342c, shirt: 0xe8d9a0, beard: 0x4a3a2a }, { hat: 0xffd21f, shirt: 0x3a3a3a, beard: null, freckles: true },
       { hat: 0x6b2a8a, shirt: 0x24242c, beard: 0x8a7a6a, glasses: true },
     ],
+    cheers: [
+      'Go on, my son! Go on, my lovely pair of ankles!',
+      'That was not a corner. That was a suggestion, and you ignored it.',
+      'Ten acorns says the lowrider sheds a hubcap by the bend.',
+      'Is it a race? I thought it was a bring-a-ladder.',
+      'My nan could go faster, and she is in a wheelchair. Well, a pram.',
+      'Wave the flag, Wick! Wave it at somebody!',
+    ],
   },
 
   pardonlin: {
@@ -85,6 +94,7 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       takeLines: ['Your envelope is received. How charming.', 'A small wager, noted with a small pen.', 'Stake accepted. Please do not applaud.'],
       winLines: ['Remarkable. Your winnings, in a larger envelope.', 'Bravo. I shall pretend I am not hurt.', 'Victory, and a receipt.'],
       loseLines: ['A pity. The envelope stays with me.', 'Such is racing. Such is envelopes.', 'Next time, perhaps with more conviction.'],
+      capLine: 'The big envelope is spoken for until tomorrow. A smaller envelope, perhaps? One hundred, very discreet.',
     },
     flagger: {
       id: 'street-pardonlin-flagger', name: 'Odette Marchand', look: { hat: 0xf4f4f4, shirt: 0x1f3a6a, beard: null, dress: true },
@@ -131,6 +141,14 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       { hat: 0xf2e6c8, shirt: 0x5a6a4a, beard: 0xd0c8b8, glasses: true }, { hat: 0xd8342c, shirt: 0x1f3a6a, beard: null },
       { hat: 0x2a2a2a, shirt: 0xf4f4f4, beard: 0x2a2a2a },
     ],
+    cheers: [
+      'Pardon! Pardon! Faster, pardon!',
+      'Bravo! Oh, pardon, was that your corner? Bravo anyway.',
+      'The queue for the grandstand is round the geraniums. Worth the wait!',
+      'Odette lowers the flag once, politely. Please go politely fast.',
+      'Allez, allez! Mind the Boulevard, it is very good this year.',
+      'I have waited in worse queues. Not many. Go on!',
+    ],
   },
 
   saltbucket: {
@@ -144,6 +162,7 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       takeLines: ['In the bucket it goes. Plop.', 'Got it. The gulls have not seen it.', 'Stake taken. Hold your hat.'],
       winLines: ['You won! Take it before a gull does.', 'Double, and a sticky seaside handshake.', 'The bucket is lighter, and so am I.'],
       loseLines: ['The sea takes, the bucket keeps.', 'Gone, like the tide. Back again tomorrow.', 'Tough luck. Have a chip.'],
+      capLine: 'The big bucket has had its swim today. Back tomorrow. A hundred in the little bucket?',
     },
     flagger: {
       id: 'street-saltbucket-flagger', name: 'Spade Ormerod', look: { hat: 0xffd21f, shirt: 0xd8342c, beard: 0x8a6a4a },
@@ -189,6 +208,14 @@ export const MEET_CAST: Readonly<Record<MeetId, MeetCast>> = {
       { hat: 0xe8d9a0, shirt: 0x2a7a8a, beard: 0xc0b8a8 }, { hat: 0xff5fa2, shirt: 0xf4f4f4, beard: null, dress: true },
       { hat: 0xffd21f, shirt: 0xd8342c, beard: null, freckles: true }, { hat: 0x2a7a8a, shirt: 0xe8d9a0, beard: 0x6a5a4a },
       { hat: 0xf4f4f4, shirt: 0x1a3a6a, beard: 0xd8c8a8, glasses: true },
+    ],
+    cheers: [
+      'Spade, drop the flag before the gulls drop theirs!',
+      'Sand in the gearbox! That is the coast road talking!',
+      'Go on, go on! The sea is that way, but so is the finish!',
+      'A gull took my chip. Race it, race the gull!',
+      'Spade is on his fourth flag. Do not let it blow off, Spade!',
+      'Faster! The tide is coming and it has no brakes either!',
     ],
   },
 };

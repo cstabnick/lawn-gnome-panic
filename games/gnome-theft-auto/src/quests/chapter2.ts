@@ -55,7 +55,7 @@ export const CHAPTER_2_QUESTS: readonly QuestDef[] = [
         text: 'Crack the HOA laser-level squad around Cloverfield',
         targets: [
           { id: 'laser-hoa-1', name: 'Surveyor Peel', near: [-10, 355], hint: 'Cloverfield Barn', look: HOA_LOOK },
-          { id: 'laser-hoa-2', name: 'Surveyor Loam', near: [15, 345], hint: 'Cloverfield Fields', look: HOA_LOOK },
+          { id: 'laser-hoa-2', name: 'Surveyor Theodolite', near: [15, 345], hint: 'Cloverfield Fields', look: HOA_LOOK },
           { id: 'laser-hoa-3', name: 'Surveyor Tine', near: [0, 310], hint: 'South Highway Bend', look: HOA_LOOK },
         ],
       },
@@ -74,7 +74,7 @@ export const CHAPTER_2_QUESTS: readonly QuestDef[] = [
         kind: 'crack',
         text: 'Crack the HOA foreclosure team waiting at the southern barn',
         targets: [
-          { id: 'foreclose-hoa-1', name: 'Bailiff Mulch', near: [36, 444], hint: 'Cloverfield South Barn', look: HOA_LOOK },
+          { id: 'foreclose-hoa-1', name: 'Bailiff Grub-Screw', near: [36, 444], hint: 'Cloverfield South Barn', look: HOA_LOOK },
           { id: 'foreclose-hoa-2', name: 'Bailiff Sod', near: [44, 444], hint: 'Cloverfield South Barn', look: HOA_LOOK },
         ],
       },
@@ -92,6 +92,7 @@ export const CHAPTER_2_QUESTS: readonly QuestDef[] = [
     rewardAcorns: 750,
     radioBulletin: 'ch2-vespers-offer',
     cutscene: { kind: 'script', script: 'vespers-offer-intro' },
+    outro: { kind: 'script', script: 'vespers-offer-outro' },
     objectives: [
       {
         kind: 'visit',

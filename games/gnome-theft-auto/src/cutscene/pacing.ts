@@ -86,8 +86,8 @@ export function sceneKind(script: SceneScript, hint?: SceneKind): SceneKind {
     if (s.do === 'parallel') return s.tracks.flat().flatMap(walk);
     return [];
   });
-  if (titles.some((t) => /END OF CHAPTER|THE END/i.test(t))) return 'chapter-close';
-  if (script.id === 'prologue-intro' || titles.some((t) => /^CHAPTER\b/i.test(t))) return 'chapter-open';
+  if (titles.some((t) => /END OF (CHAPTER|ACT)|THE END/i.test(t))) return 'chapter-close';
+  if (script.id === 'prologue-intro' || titles.some((t) => /^(CHAPTER|ACT)\b/i.test(t))) return 'chapter-open';
   if (/^race-.*-intro$/.test(script.id)) return 'race-intro';
   if (/^race-.*-podium$/.test(script.id)) return 'race-podium';
   if (hint) return hint;

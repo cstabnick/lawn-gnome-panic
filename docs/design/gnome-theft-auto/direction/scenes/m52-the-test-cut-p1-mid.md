@@ -4,7 +4,7 @@
 | --- | --- |
 | Scene | `m52-the-test-cut-p1-mid` in `src/cutscene/scenes/story/m52-the-test-cut.ts` |
 | Played by | quest `m52-the-test-cut-p1`, the `inspect` (Overhear) objective's `scene` |
-| Kind and length | `arrival`, aim 10-35 s; 32.9 s |
+| Kind and length | `arrival`, aim 10-35 s; 34.9 s (FX23) |
 | Where, when | stage `m52-gala-terrace`, east end by the planters, dusk, `sky: 'golden'` |
 | Before / after | the player holds "Overhear" behind the parasol / p1 done; p2's intro |
 
@@ -37,7 +37,7 @@ even view of them" is a threat to her vines said as a courtesy.
 | --- | --- | --- | --- |
 | 1 | 0-3 | Hook | a glass set down; Wisteria: little flags across Peony's lawn |
 | 2 | 3-6 | Picture | her view: the survey flags in a dead-straight row across the ninth (long lens) |
-| 3 | 6-14 | Setup | Vesper, low, alone: the deck is tested tonight, a straight line through the ninth |
+| 3 | 6-14 | Setup | The Countess has heard the ridge is dark and the lens gone; Vesper, low, alone: the deck needs neither for one night, little flags will do; tonight it cuts a straight line through the ninth (FX23, G11#5) |
 | 4 | 14-25 | Turn | round the green? Round nothing: not greens, not hedges, not vines. Flinch. "The Countess has vines." |
 | 5 | 25-33 | Button | "Thank you, caddy. That will be all." without turning; Wisteria looks round at the caddy |
 
@@ -64,8 +64,8 @@ one side of their line. Vesper always low, alone, still; push-ins only.
 | Who | Line | Note |
 | --- | --- | --- |
 | Wisteria | Little flags, Vesper. All the way across Peony's lawn. | observes, never asks |
-| Vesper | Survey flags, Countess. Tonight the deck is tested. | |
-| Vesper | It will cut a straight line through the ninth. | the outline's line |
+| Vesper | The deck needs no ridge and no lens for one night. Little flags will do. | why the machine runs with two parts gone (G11#5); the flags are in the frame |
+| Vesper | Tonight it cuts a straight line through the ninth. | the outline's line |
 | Wisteria | Round the green, one presumes. | |
 | Vesper | A straight line goes round nothing. Not greens. Not hedges. Not vines. | the turn: the last word lands |
 | Wisteria | The Countess has vines, Vesper. | third person: she is stung |

@@ -69,8 +69,8 @@ describe('court runtime', () => {
     const w = makeWorld();
     const court = installCourt(w.deps, { storage: w.storage });
     w.player.x = COURT.x + 200;
-    expect(court.api.startGame()).toContain('Founders');
-    expect(court.api.startShootaround()).toContain('Founders');
+    expect(court.api.startGame()).toContain('Drainpipe Court is in');
+    expect(court.api.startShootaround()).toContain('Drainpipe Court is in');
     w.player.x = SCOREBOARD.x;
     w.player.vehicle = {} as never;
     expect(court.api.startGame()).toBe('Get out first.');

@@ -8,6 +8,7 @@ import { lightsPanel } from './glazePanelLights';
 import { bodyPanel } from './glazePanelBody';
 import { trimPanel } from './glazePanelTrim';
 import { repairPanel } from './glazePanelRepair';
+import { isGlazeKind } from './glazeStore';
 import type { VehicleKind } from './types';
 
 const registry: { panel: Panel; order: number }[] = [];
@@ -20,9 +21,16 @@ export function registerGlazePanel(panel: Panel, order = 100): void {
   registry.sort((a, b) => a.order - b.order);
 }
 
-/** The tabs for this vehicle model, in order (a panel without appliesTo shows for every model). */
+/** The only tabs a ground model with no rig (not in GLAZE_KINDS: the taxi, the job trucks) gets: it cannot show fitted parts or paint (G7#3). */
+export const NO_RIG_PANELS: readonly string[] = ['repair'];
+
+/** The tabs for this vehicle model, in order (a panel without appliesTo shows for every model). A model Pay 'n' Glaze does not dress gets NO_RIG_PANELS only. */
 export function glazePanelsFor(kind: VehicleKind): Panel[] {
-  return registry.filter((r) => !r.panel.appliesTo || r.panel.appliesTo(kind)).map((r) => r.panel);
+  const rigged = isGlazeKind(kind);
+  return registry
+    .filter((r) => rigged || NO_RIG_PANELS.includes(r.panel.id))
+    .filter((r) => !r.panel.appliesTo || r.panel.appliesTo(kind))
+    .map((r) => r.panel);
 }
 
 registerGlazePanel(paintPanel, 10);

@@ -12,7 +12,8 @@ import { roadRoute, type Pt } from '../route';
 import { heightAt } from '../terrain';
 import { offRoad, pickAnchor } from './spots';
 import type { Fx, Hud, Npc, Npcs, Player, Sfx, Vehicle, Watch, World } from '../types';
-import { createVehicle, exitPoint, removeVehicle, stepVehicle, syncVehicleMesh } from '../vehicles';
+import { createVehicle, exitPoint, removeVehicle, syncVehicleMesh } from '../vehicles';
+import { driveToward, stepNpcCar } from '../npcChassis';
 import type { Actor, Car, CarOpts, EventAnchor, EventKit, GnomeOpts } from './types';
 
 /** A say() toast is shown only when the player is this close to the speaker. */
@@ -263,27 +264,23 @@ export function createKit(
       if (last && Math.hypot(w.x - v.x, w.z - v.z) < 5) r.goal = null;
       else aim = w;
     }
-    let throttle = 0;
-    let steer = 0;
-    if (aim) {
-      const diff = angleDiff(Math.atan2(aim.x - v.x, aim.z - v.z), v.yaw);
-      steer = Math.max(-1, Math.min(1, diff * 2));
-      throttle = Math.abs(diff) > 0.9 ? r.throttle * 0.45 : r.throttle;
-      // Unstick: barely moved for 2.5 s while trying to drive, so back up for a second.
-      r.stuckT += dt;
-      if (r.stuckT >= 2.5) {
-        if (Math.hypot(v.x - r.lastX, v.z - r.lastZ) < 1.5) r.reverseT = 1.1;
-        r.stuckT = 0;
-        r.lastX = v.x;
-        r.lastZ = v.z;
-      }
-      if (r.reverseT > 0) {
-        r.reverseT -= dt;
-        throttle = -0.6;
-        steer = -steer;
-      }
+    if (!aim) { stepNpcCar(v, { throttle: 0, steer: 0, lift: 0 }, dt, deps.world); syncVehicleMesh(v, dt); return; }
+    // Unstick: barely moved for 2.5 s while trying to drive, so back up for a second.
+    r.stuckT += dt;
+    if (r.stuckT >= 2.5) {
+      if (Math.hypot(v.x - r.lastX, v.z - r.lastZ) < 1.5) r.reverseT = 1.1;
+      r.stuckT = 0;
+      r.lastX = v.x;
+      r.lastZ = v.z;
     }
-    stepVehicle(v, { throttle, steer, lift: 0 }, dt, deps.world);
+    if (r.reverseT > 0) {
+      r.reverseT -= dt;
+      const diff = angleDiff(Math.atan2(aim.x - v.x, aim.z - v.z), v.yaw);
+      stepNpcCar(v, { throttle: -0.6, steer: Math.max(-1, Math.min(1, -diff * 2)), lift: 0 }, dt, deps.world);
+    } else {
+      // Shared NPC driving (npcChassis.ts driveToward, G7#5); `throttle` is the share of top speed it drives at.
+      driveToward(v, aim.x, aim.z, r.throttle * v.spec.maxSpeed, dt, deps.world);
+    }
     syncVehicleMesh(v, dt);
   }
 

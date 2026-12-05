@@ -1,6 +1,8 @@
 // Story row 15: the scenes of Founder's Boot's two new parts. The final part's intro and outro are in ch1d.ts.
-// - parade-permits-intro (p1, morning): Tansy sends the player to Hedda Galley; Hedda's parade desk across from the
-//   Amphitheater, where a bailiff tapes up the tribunal banner; Hedda's intro card; the keys are in the Mayor's cigar box.
+// - parade-permits-intro (p1, morning): Tansy with the Tattler: Vesper's Trim Day tribunal will condemn three blocks by
+//   Gnorwin Park; Pip's plan (act I's one "Okay, hear me out"), the Boot in the jury box; Tansy's "...Yes."; she sends
+//   the player to Hedda Galley; Hedda's parade desk across from the Amphitheater, where a bailiff tapes up the tribunal
+//   banner; Hedda's intro card; the keys are in the Mayor's cigar box.
 // - dress-rehearsal-intro (p2, night): Chard Levelright's night round at Even-Estates Plot 1; the Boot float rolls in out
 //   of the dark; Pip hands the player the wheel; the night watch's whistle.
 // - dress-rehearsal-outro (p2, night): the float home at the bay, one scrape; Tansy says Saturday is in daylight.
@@ -24,6 +26,10 @@ const DESK_BAILIFF = markOf('tattler-parade-desk', 'hoa-bailiff');
 /** The tribunal banner going up on the Amphitheater's front, across the road from Hedda's desk. */
 const BANNER_AT: Vec2 = [-95.6, -66.4];
 
+/** Pip on the crate beside Tansy's workbench, between her and the barrels: he has been waiting to say it. */
+const BAY_PIP_AT: Vec2 = [-137, 74];
+/** Pip and Tansy at the bay: every shot of the plan on one side of their line. */
+const PLAN = coverage('pip', 'tansy', 1);
 /** Hedda and the player across her desk: every single on one side of their line. */
 const DESK = coverage('hedda', 'player', 1);
 
@@ -37,6 +43,7 @@ export const PARADE_PERMITS_INTRO: SceneScript = {
   actors: [
     { id: 'player', player: true, at: [-148.5, 70.5], yaw: Math.atan2(-143 + 148.5, 73 - 70.5) },
     { id: 'tansy', preset: 'tansy', at: BAY_TANSY.at, yaw: Math.atan2(-148.5 + 143, 70.5 - 73), held: 'pl-newspaper' },
+    { id: 'pip', preset: 'pip', at: BAY_PIP_AT, yaw: Math.atan2(BAY_TANSY.at[0] - BAY_PIP_AT[0], BAY_TANSY.at[1] - BAY_PIP_AT[1]) },
     { id: 'hedda', preset: 'hedda', at: DESK_HEDDA.at, yaw: DESK_HEDDA.yaw, held: 'pl-newspaper' },
     { id: 'bailiff', name: 'HOA Bailiff', look: BAILIFF_LOOK, at: DESK_BAILIFF.at, yaw: DESK_BAILIFF.yaw },
   ],
@@ -44,8 +51,25 @@ export const PARADE_PERMITS_INTRO: SceneScript = {
     { id: 'banner', prefab: 'team-banner', at: BANNER_AT, yaw: 0, size: 2.2, by: 'h', hidden: true },
   ],
   steps: [
-    // 1. The bay: Tansy with the Trim Day programme, the problem and the name.
+    // 1. The bay: Tansy with the Tattler. The tribunal and what it decides: three blocks the player has played on.
     { do: 'sfx', id: 'paper', at: 'tansy', gain: 0.5 },
+    cut(shot('tansy', 'mcu', { toward: 'player', side: -25 })),
+    { do: 'say', who: 'tansy', text: 'Tattler. Vesper\'s holding a tribunal on Trim Day, at the Amphitheater.' },
+    cut(shot('tansy', 'ms', { toward: 'player', side: 40, height: 'low' })),
+    { do: 'say', who: 'tansy', text: 'It condemns three blocks by Gnorwin Park. The court, the bowls, the street between.' },
+    // The plan: act I's one "Okay, hear me out" (the ladder pays in #54 and #70). One side of the line all beat.
+    { do: 'face', who: 'tansy', at: 'pip', s: 0.3, async: true },
+    cut(PLAN.single('pip', 'mcu', { handheld: 0.02 })),
+    { do: 'say', who: 'pip', text: 'Okay, hear me out.' },
+    { do: 'gesture', who: 'pip', name: 'point', s: 1.1, async: true },
+    cut(PLAN.single('pip', 'ms', { handheld: 0.02 })),
+    { do: 'say', who: 'pip', text: 'We steal the Boot and park it in the jury box.' },
+    beat('pause'),
+    cut(PLAN.single('tansy', 'mcu')),
+    beat('beat'),
+    { do: 'say', who: 'tansy', text: '...Yes.' },
+    // The problem and the name.
+    { do: 'face', who: 'tansy', at: 'player', s: 0.3 },
     cut(shot('tansy', 'mcu', { toward: 'player', side: -25 })),
     { do: 'say', who: 'tansy', text: 'Parade\'s Saturday. Nobody at City Hall can find the Boot\'s keys.' },
     { do: 'gesture', who: 'tansy', name: 'point', s: 1.0, async: true },
@@ -67,7 +91,7 @@ export const PARADE_PERMITS_INTRO: SceneScript = {
     { do: 'face', who: 'hedda', at: 'player', s: 0.3 },
     cut(DESK.single('hedda', 'ms')),
     { do: 'sfx', id: 'paper', at: 'hedda', gain: 0.4, async: true },
-    { do: 'say', who: 'hedda', text: 'Tribunal. Trim Day. Crowd barred. Headline writes itself.' },
+    { do: 'say', who: 'hedda', text: 'Tribunal. Trim Day. Crowd barred. Second edition.' },
     cut(DESK.single('hedda', 'mcu')),
     { do: 'intro', who: 'hedda' },
     // 3. The ask, and the answer in telegrams.
@@ -136,7 +160,7 @@ export const DRESS_REHEARSAL_INTRO: SceneScript = {
     cut(ROUND.single('chard', 'mcu')),
     beat('beat'),
     { do: 'say', who: 'chard', text: 'I see it.' },
-    // 2. The turn: headlights out of the dark, a horn, a thirty-foot boot.
+    // 2. The turn: headlights out of the dark, a horn, a boot the size of a shed.
     { do: 'sfx', id: 'engine-rev', at: 'float', gain: 0.5, async: true },
     { do: 'cam', shot: { kind: 'track', pos: up(-249, -101, 2.2), who: 'float', fov: 54 } },
     { do: 'drive', vehicle: 'float', path: FLOAT_IN.slice(1), speed: 6.5 },
@@ -148,7 +172,7 @@ export const DRESS_REHEARSAL_INTRO: SceneScript = {
     // Chard walks up with the lantern; shot low, the boot towering over him.
     { do: 'walk', who: 'chard', path: [[-262, -111]], speed: 1.0, async: true },
     cut(shot('chard', 'ms', { toward: 'float', side: -30, height: 'low' })),
-    { do: 'say', who: 'chard', text: 'A thirty-foot boot is not on my plan.' },
+    { do: 'say', who: 'chard', text: 'A boot the size of a shed is not on my plan.' },
     cut(shot('tansy', 'mcu', { toward: 'chard', side: 25 })),
     { do: 'say', who: 'tansy', text: 'It\'s not staying. Round your hoarding and gone.' },
     cut(shot('chard', 'mcu', { toward: 'tansy', side: -25 })),
@@ -204,6 +228,7 @@ export const DRESS_REHEARSAL_OUTRO: SceneScript = {
     cut(shot('tansy', 'mcu', { toward: 'ride', side: -25 })),
     { do: 'say', who: 'tansy', text: 'One scrape. Your foreman would call that out of square.' },
     { do: 'exit', who: 'pip', s: 1.2 },
+    { do: 'face', who: 'pip', at: 'tansy', s: 0.3 },
     cut(shot('pip', 'mcu', { toward: 'tansy', side: 25 })),
     { do: 'gesture', who: 'pip', name: 'shrug', s: 1.0, async: true },
     { do: 'say', who: 'pip', text: 'That\'s not a scrape. That\'s character!' },
@@ -221,8 +246,42 @@ export const DRESS_REHEARSAL_OUTRO: SceneScript = {
   ],
 };
 
+/** Parade Permits, sign-off: the keys go on Tansy's own hook, and she sends the player back out after dark. */
+export const PARADE_PERMITS_OUTRO: SceneScript = {
+  id: 'parade-permits-outro',
+  stage: { kind: 'world' },
+  sky: 'golden',
+  music: 'turfton',
+  ambience: 'street',
+  direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/parade-permits-outro.md', kind: 'outro' },
+  actors: [
+    { id: 'player', player: true, at: [-148.5, 70.5], yaw: Math.atan2(-143 + 148.5, 73 - 70.5) },
+    { id: 'tansy', preset: 'tansy', at: BAY_TANSY.at, yaw: Math.atan2(-148.5 + 143, 70.5 - 73) },
+    { id: 'pip', preset: 'pip', at: BAY_PIP_AT, yaw: Math.atan2(BAY_TANSY.at[0] - BAY_PIP_AT[0], BAY_TANSY.at[1] - BAY_PIP_AT[1]) },
+  ],
+  steps: [
+    // 1. Hook: Tansy hangs the Boot keys on her own hook.
+    { do: 'cam', shot: { kind: 'cut', pos: up(-139.6, 68.6, 1.4), look: up(-143, 73, 1.1), fov: 44 } },
+    { do: 'sfx', id: 'keys', at: 'tansy', gain: 0.5, async: true },
+    { do: 'wait', s: 2.2 },
+    cut(shot('tansy', 'mcu', { toward: 'player', side: 25 })),
+    { do: 'say', who: 'tansy', text: 'Keys on my hook. Nobody touches that hook.' },
+    cut(shot('pip', 'mcu', { toward: 'tansy', side: -25 })),
+    { do: 'gesture', who: 'pip', name: 'shrug', s: 0.9, async: true },
+    { do: 'say', who: 'pip', text: 'Not even to test it?' },
+    beat('beat'),
+    // 2. Button: she sends the player back out into the evening.
+    cut(shot('tansy', 'mcu', { toward: 'player', side: 25 })),
+    { do: 'say', who: 'tansy', text: 'Tonight. After dark. The Boot gets a rehearsal.' },
+    cut(shot('pip', 'cu', { toward: 'tansy', side: -25 })),
+    { do: 'gesture', who: 'pip', name: 'cheer', s: 0.8, async: true },
+    { do: 'wait', s: 2 },
+  ],
+};
+
 export const SCENES: Record<string, SceneScript> = {
   'parade-permits-intro': PARADE_PERMITS_INTRO,
+  'parade-permits-outro': PARADE_PERMITS_OUTRO,
   'dress-rehearsal-intro': DRESS_REHEARSAL_INTRO,
   'dress-rehearsal-outro': DRESS_REHEARSAL_OUTRO,
 };

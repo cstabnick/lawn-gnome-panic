@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Twin Masts, The Masts, Turfton FM Towers]
 sources: [games/gnome-theft-auto/src/towers/landmarks.ts]

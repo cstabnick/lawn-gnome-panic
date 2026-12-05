@@ -5,10 +5,10 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: []
-sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-164]
+sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-164, docs/lore/rulings.md#r-257]
 related: [the-burrowfolk, the-burrow-door, old-mother-tumblesoil, nubbin, dj-moleman, mossy-wood, hedgeworth-links, loamdeep-clans, mothers-hall, rootway-hall, lamplight-hall, postern-hall, hearth-hall, under-chorus-hall, mole-jobs, the-long-tunnel]
 ---
 
@@ -26,7 +26,7 @@ Loamdeep has six halls: the **Mother's Hall** (Old Mother Tumblesoil's), **Rootw
 
 ## In the games
 
-Planned (batch 3). The mole halls are an interior cell (E05), reached from the Burrow Door. Quest 49 (`m49-loamdeep`) has three of the jobs; 24 (`m24-the-burrow-door`) introduces it from outside; 60 (`m60-the-moles-dig`) sends diggers out of it. E17 builds the mole jobs from the three kinds above. E17 builds it: six halls (the Mother's Hall, Rootway, Lamplight, Postern, Hearth and Under-Chorus), the four mole jobs (`mole-jobs`), and the quests `sq-burrow-post`, `sq-loamdeep-lamps` and `sq-loamdeep-under-chorus`. Achievements: "Honest Dirt", "Every Hall" and "Seat" (`gta-honest-dirt`, `gta-every-hall`, `gta-seat`).
+The mole halls are an interior cell (E05), reached from the Burrow Door. Quest 49 (`m49-loamdeep`) has three of the jobs; 24 (`m24-the-burrow-door`) introduces it from outside; 60 (`m60-the-moles-dig`) sends diggers out of it. E17 builds the mole jobs from the three kinds above. E17 builds it: six halls (the Mother's Hall, Rootway, Lamplight, Postern, Hearth and Under-Chorus), the four mole jobs (`mole-jobs`), and the quests `sq-burrow-post`, `sq-loamdeep-lamps` and `sq-loamdeep-under-chorus`. Achievements: "Honest Dirt", "Every Hall" and "Seat" (`gta-honest-dirt`, `gta-every-hall`, `gta-seat`). R1 review (FX16, R-257): a warm earth ceiling with hanging roots, timber props along the tunnels, and a woven runner and mole lamps down the entry tunnel.
 
 ## Everyday
 

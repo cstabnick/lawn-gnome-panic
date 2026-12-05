@@ -15,6 +15,12 @@ export interface WagerPanelOpts {
   wagers: readonly number[];
   /** The player's Acorns now: stakes above it are disabled. */
   acorns: number;
+  /** R2-FX06 (D66): stakes shown but not takeable right now (greyed, with lockedLabel), e.g. [250] after today's big race. */
+  locked?: readonly number[];
+  /** The note on a locked stake's button, e.g. "Tomorrow". */
+  lockedLabel?: string;
+  /** The stake picked when the panel opens (default wagers[0]); ignored if it is locked or above acorns. */
+  initialWager?: number;
   onPick(trackId: StreetTrackId, wager: number): void;
   onClose(): void;
 }
@@ -59,7 +65,12 @@ function clear(node: HTMLElement): void {
 
 export function openWagerPanel(o: WagerPanelOpts): WagerPanel {
   let trackId: StreetTrackId | undefined = o.tracks[0]?.id;
+  const locked = new Set<number>(o.locked ?? []);
+  const lockedLabel = o.lockedLabel ?? 'Tomorrow';
   let wager = o.wagers[0] ?? 0;
+  if (o.initialWager !== undefined && !locked.has(o.initialWager) && o.initialWager <= o.acorns) {
+    wager = o.initialWager;
+  }
   let closed = false;
 
   const root = el(
@@ -116,9 +127,11 @@ export function openWagerPanel(o: WagerPanelOpts): WagerPanel {
   function renderStakes(): void {
     clear(stakeRow);
     for (const n of o.wagers) {
-      const disabled = n > o.acorns;
+      const isLocked = locked.has(n);
+      const disabled = n > o.acorns || isLocked;
       const on = n === wager;
-      const label = n === 0 ? 'Friendly' : `${n} Acorns`;
+      const base = n === 0 ? 'Friendly' : `${n} Acorns`;
+      const label = isLocked ? `${base} · ${lockedLabel}` : base;
       const css = `flex:1 1 auto;min-width:44px;${on && !disabled ? BTN_ON : ''}${disabled ? BTN_OFF_DISABLED : ''}`;
       const b = button(
         label,
@@ -131,6 +144,7 @@ export function openWagerPanel(o: WagerPanelOpts): WagerPanel {
         disabled,
       );
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (isLocked) b.setAttribute('aria-disabled', 'true');
       stakeRow.appendChild(b);
     }
   }

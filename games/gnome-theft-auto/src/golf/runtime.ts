@@ -28,7 +28,7 @@ import {
 } from './types';
 import { createGolfView } from './view';
 import { setActivityOn } from '../activityMode';
-import { createSwingPose, nudgeOffMarkers, teeMarkerSpots } from './swingPose';
+import { createSwingPose, nudgeOffMarkers, stanceSpot, teeMarkerSpots } from './swingPose';
 import { buildYard } from './yard';
 import { buildBottomGarden } from './bottomGarden';
 
@@ -236,9 +236,10 @@ export function installGolf(deps: GolfDeps, opts?: GolfOpts): Golf {
     p.x = x; p.z = z; p.y = y; p.yaw = yaw;
   }
   function standAtBall(s: RoundState): void {
-    // Beside the ball on its left (left of the aim), facing the aim. A tee on a raised pad (the shed roof) keeps the gnome up there.
-    const spot = nudgeOffMarkers(s.ball.x + Math.cos(s.aimYaw) * 0.6, s.ball.z - Math.sin(s.aimYaw) * 0.6, markerSpots[s.hole] ?? []);
-    putPlayer(spot.x, spot.z, s.aimYaw, HOLES[s.hole].teeY ?? 0);
+    // The side-on stance for the aim (swingPose). A tee on a raised pad (the shed roof) keeps the gnome up there.
+    const st = stanceSpot(s.ball.x, s.ball.z, s.aimYaw);
+    const spot = nudgeOffMarkers(st.x, st.z, markerSpots[s.hole] ?? []);
+    putPlayer(spot.x, spot.z, st.yaw, HOLES[s.hole].teeY ?? 0);
   }
   function endRound(): void {
     setActivityOn('golf', false);
@@ -250,6 +251,7 @@ export function installGolf(deps: GolfDeps, opts?: GolfOpts): Golf {
     aimHold = 0;
     cardOpen = false;
     hud.card(null);
+    hud.ballPointer(null);
     hud.show(false);
     view.update(0, null);
   }
@@ -275,7 +277,13 @@ export function installGolf(deps: GolfDeps, opts?: GolfOpts): Golf {
       if (e.kind === 'shot') swingPose.swing();
       if (e.kind === 'shot') playAt(e.club === 'PT' ? 'golf-putt' : 'golf-tock', ballWorld(s));
       else if (e.kind === 'water') playAt('golf-splash-reed', ballWorld(s));
-      else if (e.kind === 'holed') {
+      if (e.kind === 'rest' || e.kind === 'water') {
+        // HB2: the ball came to rest far from the gnome (or the cart): say how far, and how to get there.
+        const from = deps.player.vehicle ?? deps.player;
+        const m = Math.hypot(from.x - s.ball.x, from.z - s.ball.z);
+        if (m > 30) toast(`Your ball: ${Math.round(m)} m away. Tap "To my ball" or take a cart.`);
+      }
+      if (e.kind === 'holed') {
         playAt('golf-cup', ballWorld(s));
         store.recordHole(e.hole, e.strokes, e.par);
         if (e.strokes === 1) deps.unlock(GOLF_ACH.ace);
@@ -326,6 +334,13 @@ export function installGolf(deps: GolfDeps, opts?: GolfOpts): Golf {
       if (s.phase !== 'walk') return;
       const pin = HOLES[s.hole].pin;
       const yaw = Math.atan2(pin.x - s.ball.x, pin.z - s.ball.z);
+      const v = deps.player.vehicle;
+      if (v && v.kind === 'golf-cart' && v.driver === 'player') {
+        // HB2: drive the cart up beside the ball (3 m to its left, on the ball-to-pin line), facing the pin.
+        putPlayer(s.ball.x + Math.cos(yaw) * 3, s.ball.z - Math.sin(yaw) * 3, yaw);
+        toast('Hop out to play your ball.');
+        return;
+      }
       const b = behind(s.ball.x, s.ball.z, yaw, 1.5);
       putPlayer(b.x, b.z, yaw);
     } else if (a === 'quit') api.quitRound();
@@ -356,9 +371,13 @@ export function installGolf(deps: GolfDeps, opts?: GolfOpts): Golf {
     handleEvents(tickRound(s, dt));
     if (addressing()) standAtBall(s);
     const atBall = addressing() || (s.phase === 'walk' && Math.hypot(p.x - s.ball.x, p.z - s.ball.z) <= ADDRESS_RANGE);
-    hud.set(hudView(s, atBall));
+    hud.set({ ...hudView(s, atBall), club: s.club, inCart: !!v && v.kind === 'golf-cart' });
     view.update(dt, s);
-    if (p.model) swingPose.apply(p.model, s.phase, s.phase === 'swing' ? Math.min(1, s.swing.marker) : 0, dt);
+    if (p.model) swingPose.apply(p.model, s.phase, s.phase === 'swing' ? Math.min(1, s.swing.marker) : 0, dt, s.club);
+    const from = v ?? p;
+    const innerW = typeof window !== 'undefined' ? window.innerWidth : 960;
+    const innerH = typeof window !== 'undefined' ? window.innerHeight : 600;
+    hud.ballPointer(view.pointer(s, { x: from.x, z: from.z }, innerW, innerH));
   }
 
   // ---- Prompts ----
@@ -441,6 +460,7 @@ export function installGolf(deps: GolfDeps, opts?: GolfOpts): Golf {
     update(dt: number, inp: InputState) {
       t += dt;
       yard.update(dt, t);
+      ground.update(dt, t);
       bottom.update(dt, t);
       life.update(dt, t, deps.player.x, deps.player.z);
       syncT += dt;
@@ -468,7 +488,10 @@ export function installGolf(deps: GolfDeps, opts?: GolfOpts): Golf {
       const out: Blip[] = [{ x: CLUBHOUSE.x, z: CLUBHOUSE.z, kind: 'golf', label: 'Hedgeworth Links', color: PLACE_STYLE.golf.color }];
       if (round) {
         const h = HOLES[round.hole];
-        if (round.phase === 'walk') out.push({ x: round.ball.x, z: round.ball.z, kind: 'objective', quest: 'Your ball', color: '#ffffff' });
+        if (['walk', 'aim', 'swing', 'flight'].includes(round.phase)) {
+          const bw = ballWorld(round);
+          out.push({ x: bw.x, z: bw.z, kind: 'objective', quest: 'Your ball', color: '#ffffff' });
+        }
         out.push({ x: h.pin.x, z: h.pin.z, kind: 'objective', quest: `Hole ${h.number}`, color: '#ff5a3c' });
       }
       return out;

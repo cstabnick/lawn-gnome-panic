@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/lore/rulings.md#r-180, docs/design/gnome-theft-auto/characters.md]
 related: [reginald-vance, patio-heights]

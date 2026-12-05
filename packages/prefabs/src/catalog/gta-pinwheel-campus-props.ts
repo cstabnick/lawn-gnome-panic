@@ -10,17 +10,18 @@ export const GTA_PINWHEEL_CAMPUS_PROPS: readonly PrefabDef[] = [
     examine: [
       'A white pole with red bands rising from a square plinth, with a ladder up one side and a fat hub at the top, like a clock that has given up.',
       'Saying: a pinwheel never asks which way the wind is blowing. It turns, and the wind, being polite, follows.',
-      'Tip: the little door at the foot is for Ridge engineers only. Ragwort Coilspring says so, and he says it naturally.',
+      'Tip: the little door at the foot is for Ridge engineers only. Ragwort Coilspring says so, and she says it naturally.',
       'Joke: the HOA re-cabled the Ridge and sent a letter about the ladder. Nobody has climbed the ladder since, out of respect.',
-      'Ragwort Coilspring has named this one Big Red. The hub has been asked to keep the name in mind.',
+      'Ragwort Coilspring has painted a name on the plinth. Only she knows what it means.',
     ],
     parts: [
-      { s: 'box', d: [2.0, 0.5, 2.0], at: [0, 0.25, 0], c: 'stone' },                                      // plinth
-      { s: 'cyl', d: [0.3, 0.35, 6.0], at: [0, 3.5, 0], c: 'white', seg: 8 },                              // pole, lower
-      { s: 'cyl', d: [0.2, 0.3, 5.5], at: [0, 9.25, 0], c: 'white', seg: 8 },                              // pole, upper
-      { s: 'cyl', d: [0.37, 0.37, 0.3], at: [0, 2.0, 0], c: 'red', seg: 8 },                               // red band
-      { s: 'cyl', d: [0.37, 0.37, 0.3], at: [0, 4.5, 0], c: 'red', seg: 8 },                               // red band
-      { s: 'cyl', d: [0.29, 0.29, 0.3], at: [0, 9.0, 0], c: 'red', seg: 8 },                               // red band, upper
+      { s: 'box', d: [2.0, 0.2, 2.0], at: [0, 0.1, 0], c: 'sand' },                                        // plinth, lower step
+      { s: 'box', d: [1.7, 0.3, 2.0], at: [0, 0.35, 0], c: 'chalk' },                                      // plinth, top block (front face z 1.0)
+      { s: 'cyl', d: [0.3, 0.35, 6.0], at: [0, 3.5, 0], c: 0xffffff, seg: 8 },                             // pole, lower
+      { s: 'cyl', d: [0.2, 0.3, 5.5], at: [0, 9.25, 0], c: 0xffffff, seg: 8 },                             // pole, upper
+      { s: 'cyl', d: [0.37, 0.37, 0.3], at: [0, 2.0, 0], c: 0xd8342c, seg: 8 },                            // red band
+      { s: 'cyl', d: [0.37, 0.37, 0.3], at: [0, 4.5, 0], c: 0xd8342c, seg: 8 },                            // red band
+      { s: 'cyl', d: [0.29, 0.29, 0.3], at: [0, 9.0, 0], c: 0xd8342c, seg: 8 },                            // red band, upper
       { s: 'box', d: [0.45, 0.9, 0.04], at: [0, 0.95, 0.36], c: 'iron-dark' },                             // maintenance door
       { s: 'box', d: [0.05, 5.5, 0.05], at: [0.5, 3.25, 0.15], c: 'iron' },                               // ladder rail
       { s: 'box', d: [0.05, 5.5, 0.05], at: [0.5, 3.25, -0.15], c: 'iron' },                              // ladder rail
@@ -29,8 +30,8 @@ export const GTA_PINWHEEL_CAMPUS_PROPS: readonly PrefabDef[] = [
       { s: 'box', d: [0.2, 0.04, 0.36], at: [0.5, 3.5, 0], c: 'iron' },                                    // ladder rung
       { s: 'box', d: [0.2, 0.04, 0.36], at: [0.5, 4.5, 0], c: 'iron' },                                    // ladder rung
       { s: 'box', d: [0.2, 0.04, 0.36], at: [0.5, 5.5, 0], c: 'iron' },                                    // ladder rung
-      { s: 'cyl', d: [0.5, 0.5, 1.0], at: [0, 12, 0.1], rot: [90, 0, 0], c: 'white', seg: 10 },            // hub housing, front face z 0.6
-      { s: 'cyl', d: [0.3, 0.3, 0.06], at: [0, 12, 0.63], rot: [90, 0, 0], c: 'red', seg: 8 },             // hub cap
+      { s: 'cyl', d: [0.5, 0.5, 1.0], at: [0, 12, 0.1], rot: [90, 0, 0], c: 0xffffff, seg: 10 },           // hub housing, front face z 0.6
+      { s: 'cyl', d: [0.3, 0.3, 0.06], at: [0, 12, 0.63], rot: [90, 0, 0], c: 0xd8342c, seg: 8 },          // hub cap
     ],
   },
   {
@@ -38,24 +39,27 @@ export const GTA_PINWHEEL_CAMPUS_PROPS: readonly PrefabDef[] = [
     tags: ['gta', 'pinwheel', 'wind', 'ridge', 'rotor', 'vane', 'blade', 'spin', 'giant', 'garden', 'windmill'], emoji: [],
     tint: 'red', trim: 'yellow',
     pivots: { hub: [0, 4.5, 0] },
-    about: 'Gnome Theft Auto: the Giant Pinwheel Rotor, authored at half size (the game uses radius 9 at scale 2). Four curled vanes in the x-y plane facing +z, alternating tint and trim, around a white pin. Its centre is the pivot `hub` at local (0, 4.5, 0); the game spins it about that point.',
+    about: 'Gnome Theft Auto: the Giant Pinwheel Rotor, authored at half size (the game uses radius 9 at scale 2). Four folded triangular sails in the x-y plane facing +z, alternating tint and white, around a big brass pin. Its centre is the pivot `hub` at local (0, 4.5, 0); the game spins it about that point.',
     examine: [
-      'Four curled vanes of painted tin, red and yellow in turn, folded like a paper windmill and wide enough to shade a shed.',
+      'Four folded sails of painted tin, colour and white in turn, creased like a paper windmill and wide enough to shade a shed.',
       'Saying: a pinwheel does not hurry. It goes round exactly as often as the wind insists, and a little more when it is watched.',
       'Tip: when the wind picks up, the rotor goes round faster than it looks from below. Stand well back and count the vanes.',
       'Joke: the rotor lights Turfton\'s lamps and neon, and Turfton has never once thanked it, which the rotor has taken very calmly.',
-      'Ragwort Coilspring has named every vane. Red One is the bossiest, and Yellow Two is not on speaking terms with it.',
+      'Ragwort Coilspring has painted a name on every vane. Only she knows what Red One did to deserve it.',
     ],
     parts: [
-      { s: 'box', d: [2.4, 0.8, 0.3], at: [1.2, 4.5, 0], rot: [0, 0, 25], c: 'tint', group: 'hub' },     // vane 1, root
-      { s: 'box', d: [1.6, 0.7, 0.3], at: [3.64, 4.5, 0], rot: [0, 0, -35], c: 'tint', group: 'hub' },   // vane 1, curled tip
-      { s: 'box', d: [2.4, 0.8, 0.3], at: [0, 5.7, 0.05], rot: [0, 0, 115], c: 'trim', group: 'hub' },     // vane 2, root
-      { s: 'box', d: [1.6, 0.7, 0.3], at: [0, 8.14, 0.05], rot: [0, 0, 55], c: 'trim', group: 'hub' },     // vane 2, curled tip
-      { s: 'box', d: [2.4, 0.8, 0.3], at: [-1.2, 4.5, 0], rot: [0, 0, 205], c: 'tint', group: 'hub' },  // vane 3, root
-      { s: 'box', d: [1.6, 0.7, 0.3], at: [-3.64, 4.5, 0], rot: [0, 0, 145], c: 'tint', group: 'hub' }, // vane 3, curled tip
-      { s: 'box', d: [2.4, 0.8, 0.3], at: [0, 3.3, 0.05], rot: [0, 0, 295], c: 'trim', group: 'hub' },     // vane 4, root
-      { s: 'box', d: [1.6, 0.7, 0.3], at: [0, 0.86, 0.05], rot: [0, 0, 235], c: 'trim', group: 'hub' },    // vane 4, curled tip (lowest point y 0)
-      { s: 'ball', d: [0.14], at: [0, 4.5, 0.12], c: 'white', seg: 8, group: 'hub' },                   // pin cap
+      // Four right-triangle sails (thin wedges) in a pinwheel spiral, each curling forward (+z) at its outer corner; a smaller
+      // folded flap in the other colour lies on each, so the colours alternate tint / white round the wheel. Lowest point y 0.
+      { s: 'wedge', d: [0.08, 2.5, 4.5], at: [2.25, 5.72, 0.27], rot: [12.61, 90, 0], c: 'tint', group: 'hub' },     // sail 1
+      { s: 'wedge', d: [0.08, 1.35, 2.4], at: [2.9, 5.28, 0.36], rot: [18.33, 90, 0], c: 0xfbfbf8, group: 'hub' },   // sail 1, folded flap
+      { s: 'wedge', d: [0.08, 2.5, 4.5], at: [-1.22, 6.75, 0.27], rot: [-90, 0, 102.61], c: 0xfbfbf8, group: 'hub' }, // sail 2
+      { s: 'wedge', d: [0.08, 1.35, 2.4], at: [-0.78, 7.4, 0.36], rot: [-90, 0, 108.33], c: 'tint', group: 'hub' },  // sail 2, folded flap
+      { s: 'wedge', d: [0.08, 2.5, 4.5], at: [-2.25, 3.28, 0.27], rot: [167.39, -90, 0], c: 'tint', group: 'hub' },  // sail 3
+      { s: 'wedge', d: [0.08, 1.35, 2.4], at: [-2.9, 3.72, 0.36], rot: [161.67, -90, 0], c: 0xfbfbf8, group: 'hub' }, // sail 3, folded flap
+      { s: 'wedge', d: [0.08, 2.5, 4.5], at: [1.22, 2.25, 0.27], rot: [90, 0, -77.39], c: 0xfbfbf8, group: 'hub' },  // sail 4
+      { s: 'wedge', d: [0.08, 1.35, 2.4], at: [0.78, 1.6, 0.36], rot: [90, 0, -71.67], c: 'tint', group: 'hub' },    // sail 4, folded flap
+      { s: 'cyl', d: [0.7, 0.7, 0.3], at: [0, 4.5, 0.1], rot: [90, 0, 0], c: 0xfbfbf8, seg: 12, group: 'hub' },      // hub disc joining the sails
+      { s: 'ball', d: [0.45], at: [0, 4.5, 0.5], c: 'brass', seg: 10, group: 'hub' },                                 // pin cap
     ],
   },
   {

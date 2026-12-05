@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Bodega and Sons, John Bodegas Shop]
 sources: [docs/design/gnome-theft-auto/world-lore.md, docs/design/gnome-theft-auto/brands.md, docs/lore/rulings.md#r-170]
@@ -25,6 +25,8 @@ Hand-painted sign taped over the register: *"BODEGA & SONS (NO SONS, JUST JOHN).
 ## In the games
 
 The walk-in interior (R-170, `docs/lore/rulings.md#r-170`) is a narrow shop inside the overturned watering can, on the block at x -90, z 90. The counter sits on the north wall with Asphalt asleep on it, the Acorn-Cola tower that fell over lies where it dropped, and Mossley's abandoned grid-survey table stands by the door.
+
+It is stocked like a shop: two shelves of tins and boxes with price tags ("3 ACORNS", "ASK JOHN"), an Acorn-Cola cooler wearing the "LUKEWARM AS ADVERTISED" sticker, scratch cards on the counter and a Tattler rack by the door (R-263).
 
 ## Everyday
 

@@ -6,7 +6,7 @@ Watch it at `http://localhost:5310/?no-intro&cutscene=m46-starfall-at-the-anthil
 | --- | --- |
 | Scene | `m46-starfall-at-the-anthill-p2-intro` in `src/cutscene/scenes/story/m46-starfall-at-the-anthill.ts` |
 | Played by | quest `m46-starfall-at-the-anthill-p2` (The Sugar Toll) as its intro, taken at the ants' north door (giver `anthill-north-door`) |
-| Kind and length | `intro`, aim 30-60 s; 39.5 s, no faults |
+| Kind and length | `intro`, aim 30-60 s; about 49 s, no faults |
 | Where, when | stage `anthill-north-door` (the lawn below the round plank door in the mound's foot); night |
 | Before / after | before: p1, across the quad in the gown. After: a barrow of sugar from behind the Trencher, then pay the ant |
 
@@ -39,10 +39,10 @@ The university forgot it was a tenant; Betony did not. She treats the ant as a p
 | # | Beat | What happens (picture first, then words) |
 | --- | --- | --- |
 | 1 | Hook | Tap, tap, tap. The ant's own eye line: the landlord on its step, the bowl at its feet |
-| 2 | Setup | Pip at arm's length: "Ants. I do not like ants." "That one is holding a bowl at me." Betony: "It is the landlord." |
+| 2 | Setup | Pip at arm's length: "Ants. Lots of ants. I don't like ants." "That one's holding a bowl at me!" Betony: "It's the landlord." Then (FX23, G11#31) why Pip is here at all: "Pip. Why are you here?" "Tansy sent me on the Snail-Coach. She said you'd forget the sugar." A look. "I forgot the sugar." |
 | 3 | The rent | "Late with what?" "Sugar. A bowl a night. Nobody goes up the mound unpaid." |
-| 4 | Turn | Back on the ant: one tap, and it has turned to point at the campus. "It is pointing. Why is it pointing?" "At the Trencher." |
-| 5 | The job | Push-in: "Take a barrow from behind it. Fill it. Do not spill." |
+| 4 | Turn | Back on the ant: one tap, and it has turned to point at the campus. "It's pointing! Why's it pointing?" "At the Trencher." |
+| 5 | The job | Push-in: "Take a barrow from behind it. Fill it. Don't spill." |
 | 6 | Button | Pip raises a fist to knock; the ant turns back and taps once; Pip flinches |
 
 ## 6. Shot list
@@ -62,11 +62,14 @@ The university forgot it was a tenant; Betony did not. She treats the ant as a p
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Pip | Ants. I do not like ants. | the outline's line |
-| Pip | That one is holding a bowl at me. Why a bowl? | the second sentence answers nothing |
-| Betony | It is the landlord. The university is late again. | lore: the ants are landlords |
+| Pip | Ants. Lots of ants. I don't like ants. | the outline's line |
+| Pip | That one's holding a bowl at me! Why a bowl? | the second sentence answers nothing |
+| Betony | It's the landlord. The university's late again. | lore: the ants are landlords |
+| You | Pip. Why are you here? | FX23 (D47, G11#31): the player asks what everyone was thinking |
+| Pip | Tansy sent me on the Snail-Coach. She said you'd forget the sugar. | the crew's split, paid off: Tansy is still running things |
+| Pip | I forgot the sugar. | his tic: the second sentence undoes the first |
 | Betony | Sugar. A bowl a night. Nobody goes up the mound unpaid. | the rule |
-| Betony | At the Trencher. That is where the sugar is kept. | the one place name |
+| Betony | At the Trencher. That's where the sugar's kept. | the one place name |
 | Pip | Or we could just knock? | the button's set-up |
 
 The ants never speak (the parts table): the ant's lines are taps.

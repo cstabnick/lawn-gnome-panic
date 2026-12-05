@@ -30,6 +30,8 @@ const SIZE = 1024;
 const TILE = 256;
 const WARM = ['#ffd27a', '#ffc46b', '#ffe9b0'];
 const COOL = '#bfe3ff';
+/** Ground-floor shop and lobby glass at night (G1#27): warm, like the street lamps. */
+const SHOP_GLOW = '#ffd9a0';
 const SILL = '#f4f1ea';
 
 type Ctx = CanvasRenderingContext2D;
@@ -336,7 +338,19 @@ function paintTerracotta(t: Tile): void {
 function paintShops(t: Tile): void {
   wall(t, '#c9b79c');
   fillR(t.d, 0, 77, TILE, 22, '#2a2d33');
-  for (const x of [14, 156]) win(t, x, 104, 86, 132, true);
+  // G1#27 (FX08): the shop windows glow a warm 0xffd9a0, not a flat full-bright slab: each window is three panes split by
+  // dark mullions, and only some panes are lit (about half), some of those dimmed.
+  for (const x of [14, 156]) {
+    glass(t, x, 104, 86, 132, true, false);
+    for (let i = 0; i < 3; i++) {
+      const r = t.rnd();
+      if (r < 0.5) continue;
+      t.g.globalAlpha = r < 0.75 ? 0.35 : 0.7;
+      fillR(t.g, x + i * 29, 104, 28, 132, SHOP_GLOW);
+      t.g.globalAlpha = 1;
+    }
+    for (const mx of [x + 27, x + 56]) both(t, mx, 104, 3, 132, '#1f1a16', '#000');
+  }
   // Display shapes inside the windows (day only).
   fillR(t.d, 26, 206, 24, 30, '#8a5a3a');
   fillR(t.d, 60, 220, 20, 16, '#c9a27a');
@@ -370,10 +384,20 @@ function paintLobby(t: Tile): void {
   gl.addColorStop(1, '#2f4656');
   t.d.fillStyle = gl;
   t.d.fillRect(8, 90, 240, 148);
-  t.g.globalAlpha = 0.8;
-  fillR(t.g, 8, 90, 240, 148, '#e8f4ff');
+  // G1#27 (FX08): a lobby at night is a few warm bays, not one pale-cyan slab: two of the four bays lit (one dimmer),
+  // the others a faint glow, and the mullions darker.
+  const bays: [number, number][] = [[8, 52], [64, 60], [128, 60], [192, 56]];
+  const lit = [0.7, 0.4, 0.08, 0.08];
+  for (let i = lit.length - 1; i > 0; i--) {
+    const j = Math.floor(t.rnd() * (i + 1));
+    [lit[i], lit[j]] = [lit[j], lit[i]];
+  }
+  bays.forEach(([bx, bw], i) => {
+    t.g.globalAlpha = lit[i];
+    fillR(t.g, bx, 90, bw, 148, SHOP_GLOW);
+  });
   t.g.globalAlpha = 1;
-  for (const x of [60, 124, 188]) both(t, x, 90, 4, 148, '#2e3840', '#000');
+  for (const x of [60, 124, 188]) both(t, x, 90, 4, 148, '#161c21', '#000');
   // Double doors in the middle bay: dark glass with a brass push bar.
   fillR(t.d, 100, 150, 56, 88, '#1e2a32');
   fillR(t.d, 127, 150, 2, 88, '#8a8f94');

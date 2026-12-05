@@ -30,6 +30,10 @@ export const SPACING_R: Readonly<Record<string, number>> = {
   'capwood-puffball': 1.1,
 };
 
+/** The fairy ring's toadstools: how many, and the radius they stand on (inside the dark-grass annulus, r 11.6-13.4). */
+export const RING_TOADSTOOLS = 32;
+export const RING_R = 12.5;
+
 const CAP_TINTS = [0xc8382e, 0xd9622b, 0xb5652a, 0xa8442a, 0xe0842f, 0x8a4b2a, 0xcf4a2c];
 
 export interface CapwoodPlan {
@@ -38,6 +42,16 @@ export interface CapwoodPlan {
   vignettes: Vignette[];
   residents: AmbientGnomeDef[];
 }
+
+/** One moss patch of the forest floor: the decal in forest.ts draws these (metres). */
+export interface FloorPatch { x: number; z: number; r: number }
+/** The moss and leaf-litter patches of the forest floor: one per clump plus joining patches (off the road, off the Great Ring). */
+export const FOREST_FLOOR: FloorPatch[] = [];
+/** Clearings left bare of stems and moss (bright meadow): the picnic glade and a glade in the south. The ring and the hut have their own keep-outs. */
+export const CLEARINGS: readonly { x: number; z: number; r: number }[] = [
+  { x: 231, z: -1100, r: 13 },
+  { x: 275, z: -1235, r: 12 },
+];
 
 /** Props that were placed by hand (the keep-outs do not apply to them). */
 export const HAND_PLACED = new Set<PlanProp>();
@@ -88,10 +102,11 @@ function buildPlan(): CapwoodPlan {
     hand({ id: 'capwood-stage-flag', x: sp.x + 1.7, z: sp.z + 0.9, scale: 0.5, tint: 0xffffff, yaw: i * 0.9 });
   });
 
-  // ---- The Great Ring: sixteen glowing toadstools round the clearing ----
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2;
-    hand({ id: 'mushroom-lamp', x: GREAT_RING.x + Math.cos(a) * 12, z: GREAT_RING.z + Math.sin(a) * 12, scale: 1.8, yaw: a });
+  // ---- The Great Ring: a clear circle of small, uniform, pale-capped toadstools (the folk fairy ring) ----
+  for (let k = 0; k < RING_TOADSTOOLS; k++) {
+    const a = (k / RING_TOADSTOOLS) * Math.PI * 2;
+    // The small squat cap (a tintable pale bolete) at one-fifth size: a uniform cream toadstool, no collider.
+    hand({ id: 'capwood-toadstool-squat', x: GREAT_RING.x + Math.cos(a) * RING_R, z: GREAT_RING.z + Math.sin(a) * RING_R, scale: 0.22, tint: 0xf3e3d0, yaw: a });
   }
 
   // ---- Story vignettes ----
@@ -124,13 +139,15 @@ function buildPlan(): CapwoodPlan {
     id: 'half-dug-hole', name: 'The Half-Dug Hole', x: 165.5, z: -1235,
     story: 'Someone started a hole by a stump and left the spade standing in it. The Tall-One wood sign is flat on the moss, and the heap of spoil is a little too tidy to be the whole story.',
   });
-  // 4. The photographer's spot: tripod and folding stool aimed at the Great Ring.
+  // 4. The Glow Jar: a spore-sweeper's broom against a cap by the Great Ring, and an open jar waiting on a stool.
   const ringYaw = faceYaw(172, -1106, GREAT_RING.x, GREAT_RING.z);
-  hand({ id: 'camera-tripod', x: 172, z: -1106, yaw: ringYaw, scale: 1.1 });
+  stem('capwood-toadstool-tall', 176, -1099, 0.9, 0xa8442a, 0.7);
+  hand({ id: 'broom', x: 176, z: -1100.15, rot: [0.3, 0, 0], scale: 1.1 });
   hand({ id: 'stool', x: 170.3, z: -1104.4, yaw: ringYaw, scale: 0.9 });
+  hand({ id: 'specimen-jar', x: 170.3, z: -1104.4, y: 0.36, yaw: ringYaw, scale: 0.7 });
   vignettes.push({
-    id: 'ring-watcher', name: "The Photographer's Spot", x: 171.2, z: -1105.2,
-    story: 'A tripod and a folding stool are aimed at the Great Ring. The stool is worn smooth: its owner has sat here a great many nights, and has not yet got the photograph.',
+    id: 'glow-jar', name: 'The Glow Jar', x: 172.5, z: -1103,
+    story: 'A spore-sweeper\'s broom leans on a cap by the Great Ring, and on the stool beside it a jar with its lid off waits for the glow. The broom belongs to Bracken Pell. The jar belongs to Orris, who has been waiting for it to be worth closing.',
   });
   // 5. The Warden's fine board and the acorn sacks beside it.
   hand({ id: 'notice-board', x: 368, z: -1252, yaw: Math.PI, scale: 1.1 });
@@ -175,41 +192,116 @@ function buildPlan(): CapwoodPlan {
     for (const o of stems) if (Math.hypot(x - o.x, z - o.z) < o.r + r + 1) return false;
     return true;
   };
-  const scatter = (id: string, count: number, scaleOf: (u: number) => number, tinted: boolean): void => {
+  // Stems come in clumps of 3-7 round a centre, one tint family per clump; a few clumps are giants (8-12 m caps that
+  // close overhead). The clump centres are density-weighted, spaced apart, and keep out of the clearings.
+  const inClearing = (x: number, z: number, pad: number): boolean => CLEARINGS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + pad);
+  const handPts = props.map((p) => ({ x: p.x, z: p.z }));
+  const centres: { x: number; z: number; giant: boolean }[] = [];
+  const GIANT_CLUMPS = 5, CLUMPS = 50;
+  for (let tries = 0; tries < 20000 && centres.length < CLUMPS; tries++) {
+    const x = FOREST_RECT.minX + rng() * (FOREST_RECT.maxX - FOREST_RECT.minX);
+    const z = FOREST_RECT.minZ + rng() * (FOREST_RECT.maxZ - FOREST_RECT.minZ);
+    const giant = centres.length < GIANT_CLUMPS;
+    if (rng() > density(x, z) * (giant ? 1.2 : 1.6) - (giant ? 0.35 : 0)) continue;
+    if (inClearing(x, z, 4) || !free(x, z, 3)) continue;
+    if (centres.some((c) => Math.hypot(c.x - x, c.z - z) < (giant ? 20 : 12))) continue;
+    centres.push({ x, z, giant });
+  }
+  const KINDS: readonly [string, number][] = [['capwood-toadstool-tall', 0.14], ['capwood-toadstool-squat', 0.42], ['capwood-toadstool-cluster', 0.32], ['capwood-puffball', 0.12]];
+  const pickKind = (): string => {
+    let u = rng();
+    for (const [id, wt] of KINDS) { if (u < wt) return id; u -= wt; }
+    return 'capwood-toadstool-cluster';
+  };
+  const scaleFor = (id: string, giant: boolean): number => {
+    if (id === 'capwood-toadstool-tall') return giant ? 1 + rng() * 0.35 : 0.7 + rng() * 0.3;
+    return id === 'capwood-puffball' ? 0.8 + rng() * 0.6 : 0.8 + rng() * 0.5;
+  };
+  for (const c of centres) {
+    const n = 3 + Math.floor(rng() * 5);
+    const family = Math.floor(rng() * CAP_TINTS.length);
+    let giants = c.giant ? 2 + Math.floor(rng() * 2) : 0;
     let placed = 0;
-    for (let tries = 0; tries < 4000 && placed < count; tries++) {
-      const x = FOREST_RECT.minX + rng() * (FOREST_RECT.maxX - FOREST_RECT.minX);
-      const z = FOREST_RECT.minZ + rng() * (FOREST_RECT.maxZ - FOREST_RECT.minZ);
-      if (rng() > density(x, z)) continue;
-      const s = scaleOf(rng());
+    for (let k = 0; k < n * 6 && placed < n; k++) {
+      const id = giants > 0 ? 'capwood-toadstool-tall' : pickKind();
+      const s = scaleFor(id, giants > 0);
       const r = SPACING_R[id] * (id === 'capwood-toadstool-tall' ? 1 : s);
-      if (!free(x, z, r)) continue;
+      const ang = rng() * Math.PI * 2, dist = placed === 0 ? rng() * 1.5 : 3 + rng() * (c.giant ? 4 : 3.5);
+      const x = c.x + Math.cos(ang) * dist, z = c.z + Math.sin(ang) * dist;
+      if (inClearing(x, z, 1) || !free(x, z, r)) continue;
       stems.push({ x, z, r });
       props.push({
         id, x, z, yaw: rng() * Math.PI * 2, scale: s,
-        tint: tinted ? CAP_TINTS[Math.floor(rng() * CAP_TINTS.length)] : undefined,
+        tint: id === 'capwood-puffball' ? undefined : CAP_TINTS[(family + (rng() < 0.3 ? 1 : 0)) % CAP_TINTS.length],
         solid: stemSolid(id, s),
       });
+      if (giants > 0) giants--;
       placed++;
     }
+  }
+
+  // ---- Floor dressing: logs, ferns and moss tufts round the clumps, off the road, the spots and the ring ----
+  const dressFree = (x: number, z: number, clear: number): boolean => {
+    if (x < FOREST_RECT.minX + 3 || x > FOREST_RECT.maxX - 3 || z < FOREST_RECT.minZ + 3 || z > FOREST_RECT.maxZ - 3) return false;
+    if (nearTrack(x, z, 3.5) || inClearing(x, z, -2)) return false;
+    if (Math.hypot(x - WARDEN_HUT.x, z - WARDEN_HUT.z) < KEEP.hut) return false;
+    if (Math.hypot(x - GREAT_RING.x, z - GREAT_RING.z) < GREAT_RING.r + KEEP.ringExtra) return false;
+    if (Math.hypot(x - WARDEN_DOOR.x, z - WARDEN_DOOR.z) < 6) return false;
+    for (const sp of CAP_COUNT_SPOTS) if (Math.hypot(x - sp.x, z - sp.z) < KEEP.spot) return false;
+    for (const o of stems) if (Math.hypot(x - o.x, z - o.z) < o.r * 0.6 + 0.6 + clear) return false;
+    for (const h of handPts) if (Math.hypot(x - h.x, z - h.z) < 1.6 + clear) return false;
+    return true;
   };
-  scatter('capwood-toadstool-tall', 20, (u) => 0.7 + u * 0.6, true);
-  scatter('capwood-toadstool-squat', 35, (u) => 0.8 + u * 0.5, true);
-  scatter('capwood-toadstool-cluster', 45, (u) => 0.8 + u * 0.5, true);
-  scatter('capwood-puffball', 15, (u) => 0.8 + u * 0.6, false);
-  // Small filler: red mushrooms and the odd mushroom lamp, no colliders.
-  const filler = (id: string, count: number, lo: number, hi: number): void => {
+  const dress = (id: string, count: number, clear: number, make: () => Partial<PlanProp>): void => {
     let placed = 0;
     for (let tries = 0; tries < 3000 && placed < count; tries++) {
-      const x = FOREST_RECT.minX + rng() * (FOREST_RECT.maxX - FOREST_RECT.minX);
-      const z = FOREST_RECT.minZ + rng() * (FOREST_RECT.maxZ - FOREST_RECT.minZ);
-      if (rng() > density(x, z) || !free(x, z, 0.4)) continue;
-      props.push({ id, x, z, yaw: rng() * Math.PI * 2, scale: lo + rng() * (hi - lo) });
+      const c = centres[Math.floor(rng() * centres.length)];
+      const ang = rng() * Math.PI * 2, dist = 2 + rng() * 10;
+      const x = c.x + Math.cos(ang) * dist, z = c.z + Math.sin(ang) * dist;
+      if (!dressFree(x, z, clear)) continue;
+      props.push({ id, x, z, ...make() });
+      handPts.push({ x, z });
       placed++;
     }
   };
-  filler('red-mushroom', 40, 2, 3.2);
-  filler('mushroom-lamp', 10, 1, 1.5);
+  dress('fallen-log', 13, 2.2, () => { const yaw = rng() * Math.PI; return { y: -0.1 - rng() * 0.08, rot: [0, yaw, (rng() - 0.5) * 0.2], scale: 1.4 + rng() * 0.6 }; });
+  dress('fern-clump', 46, 0.3, () => ({ yaw: rng() * Math.PI * 2, scale: 2.4 + rng() * 1.6 }));
+  dress('giant-fern', 14, 0.6, () => ({ yaw: rng() * Math.PI * 2, scale: 1.3 + rng() * 0.9 }));
+  dress('moss-clump', 44, 0.3, () => ({ yaw: rng() * Math.PI * 2, scale: 4 + rng() * 3 }));
+  // Small filler: red mushrooms between the clumps, no colliders.
+  let reds = 0;
+  for (let tries = 0; tries < 3000 && reds < 40; tries++) {
+    const x = FOREST_RECT.minX + rng() * (FOREST_RECT.maxX - FOREST_RECT.minX);
+    const z = FOREST_RECT.minZ + rng() * (FOREST_RECT.maxZ - FOREST_RECT.minZ);
+    if (rng() > density(x, z) || !free(x, z, 0.4) || inClearing(x, z, 0)) continue;
+    props.push({ id: 'red-mushroom', x, z, yaw: rng() * Math.PI * 2, scale: 2 + rng() * 1.2 });
+    reds++;
+  }
+
+  // ---- The floor patches: one per clump, plus joining patches between near neighbours. Each is cut back until it
+  // clears the road, the ring and the clearings, so the decal never lies on them. ----
+  const fit = (x: number, z: number, want: number): number => {
+    for (let r = want; r >= 5.5; r -= 1.5) {
+      if (nearTrack(x, z, r + 1.5)) continue;
+      if (Math.hypot(x - GREAT_RING.x, z - GREAT_RING.z) - r < GREAT_RING.r + 1) continue;
+      if (CLEARINGS.some((c) => Math.hypot(x - c.x, z - c.z) - r < c.r - 2)) continue;
+      if (Math.hypot(x - WARDEN_HUT.x, z - WARDEN_HUT.z) - r < 8) continue;
+      return r;
+    }
+    return 0;
+  };
+  for (const c of centres) {
+    const r = fit(c.x, c.z, 9 + rng() * 5);
+    if (r) FOREST_FLOOR.push({ x: c.x, z: c.z, r });
+  }
+  for (let i = 0; i < centres.length; i++) {
+    for (let j = i + 1; j < centres.length; j++) {
+      const a = centres[i], b = centres[j];
+      if (Math.hypot(a.x - b.x, a.z - b.z) > 26) continue;
+      const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, r = fit(mx, mz, 6 + rng() * 3);
+      if (r) FOREST_FLOOR.push({ x: mx, z: mz, r });
+    }
+  }
 
   // ---- Residents ----
   const residents: AmbientGnomeDef[] = [
@@ -229,9 +321,9 @@ function buildPlan(): CapwoodPlan {
       bubble: 'Shh. Not that one, it is bruised. This one has not noticed me yet.',
     },
     {
-      id: 'capwood-watcher', name: 'Orris Lens', x: 173.6, z: -1104, yaw: ringYaw, idle: 'point',
+      id: 'capwood-watcher', name: 'Orris Lens', x: 173.6, z: -1104, yaw: ringYaw, idle: 'look-around',
       look: { hat: 0x2e3a52, shirt: 0x5a5a66, pants: 0x2c2c34, skin: 0xd9a574, beard: 0x555555, glasses: true },
-      bubble: 'It glows at night. I am told it glows tonight. I have been told that for six years.',
+      bubble: 'Glow keeps in a jar for one night. I have been told it glows tonight. I have been told that for six years.',
     },
   ];
 

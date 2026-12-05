@@ -20,7 +20,7 @@ The gentle laugh before the act turns. Row 25 foretold the Even Cut; now the Flo
 | Character | Objective | Obstacle | Tactic(s) | Change by the end |
 | --- | --- | --- | --- | --- |
 | Saxifrage | save the Lady without moving the Flock | the Flock cannot move | sing-song ritual, "so it is stood" | hands the Lady over |
-| Godwit | understand | his own thought | blurts it | is told "Mind the cup", drops it |
+| Godwit | understand | his own thought | blurts it | is warned his cup is tilting, drops it |
 | Player | find out what the Flock is doing | none | flat questions | takes the job |
 
 ## 4. Subtext
@@ -34,13 +34,13 @@ The Flock stand for each other; the Lady was only ever the thing they face. The 
 | 2 | 5-9 | Row | along the row from the ground: six legs, the last leaning, correcting |
 | 3 | 9-20 | Setup | "You are late. The sun was on time." "What are they doing?" "Standing before the Lady." |
 | 4 | 20-32 | Turn | the Even Cut comes to Hedgeworth; the Flock will stand; not with the Lady in it |
-| 5 | 32-44 | Button | Godwit's thought ("who do we stand in front of?"); "Each other. Mind the cup."; the cup falls |
+| 5 | 32-44 | Button | Godwit's thought ("who do we stand in front of?"); "Each other." "Your cup is tilting."; the cup falls |
 
 ## 6. Shot list
 The Lady wide from the south; a low shot along the row; low MCUs of Saxifrage (the Lady behind her), eye MCUs of the player on one side of the line; a push-in at the turn; an MS; Godwit's turn to speak.
 
 ## 7. Dialogue pass
-Saxifrage six, player two, Godwit one. All under 16 words. "So it is stood" and "One is plenty" are her bible tics; "Brother Godwit. You have had a thought." from row 25 is not repeated.
+Saxifrage six, player two, Godwit one. All under 16 words. "So it is stood" is her bible tic, once here (FX23, D25: "One is plenty" and "Mind the ..." are not reused; the other leg is "for emergencies"); "Brother Godwit. You have had a thought." from row 25 is not repeated.
 
 ## 8. Music and sound
 `mystery`, then `warm` as she turns to the job; `water` bed; reeds, a creak from the Lady, a clink, a clatter; one `comic` stinger on the last wide.

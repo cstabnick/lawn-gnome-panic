@@ -21,6 +21,8 @@ import type { Blip, Box, World } from '../types';
 import type { Area, AreaDeps } from '../dirtCountry/types';
 import { buildBowlPlan } from './plan';
 import { STARTER_TOWER } from './spots';
+import { buildBowlSurface } from './surface';
+import { createImpound } from './impound';
 
 /** A deck in a prefab's own coordinates: surface height y, x and z ranges (front = +z). */
 interface LocalDeck { y: number; x0: number; x1: number; z0: number; z1: number }
@@ -58,7 +60,8 @@ export function createRutbottom(scene: THREE.Scene, world: World, deps: AreaDeps
   const boxes = world.boxes;
 
   // ---- Everything static, merged into cells; colliders from the plan ----------------------------------------------------
-  const placed: StaticPrefabPlacement[] = [];
+  // Ruts, mud, puddles and lip lines go into the scene; the clods join the static props below.
+  const placed: StaticPrefabPlacement[] = buildBowlSurface(scene);
   for (const p of [...plan.barriers, ...plan.props]) {
     placed.push({ id: p.id, x: p.x, y: heightAt(p.x, p.z) + (p.y ?? 0), z: p.z, yaw: p.yaw ?? 0, rot: p.rot, scale: p.scale, tint: p.tint, trim: p.trim });
     const so = p.solid;
@@ -102,6 +105,7 @@ export function createRutbottom(scene: THREE.Scene, world: World, deps: AreaDeps
   const clary = homeOf('clary');
   if (clary) registerHome({ ...clary, door: [STARTER_TOWER.x, STARTER_TOWER.z + 2.6, 0] });
 
+  const impound = createImpound(scene, world);
   const gnomes = createAmbientGnomes(scene, plan.residents);
   const crowd = createCrowd(scene, decks);
 
@@ -123,6 +127,7 @@ export function createRutbottom(scene: THREE.Scene, world: World, deps: AreaDeps
     update(dt, px, pz, night) {
       void night;
       gnomes.update(dt, px, pz);
+      impound.update(dt);
       // Speed from how far the player moved: a vehicle going past the stands flat out earns a cheer.
       const speed = dt > 0 && Number.isFinite(lastX) ? Math.hypot(px - lastX, pz - lastZ) / dt : 0;
       lastX = px; lastZ = pz;

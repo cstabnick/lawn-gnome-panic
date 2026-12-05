@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the market square, the square, Pebblewick's Green]
 sources: [games/gnome-theft-auto/src/outskirts/town.ts, docs/lore/rulings.md#r-154, docs/design/gnome-theft-auto/story-outline.md]

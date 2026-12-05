@@ -37,11 +37,11 @@ making Thrift, and the moles, lovable first.
 
 | # | Beat | What happens |
 | --- | --- | --- |
-| 1 | Hook | ground level through the fringe; Thrift murmurs "Evening, my dear. Are you comfortable?"; a hill pops (the answer) |
-| 2 | Setup | "Who are you talking to?" "The ninth. She has opinions." Another hill: "She says you walk loud." |
+| 1 | Hook | ground level through the fringe; Thrift murmurs "Evening, lass. Comfortable?"; a hill pops (the answer) |
+| 2 | Setup | "Who are you talking to?" "The ninth. She's got opinions." Another hill: "She says you walk loud." |
 | 3 | Gag | "The grass answers you?" "Only those who ask nicely." Three hills pop in a wave |
-| 4 | Turn | "There. You saw. A family, under my ninth, a year now." Basil hates moles; he is coming with traps |
-| 5 | Button | "They are shy of engines." All three moles look at the player and duck; a sprinkler ticks |
+| 4 | Turn | "There. You saw. A family, under my ninth, a year now. They're Nubbin's lot." Basil hates moles; he is coming with traps |
+| 5 | Button | "They're shy of engines." All three moles look at the player and duck; a sprinkler ticks |
 
 ## 6. Shot list
 
@@ -52,17 +52,17 @@ the `ninth-wide` stage camera for the wave and for the button; a `pushIn` on Thr
 
 | Who | Line | Note |
 | --- | --- | --- |
-| Thrift | Evening, my dear. Are you comfortable? | to the grass |
-| Thrift | Good. Good. Mind your roots. | |
+| Thrift | Evening, lass. Comfortable? | to the grass; gruff, "my dear" is Peony's |
+| Thrift | Good. Good. Roots down, now. | "Mind" is Theo's alone in act III |
 | Player | Who are you talking to? | |
-| Thrift | The ninth. She has opinions. | |
+| Thrift | The ninth. She's got opinions. | |
 | Thrift | She says you walk loud. | |
 | Player | The grass answers you? | |
 | Thrift | Only those who ask nicely. | |
-| Thrift | There. You saw. A family, under my ninth, a year now. | |
+| Thrift | There. You saw. A family, under my ninth, a year now. They're Nubbin's lot. | plants the cousins |
 | Player | Basil hates moles. | |
-| Thrift | He is coming with a trap-line. Drive them to my shed, gently. | the job |
-| Thrift | They are shy of engines. | |
+| Thrift | He's coming with a trap-line. Drive them to my shed. Gently. | the job |
+| Thrift | They're shy of engines. | |
 
 His card was given in The Kicked Board (#29): none here.
 

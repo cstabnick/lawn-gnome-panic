@@ -32,7 +32,7 @@ He is still at the edge and knows it. "Somebody has to open the door" is a decis
 | 1 | 0-6 | Hook | the hut, tubes stacked, a deckchair, a creak; the player walks up and sits on a tube |
 | 2 | 6-14 | Setup | "Sit, friend." "Six months I said it was real." |
 | 3 | 14-19 | The look | from behind them, the whole sea; the one held silence |
-| 4 | 19-33 | Turn | "It is real." "...And I am only at the edge." The glow; tomorrow, the hut |
+| 4 | 19-33 | Turn | "It's real." "...And I'm only at the edge." The glow; then, without the player's "And tomorrow?" (cut, G11#29), Driftwood alone: tomorrow, the hut, "open the hatch" |
 | 5 | 33-37 | Button | "Thank you for coming to see it." The tide bell, once |
 
 ## 6. Shot list

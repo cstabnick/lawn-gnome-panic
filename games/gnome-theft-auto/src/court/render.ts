@@ -98,6 +98,9 @@ export function createCourtRender(scene: THREE.Scene, myLook: GnomeLook): CourtR
   const ring = new THREE.Mesh(new THREE.RingGeometry(RING_R * 0.8, RING_R, 32), ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.name = 'court-ring';
+  // The root is registered by the scene culler (cull.ts registerLate) while its balls and gnomes still sit at the origin, then
+  // placed on the court from code: one mesh with frustum culling off keeps the whole group out of the culler (as golf/view.ts).
+  ring.frustumCulled = false;
   ring.visible = false;
   root.add(ring);
 

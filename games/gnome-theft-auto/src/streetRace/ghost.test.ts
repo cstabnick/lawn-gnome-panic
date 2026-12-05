@@ -3,6 +3,7 @@ import {
   GHOST_KEY,
   createGhostRecorder,
   ghostPose,
+  ghostTimeAtGate,
   loadGhost,
   saveGhost,
   type GhostTrace,
@@ -106,5 +107,27 @@ describe('ghost storage', () => {
     };
     expect(() => saveGhost(trace, broken)).not.toThrow();
     expect(loadGhost('kerb-row-circuit', broken)).toBeNull();
+  });
+});
+
+describe('ghostTimeAtGate', () => {
+  it('interpolates the time the ghost passes a gate', () => {
+    const g = straightRun().finish('kerb-row-circuit', 'hatchback' as never, 10);
+    // 10 m/s along +x: x = 35 is at t = 3.5, between samples.
+    expect(ghostTimeAtGate(g, { x: 35, z: 2 })).toBeCloseTo(3.5, 1);
+  });
+  it('is null when the ghost never comes near', () => {
+    const g = straightRun().finish('kerb-row-circuit', 'hatchback' as never, 10);
+    expect(ghostTimeAtGate(g, { x: 35, z: 500 })).toBeNull();
+  });
+  it('picks the pass after afterT on a trace that comes back', () => {
+    const rec = createGhostRecorder(5);
+    for (let i = 0; i <= 1000; i++) {
+      const t = i / 100;
+      rec.sample(t, t < 5 ? 10 * t : 10 * (10 - t), 0, 0, 0);
+    }
+    const g = rec.finish('kerb-row-circuit', 'hatchback' as never, 10);
+    expect(ghostTimeAtGate(g, { x: 20, z: 0 })).toBeCloseTo(2, 1);
+    expect(ghostTimeAtGate(g, { x: 20, z: 0 }, 5)).toBeCloseTo(8, 1);
   });
 });

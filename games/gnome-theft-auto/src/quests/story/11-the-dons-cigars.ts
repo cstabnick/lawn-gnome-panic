@@ -51,7 +51,7 @@ export const STORY: StoryFile = {
     'm11-the-dons-cigars': {
       0: brief(
         ['big lou', 'Hat. Don tapped twice. HOA cited his cigar boats. Crates wait on the canal.'],
-        ['big lou', 'Brenda tolls the road. Fifty acorns, from the Don. Three hundred for you. Dry.'],
+        ['big lou', 'Brenda tolls the road. Fifty Acorns, from the Don. Keep it dry.'],
       ),
       1: call(
         ['brenda', 'By decree, the toll is paid and the Republic saw nothing.'],
@@ -64,7 +64,7 @@ export const STORY: StoryFile = {
   },
   bulletins: {
     'm11-the-dons-cigars': [
-      'Canal news: Baroness Brenda of New Puddle announces a toll of fifty acorns on all crates, cigars and hats, by decree. The HOA calls it "excessive leisure".',
+      'Canal news: Baroness Brenda of New Puddle announces a toll of fifty Acorns on all crates, cigars and hats, by decree. The HOA calls it "excessive leisure".',
       'The HOA has cited smoke over the canal as unlicensed. The Mulch Club says only that the smoke has been very well behaved.',
     ],
   },

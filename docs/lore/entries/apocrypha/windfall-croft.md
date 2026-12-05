@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-166, docs/lore/rulings.md#r-206, games/gnome-theft-auto/src/farm/types.ts]
 related: [first-kiln-bank, kiln-debt, farmer-bramble, cloverfield-farms, granny-gnertrudes-farmhouse, granny-gnertrude-cloverfield]

@@ -4,7 +4,7 @@
 | --- | --- |
 | Scene | `m45-rootwell-admissions-intro` in `src/cutscene/scenes/story/m45-rootwell-admissions.ts` |
 | Played by | quest `m45-rootwell-admissions` (intro, from the giver `betony-letter` at the foot of Long Spoon Pier) |
-| Kind and length | `intro`, 39.5 s (aim 30-60) at Normal text speed |
+| Kind and length | `intro`, 46.3 s (aim 30-60) at Normal text speed |
 | Where, when | stage `queen-rail-letter` (Saltbucket Shore, the pier head, the Bathtub Queen out at the pier's end); noon, sky noon |
 | Before / after | after: row 44, the barge boarded, the Queen lit. Next: the long drive east to Rootwell |
 
@@ -30,16 +30,16 @@ She knew someone would want the survey and drew it anyway. The pigeon is the bes
 | # | Time | Beat | What happens |
 | --- | --- | --- | --- |
 | 1 | 0-4 | Hook | a pigeon on a mooring post with a letter at its feet; a bell far off; the player turns into frame |
-| 2 | 4-10 | Setup | "Is that for me?"; the letter lifted; "Do forgive the pigeon." "He does not look sorry." |
+| 2 | 4-10 | Setup | "Is that for me?"; the letter lifted; "Do forgive the pigeon." "He doesn't look sorry." |
 | 3 | 10-24 | The ask | the survey, the stolen line; the wide on the horizon, the one level line in sight |
-| 4 | 24-34 | Turn | enrol as a mature student; "Mature."; the Dean is as pleasant as a ledger |
+| 4 | 24-40 | Turn | "Rootwell no longer lets me near the observatory. The Dean signs the keys." (FX23, G11#13: she keeps her rooms and gown; the observatory is what she is barred from) "And I'm the key?" Enrol as a mature student: "Students may go where professors may not." "Mature."; the Dean is as pleasant as a ledger |
 | 5 | 34-39 | Button | the back of the letter, bring a pencil; the post is empty, a flutter |
 
 ## 6. Shot list
 Low on the post and pigeon (the hook, twice more); MCU on the player from the left and right; a high insert on the letter in their hands; a push-in on the reading face; the wide from the beach with the horizon behind the player.
 
 ## 7. Dialogue pass
-Betony's letter, five lines in her voice (hidden actor, off-screen, so no back-of-hat), the player's three short lines. All under 16 words. Nobody says "Rootwell is east": the briefing does.
+Betony's letter, seven lines in her voice (hidden actor, off-screen, so no back-of-hat), the player's four short lines. No "Mind the ..." (Thermos Theo's alone in act III). All under 16 words. Nobody says "Rootwell is east": the briefing does.
 
 ## 8. Music and sound
 `warm`, then `mystery` under the horizon line; `shore` bed; a far ship's bell; paper foley twice; the pigeon's wings; one `comic` stinger on the empty post.

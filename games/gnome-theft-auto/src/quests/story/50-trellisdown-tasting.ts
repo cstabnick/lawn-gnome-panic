@@ -2,10 +2,13 @@
 // Grand Combine, the money. Juniper calls (a giver at the Burrow Door, where row 49 ends): Countess Wisteria Brassknock holds a
 // grape-dew tasting for the Combine's backers, and her ledger is there to be photographed. The player drives to Brassknock
 // Manor (E16: country/manor.ts), goes in by the waiters' side door (the back door; Chicory Snips has the list) and carries a
-// tray through the tasting hall (interior-visit), then photographs the open ledger on the Countess's lectern from among the
-// guests, with Vesper in the same frame for the first time, and slips out past Chicory at the gate. The ledger room was never
-// built, so the tasting spills onto the terrace and the forecourt (the outline's fallback): the hall is walked, the ledger is
-// read outside. Scenes: cutscene/scenes/story/m50-trellisdown-tasting.ts.
+// tray through the tasting hall (interior-visit). The one real constraint (D54): out on the forecourt Chicory's lantern circles,
+// so the way to the ledger is a timed on-foot checkpoints run (a timeout puts the run back to its first gate: the retry), ending
+// at a guarded side table under the terrace awning, where the open ledger waits to be photographed (inspect), with Vesper in
+// the same frame (he has met the player before: at the diner and the penthouse). Then the player slips out past Chicory at the
+// gate. The ledger room was never built, so the tasting spills onto the terrace and the forecourt (the outline's fallback): the
+// hall is walked, the ledger is read outside. The waiter's black and white is worn in the scenes only. Scenes:
+// cutscene/scenes/story/m50-trellisdown-tasting.ts.
 import { brief, call, type StoryFile } from './kit';
 
 /** Where Juniper's call is answered: the grass east of the Burrow Door (societies/config.ts BURROW_DOOR), clear of Nubbin's spot. */
@@ -43,19 +46,31 @@ export const STORY: StoryFile = {
           toastOnEnter: 'Footman Pell hands you a tray of thimble glasses. "Walk slowly. Everybody here does."',
         },
         {
+          kind: 'checkpoints',
+          text: "Slip along the forecourt behind Chicory's lantern to the side table under the awning, before he comes round again",
+          points: [
+            { at: [-1176, 12], radius: 4, label: "The west path's end: Chicory's lantern is crossing the forecourt" },
+            { at: [-1166, 6.5], radius: 4, label: 'Behind the box hedge while the lantern turns' },
+            { at: [-1157, 12.5], radius: 3.5, label: 'Past the fountain, keeping the guests between you and the light' },
+            { at: [-1149, 16], radius: 3, label: 'The side table, under the terrace awning' },
+          ],
+          seconds: 45,
+          hint: 'The west path round the house, then along the forecourt to the awning at the west end of the terrace. Too slow and the lantern finds you: start the run again',
+        },
+        {
           kind: 'inspect',
-          text: "Photograph the Countess's ledger from the guests on the forecourt",
+          text: "Photograph the Countess's ledger, open on the guarded side table under the terrace awning",
           verb: 'Photograph',
           points: [
             {
-              at: [-1139, 15.6],
-              label: "The Countess's ledger, open on her lectern",
+              at: [-1146, 16.4],
+              label: "The Countess's ledger, open on the side table",
               note: "Six harvests, one column, one signature: Brassknock money, paid to the Combine. It is dated, and it is hers.",
               prop: 'ledger-book',
               radius: 4,
             },
           ],
-          hint: "The front terrace, out round the west path from the back door",
+          hint: 'The side table under the awning at the west end of the terrace, with the party between you and the lantern',
           scene: 'm50-trellisdown-tasting-mid',
         },
         {
@@ -72,13 +87,14 @@ export const STORY: StoryFile = {
   comms: {
     'm50-trellisdown-tasting': {
       0: brief(
-        ['juniper', 'Previously: Granny\'s Dew went west, and the Countess was only glimpsed. Now she hosts.'],
-        ['juniper', 'A grape-dew tasting for the Combine\'s backers. She funds its money part. Go as a waiter.'],
-        ['juniper', 'Drive west to Trellisdown, photograph her ledger, and come back. Six hundred fifty acorns.'],
+        ['juniper', "Granny's Dew went west. Now the Countess hosts a tasting for the Combine's backers."],
+        ['juniper', "She pays for its money part. Slip in with the waiters and photograph her ledger."],
+        ['juniper', "Drive west to Trellisdown. Vesper will be there, so keep your face quiet."],
       ),
-      1: call(['chicory', 'Waiters use the side door. Round the back, and walk like you are carrying something.']),
-      2: call(['juniper', 'The ledger is on the terrace. Vesper is among the guests. Tray high, face quiet.']),
-      3: call(['chicory', 'You. Stop. I count one waiter more than the Countess ordered.']),
+      1: call(['chicory', "Waiters use the side door. Round the back, and walk like you're carrying something."]),
+      2: call(['juniper', "Chicory's lantern circles the forecourt. Go on his back, and don't dawdle."]),
+      3: call(['juniper', "The ledger's on a side table under the awning. Tray high, face quiet."]),
+      4: call(['chicory', 'You. Stop. I count one waiter more than the Countess ordered.']),
     },
   },
   plans: {

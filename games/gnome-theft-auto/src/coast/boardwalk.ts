@@ -6,7 +6,7 @@ import type { Box } from '../types';
 import { heightAt } from '../terrain';
 import { addRooftop, rooftopById } from '../interiors/rooftops';
 import { COAST } from './config';
-import { Bins, deckSlabs, place, railLine, signAt, solid } from './deckKit';
+import { Bins, deckSlabs, place, railLine, signAt, solid, solidProp } from './deckKit';
 import { lightPool } from './nightLights';
 import { buildPier } from './pier';
 import { buildStalls } from './stalls';
@@ -78,18 +78,18 @@ export function buildBoardwalk(scene: THREE.Scene, boxes: Box[]): void {
     if (i % 2 === 1) continue;
     const bx = (lampXs[i] + lampXs[i + 1]) / 2;
     if (STAIR_X.some((sx) => Math.abs(sx - bx) < STAIR_W)) continue;
-    place(scene, 'park-bench', bx, R.maxZ - 2.2, 0, 2, bw.deckLift);
+    solidProp(boxes, place(scene, 'park-bench', bx, R.maxZ - 2.2, 0, 2, bw.deckLift));
   }
 
   // ---- Joke signs ---------------------------------------------------------------------------------------------------
   const gY = (x: number, z: number): number => heightAt(x, z);
   const ent = bw.entrance;
-  signAt(scene, 'SALTBUCKET BOARDWALK\nEst. the day the bucket sank', ent.x - 6, gY(ent.x - 6, ent.z), ent.z, Math.PI, { w: 5, h: 1.5, post: 1.6 });
-  signAt(scene, 'NO GULLS\n(they cannot read, but we live in hope)', -112, deckTop, R.maxZ - 1.5, 0, { w: 3.6, h: 1.1, post: 1.2 });
-  signAt(scene, 'THE SALTWATER\nIt is real. Stop asking.', 20, gY(20, 1160), 1160, Math.PI, { w: 3.6, h: 1.1, post: 1.4 });
-  signAt(scene, 'LONG SPOON PIER\nWalk it slow. The bowl end sways.', COAST.pier.spur.minX - 5, deckTop, COAST.pier.spur.minZ - 3, -Math.PI / 2, { w: 4, h: 1.2, post: 1.4 });
-  signAt(scene, 'MIND THE STAIRS\nThere are three. We counted.', 6, deckTop, R.maxZ - 1.5, 0, { w: 3.2, h: 1.0, post: 1.2 });
-  signAt(scene, 'PLEASE DO NOT FEED THE SEA\nIt is full.', -150, gY(-150, 1176), 1176, Math.PI, { w: 4, h: 1.1, post: 1.4 });
+  signAt(scene, 'SALTBUCKET BOARDWALK\nEst. the day the bucket sank', ent.x - 6, gY(ent.x - 6, ent.z), ent.z, Math.PI, { w: 5, h: 1.5, post: 1.6 }, boxes);
+  signAt(scene, 'NO GULLS\n(they cannot read, but we live in hope)', -112, deckTop, R.maxZ - 1.5, 0, { w: 3.6, h: 1.1, post: 1.2 }, boxes);
+  signAt(scene, 'THE SALTWATER\nIt is real. Stop asking.', 20, gY(20, 1160), 1160, Math.PI, { w: 3.6, h: 1.1, post: 1.4 }, boxes);
+  signAt(scene, 'LONG SPOON PIER\nWalk it slow. The bowl end sways.', COAST.pier.spur.minX - 5, deckTop, COAST.pier.spur.minZ - 3, -Math.PI / 2, { w: 4, h: 1.2, post: 1.4 }, boxes);
+  signAt(scene, 'MIND THE STAIRS\nThere are three. We counted.', 6, deckTop, R.maxZ - 1.5, 0, { w: 3.2, h: 1.0, post: 1.2 }, boxes);
+  signAt(scene, 'PLEASE DO NOT FEED THE SEA\nIt is full.', -150, gY(-150, 1176), 1176, Math.PI, { w: 4, h: 1.1, post: 1.4 }, boxes);
 
   // ---- Long Spoon Pier (pier.ts) ---------------------------------------------------------------------------------------
   buildPier(scene, boxes, deckTop);
@@ -104,7 +104,7 @@ export function buildBoardwalk(scene: THREE.Scene, boxes: Box[]): void {
   const tideHut = { x: -261, z: 1164.5, yaw: -0.12, scale: 2.1 }; // set back from the row
   hutAt(tideHut.x, tideHut.z, tideHut.yaw, 0xf2a93b, tideHut.scale);
   hutAt(-229, 1156.5, 0.55, 0xe8453c, 2.2); // door turned to the sun, towels drying beside it
-  place(scene, 'towel-line', -233.8, 1161, 0.12, 2.1);
+  solidProp(boxes, place(scene, 'towel-line', -233.8, 1161, 0.12, 2.1));
   hutAt(-196, 1160.5, -0.06, 0x6bbf59, 2.15);
   // The tide table (G3#23): fixed on the tide hut's west wall, 3 cm proud, facing out.
   {
@@ -112,42 +112,42 @@ export function buildBoardwalk(scene: THREE.Scene, boxes: Box[]): void {
     const half = 0.7 * tideHut.scale + 0.07;
     const sx = tideHut.x + nx * half, sz = tideHut.z + nz * half;
     signAt(scene, 'TIDE TABLE\nHigh 06:12 (approx.)\nLow 12:30 (approx.)\nHigh 18:40 (approx.)',
-      sx, gY(sx, sz) + 0.6, sz, Math.atan2(nx, nz), { w: 1.7, h: 1.0, post: 0 });
+      sx, gY(sx, sz) + 0.6, sz, Math.atan2(nx, nz), { w: 1.7, h: 1.0, post: 0 }, boxes);
   }
 
   // Umbrellas and chairs, in pairs and families.
-  place(scene, 'beach-umbrella', -110.5, 1165.5, 0.3, 2.1);
-  place(scene, 'deck-chair', -107.2, 1169.2, 3.25, 2);
-  place(scene, 'deck-chair', -112.9, 1168.1, 2.85, 1.9);
-  place(scene, 'beach-umbrella', -69.2, 1171.4, -0.5, 1.95, 0, 0x2fa8a0);
-  place(scene, 'deck-chair', -66.8, 1175.3, 3.45, 2.05);
+  solidProp(boxes, place(scene, 'beach-umbrella', -110.5, 1165.5, 0.3, 2.1));
+  solidProp(boxes, place(scene, 'deck-chair', -107.2, 1169.2, 3.25, 2));
+  solidProp(boxes, place(scene, 'deck-chair', -112.9, 1168.1, 2.85, 1.9));
+  solidProp(boxes, place(scene, 'beach-umbrella', -69.2, 1171.4, -0.5, 1.95, 0, 0x2fa8a0));
+  solidProp(boxes, place(scene, 'deck-chair', -66.8, 1175.3, 3.45, 2.05));
   // The family with the windbreak, the blanket and the ball.
-  place(scene, 'windbreak', -12.5, 1159.5, 0.14, 2, 0, 0xe8453c);
-  place(scene, 'beach-umbrella', -21.8, 1163.4, -0.4, 2.2, 0, 0xf08bb4);
+  solidProp(boxes, place(scene, 'windbreak', -12.5, 1159.5, 0.14, 2, 0, 0xe8453c));
+  solidProp(boxes, place(scene, 'beach-umbrella', -21.8, 1163.4, -0.4, 2.2, 0, 0xf08bb4));
   place(scene, 'picnic-blanket-spread', -16.8, 1166.4, 0.5, 1.7);
-  place(scene, 'beach-ball', -13.2, 1167.6, 0, 1.6);
-  place(scene, 'deck-chair', -22.3, 1168.2, 0.2, 2);
-  place(scene, 'deck-chair', -19.4, 1169.9, -0.18, 1.88);
+  solidProp(boxes, place(scene, 'beach-ball', -13.2, 1167.6, 0, 1.6));
+  solidProp(boxes, place(scene, 'deck-chair', -22.3, 1168.2, 0.2, 2));
+  solidProp(boxes, place(scene, 'deck-chair', -19.4, 1169.9, -0.18, 1.88));
   // A lone chair turned to the sun, under its own umbrella.
-  place(scene, 'beach-umbrella', 74.6, 1174.8, 1.1, 2.15, 0, 0x5ac8a8);
-  place(scene, 'deck-chair', 80.4, 1180.2, 5.1, 2.1);
+  solidProp(boxes, place(scene, 'beach-umbrella', 74.6, 1174.8, 1.1, 2.15, 0, 0x5ac8a8));
+  solidProp(boxes, place(scene, 'deck-chair', 80.4, 1180.2, 5.1, 2.1));
   solid(boxes, place(scene, 'lifeguard-chair', 60, 1170, 0.05, 2.2));
   // A couple at the east end.
-  place(scene, 'beach-umbrella', 188.2, 1165.9, -0.25, 1.9);
-  place(scene, 'deck-chair', 191.6, 1169.6, 0.25, 2);
-  place(scene, 'deck-chair', 194.5, 1168.7, -0.45, 1.95);
+  solidProp(boxes, place(scene, 'beach-umbrella', 188.2, 1165.9, -0.25, 1.9));
+  solidProp(boxes, place(scene, 'deck-chair', 191.6, 1169.6, 0.25, 2));
+  solidProp(boxes, place(scene, 'deck-chair', 194.5, 1168.7, -0.45, 1.95));
 
   // Sandcastles, each with its bucket at its own spot.
-  place(scene, 'sandcastle', -200, 1180, 0.2, 1.9);
-  place(scene, 'bucket-and-spade', -196.8, 1181.9, 2.4, 2);
-  place(scene, 'sandcastle', -40, 1168, 2.1, 2.2);
-  place(scene, 'bucket-and-spade', -43.4, 1166.6, 0.4, 1.9);
-  place(scene, 'bucket-and-spade', -37.2, 1170.6, 4.0, 2.1, 0, 0x4fa3d9); // two buckets
-  place(scene, 'sandcastle', 100, 1160, -0.7, 2);
+  solidProp(boxes, place(scene, 'sandcastle', -200, 1180, 0.2, 1.9));
+  solidProp(boxes, place(scene, 'bucket-and-spade', -196.8, 1181.9, 2.4, 2));
+  solidProp(boxes, place(scene, 'sandcastle', -40, 1168, 2.1, 2.2));
+  solidProp(boxes, place(scene, 'bucket-and-spade', -43.4, 1166.6, 0.4, 1.9));
+  solidProp(boxes, place(scene, 'bucket-and-spade', -37.2, 1170.6, 4.0, 2.1, 0, 0x4fa3d9)); // two buckets
+  solidProp(boxes, place(scene, 'sandcastle', 100, 1160, -0.7, 2));
   const knocked = place(scene, 'bucket-and-spade', 102.2, 1163.9, 0.9, 2, 0.2); // knocked over
   if (knocked) knocked.rotation.z = 1.25;
-  place(scene, 'sandcastle', 225, 1165, 1.4, 2.1);
-  place(scene, 'bucket-and-spade', 222.3, 1167.4, -0.8, 1.8, 0, 0xf2a93b);
+  solidProp(boxes, place(scene, 'sandcastle', 225, 1165, 1.4, 2.1));
+  solidProp(boxes, place(scene, 'bucket-and-spade', 222.3, 1167.4, -0.8, 1.8, 0, 0xf2a93b));
 
   bins.flush(scene);
 }

@@ -20,7 +20,7 @@ Route West is the quietest highway in the yard, dappled in deep fern shade and l
 
 ## What gnomes say
 
-"Roll your windows up past `x: -320`—the squirrels here don't bluff."
+"Roll your windows up past the Heap—the squirrels here don't bluff."
 
 ## Loose threads
 

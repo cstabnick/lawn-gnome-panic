@@ -471,14 +471,39 @@ export async function initGtaWasm(): Promise<void> {
     wasmDisabled = true;
     return;
   }
+  // No WebAssembly (iOS Lockdown Mode) or no Wasm SIMD (Safari before iOS 16.4): the JS path. Before HB1 the failed
+  // compile rejected main.ts's startup await and the page never got past the loader (L120).
+  if (!wasmSimdSupported()) {
+    wasmDisabled = true;
+    return;
+  }
   if (!initPromise) {
     initPromise = (async () => {
-      const bytes = base64ToBytes(KERNEL_WASM_BASE64);
-      const { instance } = await WebAssembly.instantiate(bytes as BufferSource, {});
-      setupRuntime(instance);
+      // Never let a failed instantiate stop the game from booting: fall back to the TypeScript path
+      // (getGtaKernelRuntime() gives null).
+      try {
+        const bytes = base64ToBytes(KERNEL_WASM_BASE64);
+        const { instance } = await WebAssembly.instantiate(bytes as BufferSource, {});
+        setupRuntime(instance);
+      } catch (e) {
+        console.warn('[wasm] kernel unavailable, using the TypeScript path:', e instanceof Error ? e.message : e);
+        disableKernel();
+      }
     })();
   }
   await initPromise;
+}
+
+/** A minimal module using one SIMD instruction (v128.const + i8x16.splat + ...), validated without compiling. */
+const SIMD_PROBE = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+
+/** True when this engine has WebAssembly with the SIMD proposal (the kernel is built with --enable simd). */
+export function wasmSimdSupported(): boolean {
+  try {
+    return typeof WebAssembly === 'object' && typeof WebAssembly.validate === 'function' && WebAssembly.validate(SIMD_PROBE);
+  } catch {
+    return false;
+  }
 }
 
 /** Returns the active GTA Wasm runtime (instantiating synchronously in Node/Workers if needed). */

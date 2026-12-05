@@ -6,6 +6,7 @@
 import type { GnomeModel } from '@lawn/gnome';
 import { createAnimator, type Animator } from './animator';
 import type { AnimId } from './types';
+import { newSeatWeight, resetSeatWeight, stepSeatWeight } from './seatWeight';
 
 /** What a rider's pose depends on. Plain data so it is testable without a Vehicle. */
 export interface RideInfo {
@@ -25,6 +26,8 @@ export interface RideInfo {
   seed: number;
   /** 0..1 sea roughness at the boat (waves.ts seaRoughness). Rough water brings seasickness sooner. */
   sea?: number;
+  /** Signed forward speed, m/s. When given, the rider's weight shifts forward as the vehicle brakes (seatWeight.ts). */
+  speed?: number;
 }
 
 /** After this long, a plane passenger dozes and some boat passengers turn green. */
@@ -94,6 +97,11 @@ export function createRideAnimator(): RideAnimator {
   let rideT = 0;
   /** A one-shot (road rage, honk) is playing: hold the style until it ends. */
   let oneShot = false;
+  const weight = newSeatWeight();
+  let prevSpeed: number | null = null;
+  /** The rig.rotation.x written last frame and the lean inside it: if the rig still holds it, the lean comes out first. */
+  let wroteRx = NaN;
+  let wroteLean = 0;
   const info: RideInfo = { kind: '', flies: false, fixedWing: false, boat: false, closed: false, seat: 0, speedFrac: 0, rideT: 0, seed: 0, sea: 0 };
   return {
     animator,
@@ -112,9 +120,30 @@ export function createRideAnimator(): RideAnimator {
         else if (!want && cur) animator.stop();
       }
       animator.apply(model, dt);
+      // Weight: braking pitches the whole rig forward about the seat (the feet stay put), then it settles back.
+      const rig = model.rig;
+      if (rig) {
+        const base = rig.rotation.x === wroteRx ? rig.rotation.x - wroteLean : rig.rotation.x;
+        let lean = 0;
+        if (src.speed !== undefined && !info.flies) {
+          if (prevSpeed !== null) lean = stepSeatWeight(weight, -(src.speed - prevSpeed) / Math.max(dt, 1e-4), dt);
+          prevSpeed = src.speed;
+        } else prevSpeed = null;
+        if (lean === 0 && wroteLean === 0) wroteRx = NaN;
+        else {
+          rig.rotation.x = base + lean;
+          wroteRx = rig.rotation.x;
+          wroteLean = lean;
+        }
+      }
     },
     cancel(model) {
       animator.cancel(model);
+      if (model.rig && model.rig.rotation.x === wroteRx) model.rig.rotation.x -= wroteLean;
+      wroteRx = NaN;
+      wroteLean = 0;
+      prevSpeed = null;
+      resetSeatWeight(weight);
       rideT = 0;
       oneShot = false;
     },

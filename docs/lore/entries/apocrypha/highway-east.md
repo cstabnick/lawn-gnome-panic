@@ -24,7 +24,7 @@ East-outer runs on past the Fort Sandpit spur to Pebblewick's junction at (650, 
 
 ## What gnomes say
 
-"Watch the turn at `x: 300`—everyone takes it too hot and ends up eating cactus."
+"Watch the highway bend by the Dust Flats—everyone takes it too hot and ends up eating cactus."
 
 ## Loose threads
 

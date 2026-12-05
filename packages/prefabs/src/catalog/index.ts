@@ -125,6 +125,10 @@ import { GTA_PARDONLIN_RIVER } from './gta-pardonlin-river';
 import { GTA_PARDONLIN_MARKET } from './gta-pardonlin-market';
 import { GTA_PARDONLIN_GARDEN } from './gta-pardonlin-garden';
 import { GTA_PARDONLIN_PLATZ } from './gta-pardonlin-platz';
+import { GTA_PARDONLIN_LIFE } from './gta-pardonlin-life';
+import { GTA_PARDONLIN_MONUMENTS } from './gta-pardonlin-monuments';
+import { GTA_PARDONLIN_SHEDS } from './gta-pardonlin-sheds';
+import { GTA_PARDONLIN_UNIFORM } from './gta-pardonlin-uniform';
 import { GTA_JOBS_GEAR } from './gta-jobs-gear';
 import { GTA_PEBBLEWICK } from './gta-pebblewick';
 import { GTA_PEBBLEWICK_B } from './gta-pebblewick-b';
@@ -189,6 +193,8 @@ import { GTA_CAMPUS_BUILDINGS } from './gta-campus-buildings';
 import { GTA_ANTHILL_FIELD } from './gta-anthill-field';
 import { GTA_PINWHEEL_CAMPUS_PROPS } from './gta-pinwheel-campus-props';
 import { GTA_CAMPUS_PROPS } from './gta-campus-props';
+import { GTA_EAST_KIT } from './gta-east-kit';
+import { GTA_EAST_FIELD_KIT } from './gta-east-field-kit';
 import { GTA_CAMPUS_GEAR } from './gta-campus-gear';
 import { GTA_PRESERVE_KIT } from './gta-preserve-kit';
 import { GTA_PRESERVE_TRAIL } from './gta-preserve-trail';
@@ -212,6 +218,13 @@ import { GTA_COUNTRY_GEAR } from './gta-country-gear';
 import { GTA_MOLES } from './gta-moles';
 import { GTA_LOAMDEEP } from './gta-loamdeep';
 import { GTA_LOAMDEEP_HOME } from './gta-loamdeep-home';
+import { GTA_GOLF_DRESSING } from './gta-golf-dressing';
+import { GTA_WEST_ROOMS } from './gta-west-rooms';
+import { GTA_WILD_REEDMERE } from './gta-wild-reedmere';
+import { GTA_WILD_FLOCK } from './gta-wild-flock';
+import { GTA_WILD_ESPALIER } from './gta-wild-espalier';
+import { GTA_WILD_COUNTRY } from './gta-wild-country';
+import { GTA_WILD_CROFT } from './gta-wild-croft';
 import { GTA_UNDERSPAN } from './gta-underspan';
 import { GTA_FLOCK } from './gta-flock';
 import { GTA_SOCIETIES_GEAR } from './gta-societies-gear';
@@ -223,6 +236,15 @@ import { GTA_STORY_GEAR3 } from './gta-story-gear3';
 import { GTA_STORY_ACT4 } from './gta-story-act4';
 import { GTA_STORY_GEAR4 } from './gta-story-gear4';
 import { HEDGE_PROTOCOL } from './hedge-protocol';
+import { GTA_CITY_HALL } from './gta-city-hall';
+import { GTA_DOUBLE_POT } from './gta-double-pot';
+import { GTA_CONDEMNED } from './gta-condemned';
+import { GTA_SURVEY_KIT } from './gta-survey-kit';
+import { GTA_TURFTON_HOMES } from './gta-turfton-homes';
+import { GTA_SAUCER_COURT_KIT } from './gta-saucer-court-kit';
+import { GTA_BODEGA_SHOP } from './gta-bodega-shop';
+import { GTA_UNDERSPAN_STRUNG } from './gta-underspan-strung';
+import { GTA_GUTTER_BOWLS_WALL } from './gta-gutter-bowls-wall';
 import { GNOME_CINEMA } from './gnome-cinema';
 
 export const CATALOG: readonly PrefabDef[] = [
@@ -258,6 +280,7 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_EURO_FLEET, ...GTA_EURO_FLEET_B, ...GTA_EURO_GEAR, ...GTA_HOMES, ...GTA_PARDONLIN_PROPS, ...GTA_PARDONLIN_GEAR,
   ...GTA_COAST, ...GTA_COAST_KIT, ...GTA_COAST_GEAR, ...GTA_COAST_TOWN, ...GTA_COAST_BEACH, ...GTA_COAST_FAIR,
   ...GTA_PARDONLIN_RIVER, ...GTA_PARDONLIN_MARKET, ...GTA_PARDONLIN_GARDEN, ...GTA_PARDONLIN_PLATZ,
+  ...GTA_PARDONLIN_LIFE, ...GTA_PARDONLIN_MONUMENTS, ...GTA_PARDONLIN_SHEDS, ...GTA_PARDONLIN_UNIFORM,
 
   ...GTA_WINTER_RIDES, ...GTA_WINTER_LODGE, ...GTA_WINTER_GEAR, ...GTA_FISH_ICE,
   ...GTA_DIRT_RALLY, ...GTA_DIRT_RALLY_GEAR, ...GTA_STREET_RACE_GEAR,
@@ -266,13 +289,17 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_GOLF_NINE_GARDEN, ...GTA_GOLF_NINE_PROPS, ...GTA_GOLF_NINE_CRITTERS, ...GTA_GOLF_NINE_GEAR,
   ...GTA_DRAINPIPE_COURT, ...GTA_GUTTER_BOWLS, ...GTA_SPORTS_GEAR,
   ...GTA_DINER, ...GTA_MECHANIC, ...GTA_COMEDY,
-  ...GTA_CAMPUS_HALLS, ...GTA_CAMPUS_BUILDINGS, ...GTA_ANTHILL_FIELD, ...GTA_PINWHEEL_CAMPUS_PROPS, ...GTA_CAMPUS_PROPS, ...GTA_CAMPUS_GEAR,
+  ...GTA_CAMPUS_HALLS, ...GTA_CAMPUS_BUILDINGS, ...GTA_ANTHILL_FIELD, ...GTA_PINWHEEL_CAMPUS_PROPS, ...GTA_CAMPUS_PROPS, ...GTA_CAMPUS_GEAR, ...GTA_EAST_KIT, ...GTA_EAST_FIELD_KIT,
   ...GTA_PRESERVE_KIT, ...GTA_PRESERVE_TRAIL, ...GTA_LIVING_CRITTERS, ...GTA_LIVING_RIDES, ...GTA_LIVING_GEAR, ...GTA_HAMLET_KIT,
   ...GTA_JOBS3_FLEET, ...GTA_BIN_ROUND, ...GTA_FIRE_BRIGADE, ...GTA_GNOMAZON,
   ...GTA_COUNTRY_DEER, ...GTA_COUNTRY_CROPS, ...GTA_COUNTRY_CROPS_B, ...GTA_COUNTRY_CROFT, ...GTA_COUNTRY_SITE, ...GTA_COUNTRY_VINEYARD, ...GTA_COUNTRY_MANOR, ...GTA_COUNTRY_CAMP, ...GTA_COUNTRY_GEAR,
   ...GTA_MOLES, ...GTA_LOAMDEEP, ...GTA_LOAMDEEP_HOME, ...GTA_UNDERSPAN, ...GTA_FLOCK, ...GTA_SOCIETIES_GEAR,
   ...GTA_DEWDROP,
+  ...GTA_GOLF_DRESSING, ...GTA_WEST_ROOMS,
+  ...GTA_WILD_REEDMERE, ...GTA_WILD_FLOCK, ...GTA_WILD_ESPALIER, ...GTA_WILD_COUNTRY, ...GTA_WILD_CROFT,
   ...GTA_STORY_ACT12, ...GTA_STORY_GEAR, ...GTA_STORY_ACT3, ...GTA_STORY_GEAR3, ...GTA_STORY_ACT4, ...GTA_STORY_GEAR4,
   ...HEDGE_PROTOCOL,
+  ...GTA_CITY_HALL, ...GTA_DOUBLE_POT, ...GTA_CONDEMNED, ...GTA_SURVEY_KIT,
+  ...GTA_TURFTON_HOMES, ...GTA_SAUCER_COURT_KIT, ...GTA_BODEGA_SHOP, ...GTA_UNDERSPAN_STRUNG, ...GTA_GUTTER_BOWLS_WALL,
   ...GNOME_CINEMA,
 ];

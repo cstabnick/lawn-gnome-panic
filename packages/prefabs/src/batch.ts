@@ -31,10 +31,16 @@ export interface StaticBatchOptions {
   name?: string;
 }
 
-interface PackedInstance {
+/** A template bucket welded to unique vertices (shared corners), with its colour packed to 16 bits. */
+interface IndexedTemplate {
   pos: Float32Array;
   nrm: Float32Array;
-  col: Float32Array;
+  col: Uint16Array;
+  index: Uint32Array;
+}
+
+interface PackedInstance {
+  t: IndexedTemplate;
   r00: number; r01: number; r02: number;
   r10: number; r11: number; r12: number;
   r20: number; r21: number; r22: number;
@@ -47,8 +53,57 @@ interface PackedInstance {
 interface BucketAccum {
   glow: boolean;
   alpha: number;
-  floatCount: number;
+  vertCount: number;
+  indexCount: number;
   items: PackedInstance[];
+}
+
+const indexedCache = new WeakMap<THREE.BufferGeometry, IndexedTemplate>();
+
+/**
+ * The template bucket as indexed geometry: vertices with the same position, normal and colour are shared. Prefab
+ * templates are non-indexed (every primitive is expanded so they merge), which stored a sphere's ~60 corners as ~240
+ * vertices in every batch. Welding them back is what keeps a 3600 m world's static scenery within a phone's memory
+ * (gnome-theft-auto HB1, L120: iOS Safari killed the tab).
+ */
+function indexedTemplate(geo: THREE.BufferGeometry): IndexedTemplate {
+  const hit = indexedCache.get(geo);
+  if (hit) return hit;
+  const sp = (geo.getAttribute('position') as THREE.BufferAttribute).array as Float32Array;
+  const sn = (geo.getAttribute('normal') as THREE.BufferAttribute).array as Float32Array;
+  const sc = (geo.getAttribute('color') as THREE.BufferAttribute).array as Float32Array;
+  const n = sp.length / 3;
+  const seen = new Map<string, number>();
+  const remap = new Uint32Array(n);
+  const keep: number[] = [];
+  const q = (v: number, k: number): number => Math.round(v * k);
+  for (let i = 0; i < n; i++) {
+    const o = i * 3;
+    const key = `${q(sp[o], 1e4)},${q(sp[o + 1], 1e4)},${q(sp[o + 2], 1e4)},${q(sn[o], 1e3)},${q(sn[o + 1], 1e3)},${q(sn[o + 2], 1e3)},${q(sc[o], 65535)},${q(sc[o + 1], 65535)},${q(sc[o + 2], 65535)}`;
+    let at = seen.get(key);
+    if (at === undefined) {
+      at = keep.length;
+      seen.set(key, at);
+      keep.push(i);
+    }
+    remap[i] = at;
+  }
+  const u = keep.length;
+  const pos = new Float32Array(u * 3);
+  const nrm = new Float32Array(u * 3);
+  const col = new Uint16Array(u * 3);
+  for (let j = 0; j < u; j++) {
+    const o = keep[j] * 3;
+    const d = j * 3;
+    for (let c = 0; c < 3; c++) {
+      pos[d + c] = sp[o + c];
+      nrm[d + c] = sn[o + c];
+      col[d + c] = Math.max(0, Math.min(65535, Math.round(sc[o + c] * 65535)));
+    }
+  }
+  const t: IndexedTemplate = { pos, nrm, col, index: remap };
+  indexedCache.set(geo, t);
+  return t;
 }
 
 const _pos = new THREE.Vector3();
@@ -60,7 +115,8 @@ const _lightPos = new THREE.Vector3();
 
 /**
  * Bakes a list of static prefab placements into a minimal set of merged meshes (one per render bucket).
- * Uses a direct 2-pass Float32Array packer (zero intermediate BufferGeometry clones or normal-matrix inversions).
+ * Uses a direct 2-pass packer (zero intermediate BufferGeometry clones or normal-matrix inversions) into indexed,
+ * compact attributes (float32 position, int8 normal, uint16 colour).
  * Static batch meshes have `matrixAutoUpdate = false`. Call `disposeStaticBatch()` if tearing down the scene.
  */
 export function buildStaticPrefabs(
@@ -109,16 +165,14 @@ export function buildStaticPrefabs(
       const bKey = `${bucket.glow}:${bucket.alpha}`;
       let acc = buckets.get(bKey);
       if (!acc) {
-        acc = { glow: bucket.glow, alpha: bucket.alpha, floatCount: 0, items: [] };
+        acc = { glow: bucket.glow, alpha: bucket.alpha, vertCount: 0, indexCount: 0, items: [] };
         buckets.set(bKey, acc);
       }
-      const geo = bucket.geometry;
-      const srcPos = (geo.getAttribute('position') as THREE.BufferAttribute).array as Float32Array;
-      const srcNrm = (geo.getAttribute('normal') as THREE.BufferAttribute).array as Float32Array;
-      const srcCol = (geo.getAttribute('color') as THREE.BufferAttribute).array as Float32Array;
-      acc.floatCount += srcPos.length;
+      const t = indexedTemplate(bucket.geometry);
+      acc.vertCount += t.pos.length / 3;
+      acc.indexCount += t.index.length;
       acc.items.push({
-        pos: srcPos, nrm: srcNrm, col: srcCol,
+        t,
         r00, r01, r02, r10, r11, r12, r20, r21, r22,
         s, px, py, pz,
       });
@@ -151,19 +205,23 @@ export function buildStaticPrefabs(
     }
   }
 
-  for (const { glow, alpha, floatCount, items } of buckets.values()) {
-    const outPos = new Float32Array(floatCount);
-    const outNrm = new Float32Array(floatCount);
-    const outCol = new Float32Array(floatCount);
+  // Packed per vertex: position float32 (12 bytes), normal int8 (3), colour uint16 (6), plus a shared index. The
+  // non-indexed float32 batches this replaces took 36 bytes per triangle corner.
+  for (const { glow, alpha, vertCount, indexCount, items } of buckets.values()) {
+    const outPos = new Float32Array(vertCount * 3);
+    const outNrm = new Int8Array(vertCount * 3);
+    const outCol = new Uint16Array(vertCount * 3);
+    const outIdx = vertCount > 65535 ? new Uint32Array(indexCount) : new Uint16Array(indexCount);
     let dst = 0;
+    let idst = 0;
 
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
-      const sp = it.pos;
-      const sn = it.nrm;
+      const { pos: sp, nrm: sn, col, index } = it.t;
       const len = sp.length;
+      const base = dst / 3;
       const { r00, r01, r02, r10, r11, r12, r20, r21, r22, s, px, py, pz } = it;
-      outCol.set(it.col, dst);
+      outCol.set(col, dst);
       const sr00 = s * r00, sr01 = s * r01, sr02 = s * r02;
       const sr10 = s * r10, sr11 = s * r11, sr12 = s * r12;
       const sr20 = s * r20, sr21 = s * r21, sr22 = s * r22;
@@ -174,17 +232,20 @@ export function buildStaticPrefabs(
         outPos[o]     = px + sr00 * vx + sr01 * vy + sr02 * vz;
         outPos[o + 1] = py + sr10 * vx + sr11 * vy + sr12 * vz;
         outPos[o + 2] = pz + sr20 * vx + sr21 * vy + sr22 * vz;
-        outNrm[o]     = r00 * nx + r01 * ny + r02 * nz;
-        outNrm[o + 1] = r10 * nx + r11 * ny + r12 * nz;
-        outNrm[o + 2] = r20 * nx + r21 * ny + r22 * nz;
+        outNrm[o]     = Math.round((r00 * nx + r01 * ny + r02 * nz) * 127);
+        outNrm[o + 1] = Math.round((r10 * nx + r11 * ny + r12 * nz) * 127);
+        outNrm[o + 2] = Math.round((r20 * nx + r21 * ny + r22 * nz) * 127);
       }
+      for (let k = 0; k < index.length; k++) outIdx[idst + k] = base + index[k];
+      idst += index.length;
       dst += len;
     }
 
     const merged = new THREE.BufferGeometry();
     merged.setAttribute('position', new THREE.BufferAttribute(outPos, 3));
-    merged.setAttribute('normal', new THREE.BufferAttribute(outNrm, 3));
-    merged.setAttribute('color', new THREE.BufferAttribute(outCol, 3));
+    merged.setAttribute('normal', new THREE.BufferAttribute(outNrm, 3, true));
+    merged.setAttribute('color', new THREE.BufferAttribute(outCol, 3, true));
+    merged.setIndex(new THREE.BufferAttribute(outIdx, 1));
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
 

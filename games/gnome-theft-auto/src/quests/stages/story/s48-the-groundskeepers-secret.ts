@@ -21,7 +21,7 @@ export const STAGES: readonly Stage[] = [
     look: 'A small round green in the last gold of the day: the flag over the cup, a pop-up sprinkler a hand from it, a bunker to the south-west, the groundskeeper kneeling at the edge, molehills nobody admits to, and at night a single garden lamp.',
     sounds: 'A sprinkler ticking, crickets, the squeak of something very small, a golf cart a long way off coming nearer.',
     marks: [
-      mark('thrift', [-1070.4, 633.8], [-1066, 640], 'kneel', 'on one knee at the green\'s edge, can at his side, murmuring to the turf'),
+      mark('thrift', [-1070.4, 633.8], [-1062, 634.6], 'kneel', 'on one knee at the green\'s edge, can at his side, murmuring to the turf'),
       mark('player', [-1058.6, 632.4], [-1070.4, 633.8], 'stand', 'walks up the fairway edge from the shed and stops short of the green'),
       mark('nubbin', [-1063.4, 640.6], [-1070.4, 633.8], 'stand', 'by the cup in his small satchel, ready to bolt for the hill'),
       mark('basil', [-1052.4, 641.8], [-1066, 640], 'stand', 'steps down from his cart with a sack of traps, scowling at the green'),

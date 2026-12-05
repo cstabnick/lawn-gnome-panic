@@ -83,11 +83,29 @@ const DIRT_BARS: Vec3 = [0, 0.62, 0.05];
 const BUGGY_WHEEL: Vec3 = [0.16, 0.6, 0.1];
 const CAMPER_WHEEL: Vec3 = [0.18, 0.655, 0.59];
 const CONE_VAN_WHEEL: Vec3 = [0.18, 0.64, 0.54];
+/** Petit Pois: its own ring (part 11, at [0.15, 0.42, 0.1]) comes 0.06 back towards the driver and 0.03 up. */
+const HATCH_WHEEL: Vec3 = [0.15, 0.45, 0.04];
+const HATCH_WHEEL_FROM: Vec3 = [0.15, 0.42, 0.1];
+/** Crepe Van: a small wheel in the glass cab, above the nose block (top y 0.42). */
+const CREPE_WHEEL: Vec3 = [0.18, 0.52, 0.56];
+/** Bin Lorry and Watering-Can Pumper (same cab): a small wheel in the glass above the solid cab block (top y 0.57). */
+const LORRY_WHEEL: Vec3 = [0.17, 0.64, 0.7];
+/** Turfton Taxi (scale 2.2): a wheel in the cabin box, in front of the driver's (+x) seat. */
+const TAXI_WHEEL: Vec3 = [0.2, 0.54, 0.04];
+/** HOA Van (scale 1.8): a wheel in the cab cowl, behind the windshield. */
+const HOA_WHEEL: Vec3 = [0, 0.78, 0.55];
+/** Snail-Coach (scale 2.0): a wheel in the upper cabin, behind the windshield. */
+const COACH_WHEEL: Vec3 = [0, 0.72, 0.9];
+/** A small wheel on a short column (the Crepe Van's recipe): a ring, a spoke to show it turn, and a column down to `baseY`. */
+const smallWheel = (at: Vec3, r: number, t: number, baseY: number, ): SteerVariant => ({
+  dropParts: [], wheelAt: at, columnBase: [at[0], baseY, at[2] + 0.04],
+  addParts: [{ s: 'ring', d: [r, t], rot: [-60, 0, 0], at, c: 'black', seg: 10 }, spoke(at, r - 0.002, -60, t)],
+});
 
 /**
  * Every vehicle kind's control. A kind left out keeps its hands in the lap, for a reason:
  * - walnut-dinghy, gravy-boat: rowed and paddled (anim/rideAuto.ts plays boat-row / boat-paddle), nothing to steer by hand;
- * - snail-coach, hoa-van, taxi, euro-hatch, crepe-van, bin-lorry, fire-engine: closed cabs, the driver's hands are not seen;
+ * (taxi, hoa-van and snail-coach are solid boxes with the wheel inside, but their hands are posed on a drawn wheel all the same.)
  * - tessie: a turtle, ridden.
  * - tea-tray-sled, snow-skis: steered by leaning (winter/slideRider.ts), the rider holds nothing.
  * - skateboard: steered by leaning (skate/board.ts), the rider holds nothing.
@@ -203,7 +221,38 @@ export const DRIVE_CONTROLS: Readonly<Partial<Record<VehicleKind, DriveControl>>
   'ranger-buggy': { control: 'wheel', pivot: 'steer', grips: pair(BUGGY_WHEEL, 0.09), axis: ringAxis(120) },
   'shell-camper': { control: 'wheel', pivot: 'steer', grips: pair(CAMPER_WHEEL, 0.09), axis: ringAxis(120) },
   'cone-van': { control: 'wheel', pivot: 'steer', grips: pair(CONE_VAN_WHEEL, 0.09), axis: ringAxis(120) },
+  // Petit Pois (glass cabin): its own ring (part 11) turns, a spoke shows it.
+  'euro-hatch': {
+    control: 'wheel', pivot: 'steer', grips: pair(HATCH_WHEEL, 0.065), axis: ringAxis(120), lock: 0.7,
+    variant: { dropParts: [], groupParts: [11], from: HATCH_WHEEL_FROM, wheelAt: HATCH_WHEEL, addParts: [spoke(HATCH_WHEEL, 0.068, -60, 0.01)] },
+  },
+  // Crepe Van, Bin Lorry, Watering-Can Pumper: a small wheel on a short column, in the glass of the cab.
+  'crepe-van': {
+    control: 'wheel', pivot: 'steer', grips: pair(CREPE_WHEEL, 0.055), axis: ringAxis(120), lock: 0.7,
+    variant: {
+      dropParts: [], wheelAt: CREPE_WHEEL, columnBase: [CREPE_WHEEL[0], 0.42, CREPE_WHEEL[2] + 0.04],
+      addParts: [{ s: 'ring', d: [0.055, 0.009], rot: [-60, 0, 0], at: CREPE_WHEEL, c: 'black', seg: 10 }, spoke(CREPE_WHEEL, 0.053, -60, 0.009)],
+    },
+  },
+  'bin-lorry': {
+    control: 'wheel', pivot: 'steer', grips: pair(LORRY_WHEEL, 0.06), axis: ringAxis(120), lock: 0.7,
+    variant: {
+      dropParts: [], wheelAt: LORRY_WHEEL, columnBase: [LORRY_WHEEL[0], 0.57, LORRY_WHEEL[2] + 0.04],
+      addParts: [{ s: 'ring', d: [0.06, 0.01], rot: [-60, 0, 0], at: LORRY_WHEEL, c: 'black', seg: 10 }, spoke(LORRY_WHEEL, 0.058, -60, 0.01)],
+    },
+  },
+  'fire-engine': {
+    control: 'wheel', pivot: 'steer', grips: pair(LORRY_WHEEL, 0.06), axis: ringAxis(120), lock: 0.7,
+    variant: {
+      dropParts: [], wheelAt: LORRY_WHEEL, columnBase: [LORRY_WHEEL[0], 0.57, LORRY_WHEEL[2] + 0.04],
+      addParts: [{ s: 'ring', d: [0.06, 0.01], rot: [-60, 0, 0], at: LORRY_WHEEL, c: 'black', seg: 10 }, spoke(LORRY_WHEEL, 0.058, -60, 0.01)],
+    },
+  },
   // Dandelion Drifter: a balloon does not steer; the pilot holds the front of the basket rim (r 0.7, y 0.85).
+  // Taxi, HOA Van, Snail-Coach: a small wheel on a short column, behind the glass (solid boxes: mostly unseen, the hands still hold it).
+  taxi: { control: 'wheel', pivot: 'steer', grips: pair(TAXI_WHEEL, 0.06), axis: ringAxis(120), lock: 0.7, variant: smallWheel(TAXI_WHEEL, 0.06, 0.01, 0.42) },
+  'hoa-van': { control: 'wheel', pivot: 'steer', grips: pair(HOA_WHEEL, 0.065), axis: ringAxis(120), lock: 0.7, variant: smallWheel(HOA_WHEEL, 0.065, 0.011, 0.6) },
+  'snail-coach': { control: 'wheel', pivot: 'steer', grips: pair(COACH_WHEEL, 0.06), axis: ringAxis(120), lock: 0.7, variant: smallWheel(COACH_WHEEL, 0.07, 0.012, 0.6) },
   'dandelion-drifter': { control: 'rim', pivot: null, grips: [[0.25, 0.85, 0.654], [-0.25, 0.85, 0.654]] },
   // The Dewdrop: the rider holds the harness bars of the seat frame; nothing turns (the ball does the rolling).
   'bubble-mobile': { control: 'rim', pivot: null, grips: [[0.22, 0.56, 0.2], [-0.22, 0.56, 0.2]] },

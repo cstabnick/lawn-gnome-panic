@@ -117,9 +117,9 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['tumblesoil', "Previously, dear one: Diggs joined us, and Vesper's armory stayed sealed."],
+        ['tumblesoil', "Diggs is with us now, dear one, and Vesper's armory is still sealed."],
         ['tumblesoil', 'My diggers will go under the wall. We dig where we are asked.'],
-        ['tumblesoil', 'Come to the dune south of the fort. They need an escort. Six hundred acorns.'],
+        ['tumblesoil', 'Come to the dune south of the fort. They need an escort. Come hungry, dear one.'],
       ),
       1: call(['nubbin', 'If you please, keep close. The Hat Watch has a spotter on the ridge.']),
       2: call(['nubbin', 'Three more steps and then the sand falls. Hold the shaft head, if you please.']),

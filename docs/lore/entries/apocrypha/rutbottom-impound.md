@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Rutbottom pits, the taped pens]
 sources: [games/gnome-theft-auto/src/quests/story/42-rutbottom-impound.ts, games/gnome-theft-auto/src/rutbottom/plan.ts, docs/lore/rulings.md#r-186]
@@ -32,7 +32,7 @@ Quest row 42 (m42-rutbottom-impound, src/quests/story/42-rutbottom-impound.ts): 
 - The tape reads "IMPOUNDED. DO NOT TOUCH. THIS MEANS YOU." The Carburettors say it also means the tape.
 - Hours: the pits open when Clary's flag is up, which is also when they shut.
 - "Pits: Knobblies only. Mowers by apology."
-- Local custom: whoever wins a race is allowed to take the first strip of tape home, as a scarf.
+- Local custom: whoever wins a race is allowed to take the first strip of tape home, as a scarf. After the rides go free, one strip hangs from the starter's tower rail as the winner's scarf (R-270).
 
 ## Loose threads
 

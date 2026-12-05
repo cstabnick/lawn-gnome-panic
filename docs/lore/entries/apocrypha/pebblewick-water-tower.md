@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the water tower, the tin water tower]
 sources: [games/gnome-theft-auto/src/outskirts/town.ts, games/gnome-theft-auto/src/quests/stages/pebblewick.ts, docs/design/gnome-theft-auto/story-outline.md, docs/design/gnome-theft-auto/world-changes.md]

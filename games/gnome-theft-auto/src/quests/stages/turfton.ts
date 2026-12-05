@@ -16,7 +16,7 @@ export const TURFTON_STAGES: readonly Stage[] = [
     givers: ['pip-spawn', 'newcomers-club'],
     // The Newcomers' Card (quests/newcomerQuests.ts): Mabel hands out the stamps here, between fares.
     usedBy: ['prologue-fresh-kiln', 'intro-tour',
-      'nc-good-neighbour', 'nc-strike-a-pose', 'nc-wheel-and-kit', 'nc-lockup', 'nc-mind-the-verges', 'nc-skyway', 'nc-odd-jobs', 'nc-take-off', 'nc-sky-spotting', 'nc-last-stop-pebblewick', 'nc-hangar-and-boathouse', 'nc-party'],
+      'nc-good-neighbour', 'nc-strike-a-pose', 'nc-wheel-and-kit', 'nc-lockup', 'nc-mind-the-verges', 'nc-skyway', 'nc-odd-jobs', 'nc-take-off', 'nc-sky-spotting', 'nc-last-stop-pebblewick', 'nc-hangar-and-boathouse', 'nc-party', 'sq-change-for-a-twenty'],
     look: 'A kerbside snail-coach stop on the west pavement of the x = 0 road: a bench, a timetable signpost, a flowerpot and a Clay-Mart billboard over the shelter, the Gnoma truck down the road.',
     sounds: 'Snail-coach air brakes, Ride-Ons idling at the lights, a pigeon, Pip talking too fast.',
     marks: [
@@ -158,7 +158,7 @@ export const TURFTON_STAGES: readonly Stage[] = [
     built: 'new',
     givers: ['city-hall'],
     usedBy: ['ch1-two-coat-tail', 'ch5-even-cut', 'sq-hoa-audit', 'city-kerbside-rounds'],
-    look: 'A new stone City Hall built on the north-east block, a stone plaque over the steps, two capture flagpoles, flowerpots and a lectern on a forecourt of fresh paving; ribbon bunting along the front.',
+    look: 'Turfton City Hall, the biggest flower pot in the yard turned upside down: astroturf steps up to its door, a stone CITY HALL plaque, two flagpoles, the Zoning Board\'s bench on the top step, a lectern and a podium on fresh paving; ribbon bunting along the front.',
     sounds: 'A press scrum murmuring, a ribbon-scissor snip, flags flapping, a Ride-On bell.',
     marks: [
       mark('juniper', [14, -71], 0, 'stand', 'at the podium giving a statement, reading from a card'),

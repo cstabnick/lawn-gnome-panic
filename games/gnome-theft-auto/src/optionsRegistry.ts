@@ -31,7 +31,7 @@ export interface ToggleOption extends OptionBase {
   kind: 'toggle';
   get(): boolean;
   set(on: boolean): void;
-  /** Words for on / off. Default ['on', 'off']. */
+  /** Words for on / off. Default ['On', 'Off']. Printed with the first letter upper-cased. */
   words?: readonly [string, string];
 }
 
@@ -74,6 +74,8 @@ export interface OptionsSection {
   order: number;
   /** Custom content (pickers, status lines, notes), drawn after the rows registered for this section. */
   mount?: (el: HTMLElement) => OptionsSectionHooks | void;
+  /** Draw `mount` before the rows (a note right under the heading) rather than after them. */
+  mountFirst?: boolean;
 }
 
 /** Built-in sections and their order. Other epics: reuse one of these ids, or register your own section. */
@@ -85,7 +87,7 @@ export const SECTIONS = {
   world: { title: 'World', order: 50 },
   audio: { title: 'Sound', order: 60 },
   online: { title: 'Multiplayer', order: 70 },
-  cheats: { title: 'Cheats', order: 80 },
+  cheats: { title: 'Handling', order: 80 },
   save: { title: 'Save', order: 90 },
   dev: { title: 'Profiler', order: 100 },
 } as const satisfies Record<string, { title: string; order: number }>;
@@ -101,9 +103,10 @@ export function registerOptionsSection(
   title: string,
   mount?: OptionsSection['mount'],
   order?: number,
+  mountFirst?: boolean,
 ): void {
   const builtIn = (SECTIONS as Record<string, { title: string; order: number }>)[id];
-  sections.set(id, { id, title, mount, order: order ?? builtIn?.order ?? 50 });
+  sections.set(id, { id, title, mount, mountFirst, order: order ?? builtIn?.order ?? 50 });
   changed();
 }
 
@@ -122,6 +125,7 @@ export interface ResolvedSection {
   title: string;
   order: number;
   mount?: OptionsSection['mount'];
+  mountFirst?: boolean;
   rows: OptionDef[];
 }
 
@@ -138,6 +142,7 @@ export function listOptionSections(): ResolvedSection[] {
         title: reg?.title ?? builtIn?.title ?? id,
         order: reg?.order ?? builtIn?.order ?? 50,
         mount: reg?.mount,
+        mountFirst: reg?.mountFirst,
         rows: [],
       };
       out.set(id, s);
@@ -155,11 +160,13 @@ export function getOption(id: string): OptionDef | undefined {
   return options.get(id);
 }
 
-/** The text a row shows after its label: 'on' / 'off', the cycle value's label, or the slider's percent. */
+const titleCase1 = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The text a row shows after its label: 'On' / 'Off', the cycle value's label, or the slider's percent. */
 export function optionValueText(o: OptionDef): string {
   switch (o.kind) {
-    case 'toggle': return (o.words ?? ['on', 'off'])[o.get() ? 0 : 1];
-    case 'cycle': return o.values.find((v) => v.id === o.get())?.label ?? o.get();
+    case 'toggle': return titleCase1((o.words ?? ['On', 'Off'])[o.get() ? 0 : 1]);
+    case 'cycle': return titleCase1(o.values.find((v) => v.id === o.get())?.label ?? o.get());
     case 'slider': return `${Math.round(o.get() * 100)}%`;
     case 'button': return '';
   }

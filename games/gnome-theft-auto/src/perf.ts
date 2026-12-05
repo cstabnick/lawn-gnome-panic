@@ -40,6 +40,7 @@ function ensureRenderHooks(): void {
       textures: info.memory.textures,
       programs: info.programs?.length ?? 0,
       gpuMs: gpu?.lastMs ?? 0,
+      gpuAvailable: gpu?.available ?? false,
       pixelRatio: r.getPixelRatio(),
     }));
   }
@@ -92,7 +93,10 @@ function perfStatusLine(): string | null {
   const u = uploadStatus();
   const base = `profile ${profiler.reports.length}h/${profiler.samples.length}s`;
   if (!u) return base;
-  if (u.state === 'error' || u.state === 'unavailable') return `${base} · upload err: ${u.lastError}`;
+  if (u.state === 'error' || u.state === 'unavailable') {
+    // Reports stay in profiler.reports / samples when the upload fails, so nothing is lost.
+    return `${base} · upload failed (${u.lastError}), kept in memory`;
+  }
   return `${base} · sent ${u.sent}` + (u.queued ? ` (${u.queued} q)` : '');
 }
 

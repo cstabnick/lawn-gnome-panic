@@ -8,7 +8,7 @@ export const GTA_CAMPUS_HALLS: readonly PrefabDef[] = [
     tags: ['library', 'shelf', 'books', 'hall', 'stone', 'slate', 'portico', 'rootwell', 'campus', 'university', 'building', 'gta'],
     emoji: [],
     footprint: { r: 9, h: 9.3 },
-    about: 'Gnome Theft Auto: The Long Shelf, the Rootwell library. Half-size (game scale 2): 18 x 11 m body, front door on +z. Stone walls, a tall slate roof, a four-column portico with a book-spine frieze, five windows a side.',
+    about: 'Gnome Theft Auto: The Long Shelf, the Rootwell library. Half-size (game scale 2): 18 x 11 m body, front door on +z. Stone walls, a tall slate roof, a four-column portico with a book-spine frieze, five windows a side (panes named window).',
     examine: [
       'A long stone hall under a tall slate roof, its portico carved with a frieze of book spines that nobody has ever been allowed to take down.',
       'Saying: a library is a garden where every flower is bound in leather and does not need watering, only dusting.',
@@ -34,11 +34,11 @@ export const GTA_CAMPUS_HALLS: readonly PrefabDef[] = [
       { s: 'box', d: [0.8, 0.36, 0.06], at: [2, 5, 5.5], c: 'purple' },
       { s: 'box', d: [0.8, 0.36, 0.06], at: [3, 5, 5.5], c: 'wood-dark' },
       { s: 'box', d: [2.4, 2.4, 0.04], at: [0, 1.2, 5.52], c: 'wood-dark' },                                // double door
-      { s: 'box', d: [0.7, 2, 0.06], at: [3.5, 3.2, 5.5], c: 0x2b3a4a, mirror: true },                      // windows, five a side
-      { s: 'box', d: [0.7, 2, 0.06], at: [4.7, 3.2, 5.5], c: 0x2b3a4a, mirror: true },
-      { s: 'box', d: [0.7, 2, 0.06], at: [5.9, 3.2, 5.5], c: 0x2b3a4a, mirror: true },
-      { s: 'box', d: [0.7, 2, 0.06], at: [7.1, 3.2, 5.5], c: 0x2b3a4a, mirror: true },
-      { s: 'box', d: [0.7, 2, 0.06], at: [8.3, 3.2, 5.5], c: 0x2b3a4a, mirror: true },
+      { s: 'box', d: [0.7, 2, 0.06], at: [3.5, 3.2, 5.5], c: 0x2b3a4a, name: 'window', mirror: true },                      // windows, five a side
+      { s: 'box', d: [0.7, 2, 0.06], at: [4.7, 3.2, 5.5], c: 0x2b3a4a, name: 'window', mirror: true },
+      { s: 'box', d: [0.7, 2, 0.06], at: [5.9, 3.2, 5.5], c: 0x2b3a4a, name: 'window', mirror: true },
+      { s: 'box', d: [0.7, 2, 0.06], at: [7.1, 3.2, 5.5], c: 0x2b3a4a, name: 'window', mirror: true },
+      { s: 'box', d: [0.7, 2, 0.06], at: [8.3, 3.2, 5.5], c: 0x2b3a4a, name: 'window', mirror: true },
       { s: 'box', d: [5.6, 0.1, 0.1], at: [5.9, 2.15, 5.5], c: 'white', mirror: true },                       // sills
       { s: 'box', d: [5.6, 0.1, 0.1], at: [5.9, 4.3, 5.5], c: 'white', mirror: true },                       // lintels
     ],
@@ -48,12 +48,12 @@ export const GTA_CAMPUS_HALLS: readonly PrefabDef[] = [
     tags: ['hall', 'physics', 'clock', 'tower', 'helipad', 'brick', 'clay', 'flat', 'rootwell', 'campus', 'university', 'building', 'gta'],
     emoji: [],
     footprint: { r: 8, h: 5.5 },
-    about: 'Gnome Theft Auto: Plumbob Hall, the gnome-physics hall. Half-size (game scale 2): 14 x 12 m clay-brick body with a flat roof at y 5.0, a helipad, a parapet and a clock tower with a plumb bob at the back-left corner. Front door on +z.',
+    about: 'Gnome Theft Auto: Plumbob Hall, the gnome-physics hall. Half-size (game scale 2): 14 x 12 m clay-brick body with a flat roof at y 5.0, a helipad, a parapet and a clock tower with a plumb bob at the back-left corner. Front door on +z, and a front clock (part named clock-face, radius 0.7, at y 3.9) above it.',
     examine: [
       'A square clay-brick hall with a flat roof, a helipad painted on top, and a slim clock tower at the back corner with a plumb bob under a little arch.',
       'Saying: a plumb bob always finds the bottom, which is more than can be said for the gnomes who tried to work out why it swings.',
       'Tip: the helipad is for landing. Nothing has landed on it yet, but it is always kept clear, in case something does.',
-      'Joke: the clock has one hand, which is the right number for a clock that is only ever interested in being level.',
+      'Joke: the front clock has two hands and the tower clock keeps one, which the physics faculty says averages out to level.',
       'The bob has swung out of line for thirty years. The physics faculty calls this settling, and the building says nothing at all.',
     ],
     parts: [
@@ -72,6 +72,11 @@ export const GTA_CAMPUS_HALLS: readonly PrefabDef[] = [
       { s: 'box', d: [1.7, 0.2, 0.2], at: [-5.8, 9.9, -4.8], c: 'slate' },                                  // arch beam
       { s: 'cone', d: [0.12, 0.3], at: [-5.8, 9.25, -4.8], rot: [180, 0, 0], c: 'iron-dark', seg: 8 },      // plumb bob
       { s: 'cyl', d: [0.01, 0.01, 0.4], at: [-5.8, 9.6, -4.8], c: 'iron', seg: 4 },                         // plumb line
+      { s: 'cyl', d: [0.8, 0.8, 0.1], at: [0, 3.9, 6.05], rot: [90, 0, 0], c: 'iron-dark', seg: 20 },      // front clock, rim (face z 6.10)
+      { s: 'cyl', d: [0.7, 0.7, 0.04], at: [0, 3.9, 6.1], rot: [90, 0, 0], c: 'white', seg: 20, name: 'clock-face' }, // front clock face (z 6.12)
+      { s: 'box', d: [0.07, 0.55, 0.02], at: [0, 4.17, 6.135], c: 'iron-dark' },                           // minute hand
+      { s: 'box', d: [0.4, 0.09, 0.02], at: [0.17, 3.9, 6.15], c: 'iron-dark' },                           // hour hand
+      { s: 'ball', d: [0.07], at: [0, 3.9, 6.16], c: 'iron-dark', seg: 6 },                                // clock hub
       { s: 'box', d: [1.6, 2.6, 0.04], at: [0, 1.3, 6.02], c: 'wood-dark' },                                // front door
       { s: 'box', d: [1.2, 1.4, 0.04], at: [1.5, 2.4, 6], c: 'white', mirror: true },                       // windows, frames
       { s: 'box', d: [1.2, 1.4, 0.04], at: [4.5, 2.4, 6], c: 'white', mirror: true },

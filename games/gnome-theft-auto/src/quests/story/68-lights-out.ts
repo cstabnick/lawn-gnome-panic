@@ -128,13 +128,13 @@ export const STORY: StoryFile = {
   comms: {
     [ID]: {
       0: brief(
-        ['pip', 'Previously: Juniper is out of City Hall. The Combine moves at dawn.'],
-        ['pip', 'Dinner at ours, then everybody home. Juniper first. Two hundred acorns.'],
+        ['pip', 'Juniper is out and the Combine moves at dawn so dinner at ours, then everybody home!'],
+        ['pip', 'Juniper first, then Bodega, Tansy, Granny, one door at a time. You drive.'],
         ['pip', 'Saucer Court, flat 3B. Hyssop is counting. Do not count back.'],
       ),
       1: call(['bodega', 'Shop is on the corner. Lights stay on. They always do.']),
       2: call(['tansy', 'Bay next. I have a key under the mat. Do not tell Pip.']),
-      3: call(['granny', 'I would rather the farmhouse than your couch, sugar. Take the long road.']),
+      3: call(['granny', 'Left at the cattle grid, sugar. Rooster will pretend he did not wait up.']),
       4: call(['pip', 'Come up to the roof when you are back. Bring nothing. Just come.']),
     },
   },

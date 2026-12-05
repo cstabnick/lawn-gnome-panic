@@ -13,14 +13,24 @@ Epic briefs: [gta-batch-3/](gta-batch-3/). Each workstream lead adds its own dec
 
 ## Next session starts here
 
-All 33 feature epics merged; PR #372 is mergeable and its description is current (`gta-batch-3/pr-description.md`).
-R1 fix round: merged FX01–FX06, FX09, FX11, FX12, FX21 (10 of 24). When the session ended, leads were running in worktrees under
-`C:/Users/cpsai/cstabnick/lawn-gnome-panic/.claude/worktrees/`: **FX09** Pardonlin ground, **FX11** the coast (finished and committed on `fix/FX11`, not merged yet: rulings R-240..R-248 need
-renumbering from R-241, golden regen; its perf baseline and zfight never completed — re-measure on a quiet machine), **FX12** Snowcap snow. Resume or merge them (`tools/batch-merge.sh`, `tools/renumber-rulings.py` — next
-free ruling R-241, `tools/merge-hunks.py`; check the test command's own exit status), then start the next unblocked
-fix epics from `review/fix-plan.md` with `review/fix-lead-prompt.md` (unblocked now: FX14, FX16, FX17; then FX07,
-FX08, FX10, FX13, FX15, FX18–FX20, FX22–FX24). After every push: `gh pr view 372 --json mergeable`; merge main if it
-moved. Then re-review (R1 round 2), R2 requirements audit, demos, final PR description.
+**PR #372 merged into main** (merge 6191d058) with FX01–FX06, FX09, FX11, FX12, FX21 in it. Follow-up work is on
+branch **`gta-batch-3b`**, **PR #404** (description in `gta-batch-3/pr-description-3b.md`). Merged on 3b: HB1–HB3
+(L119–L125) and every remaining fix epic (FX07, FX08, FX10, FX13–FX20, FX22–FX24), plus main's Gnomeplex Cinema (#403).
+**Round 2 reviewed** (`review/round2/`, rulings D60–D68, plan `review/fix-plan-r2.md`, epics R2-FX01..09 in four
+waves). **Merged on 3b:** CX1 (collision audit, L126), R2-FX01 (ground paint), R2-FX03 (phone camera/HUD); checked
+together (build, tests, smoke, phone perf on the outer route: 8-9 ms avg, no OOM). **Paused (checkpoint 2026-12-04):** R2-FX02 (shared render) and
+R2-FX06 (vehicles, jobs, racing) were stopped mid-run. Their partial work is committed **locally only, unverified**,
+on branches `fix/R2-FX02` (c9c449f3 foundation + 51b135a2 WIP; R2-FX02 had drafted its result.md and was re-shooting)
+and `fix/R2-FX06` (555ca0dd WIP; issue wave A done, wave B (I2-I4) not started), in worktrees
+`C:/Users/cpsai/cstabnick/lawn-gnome-panic/.claude/worktrees/agent-aac3ac770b8ddb5c4` and `.../agent-ac31eda2626e85ed0`.
+Resume: start a lead per epic in that worktree with the scratchpad-style prompt (`fxlead-r2.md` filled in), telling it
+to read its `review/fix/<ID>/` roadmap and issues, finish the remaining issues, re-shoot, check and squash the WIP into
+one commit. **Next:** R2-FX04 and R2-FX05 once R2-FX02 merges (they use its soft
+points and night glow), then wave 3 (R2-FX07, R2-FX08), wave 4 (R2-FX09), then round 3 (editors re-check) if any
+blockers or polish remain; a quiet-machine pass of gta-perf and zfight for FX07, FX08, FX14, FX15, CX1, R2-FX01,
+R2-FX03 (plus the streaming hitches at Snowcap Rise and the Saltbucket hinterland); R2 requirements audit of
+L01-L126; demos via the media-upload MCP; final PR text. Lore rulings are up to R-281. Known load flake:
+`race-fizz-cup-final` times out in the full suite (passes alone).
 
 ## Tracking
 
@@ -63,6 +73,9 @@ with deferred items listed).
 | E32 | Hedgeworth to nine holes | Content | 6 | E15 | merged | epic/E32-golf9 | see log | nine holes, par 34: site extended 145 m south into the Bottom Garden via the Turn Gate; holes 4 Peony's Promise, 5 The Maze, 6 The Drip, 7 The Potting Shed (roof tee), 8 The Rhubarb Patch; old 4-hole saves kept; thinner hedges, mole pops, phone HUD fix; `nine.test.ts` plays all 9; R-226 (renumbered); Peony's Promise unlock moved to ch5-even-cut at merge; Reedy Blind camp moved |
 | E33 | Mountain routes | Content | 6 | E12, E14 | merged | epic/E33-mountains | see log | the Hatbrim range (the Bobble ~105 m, Old Pate, Brim Gap): Brim Gap Road (1.77 km pass road, Top Hat café), the Hatband (0.49 km gravel shelf, World's Edge lookout), the Brim Walk (1.65 km footpath, Summit Register), the Spine Cut (gorge road under the Keyhole arch); drive-along tests; perf flat; R-230..R-232 (renumbered); no coastal clifftop road (terrain can't make cliffs near water), no real tunnels; Brim Walk crosses the band road twice; hairpin chevrons one-way |
 | R1 | Editorial review and polish (editors by content group, decider for disputes, iterate) | Review | 10 | everything | running | review/ |  |  |
+| HB1 | Hotfixes: iPhone Safari crash, ferris wheel crash, plane exit, loading postcards, slope camera shake | Fix | 12 | — | review | fix/HB1 | | gondola NaN froze the frame loop; static batches indexed + compact (heap 1.8 GB to 0.93 GB); Wasm SIMD fallback; crash panel; plane exit by floor height; stepped world build; eased camera height; no real iPhone (result: review/fix/HB1/result.md) |
+| HB2 | Golf play: fairway shapes, club clipping, swing animation, aim trail, ball visibility and finder, club shown, golf cart | Fix | 12 | FX16 | merged | fix/HB2 | 3568ed0e | all 8 items; invisible ball = culler treated the golf view as one far prop. **Check the court, skate and winter views for the same culling bug (HB3 or FX18)** |
+| HB3 | NPC driving: turn overshoot, traffic collision gaps | Fix | 12 | FX17 | merged | fix/HB3 | 593b281b | overshoot 23.7–35.9 m → 1.5–1.8 m, identical on every preset; one shared NPC model incl. police and event/quest drivers; 4 collision pairs fixed; left for FX17/FX18: race rivals still on old steering (tuned to sim budgets), police aim straight at the player instead of along roads |
 | R2 | Requirements audit: every source item L01–L118 checked against what shipped | Review | 11 | R1 | planned | | | |
 
 ## Cross-cutting cleanup
@@ -295,6 +308,14 @@ the European town and the nature preserve.
 - L116 Add a few different routes on the mountains and such.
 - L118 (added in session 4) once editorial review is done. make a final pass to make sure we met all requirements listed
 - L117 once all work is done. make an spawn subagents to act as editors and review all of this and provide feedback. spawn them by group of content. then proceed with addressing feedback. if somethign cuts against hte spirit, send it to a decider agent to evaluate the pros/cons of both and hte lore and make a decision. I want this to come back really polished and clean. I want the world to feel hand crafted and that requires spending a lot of time on the details making iterative adjustments until it all feels just right. otherwise good work keep going
+- L119 (added after PR #372 merged) some traffic collision doesn't work. gnomes continue to regularly overshoot on turns
+- L120 it crashes on mobile — mobile is ok on android firefox mobile but not safari iphone
+- L121 ferris wheel causes game crash
+- L122 the loading postcards on loading screen are not clickable
+- L123 walking down a sloped ledge makes camera in distance seem like its shaking
+- L124 the fairways seem to be offset wrong. they are just squares. I also see them clip through my club. my characters animation is wrong. I don't see a cursor trail for showing me where the ball will go. its hard to find my ball as well. include golf cart for driving. I also cannot tell what club I'm using and the ball is invisible. fix it all
+- L125 cant get out of crashed plane says too close to ground
+- L126 I also want you to make sure that collisison and such work in all the new areas. I don't want to walk through objects. (CX1, `review/fix/CX1-collision-audit.md`)
 
 ## Standing decisions (leads do not ask about these)
 

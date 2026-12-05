@@ -49,6 +49,15 @@ export interface StreetMeet {
   signs: readonly MeetSpot[];
   /** True: the meet is at its liveliest after dark (lights on, crowd full); by day a few regulars hang about. */
   night?: boolean;
+  /** R1 FX18 (D10): the crowd stands only while a race is offered here (the book is open or a pickup race from this meet
+   *  runs), so the square belongs to its own life the rest of the time (Pardonlin: the Opera forecourt). */
+  crowdOnlyWhenRacing?: boolean;
+  /** R1 FX18 (D15): a tarmac pull-in pad laid under the meet (flat, a draw layer), centre x, z, half sizes and yaw. */
+  pad?: { x: number; z: number; hw: number; hd: number; yaw: number };
+  /** R2-FX06 (D62): a racing-only meet's standing table, where the organiser and the bookie stand at every hour with a
+   *  folding table and one small board. The board, signs, vignettes, flagger, residents and crowd appear only while
+   *  racing. Set only on meets with crowdOnlyWhenRacing. */
+  kerbTable?: MeetSpot;
 }
 
 /** A gnome at a meet (organiser, bookie, flag-dropper, resident). */
@@ -80,6 +89,8 @@ export interface MeetCast {
     takeLines: readonly string[];
     winLines: readonly string[];
     loseLines: readonly string[];
+    /** R2-FX06 (D66): the panel line when this meet's top stake is spoken for today; it offers the 100 stake instead. */
+    capLine: string;
   };
   flagger: MeetPerson;
   /** Doing something specific to the place (one per meet.residents spot). */
@@ -93,6 +104,8 @@ export interface MeetCast {
   vignettes: readonly MeetVignette[];
   /** Spectator looks the crowd is drawn from (4 or more). */
   crowdLooks: readonly Partial<GnomeLook>[];
+  /** R1 FX18 (D10): this meet's own crowd cheers (one per spectator, by index), naming its own flagger. */
+  cheers?: readonly string[];
 }
 
 // ---- Race modes (session.ts) -----------------------------------------------------------------------------------------

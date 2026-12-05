@@ -11,6 +11,7 @@ const FIELD = 'squall-box-field';
 const ROOSTER = markOf(YARD, 'rooster');
 const BRAMBLE = markOf(YARD, 'bramble');
 const PLAYER = markOf(YARD, 'player');
+const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 const FIELD_PLAYER = markOf(FIELD, 'player');
 const FIELD_BRAMBLE = markOf(FIELD, 'bramble');
@@ -45,8 +46,9 @@ export const M19_INTRO: SceneScript = {
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/m19-squall-box-forecast-intro.md', kind: 'intro' },
   actors: [
     { id: 'player', player: true, held: null, at: PLAYER.at, yaw: PLAYER.yaw },
-    { id: 'rooster', preset: 'rooster weatherby', held: null, at: ROOSTER.at, yaw: ROOSTER.yaw },
-    { id: 'bramble', preset: 'bramble', held: null, at: BRAMBLE.at, yaw: BRAMBLE.yaw },
+    // Both turned to the gnome on the barometer row (the stage marks face the windmill and each other: backs to the camera).
+    { id: 'rooster', preset: 'rooster weatherby', held: null, at: ROOSTER.at, yaw: yawTo(ROOSTER.at, PLAYER.at) },
+    { id: 'bramble', preset: 'bramble', held: null, at: BRAMBLE.at, yaw: yawTo(BRAMBLE.at, PLAYER.at) },
   ],
   props: BAROMETERS,
   steps: [

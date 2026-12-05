@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Professor Sextant]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-159]
@@ -25,7 +25,7 @@ Home: a staff room in the Anthill Observatory. Work: Rootwell University. She is
 
 ## In the games
 
-Gives row 45 `m45-rootwell-admissions` (by letter, then in the library) and row 46 `m46-starfall-at-the-anthill`; calls in at row 70 (finale). Planned (batch 3).
+Gives row 45 `m45-rootwell-admissions` (by letter, then in the library) and row 46 `m46-starfall-at-the-anthill`; calls in at row 70 (finale).
 
 ## Loose threads
 

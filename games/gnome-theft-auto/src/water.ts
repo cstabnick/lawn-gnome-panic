@@ -44,6 +44,8 @@ export interface StillWater {
   /** Fraction of the radius over which the bed shelves down from the shore. */
   shelf: number;
   bank: number;
+  /** Superellipse exponent: 4 (a squircle) unless the body's tuning says otherwise; 2 is an ellipse. */
+  p: number;
 }
 
 /** A course's mouth pool reaches this far out into a loch or sea (metres). */
@@ -60,23 +62,27 @@ export const COURSES: readonly WaterCourse[] = waterPaths().map((p) => {
 
 /** Every loch and sea. */
 export const BODIES: readonly StillWater[] = waterBodies().map((r) => {
-  const t = (WATER.bodies as Record<string, { depth: number; shelf: number; bank: number }>)[r.id] ?? BODY_DEFAULT;
+  const t = (WATER.bodies as Record<string, { depth: number; shelf: number; bank: number; exponent?: number }>)[r.id] ?? BODY_DEFAULT;
   return {
     id: r.id, cx: (r.minX + r.maxX) / 2, cz: (r.minZ + r.maxZ) / 2, a: (r.maxX - r.minX) / 2, b: (r.maxZ - r.minZ) / 2,
-    depth: t.depth, shelf: t.shelf, bank: t.bank,
+    depth: t.depth, shelf: t.shelf, bank: t.bank, p: (t as { exponent?: number }).exponent ?? 4,
   };
 });
 
 /** Superellipse radius: < 1 inside, 1 on the shore. */
 export function bodyRadius(w: StillWater, x: number, z: number): number {
   const u = (x - w.cx) / w.a, v = (z - w.cz) / w.b;
-  return Math.pow(u * u * u * u + v * v * v * v, 0.25);
+  if (w.p === 4) return Math.pow(u * u * u * u + v * v * v * v, 0.25);
+  if (w.p === 2) return Math.hypot(u, v);
+  return Math.pow(Math.pow(Math.abs(u), w.p) + Math.pow(Math.abs(v), w.p), 1 / w.p);
 }
 
 /** A point on the shore of `w` at angle `ang` (radians, 0 = +x). */
 export function shorePoint(w: StillWater, ang: number): { x: number; z: number } {
   const c = Math.cos(ang), s = Math.sin(ang);
-  const r = Math.pow(Math.pow(Math.abs(c), 4) + Math.pow(Math.abs(s), 4), -0.25);
+  const r = w.p === 4
+    ? Math.pow(Math.pow(Math.abs(c), 4) + Math.pow(Math.abs(s), 4), -0.25)
+    : Math.pow(Math.pow(Math.abs(c), w.p) + Math.pow(Math.abs(s), w.p), -1 / w.p);
   return { x: w.cx + w.a * r * c, z: w.cz + w.b * r * s };
 }
 

@@ -99,7 +99,8 @@ export const M66_MID: SceneScript = {
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/m66-porcelain-hearts-mid.md', kind: 'arrival' },
   actors: [
     { id: 'player', player: true, held: null, at: TAPE_PLAYER.at, yaw: toward(TAPE_PLAYER.at, [-552.4, 41.2]) },
-    { id: 'clara', preset: 'clara', at: TAPE_CLARA.at, yaw: TAPE_CLARA.yaw },
+    // She faces the tape, a quarter-step turned toward the player, so the close shots still find her face (GR6).
+    { id: 'clara', preset: 'clara', at: TAPE_CLARA.at, yaw: TAPE_CLARA.yaw + 0.4 },
   ],
   props: [{ id: 'photo', prefab: 'porch-photograph', at: PHOTO, yaw: Math.PI / 2, size: 0.34, by: 'h' }],
   steps: [

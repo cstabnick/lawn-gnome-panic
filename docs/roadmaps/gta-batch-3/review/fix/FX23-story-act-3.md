@@ -366,3 +366,7 @@ The editors' pointers are in each finding's "Where" line above (file, function, 
 ## Added after FX05 (orchestrator)
 
 - The Test Cut deck blades (#52) still do not turn (carried from FX05, could). The cutscene report now flags bad close shots (back of head, hat from above, face blocked) in the 65 scenes FX05 did not own: fix the ones in your act.
+
+## Added after FX14 (orchestrator)
+
+- The Impound now stands round the m42 quest car spawn (x 1010..1032, z -616..-600); move the m42 stage description there (it still says z -680..-690), and tape the quest car the player drives out.

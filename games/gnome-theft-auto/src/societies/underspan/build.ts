@@ -2,11 +2,14 @@
 // shed's shell, the manifesto wall, vignettes and signs. Built once; everything stays inside UNDERSPAN.site.
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
+import { LAYER, flatLayer } from '@lawn/depth';
 import { buildStaticCells } from '../../cull';
 import { addRooftop, rooftopById } from '../../interiors';
 import { textPlate, prefabBox } from '../../homes/pieces';
 import { addNoticeSpot } from '../../homes/notices';
 import { undersideMat } from '../../undersides';
+import { placeRoundBox } from '../../collide';
+import { rectColliders } from '../../solidProps';
 import { heightAt } from '../../terrain';
 import type { Box } from '../../types';
 import { UNDERSPAN, type Rect } from '../config';
@@ -47,6 +50,16 @@ function toWorld(x: number, z: number, yaw: number, lx: number, lz: number): { x
   return { x: x + lx * c + lz * s, z: z - lx * s + lz * c };
 }
 
+/**
+ * The collider of a sign on a stake: a thin box along the plate when its lower edge is inside a walker's body (1 m), else
+ * just the stake. `y` is the plate's centre height, w x h its size, `yaw` the way it faces.
+ */
+function signSolid(boxes: Box[], x: number, z: number, yaw: number, y: number, w: number, h: number): void {
+  const g = heightAt(x, z);
+  if (y - h / 2 >= 0.95) { placeRoundBox(boxes, x, z, 0.1, g + y + h / 2); return; }
+  boxes.push(...rectColliders([{ u0: -w / 2, u1: w / 2, v0: -0.06, v1: 0.06, top: y + h / 2 }], x, g, z, yaw));
+}
+
 /** Builds the Underspan inside UNDERSPAN.site; pushes colliders into `boxes`. Called once by world.ts (via index.ts). */
 export function buildUnderspan(scene: THREE.Scene, boxes: Box[]): void {
   const site = UNDERSPAN.site;
@@ -81,6 +94,7 @@ export function buildUnderspan(scene: THREE.Scene, boxes: Box[]): void {
   const stakeSign = (text: string, x: number, z: number, yaw: number, w: number, h: number): void => {
     const y = 1.4;
     arch(0.1, y + h / 2, 0.1, x, (y + h / 2) / 2, z, WOOD);
+    signSolid(boxes, x, z, yaw, y, w, h);
     plate(text, x + Math.sin(yaw) * 0.08, heightAt(x, z) + y, z + Math.cos(yaw) * 0.08, yaw, w, h);
   };
   /** A plate on a wall point (wx, wz), 0.15 m proud of a wall whose face points along `yaw`. */
@@ -197,6 +211,24 @@ export function buildUnderspan(scene: THREE.Scene, boxes: Box[]): void {
   place('citation-post', 584, -19, W);
   place('manifesto-board', UNDERSPAN.manifestoWall.x, UNDERSPAN.manifestoWall.z, W, { solid: true });
   place('manifesto-board', UNDERSPAN.manifestoWall.x, -34, W, { solid: true });
+  // G1#22: the hand-cranked dumbwaiter up to the Roost's north edge (decor; its frame is a collider; the south edge is the
+  // Dewdrop run and the m10 camera), the altitude board,
+  // a workbench with tools, and tools laid out on every plank table.
+  const DW = { x: 578, z: -47.4 };
+  place('hand-dumbwaiter', DW.x, DW.z, 0, { solid: true });
+  place('altitude-record-board', 592, -33, 0, { solid: true });
+  place('workbench', 567, -48.6, 0, { solid: true });
+  const toolOn = (table: string, x: number, z: number, yaw: number): void => {
+    if (!getPrefab('bench-tools') || !getPrefab(table)) return;
+    const f = footprint(table, x, z, yaw);
+    if (f) placements.push({ id: 'bench-tools', x, y: f.top + 0.01, z, yaw, scale: 1 });
+  };
+  toolOn('spool-table', 578, -22, 0);
+  toolOn('welding-bench', 576, -10, E);
+  toolOn('welding-bench', 572, -6, N);
+  if (getPrefab('bench-tools')) {
+    placements.push({ id: 'bench-tools', x: 567, y: heightAt(567, -48.6) + 0.91, z: -48.6, yaw: 0, scale: 1 });
+  }
 
   // ---- Vignettes ---------------------------------------------------------------------------------------------------
   // (1) A half-built umbrella glider, its blueprints blown downwind.
@@ -240,8 +272,128 @@ export function buildUnderspan(scene: THREE.Scene, boxes: Box[]): void {
   const cpDepth = cp ? cp.max.z + 0.04 : 0.1;
   const cpAt = toWorld(584, -19, W, 0, cpDepth);
   plate('CITATIONS: PLEASE TAKE ONE', cpAt.x, heightAt(584, -19) + 1.1, cpAt.z, W, 0.8, 0.4);
+  signs.add(textPlate(
+    'ALTITUDE RECORD\nHOGWEED 6.0 M\nNETTLE 6.1 M (STOOL)\nTHE DEWDROP: PENDING',
+    592, heightAt(592, -33) + 1.5, -33 + 0.07, 0, { w: 1.55, h: 1.05, bg: 0x2f3b34, fg: 0xf2f2ea },
+  ));
   stakeSign('THE ROOST. NO STAIRS.\nASK THE UPDRAFT.', 574, -47.5, 0, 1.6, 0.6);
   stakeSign('THE UNDERSPAN\npop. varies\nest. when the Span stopped', 561, -42, W, 1.6, 0.8);
+
+  // ---- G1#22: packed earth, things strung and hung from the Roost's deck -------------------------------------------
+  const strung = new THREE.Group();
+  strung.name = 'underspan-strung';
+  const hash = (a: number, b: number): number => {
+    const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  // The ground: a subdivided plane draped over heightAt (1 m cells), packed-earth brown, a touch of variation.
+  {
+    const nx = site.maxX - site.minX, nz = site.maxZ - site.minZ;
+    const geo = new THREE.PlaneGeometry(nx, nz, nx, nz);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const col = new Float32Array(pos.count * 3);
+    const base = new THREE.Color(0x80663f);
+    for (let i = 0; i < pos.count; i++) {
+      const wx = (site.minX + site.maxX) / 2 + pos.getX(i), wz = (site.minZ + site.maxZ) / 2 + pos.getZ(i);
+      pos.setXYZ(i, wx, heightAt(wx, wz) + 0.035, wz);
+      const k = 0.88 + hash(wx, wz) * 0.24;
+      col[i * 3] = base.r * k; col[i * 3 + 1] = base.g * k; col[i * 3 + 2] = base.b * k;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    const earth = new THREE.Mesh(geo, flatLayer(new THREE.MeshLambertMaterial({ vertexColors: true }), LAYER.area));
+    earth.name = 'underspan-earth';
+    earth.receiveShadow = true;
+    strung.add(earth);
+  }
+  // Oil stains and sawdust: discs draped over the terrain, on the decal layer.
+  const oilMat = flatLayer(new THREE.MeshLambertMaterial({ color: 0x1d1b19 }), LAYER.decal);
+  const dustMat = flatLayer(new THREE.MeshLambertMaterial({ color: 0xd8bf8a }), LAYER.decal);
+  const disc = (x: number, z: number, r: number, mat: THREE.Material, name: string): void => {
+    const g = new THREE.CircleGeometry(r, 14);
+    g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const wx = x + p.getX(i), wz = z + p.getZ(i);
+      p.setXYZ(i, wx, heightAt(wx, wz) + 0.05, wz);
+    }
+    const m = new THREE.Mesh(g, mat);
+    m.name = name;
+    strung.add(m);
+  };
+  const oil: [number, number, number][] = [
+    [569, -23, 0.9], [571, -22, 0.5], [577, -12, 1.1], [574, -8, 0.6], [584, -26, 0.8], [581, -4, 0.7],
+    [566, -29, 0.6], [592, -26, 0.5], [588, -38, 0.7],
+  ];
+  const dust: [number, number, number][] = [
+    [575, -23.5, 1.0], [579, -20.5, 0.7], [567, -13.5, 1.2], [574, -4.5, 0.9], [564, -9, 0.8],
+    [589, -4, 0.8], [583, -42, 1.0], [595, -30, 0.9], [568.5, -28.5, 0.6],
+  ];
+  oil.forEach(([x, z, r], i) => disc(x, z, r, oilMat, `underspan-oil-${i}`));
+  dust.forEach(([x, z, r], i) => disc(x, z, r, dustMat, `underspan-sawdust-${i}`));
+
+  // Cables and ropes: thin single-mesh tubes (a prefab cannot express a curve between two points).
+  const cableMat = new THREE.MeshLambertMaterial({ color: 0x2b2824 });
+  const ropeMat = new THREE.MeshLambertMaterial({ color: 0x8c7448 });
+  const V = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
+  const rope = (a: THREE.Vector3, b: THREE.Vector3, r = 0.02): void => {
+    const len = a.distanceTo(b);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 5), ropeMat);
+    m.position.copy(a).lerp(b, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    m.name = 'underspan-rope';
+    strung.add(m);
+  };
+  /** A sagging bulb cable from a to b, its bulbs hung every ~1.4 m (a prefab each, batched with the rest). */
+  const festoon = (a: THREE.Vector3, b: THREE.Vector3, sagFrac = 0.07): void => {
+    const len = a.distanceTo(b), sag = len * sagFrac;
+    const at = (t: number): THREE.Vector3 => a.clone().lerp(b, t).add(V(0, -4 * sag * t * (1 - t), 0));
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 12; i++) pts.push(at(i / 12));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.018, 4), cableMat);
+    tube.name = 'underspan-cable';
+    strung.add(tube);
+    const n = Math.max(2, Math.round(len / 1.4));
+    for (let i = 1; i < n; i++) {
+      const p = at(i / n);
+      placements.push({ id: 'festoon-bulb', x: p.x, y: p.y - 0.54, z: p.z, yaw: i, scale: 1.8 });
+    }
+  };
+  const ty = UNDERSPAN.roostY - 0.3;
+  const tw = (i: number): THREE.Vector3 => V(towers[i][0], ty, towers[i][1]);
+  // Under the deck: the tower rows (north, south) and the two ends, then across the yard to the shed and the wall.
+  festoon(tw(0), tw(4)); festoon(tw(4), tw(1));
+  festoon(tw(2), tw(5)); festoon(tw(5), tw(3));
+  festoon(tw(0), tw(2)); festoon(tw(1), tw(3));
+  festoon(tw(1), V(sh.minX, heightAt(sh.minX, -15) + 4.6, -15), 0.09);
+  festoon(tw(2), V(UNDERSPAN.manifestoWall.x + 0.4, heightAt(UNDERSPAN.manifestoWall.x, -20) + 3.1, -20.5), 0.05);
+
+  // Pulley lines: a rope from the deck's underside to a pulley block with a bucket of bolts below it.
+  const deckUnder = UNDERSPAN.roostY - 0.15;
+  const pulley = (x: number, z: number, drop: number): void => {
+    const topY = deckUnder - drop;
+    rope(V(x, deckUnder, z), V(x, topY, z), 0.02);
+    placements.push({ id: 'pulley-line', x, y: topY - 1.1, z, yaw: x * 0.7, scale: 1 });
+  };
+  pulley(568.5, -42, 2.2); pulley(579.5, -43, 2.8); pulley(577, -35, 1.6);
+
+  // Two umbrella-glider prototypes hung from the deck on ropes (one tilted); ropes meet at the canopy tops.
+  const hang = (x: number, z: number, yBottom: number, yaw: number, tiltZ: number): void => {
+    if (!getPrefab('umbrella-glider')) return;
+    const obj = buildPrefab('umbrella-glider', { lights: false });
+    obj.rotation.set(0, yaw, tiltZ, 'YXZ');
+    obj.position.set(x, yBottom, z);
+    obj.updateMatrix();
+    props.add(obj);
+    for (const lx of [-1.4, 1.4]) {
+      rope(V(lx * 0.8 + x, deckUnder, z), V(lx, 1.3, 0).applyMatrix4(obj.matrix), 0.015);
+    }
+  };
+  hang(573, -41.5, 2.9, 0.25, 0);
+  hang(577.5, -36, 2.0, -0.5, 0.22);
+
+  scene.add(strung);
 
   // ---- Assemble ----------------------------------------------------------------------------------------------------
   const batch = buildStaticCells(placements, { name: 'underspan' });

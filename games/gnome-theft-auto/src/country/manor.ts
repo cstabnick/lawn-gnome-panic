@@ -93,6 +93,8 @@ export function buildManor(scene: THREE.Scene, boxes: Box[]): void {
 
   // House: the half-size prefab at scale 2, front to the north. One collider for the body; the terrace stays open.
   pieces.push({ prefab: 'brassknock-manor', x: H.x, z: H.z, yaw: H.yaw, scale: 2, solid: false });
+  // The back facade (windows, servants' door, step, porch) is a companion overlay at the same spot, yaw and scale.
+  pieces.push({ prefab: 'brassknock-manor-back', x: H.x, z: H.z, yaw: H.yaw, scale: 2, solid: false });
   boxes.push({
     minX: H.x - 23, maxX: H.x + 23, minZ: H.z - 9, maxZ: H.z + 9, h: heightAt(H.x, H.z) + 10,
   });
@@ -119,6 +121,15 @@ export function buildManor(scene: THREE.Scene, boxes: Box[]): void {
     if (gardenClear(x, z, 0.45)) pieces.push({ prefab: 'euro-plane-tree', x, z, yaw: 0 });
   }
 
+  // The working side: a lean-to shed at the east end of the back with a cold frame, pots, a watering can and empties.
+  // All 17 m or more from the back door, off the garden walk, and clear of the parterres (which start at z 52).
+  pieces.push({ prefab: 'lean-to-shed', x: -1133, z: 41.7, yaw: 0 });
+  pieces.push({ prefab: 'cold-frame', x: -1140, z: 41.9, yaw: 0, solid: false });
+  for (const x of [-1137.2, -1136.2, -1134.6]) pieces.push({ prefab: 'flower-pot', x, z: 44.4, yaw: 0, solid: false });
+  pieces.push({ prefab: 'watering-can', x: -1138.4, z: 44.0, yaw: 0.6, solid: false });
+  pieces.push({ prefab: 'crate', x: -1129.4, z: 42.4, yaw: 0.2, solid: false });
+  pieces.push({ prefab: 'barrel', x: -1128.9, z: 44.0, yaw: 0, solid: false });
+
   boxes.push(...buildPieces(scene, pieces, 'brassknock-manor-grounds'));
 
   // Drive from the gate to the fountain ring, forecourt, path down the west side of the house, and the path to the
@@ -128,6 +139,8 @@ export function buildManor(scene: THREE.Scene, boxes: Box[]): void {
   rectDecal(scene, GX - 2, GX + 2, GZ, 3.8, 0xcbc2a8, LAYER.road, 0.05, 'manor-drive');
   rectDecal(scene, -1178, -1174, 4, 44, 0xcbc2a8, LAYER.road, 0.05, 'manor-path-west');
   rectDecal(scene, -1174, GX + 2, 40.2, 44, 0xcbc2a8, LAYER.road, 0.05, 'manor-path-back');
+  // Gravel apron in front of the back door, over the end of the back path (its own, higher draw layer).
+  rectDecal(scene, GX - 5, GX + 5, 41.1, 46, 0xb8ad94, LAYER.edge, 0.07, 'manor-back-apron');
   decal(scene, new THREE.RingGeometry(2.2, 3.0, 32).rotateX(-Math.PI / 2), F.x, F.z, 0xcbc2a8, LAYER.road, 0.07, 'manor-fountain-ring');
 
   // One lit window on the front either side of the door, facing north, just in front of the wall.
@@ -149,5 +162,10 @@ export function buildManor(scene: THREE.Scene, boxes: Box[]): void {
   scene.add(textPlate(
     'VISITORS:\nROUND THE BACK.\nTHE KNOCKER IS FOR THE CHARTER.',
     GX + 6, heightAt(GX, GZ) + 1.8, GZ + 1.85, N, { w: 1.6, h: 0.8 },
+  ));
+  // The brass plate beside the back door (prefab x +2 m local = 4 m west at scale 2, 4.2 m up, on the wall at z 40.12).
+  scene.add(textPlate(
+    'TRADESMEN\nVISITORS\nEVERYONE',
+    GX - 4.1, heightAt(GX, 40.2) + 4.2, 40.15, 0, { w: 2.0, h: 0.9 },
   ));
 }

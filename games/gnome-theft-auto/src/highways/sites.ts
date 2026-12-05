@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { registerCull } from '../cull';
+import { propColliders } from '../solidProps';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
 import { deckContactsAt, deckSamples, type DeckSample } from './deck';
@@ -177,8 +178,8 @@ function onDeck(s: DeckSample, across: number): { x: number; z: number; y: numbe
   return { x: s.x + s.dirZ * across, z: s.z - s.dirX * across, y: s.y, yaw: Math.atan2(s.dirX, s.dirZ) };
 }
 
-/** Rubble, cones, hazard tape and a fallen barrier on the deck beside one crack. Decoration only: no colliders. */
-function dressCrack(def: SkywayDef, c: SkywayCrack, k: number): THREE.Group {
+/** Rubble, cones, hazard tape and a fallen barrier on the deck beside one crack (colliders where the deck is an embankment). */
+function dressCrack(def: SkywayDef, c: SkywayCrack, k: number, boxes: Box[]): THREE.Group {
   const g = new THREE.Group();
   g.name = `skyway-crack-${def.id}-${k}`;
   const samples = deckSamples(def.id, 0.5);
@@ -188,6 +189,11 @@ function dressCrack(def: SkywayDef, c: SkywayCrack, k: number): THREE.Group {
   const side = c.side;
   const add = (id: string, p: { x: number; y: number; z: number; yaw: number }, rotZ = 0): void => {
     g.add(spawn({ id, ...p }, rotZ));
+    // Colliders only on an embankment stretch (solid): a box has no floor, so one on a viaduct deck would also stand
+    // as a pillar on the ground under it.
+    if (deckContactsAt(p.x, p.z).some((k2) => k2.skyway.id === def.id && k2.solid)) {
+      boxes.push(...propColliders({ id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, scale: SITE_SCALE }));
+    }
   };
   const at = (along: number): DeckSample => nearestSample(samples, along);
 
@@ -214,9 +220,13 @@ function dressSite(site: SkywaySite, root: THREE.Group, boxes: Box[]): void {
 
   // The badge stays where skyways.ts puts it. Its post is clear of the deck (checked by the test), but its board is
   // allowed to sit closer than DECK_CLEAR: the site's position is fixed data.
-  const occupied: Rect[] = [{ minX: site.x - 0.85, maxX: site.x + 0.85, minZ: site.z - 0.15, maxZ: site.z + 0.15 }];
-  const signY = heightAt(site.x, site.z);
-  g.add(spawn({ id: 'site-sign-local-404', x: site.x, y: signY, z: site.z, yaw: 0 }));
+  // CX1: the sign stands SIGN_SET m off the badge point, so the point itself (a quest visit spot) is clear of its two posts.
+  const SIGN_SET = 2.5;
+  const signZ = site.z + SIGN_SET;
+  const occupied: Rect[] = [{ minX: site.x - 0.85, maxX: site.x + 0.85, minZ: signZ - 0.15, maxZ: signZ + 0.15 }];
+  const signY = heightAt(site.x, signZ);
+  g.add(spawn({ id: 'site-sign-local-404', x: site.x, y: signY, z: signZ, yaw: 0 }));
+  boxes.push(...propColliders({ id: 'site-sign-local-404', x: site.x, y: signY, z: signZ, yaw: 0, scale: SITE_SCALE }));
 
   const grid = gridCands(yard, [0, HALF_PI]);
   const big = ['site-tower-crane', 'site-office', 'site-cement-mixer', 'site-portaloo', 'site-plank-stack'];
@@ -240,7 +250,10 @@ function dressSite(site: SkywaySite, root: THREE.Group, boxes: Box[]): void {
 
   for (const p of placed) {
     g.add(spawn(p));
-    if (!SOLID.has(p.id)) continue;
+    if (!SOLID.has(p.id)) {
+      boxes.push(...propColliders({ id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, scale: SITE_SCALE }));
+      continue;
+    }
     if (p.id === 'site-tower-crane') {
       // The mast is a square at its base; the jib overhangs and is not a collider.
       boxes.push({ minX: p.x - 0.8, maxX: p.x + 0.8, minZ: p.z - 0.8, maxZ: p.z + 0.8, h: p.top });
@@ -260,7 +273,7 @@ export function buildSkywaySites(): SkywaySitesBuilt {
   const boxes: Box[] = [];
   for (const site of SKYWAY_SITES) dressSite(site, group, boxes);
   for (const def of SKYWAYS) {
-    (def.cracks ?? []).forEach((c, k) => group.add(dressCrack(def, c, k)));
+    (def.cracks ?? []).forEach((c, k) => group.add(dressCrack(def, c, k, boxes)));
   }
   return { group, boxes };
 }

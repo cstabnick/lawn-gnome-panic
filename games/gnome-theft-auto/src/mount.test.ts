@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { MOUNT, VEHICLES } from './config';
 import { beginMount, climbSeconds, doorsOf, mountStyleOf, seatWorld, stepMount, toWorld, type MountFrame, type MountSeq } from './mount';
 import { exitLocal } from './seats';
+import { nearArm, solveEnter } from './anim/procedural/enter';
 import type { Vehicle, VehicleKind } from './types';
 
 const DT = 1 / 60;
@@ -210,5 +211,81 @@ describe('exiting from a named seat', () => {
     const e = exitLocal(v.spec, 1);
     const want = toWorld(v, e.x, 0, e.z);
     expect(dist(frames[frames.length - 1].pose, want)).toBeLessThan(0.01);
+  });
+});
+
+describe('reactive entry pose', () => {
+  /** Steps a sequence until the reach is full (the frame the arms are out to the door or rim). */
+  function untilReach(seq: MountSeq): MountFrame {
+    let frame: MountFrame | undefined;
+    for (let i = 0; i < 20 / DT && !seq.done; i++) {
+      frame = stepMount(seq, DT);
+      if (frame.pose.reach > 0.9) break;
+    }
+    expect(frame?.pose.reach).toBeGreaterThan(0.9);
+    return frame!;
+  }
+
+  it('the handle the gnome reaches for sits where the door is, in the gnome frame', () => {
+    const v = fakeVehicle('hoa-van');
+    const seq = beginMount('enter', v, { x: 6, y: 0, z: 0 });
+    const frame = untilReach(seq);
+    const sig = frame.pose.signals;
+    expect(sig.target).toBeDefined();
+    const door = doorsOf(v)[seq.door!];
+    const to = toWorld(v, door.at[0], door.at[1], door.at[2]);
+    const yaw = frame.pose.yaw;
+    const dx = to.x - frame.pose.x, dz = to.z - frame.pose.z;
+    const want = { x: dx * Math.cos(yaw) - dz * Math.sin(yaw), z: dx * Math.sin(yaw) + dz * Math.cos(yaw) };
+    expect(sig.target!.x).toBeCloseTo(want.x, 3);
+    expect(sig.target!.z).toBeCloseTo(want.z, 3);
+    expect(sig.target!.z).toBeGreaterThan(0);
+  });
+
+  it('the arm nearest the door swings toward it, the other arm does not', () => {
+    const v = fakeVehicle('hoa-van');
+    const seq = beginMount('enter', v, { x: 6, y: 0, z: 0 });
+    const sig = untilReach(seq).pose.signals;
+    const target = sig.target!;
+    expect(Math.abs(target.x)).toBeGreaterThan(0);
+    const near = nearArm(target);
+    const far = near === 'armL' ? 'armR' : 'armL';
+    const pose = solveEnter(sig);
+    expect(Math.abs(pose[near]![2])).toBeGreaterThan(Math.abs(pose[far]![2]!));
+    // Left of the gnome (target.x > 0) swings the left arm positive, right swings the right arm negative.
+    if (target.x > 0) expect(pose.armL![2]).toBeGreaterThan(0);
+    else expect(pose.armR![2]).toBeLessThan(0);
+  });
+
+  it('a moving vehicle leans the body further into the climb than a stationary one', () => {
+    const topClimb = (speed: number): MountFrame => {
+      const v = fakeVehicle('ride-on', 0, 0, 0, speed);
+      const { frames } = run(beginMount('enter', v, { x: 4, y: 0, z: 0 }));
+      return frames.reduce((best, f) => (f.pose.climb > best.pose.climb ? f : best));
+    };
+    const still = solveEnter({ ...topClimb(0).pose.signals });
+    const moving = solveEnter({ ...topClimb(10).pose.signals });
+    expect(moving.body![0]).toBeGreaterThan(still.body![0]);
+    expect(still.body![0]).toBeGreaterThan(0);
+  });
+
+  it('once seated the body follows the seat-weight lean and has no arm pose', () => {
+    const v = fakeVehicle('hoa-van');
+    const { frames } = run(beginMount('enter', v, { x: 6, y: 0, z: 0 }));
+    const last = frames[frames.length - 1].pose;
+    expect(last.seated).toBe(true);
+    const pose = solveEnter({ ...last.signals, lean: 0.12 });
+    expect(pose.body![0]).toBeCloseTo(0.12, 3);
+    expect('armL' in pose).toBe(false);
+    expect('armR' in pose).toBe(false);
+  });
+
+  it('only the final frame of a run reports last', () => {
+    for (const kind of ['hoa-van', 'ride-on'] as VehicleKind[]) {
+      const v = fakeVehicle(kind);
+      const { frames } = run(beginMount('enter', v, { x: 6, y: 0, z: 0 }));
+      expect(frames[frames.length - 1].pose.last).toBe(true);
+      expect(frames.slice(0, -1).some((f) => f.pose.last)).toBe(false);
+    }
   });
 });

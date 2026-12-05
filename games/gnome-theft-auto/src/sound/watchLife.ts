@@ -3,6 +3,12 @@
 import type { Critter, CritterKind, CritterMode } from '../critters';
 import { surfaceAt, type SurfaceKind } from '../surfaces';
 import { swimState, type SwimState } from '../swim';
+import { COAST, type Rect } from '../coast/config';
+import { INTERIOR_MIN_X } from '../interiors/space';
+import { interiorAt } from '../interiors/registry';
+import { onSidewalk } from '../parking';
+import { footpathStrips, pavementStrips, type Row } from '../pardonlin/groundPlan';
+import { heightAt } from '../terrain';
 import type { Npc, World } from '../types';
 import { play2d, playAt } from './bus';
 import type { CritterSoundId, StepSoundId } from './ids';
@@ -71,6 +77,84 @@ export function stepId(kind: SurfaceKind): StepSoundId {
   return `step-${kind}` as StepSoundId;
 }
 
+const BUILT_RECTS: readonly Rect[] = [COAST.boardwalk.rect, COAST.pier.handle, COAST.pier.bowl, COAST.pier.spur];
+const ROOF_RISE = 1.5;
+
+function inRect(x: number, z: number, r: Rect): boolean {
+  return x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
+}
+
+/** Interior floor -> footstep surface. */
+const FLOOR_STEP: Record<'wood' | 'stone' | 'earth' | 'concrete', 'wood' | 'stone' | 'dirt' | 'asphalt'> = {
+  wood: 'wood',
+  stone: 'stone',
+  earth: 'dirt',
+  concrete: 'asphalt',
+};
+
+// Pardonlin's hard paving as a point test: strip rows bucketed into square cells (a row's reach is PAVE_OUTER, under a
+// cell width), built once on first use. Gravel is left out so the terrain decides.
+const PAVING_CELL = 16;
+interface PavingEntry { x: number; z: number; nx: number; nz: number; from: number; to: number }
+let pavingCells: Map<number, PavingEntry[]> | null = null;
+
+function cellKey(cx: number, cz: number): number {
+  return cx * 100003 + cz;
+}
+
+function buildPavingCells(): Map<number, PavingEntry[]> {
+  const cells = new Map<number, PavingEntry[]>();
+  const strips = [...pavementStrips(), ...footpathStrips()].filter((s) => s.kind !== 'gravel');
+  for (const s of strips) {
+    for (const row of s.rows as Row[]) {
+      const key = cellKey(Math.floor(row.x / PAVING_CELL), Math.floor(row.z / PAVING_CELL));
+      let list = cells.get(key);
+      if (!list) cells.set(key, (list = []));
+      list.push({ x: row.x, z: row.z, nx: row.nx, nz: row.nz, from: s.from, to: s.to });
+    }
+  }
+  return cells;
+}
+
+/** True when (x, z) lies on a laid Pardonlin pavement, kerb, cobbled or flagged footpath. */
+function onPardonlinPaving(x: number, z: number): boolean {
+  pavingCells ??= buildPavingCells();
+  const cx = Math.floor(x / PAVING_CELL);
+  const cz = Math.floor(z / PAVING_CELL);
+  for (let i = -1; i <= 1; i++) {
+    for (let j = -1; j <= 1; j++) {
+      const list = pavingCells.get(cellKey(cx + i, cz + j));
+      if (!list) continue;
+      for (const e of list) {
+        // Offset along the mitred normal, then the distance off that line (rows are 1.5 to 2 m apart).
+        const dx = x - e.x;
+        const dz = z - e.z;
+        const nn = e.nx * e.nx + e.nz * e.nz;
+        if (nn === 0) continue;
+        const u = (dx * e.nx + dz * e.nz) / nn;
+        if (u < e.from || u > e.to) continue;
+        const rx = dx - u * e.nx;
+        const rz = dz - u * e.nz;
+        if (rx * rx + rz * rz <= 1.5 * 1.5) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * What the feet stand on when it is built rather than ground: the interior's floor (wood, stone, dirt or asphalt for
+ * earth or concrete), 'wood' on the boardwalk and pier, 'stone' on a roof or deck more than 1.5 m above the terrain and on
+ * a city sidewalk or Pardonlin's paving; null to fall back to the terrain surface. `terrainY` is the ground height at x, z.
+ */
+export function stepSurface(x: number, y: number, z: number, terrainY: number): 'wood' | 'stone' | 'dirt' | 'asphalt' | null {
+  if (x >= INTERIOR_MIN_X) return FLOOR_STEP[interiorAt(x, z)?.def.floor ?? 'wood'];
+  for (const r of BUILT_RECTS) if (inRect(x, z, r)) return y > terrainY - 0.5 ? 'wood' : null;
+  if (y - terrainY > ROOF_RISE) return 'stone';
+  if (onSidewalk(x, z) || onPardonlinPaving(x, z)) return 'stone';
+  return null;
+}
+
 /** How many steps land when moving `moved` metres with `carry` metres left over from before, and what is left over. */
 export function strideSteps(carry: number, moved: number, stride: number): { steps: number; carry: number } {
   const total = carry + moved;
@@ -120,11 +204,12 @@ export function createLifeSounds(): LifeSounds {
     }
     const speed = moved / dt;
     const water = swimState(p.x, p.y, p.z) === 'wade';
-    const kind: SurfaceKind = water ? 'water' : surfaceAt(p.x, p.z, f.world).kind;
+    const built = water ? null : stepSurface(p.x, p.y, p.z, heightAt(p.x, p.z));
+    const id: StepSoundId = built ? `step-${built}` : stepId(water ? 'water' : surfaceAt(p.x, p.z, f.world).kind);
     const r = strideSteps(carry, moved, STRIDE);
     carry = r.carry;
     const param = speed > FAST ? 1 : 0.5;
-    for (let i = 0; i < Math.min(r.steps, 2); i++) playAt(stepId(kind), { x: p.x, z: p.z }, { param });
+    for (let i = 0; i < Math.min(r.steps, 2); i++) playAt(id, { x: p.x, z: p.z }, { param });
   }
 
   function playerSplashes(f: LifeSoundFrame, moved: number, dt: number): void {

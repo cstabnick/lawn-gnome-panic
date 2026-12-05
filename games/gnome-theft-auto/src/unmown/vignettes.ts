@@ -9,6 +9,7 @@ import { heightAt } from '../terrain';
 import { textPlate } from '../homes/pieces';
 import { LAST_DANDELION, STATION, UNMOWN_HIDES, BOARDWALK } from '../living/config';
 import { placePieces, roadDist, seeded, type Piece } from '../living/place';
+import { OLDROOT, CLEARINGS, LONG_MEADOW, MARSH_WATER, inRect } from './clearings';
 
 /** The preserve's main loop trail (centre line), also used to keep props and people clear of it. */
 const LOOP: readonly (readonly [number, number])[] = [
@@ -38,13 +39,7 @@ function clearSpot(x: number, z: number): boolean {
   return true;
 }
 
-const WOOD = { x0: -1780, x1: -1560, z0: -1710, z1: -1410 };
-const MEADOW = { x0: -780, x1: -340, z0: -1760, z1: -1520 };
-const MARSH = { x0: -1260, x1: -1040, z0: -1705, z1: -1605 };
-
-function inBox(r: { x0: number; x1: number; z0: number; z1: number }, x: number, z: number): boolean {
-  return x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
-}
+const clearingAt = (id: string) => CLEARINGS.find((c) => c.id === id)!;
 
 /** Builds the preserve vignettes, Oldroot Wood dressing and the Last Dandelion. Pushes its colliders into `boxes`. Runs once from living/build.ts during the world build (also in tests: no DOM). */
 export function buildUnmownVignettes(scene: THREE.Scene, boxes: Box[]): void {
@@ -61,7 +56,7 @@ export function buildUnmownVignettes(scene: THREE.Scene, boxes: Box[]): void {
   const sx = -700, sz = -1640;
   add({ id: 'camera-tripod', x: sx, z: sz, yaw: 0.4 });
   add({ id: 'site-hazard-tape', x: sx + 1.6, z: sz + 0.8, yaw: 1.1, scale: 0.6 });
-  add({ id: 'hoa-traffic-hat', x: sx - 0.9, z: sz - 0.6, yaw: 2, scale: 0.7, lift: 0.9 });
+  add({ id: 'hoa-traffic-hat', x: sx, z: sz, yaw: 2, scale: 0.7, lift: 1.4 });
   add({ id: 'time-card-clip', x: sx + 0.8, z: sz - 1.2, yaw: 0.7, scale: 1.4, lift: 0.02 });
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
@@ -102,7 +97,7 @@ export function buildUnmownVignettes(scene: THREE.Scene, boxes: Box[]): void {
   add({ id: 'field-binoculars', x: bx, z: bz + 0.1, yaw: 0.8, lift: 0.04 });
 
   // 5. The ranger's lost hat: on a bramble at the wood's edge, a ladder underneath, a "Back in 5 min" stake.
-  const hx = -1650, hz = -1420;
+  const hx = clearingAt('ranger-hat').x, hz = clearingAt('ranger-hat').z;
   add({ id: 'flowering-bush', x: hx, z: hz, scale: 1.1 });
   add({ id: 'ranger-campaign-hat', x: hx, z: hz, scale: 0.9, lift: 1.1, yaw: 0.5 });
   add({ id: 'ladder', x: hx + 1.2, z: hz + 1.4, yaw: 1.2, lift: 0.04 });
@@ -112,7 +107,7 @@ export function buildUnmownVignettes(scene: THREE.Scene, boxes: Box[]): void {
   }
 
   // 6. The fairy ring: ten toadstools in Oldroot Wood around a tiny gnome-size chair.
-  const fx = -1690, fz = -1560;
+  const fx = clearingAt('fairy-ring').x, fz = clearingAt('fairy-ring').z;
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
     add({ id: i % 3 === 0 ? 'capwood-toadstool-squat' : 'red-mushroom', x: fx + Math.cos(a) * 3, z: fz + Math.sin(a) * 3, yaw: rnd() * 6, scale: 0.7 });
@@ -121,34 +116,84 @@ export function buildUnmownVignettes(scene: THREE.Scene, boxes: Box[]): void {
 
   placePieces(scene, boxes, story, 'unmown-vignettes');
 
-  // Oldroot Wood: big old trees (small trunk colliders), logs, moss, ferns.
+  // Oldroot Wood: about 420 big old trees (small trunk colliders), half spread evenly and half towards the middle, three clearings, a view
+  // corridor from the Wood Hide to the fairy ring, and undergrowth thickest at the edges.
   const trunks: [number, number][] = [];
   const wood: Piece[] = [];
+  const W = OLDROOT, cx = (W.x0 + W.x1) / 2, cz = (W.z0 + W.z1) / 2, hw = (W.x1 - W.x0) / 2, hd = (W.z1 - W.z0) / 2;
   const treeIds = ['giant-oak', 'island-oak', 'broadleaf-tree'];
-  for (let tries = 0; tries < 400 && trunks.length < 34; tries++) {
-    const x = WOOD.x0 + rnd() * (WOOD.x1 - WOOD.x0), z = WOOD.z0 + rnd() * (WOOD.z1 - WOOD.z0);
-    if (!clearSpot(x, z) || trunks.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 7)) continue;
-    if (Math.hypot(x - fx, z - fz) < 6 || Math.hypot(x - hx, z - hz) < 5) continue;
+  const hide = UNMOWN_HIDES.find((h) => Math.abs(h.x - fx) < 40 && h.z > fz) ?? { x: -1700, z: -1330 };
+  const glades = [
+    { x: fx, z: fz, r: 9 },
+    { x: -1640, z: -1560, r: 8 },
+    { x: -1745, z: -1655, r: 7 },
+  ];
+  /** Metres from (x, z) to the sight line between the Wood Hide and the fairy ring. */
+  const corridorDist = (x: number, z: number) => segDist(x, z, [hide.x, hide.z], [fx, fz]);
+  const inGlade = (x: number, z: number, pad = 0) => glades.some((g) => Math.hypot(x - g.x, z - g.z) < g.r + pad);
+  // `size` 1.2-2 is how old the tree is; the prefabs are built small (the giant oak at 1/4 scale, the others at a tenth
+  // of course size), so the wood's trees are scaled up to stand over a gnome like a real wood: 6-14 m.
+  const TREE_SCALE: Record<string, number> = { 'giant-oak': 2.6, 'island-oak': 2, 'broadleaf-tree': 2 };
+  const plant = (x: number, z: number, id: string, size: number) => {
+    const scale = size * (TREE_SCALE[id] ?? 1);
+    const r = 0.35 * size;
     trunks.push([x, z]);
-    wood.push({ id: treeIds[trunks.length % treeIds.length], x, z, yaw: rnd() * 6.28, scale: 1.3 + rnd() * 0.5 });
-    boxes.push({ minX: x - 0.6, maxX: x + 0.6, minZ: z - 0.6, maxZ: z + 0.6, h: heightAt(x, z) + 4 });
+    wood.push({ id, x, z, yaw: rnd() * 6.28, scale });
+    boxes.push({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r, h: heightAt(x, z) + 6 });
+  };
+  // The biggest trunks ring the fairy-ring clearing (open to the south, where the hide looks in).
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2 + 0.2;
+    const x = fx + Math.cos(a) * 9.5, z = fz + Math.sin(a) * 9.5;
+    if (!inRect(W, x, z) || !clearSpot(x, z) || corridorDist(x, z) < 6) continue;
+    plant(x, z, treeIds[i % 3], 1.8 + rnd() * 0.2);
   }
-  for (let i = 0; i < 40; i++) {
-    const x = WOOD.x0 + rnd() * (WOOD.x1 - WOOD.x0), z = WOOD.z0 + rnd() * (WOOD.z1 - WOOD.z0);
-    if (!clearSpot(x, z) || trunks.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 2.5)) continue;
-    if (Math.hypot(x - fx, z - fz) < 5 || Math.hypot(x - hx, z - hz) < 4) continue;
-    const k = i % 4;
-    wood.push({ id: k === 0 ? 'fallen-log' : k === 1 ? 'moss-clump' : 'fern-clump', x, z, yaw: rnd() * 6.28, scale: k === 0 ? 1.2 + rnd() * 0.5 : 1 + rnd() * 0.6 });
+  for (let tries = 0; tries < 16000 && trunks.length < 420; tries++) {
+    // Every other draw leans towards the wood's middle (two uniform draws averaged); the rest fill it evenly, so the
+    // edges read as a wood edge from the meadow too.
+    const even = tries % 2 === 0;
+    const x = even ? W.x0 + rnd() * (W.x1 - W.x0) : cx + ((rnd() + rnd()) - 1) * hw;
+    const z = even ? W.z0 + rnd() * (W.z1 - W.z0) : cz + ((rnd() + rnd()) - 1) * hd;
+    if (!inRect(W, x, z) || !clearSpot(x, z) || inGlade(x, z, 2) || corridorDist(x, z) < 6) continue;
+    if (trunks.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 4)) continue;
+    if (Math.hypot(x - hx, z - hz) < 5) continue;
+    plant(x, z, treeIds[trunks.length % treeIds.length], 1.2 + rnd() * 0.8);
+  }
+  // Undergrowth: no colliders (fallen logs aside), thicker the nearer the edge.
+  let placed = 0;
+  for (let tries = 0; tries < 20000 && placed < 1500; tries++) {
+    const x = W.x0 + rnd() * (W.x1 - W.x0), z = W.z0 + rnd() * (W.z1 - W.z0);
+    const edge = Math.min(x - W.x0, W.x1 - x, z - W.z0, W.z1 - z);
+    if (edge > 14 && rnd() > 0.45) continue; // fewer pieces in the deep middle
+    if (!clearSpot(x, z) || trunks.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 1.8)) continue;
+    if (Math.hypot(x - hx, z - hz) < 3) continue;
+    const k = rnd();
+    if (corridorDist(x, z) < 4.5) {
+      // The hide's window: only low ferns and moss (under 0.6 m).
+      wood.push({ id: k < 0.6 ? 'fern-clump' : 'moss-clump', x, z, yaw: rnd() * 6.28, scale: 0.5 + rnd() * 0.25 });
+      placed++;
+      continue;
+    }
+    if (inGlade(x, z) && k > 0.35) continue; // clearings stay mostly open: a few ferns, no logs
+    let id: string, scale = 1 + rnd() * 0.6;
+    if (k < 0.34) id = 'fern-clump';
+    else if (k < 0.5) { id = 'giant-fern'; scale = 0.9 + rnd() * 0.5; }
+    else if (k < 0.7) id = 'moss-clump';
+    else if (k < 0.8) { id = 'fallen-log'; scale = 1.2 + rnd() * 0.6; }
+    else if (k < 0.9 && edge < 10) { id = 'flowering-bush'; scale = 0.9 + rnd() * 0.4; }
+    else { id = rnd() < 0.7 ? 'red-mushroom' : 'capwood-toadstool-squat'; scale = 0.3 + rnd() * 0.15; }
+    if (inGlade(x, z) && (id === 'fallen-log' || id === 'flowering-bush' || id === 'giant-fern')) continue;
+    wood.push({ id, x, z, yaw: rnd() * 6.28, scale });
+    placed++;
   }
   placePieces(scene, boxes, wood, 'oldroot-wood');
 
-  // Long Meadow: wildflowers and tall grass, nothing solid.
+  // Long Meadow: wildflower patches between the tall grass (tallGrass.ts grows the field itself).
   const meadow: Piece[] = [];
   for (let i = 0; i < 90; i++) {
-    const x = MEADOW.x0 + rnd() * (MEADOW.x1 - MEADOW.x0), z = MEADOW.z0 + rnd() * (MEADOW.z1 - MEADOW.z0);
-    if (!clearSpot(x, z) || inBox(MARSH, x, z)) continue;
-    const k = i % 3;
-    meadow.push({ id: k === 0 ? 'wildflower-patch' : k === 1 ? 'grass-tuft' : 'giant-grass-blade', x, z, yaw: rnd() * 6.28, scale: 0.9 + rnd() * 0.9 });
+    const x = LONG_MEADOW.x0 + rnd() * (LONG_MEADOW.x1 - LONG_MEADOW.x0), z = LONG_MEADOW.z0 + rnd() * (LONG_MEADOW.z1 - LONG_MEADOW.z0);
+    if (!clearSpot(x, z) || inRect(MARSH_WATER, x, z)) continue;
+    meadow.push({ id: i % 2 === 0 ? 'wildflower-patch' : 'giant-grass-blade', x, z, yaw: rnd() * 6.28, scale: 0.9 + rnd() * 0.9 });
   }
   placePieces(scene, boxes, meadow, 'long-meadow');
 }

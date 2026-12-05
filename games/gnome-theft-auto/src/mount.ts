@@ -10,6 +10,7 @@ import { heightAt } from './terrain';
 import { exitDoor, exitLocal, climbSecondsOf, seatPos } from './seats';
 import { coverLift } from './seatCover';
 import type { MountDoor, MountStyle, Vehicle } from './types';
+import type { WorldSignals } from './anim/procedural/layer';
 
 export type MountMode = 'enter' | 'exit' | 'yank';
 type Phase = 'walk' | 'reach' | 'door' | 'pull' | 'climb' | 'settle';
@@ -30,6 +31,10 @@ export interface MountPose {
   seated: boolean;
   /** Off the ground, mid-climb. */
   airborne: boolean;
+  /** What the world tells the entry pose (anim/procedural/enter.ts): the vehicle's speed, the door handle or rim to reach for in the gnome's frame, the door's state. */
+  signals: WorldSignals;
+  /** The sequence ends with this frame. */
+  last: boolean;
 }
 
 /** A yanked driver sliding out of the seat (vehicle-local space; roll is about the z axis). */
@@ -194,6 +199,25 @@ function riderAt(v: Vehicle, pull: number, to: { x: number; z: number }): RiderP
   };
 }
 
+/**
+ * The world as the entry pose sees it: the vehicle's speed, the door's state, and the point to reach for (the door's
+ * handle for a closed vehicle, else the rim at the seat) in the gnome's own frame (x = its left, y = up, z = forward,
+ * measured from its feet). `lean` is filled in by the caller (the seat-weight spring lives with the model).
+ */
+export function mountSignals(seq: MountSeq, pos: Vec3, yaw: number, reach: number, climb: number, seated: boolean): WorldSignals {
+  const v = seq.vehicle;
+  const d = seq.door === null ? null : doorsOf(v)[seq.door];
+  const to = d ? toWorld(v, d.at[0], d.at[1], d.at[2]) : seatWorld(v, seq.seat);
+  const dx = to.x - pos.x, dz = to.z - pos.z;
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  return {
+    speed: v.speed,
+    door: seq.doorOpen,
+    target: { x: dx * c - dz * s, y: to.y - pos.y, z: dx * s + dz * c },
+    reach, climb, seated,
+  };
+}
+
 /** Advances the sequence by dt seconds and returns what to draw this frame. Call once per frame until `done`. */
 export function stepMount(seq: MountSeq, dt: number): MountFrame {
   const v = seq.vehicle;
@@ -292,6 +316,8 @@ export function stepMount(seq: MountSeq, dt: number): MountFrame {
     x: seq.pos.x, y: seq.pos.y, z: seq.pos.z, yaw,
     vx: (seq.pos.x - prev.x) / dtSafe, vy: 0, vz: (seq.pos.z - prev.z) / dtSafe,
     reach, climb, seated, airborne,
+    signals: mountSignals(seq, seq.pos, yaw, reach, climb, seated),
+    last: seq.done,
   };
   const door = seq.door === null ? null : { pivot: doorsList[seq.door].pivot, open: seq.doorOpen };
   return { pose, door, rider, event, done: seq.done };

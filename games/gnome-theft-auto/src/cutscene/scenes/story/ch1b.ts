@@ -48,6 +48,7 @@ export const TWO_COAT_INTRO: SceneScript = {
   stage: { kind: 'world' },
   music: 'turfton',
   ambience: 'crowd',
+  sky: 'noon',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/two-coat-intro.md', kind: 'intro' },
   actors: [
     { id: 'player', player: true, at: CH_PLAYER.at, yaw: CH_PLAYER.yaw },
@@ -108,6 +109,7 @@ export const TWO_COAT_INTRO: SceneScript = {
     { do: 'drive', vehicle: 'taxi', path: CITY_HALL_ARRIVAL, speed: 14 },
     { do: 'cam', shot: { kind: 'cut', pos: up(14.6, -66.4, 1.1), look: 'mabel', fov: 40 } },
     { do: 'say', who: 'mabel', text: 'Turfton Taxi! Hop in, dear.' },
+    { do: 'face', who: 'juniper', at: 'taxi', s: 0.3 },
     cut(MABEL_COV.single('juniper', 'mcu')),
     { do: 'say', who: 'juniper', text: 'They are on a job, Mabel.' },
     { do: 'walk', who: 'player', path: [[4.5, -70.5]], speed: 1.2, async: true },
@@ -210,6 +212,7 @@ export const TWO_COAT_OUTRO: SceneScript = {
     { do: 'sfx', id: 'latch', at: 'van', gain: 0.5, async: true },
     { do: 'exit', who: 'reginald' },
     { do: 'walk', who: 'reginald', path: [[11, -63.5], [10, -64.5]], speed: 1.8 },
+    { do: 'face', who: 'juniper', at: 'player', s: 0.3 },
     // Reginald, measuring, shot from above. The siblings never look at each other: both face the player's side of the lawn.
     cut(shot('reginald', 'ms', { height: 'high', toward: 'player' })),
     { do: 'gesture', who: 'reginald', name: 'think', s: 1.4 },

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Tarn]
 sources: [games/gnome-theft-auto/src/living/config.ts, games/gnome-theft-auto/src/living/highTarn.ts, games/gnome-theft-auto/src/birding/species.ts]
@@ -24,7 +24,7 @@ The board at the jetty gives that warning. A milestone reads "HIGH TARN 1/4". Th
 
 ## In the games
 
-Gnome Theft Auto: the water, jetty, bothy, board and Fell Warden Brisk; the `tarn-diver` and `snowcap-eagle` birds; one of the four places Off the Beaten Lane counts.
+Gnome Theft Auto: the water (a round cirque lake about 120 x 96 m, a shingle beach on the near west shore and a boulder wall under the slope on the north: R-264), jetty, bothy, board and Fell Warden Brisk; the `tarn-diver` and `snowcap-eagle` birds; one of the four places Off the Beaten Lane counts.
 
 ## Everyday
 

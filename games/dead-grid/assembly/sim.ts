@@ -908,22 +908,23 @@ export function importAgents(n: i32, ox: i32, oy: i32): i32 {
     const r = SCENT_SCRATCH + (<usize>i * <usize>AGENT_REC_BYTES);
     const kind = load<u8>(r + 32);
     if (kind < KIND_HUMAN || kind > KIND_ANIMAL) continue;
-    const slot = allocAgentSlot();
-    if (slot < 0) break;
-    const u = <usize>slot;
-
-    // Position: shifted, clamped to the playable interior, moved off impassable tiles.
+    // Position: shifted, clamped to the playable interior, moved off impassable tiles. At 2 m tiles a lake or
+    // the sea can be far wider than the short-range search, so this searches the whole grid; an agent with no
+    // land anywhere is dropped rather than placed in water.
     let px: f32 = load<f32>(r + 4) + <f32>ox;
     let py: f32 = load<f32>(r + 8) + <f32>oy;
     px = px < 1.0 ? 1.0 : (px > <f32>(gridW - 2) ? <f32>(gridW - 2) : px);
     py = py < 1.0 ? 1.0 : (py > <f32>(gridH - 2) ? <f32>(gridH - 2) : py);
     if (!isPassable(tileAt(<i32>Mathf.floor(px), <i32>Mathf.floor(py)))) {
-      const land = findNearestPassable(<i32>Mathf.floor(px), <i32>Mathf.floor(py));
-      if (land >= 0) {
-        px = <f32>(land % gridW) + 0.5;
-        py = <f32>(land / gridW) + 0.5;
-      }
+      const land = findLandFar(<i32>Mathf.floor(px), <i32>Mathf.floor(py));
+      if (land < 0) continue;
+      px = <f32>(land % gridW) + 0.5;
+      py = <f32>(land / gridW) + 0.5;
     }
+
+    const slot = allocAgentSlot();
+    if (slot < 0) break;
+    const u = <usize>slot;
 
     // Target: the record's target shifted by the same origin, clamped to the grid.
     const tx = clampI(<i32>load<i16>(r + 20) + ox, 0, gridW - 1);
@@ -1534,8 +1535,33 @@ function findSpawnTile(preferA: u8, preferB: u8): i32 {
     const y = 4 + randInt(gridH - 8);
     if (isPassable(tileAt(x, y))) return y * gridW + x;
   }
-  const near = findNearestPassable(gridW >> 1, gridH >> 1);
+  const near = findLandFar(gridW >> 1, gridH >> 1);
   return near >= 0 ? near : (gridH >> 1) * gridW + (gridW >> 1);
+}
+
+// Placement only (spawns and imports), not per-tick movement: the short-range search first, then wider rings
+// out to the grid size, then a coarse scan of the whole grid. -1 only when the grid has no passable tile.
+function findLandFar(tx: i32, ty: i32): i32 {
+  const near = findNearestPassable(tx, ty);
+  if (near >= 0) return near;
+  for (let r = 64; r < (gridW << 1); r += r >> 1) {
+    for (let a = 0; a < 32; a++) {
+      const ang = <f32>a * 0.19634954; // 2*pi / 32
+      const nx = clampI(tx + <i32>(Mathf.cos(ang) * <f32>r), 1, gridW - 2);
+      const ny = clampI(ty + <i32>(Mathf.sin(ang) * <f32>r), 1, gridH - 2);
+      if (isPassable(tileAt(nx, ny))) return ny * gridW + nx;
+    }
+  }
+  let best = -1;
+  let bestD: i32 = 0x7FFFFFFF;
+  for (let y = 2; y < gridH - 2; y += 8) {
+    for (let x = 2; x < gridW - 2; x += 8) {
+      if (!isPassable(tileAt(x, y))) continue;
+      const d = (x - tx) * (x - tx) + (y - ty) * (y - ty);
+      if (d < bestD) { bestD = d; best = y * gridW + x; }
+    }
+  }
+  return best;
 }
 
 function resetWorldState(seed: u32, size: i32): void {

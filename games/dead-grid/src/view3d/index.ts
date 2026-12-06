@@ -1,4 +1,4 @@
-// Entry point for the 3D view: a 44 px "3D" button in #ui and the key "3" toggle one shared View3D.
+// Entry point for the 3D view: a 44 px "3D" button in #ui and the key "V" toggle one shared View3D.
 import type { KernelViews } from '../sim/kernelStream';
 import { View3D, type View3dBase } from './view3d';
 
@@ -46,7 +46,7 @@ export function mountView3dToggle(ui: HTMLElement, getViews: () => View3dSnapsho
   btn.type = 'button';
   btn.className = 'dg-view3d-toggle';
   btn.textContent = '3D';
-  btn.title = 'Toggle 3D view (key 3)';
+  btn.title = 'Toggle 3D view (key V)';
   btn.setAttribute('aria-pressed', 'false');
   btn.style.cssText = BUTTON_CSS;
   ui.appendChild(btn);
@@ -65,7 +65,7 @@ export function mountView3dToggle(ui: HTMLElement, getViews: () => View3dSnapsho
   btn.addEventListener('click', toggle);
 
   const onKey = (e: KeyboardEvent): void => {
-    if (e.code !== 'Digit3' && e.key !== '3') return;
+    if (e.code !== 'KeyV') return; // "3" is the 15x speed key
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (isTypingTarget(e.target)) return;
     toggle();

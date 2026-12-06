@@ -411,4 +411,28 @@ describe('kernel agent and base streaming (E3b)', () => {
     expect(a.length).toBe(b.length);
     expect(a.every((v, i) => v === b[i])).toBe(true);
   });
+
+  it('import into the middle of a lake wider than the short search places every agent on land', async () => {
+    const ex = await kernel();
+    loadGrassWindow(ex, 23, { agents: 400 });
+    const batches = drainAgents(ex, 0, 0, N, N);
+    const total = batches.reduce((s, b) => s + b.n, 0);
+    expect(total).toBeGreaterThan(0);
+    // A 400 x 400 lake around the centre: the nearest shore is 200 tiles from (512, 512), past the 52-tile search.
+    const tiles = new Uint8Array(ex.memory.buffer, ex.getTileTypePtr(), N * N);
+    for (let y = 312; y < 712; y++) tiles.fill(0, y * N + 312, y * N + 712);
+    for (const b of batches) {
+      const dv = new DataView(b.bytes.buffer, b.bytes.byteOffset, b.bytes.byteLength);
+      for (let i = 0; i < b.n; i++) {
+        dv.setFloat32(i * AGENT_REC + 4, 512.5, true);
+        dv.setFloat32(i * AGENT_REC + 8, 512.5, true);
+      }
+    }
+    expect(importBatches(ex, batches, 0, 0)).toBe(total);
+    const after = live(ex);
+    expect(after.size).toBe(total);
+    for (const a of after.values()) {
+      expect(IMPASSABLE.has(tiles[Math.floor(a.y) * N + Math.floor(a.x)])).toBe(false);
+    }
+  });
 });

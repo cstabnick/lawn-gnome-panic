@@ -22,7 +22,7 @@ The Snail-Mail Express sorting tower of Turfton Park & Arts: a thin red-brick we
 
 ## In the games
 
-It stands on the x = -80, z = -30 block of Turfton Park & Arts, a narrow red-brick stack that rises above the galleries. Its silhouette, tiered facade and clock crown are set in `src/towers/landmarks.ts`.
+Its row is bound to the x = -90, z = 30 block of Turfton Park & Arts (a park block, so it is not built at present: the Tattler Building took its slot beside Kiln-Shield Plaza). A narrow red-brick stack that rises above the galleries. Its silhouette, tiered facade and clock crown are set in `src/towers/landmarks.ts`.
 
 ## Loose threads
 

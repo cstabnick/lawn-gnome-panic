@@ -235,6 +235,8 @@ export interface VehicleSpec {
   halfWidth?: number;
   /** Where the rider's feet go, in the vehicle root's local space (after scaling). */
   seat: [number, number, number];
+  /** Most the driver's rig may rotate backward (rad) before the head meets the seat back; guarded by anim/seatBack.test.ts. Absent: no seat back close enough to matter (the seat's own push stops at SEAT_LEAN_MAX). */
+  seatBack?: number;
   /** Passenger seats for online riders (seat 1 is [0]), same space as `seat`. Absent: the driver rides alone. */
   passengerSeats?: [number, number, number][];
   flies: boolean;

@@ -103,6 +103,12 @@ const TALK = coverage('tansy', 'player', 1);
  */
 export const P1_INTRO: SceneScript = {
   id: 'even-cut-p1-intro',
+  // W4-10e: the montage opens at the Bobble (Snowcap Rise), but the player stands at the downtown crossing with Tansy.
+  setup: {
+    place: 'Downtown Turfton. The crossing.',
+    shot: { kind: 'dolly', from: [X_TANSY.at[0], 6, X_TANSY.at[1] - 14], to: [X_TANSY.at[0], 4, X_TANSY.at[1] - 10], look: [X_TANSY.at[0], 1.2, X_TANSY.at[1]], s: 3.6 },
+    card: 'Tansy Clayfoot, Boss of Side-Valve Salvage.',
+  },
   stage: { kind: 'world' },
   sky: 'golden',
   ambience: 'wind',
@@ -363,6 +369,12 @@ const P2_Z = -246;
  */
 export const P2_INTRO: SceneScript = {
   id: 'even-cut-p2-intro',
+  // W4-10e: Pip stands on the meridian north of the city edge, so the derived place said Frostbite Fells; the job is Downtown's.
+  setup: {
+    place: 'Downtown Turfton. The meridian.',
+    shot: { kind: 'dolly', from: [TAIL_PIP.at[0], 6, TAIL_PIP.at[1] - 14], to: [TAIL_PIP.at[0], 4, TAIL_PIP.at[1] - 10], look: [TAIL_PIP.at[0], 1.2, TAIL_PIP.at[1]], s: 3.6 },
+    card: 'Pip Potsworth, Mechanic. Liability.',
+  },
   stage: { kind: 'world' },
   sky: 'noon',
   ambience: 'wind',

@@ -20,8 +20,8 @@ export const BRANDS: readonly Brand[] = [
   {
     id: 'hat-trick-burgers', name: 'Hat-Trick Burgers', kind: 'food', place: 'town',
     tagline: 'Brim-Full Since Breakfast',
-    palette: { primary: '#e8641b', secondary: '#fff1d6', ink: '#2a1408' }, seed: 1703,
-    theme: { shape: 'awning', border: 'scallop', font: 'display' },
+    palette: { primary: '#b8420f', secondary: '#fff1d6', ink: '#2a1408' }, seed: 1703,
+    theme: { shape: 'board', border: 'scallop', font: 'sans' },
   },
   // ---- Bakery, cafes ----
   {
@@ -34,7 +34,7 @@ export const BRANDS: readonly Brand[] = [
     id: 'cafe-pardon', name: 'Café Pardon', kind: 'cafe', place: 'town',
     tagline: 'Ready On Tuesday',
     palette: { primary: '#f3ead2', secondary: '#b3322c', ink: '#2a2420' }, seed: 1705,
-    theme: { shape: 'plaque', palette: 'parchment', border: 'double', font: 'serif' },
+    theme: { shape: 'plaque', palette: 'parchment', border: 'thin', font: 'serif' },
   },
   {
     id: 'grounds-keeper-coffee', name: 'Grounds Keeper Coffee', kind: 'cafe', place: 'town',
@@ -47,7 +47,7 @@ export const BRANDS: readonly Brand[] = [
     id: 'acorn-cola', name: 'Acorn-Cola', kind: 'drink', place: 'any',
     tagline: 'Crack A Smile (Not Your Hat)',
     palette: { primary: '#c62828', secondary: '#fafafa', ink: '#ffffff' }, seed: 1707,
-    theme: { shape: 'enamel', palette: 'tomato', border: 'thick', font: 'display' },
+    theme: { shape: 'enamel', palette: 'tomato', border: 'thick', font: 'sans' },
   },
   {
     id: 'dandelion-fizz', name: 'Dandelion Fizz', kind: 'drink', place: 'any',
@@ -97,7 +97,7 @@ export const BRANDS: readonly Brand[] = [
     id: 'spoke-and-spade', name: 'Spoke & Spade Cycles', kind: 'bikes', place: 'town',
     tagline: 'Ride It. Dig It.',
     palette: { primary: '#00796b', secondary: '#ffe082', ink: '#ffffff' }, seed: 1715,
-    theme: { shape: 'banner', palette: 'mint', border: 'thin', font: 'condensed' },
+    theme: { shape: 'enamel', palette: 'mint', border: 'thin', font: 'sans' },
   },
   {
     id: 'twines-general', name: "Twine's General", kind: 'hardware', place: 'outer',
@@ -108,8 +108,8 @@ export const BRANDS: readonly Brand[] = [
   {
     id: 'pay-n-glaze', name: "Pay 'n' Glaze", kind: 'hardware', place: 'town',
     tagline: 'New Coat. Who Dis?',
-    palette: { primary: '#ff3b9a', secondary: '#e0e6ed', ink: '#1a0a14' }, seed: 1717,
-    theme: { shape: 'neon', palette: 'plum', border: 'thin', font: 'display' },
+    palette: { primary: '#c2185b', secondary: '#fff0f6', ink: '#1a0a14' }, seed: 1717,
+    theme: { shape: 'enamel', palette: 'plum', border: 'thin', font: 'sans' },
   },
   {
     id: 'ammu-gnation', name: 'Ammu-Gnation', kind: 'guns', place: 'town',

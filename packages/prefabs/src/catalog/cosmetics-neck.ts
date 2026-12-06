@@ -339,4 +339,23 @@ export const COSMETICS_NECK: PrefabDef[] = [
       { s: 'ball', d: [0.01], at: [-0.07, 0.125, 0.19], c: 'red', seg: 5 },                          // bud heart
     ],
   },
+  {
+    id: 'whistle-lanyard', name: 'Whistle Lanyard', category: 'trinket', uses: ['wear-neck'],
+    tags: ['whistle', 'lanyard', 'camp', 'cord', 'neck', 'reward'], emoji: [],
+    about: 'Sound Collector: a green cord lanyard with a tin camp whistle hung on the chest. Plain colours, no tint.',
+    examine: [
+      'A green cord lanyard with a small tin camp whistle hanging from it, its cork stopper worn smooth by many lips.',
+      'Camp saying: one blast means look up, two blasts mean come here, and three blasts mean the soundboard has been played again.',
+      'Tip: the whistle is a soundboard too. Blow it once before the crowd gets its turn.',
+      'Joke: the whistle has been blown so often that the cord has worn a shine into its knot.',
+      'A tiny steel ring on the cord was once a bead, back when the camp still had beads to spare.',
+    ],
+    parts: [
+      { s: 'ring', d: [0.21, 0.008], at: [0, 0.008, -0.05], rot: [90, 0, 0], c: 'green', seg: 12 }, // neck cord (min.y = 0)
+      { s: 'box', d: [0.016, 0.07, 0.004], at: [0, 0.07, 0.165], c: 'green' },                       // lanyard strap
+      { s: 'cyl', d: [0.02, 0.02, 0.06], at: [0, 0.03, 0.19], rot: [90, 0, 0], c: 'steel', seg: 8 }, // whistle body, along z
+      { s: 'cyl', d: [0.012, 0.012, 0.02], at: [0, 0.03, 0.225], rot: [90, 0, 0], c: 'brass', seg: 8 }, // mouthpiece
+      { s: 'ball', d: [0.008], at: [0, 0.05, 0.19], c: 'brass', seg: 5 },                             // whistle ball
+    ],
+  },
 ];

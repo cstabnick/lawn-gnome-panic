@@ -2593,6 +2593,77 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     title: 'Walked Out', description: "Skip the trailer. Everyone's a critic.",
     reward: { slot: 'back', prefabId: 'film-reel-pack', label: 'Film Reel Pack' },
   },
+  // ---- Music Room ----
+  {
+    id: 'music-room-first-honk', game: 'music-room', gameTitle: 'Music Room',
+    title: 'First Honk', description: 'Play a sound on the Gnome Soundboard.',
+    reward: { slot: 'head', prefabId: 'novelty-party-hat', label: 'Novelty Party Hat' },
+  },
+  {
+    id: 'music-room-sound-collector', game: 'music-room', gameTitle: 'Music Room',
+    title: 'Sound Collector', description: 'Play 25 different soundboard sounds.', target: 25,
+    reward: { slot: 'neck', prefabId: 'whistle-lanyard', label: 'Whistle Lanyard' },
+  },
+  {
+    id: 'music-room-camp-counselor', game: 'music-room', gameTitle: 'Music Room',
+    title: 'Camp Counselor', description: 'Play every Campy Classic.',
+    reward: { slot: 'hand', prefabId: 'camp-bugle', label: 'Camp Bugle', exclusive: true },
+  },
+  {
+    id: 'music-room-heckler', game: 'music-room', gameTitle: 'Music Room',
+    title: 'Heckler', description: 'Play 10 soundboard sounds for an online room.', target: 10,
+    reward: { slot: 'back', prefabId: 'boombox-pack', label: 'Boombox Pack' },
+  },
+  // ---- Homeward Gnome ----
+  {
+    id: 'homeward-signed-for',
+    game: 'homeward-gnome',
+    gameTitle: 'Homeward Gnome',
+    title: 'Signed For',
+    description: 'Complete any delivery.',
+    reward: { slot: 'head', prefabId: 'post-carrier-cap', label: 'Post Carrier Cap' },
+  },
+  {
+    id: 'homeward-dry-seed',
+    game: 'homeward-gnome',
+    gameTitle: 'Homeward Gnome',
+    title: 'Dry as a Biscuit',
+    description: 'Deliver the first seed run with every sack dry and in perfect condition.',
+    reward: { slot: 'neck', prefabId: 'seed-packet-pendant', label: 'Seed-Packet Pendant' },
+  },
+  {
+    id: 'homeward-steady-hands',
+    game: 'homeward-gnome',
+    gameTitle: 'Homeward Gnome',
+    title: 'Steady Hands',
+    description: 'Deliver the clay jars with nothing cracked, in the rain or after it.',
+    reward: { slot: 'hand', prefabId: 'clay-tile-trowel', label: 'Clay Tile Trowel' },
+  },
+  {
+    id: 'homeward-well-trodden',
+    game: 'homeward-gnome',
+    gameTitle: 'Homeward Gnome',
+    title: 'Well Trodden',
+    description: 'Get 10 hat-tips for the pieces you built.',
+    target: 10,
+    reward: { slot: 'back', prefabId: 'waypost-pennant-pack', label: 'Waypost Pennant Pack' },
+  },
+  {
+    id: 'homeward-down-the-line',
+    game: 'homeward-gnome',
+    gameTitle: 'Homeward Gnome',
+    title: 'Down the Line',
+    description: 'Ride a zip line from end to end carrying 10 kg or more.',
+    reward: { slot: 'neck', prefabId: 'pulley-wheel-pendant', label: 'Pulley-Wheel Pendant' },
+  },
+  {
+    id: 'homeward-before-dark',
+    game: 'homeward-gnome',
+    gameTitle: 'Homeward Gnome',
+    title: 'Home Before Dark',
+    description: 'Make all five deliveries in one day, then rest at the Pothouse before night.',
+    reward: { slot: 'head', prefabId: 'dusk-lantern-hood', label: 'Dusk Lantern Hood', exclusive: true },
+  },
 ];
 
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));

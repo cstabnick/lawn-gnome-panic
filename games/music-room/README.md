@@ -9,6 +9,11 @@ synthesized and loop forever, so a download is an offline render (Tone.Offline) 
 Not in it: songs that are not on Tone or whose builder their game keeps private (gba-gjam's beat engine, gnaft's night
 music, paragnormal's horror drone).
 
+Between the stations and the jukebox, the **Gnome Soundboard** has a tile for every sound effect from every game
+(each loaded from that game's own audio module the first time you press it), plus **Campy Classics**: sad trombone,
+rimshot, slide whistle, air horn, kazoo fanfare, crickets and friends, synthesized in `src/soundboard/campy.ts`. With
+"Play for the room" on, everyone in your online room hears what you press (`{ k: 'sfx', id }`).
+
 Run: `npm run dev -w games/music-room` (http://localhost:5192). Build: `npm run build -w games/music-room`.
 Online play needs the shared server: `npm run dev -w packages/mp-server` (the page uses ws://localhost:8787/ws on
 localhost, or `?mp=ws://host/ws`). Without it you can still play solo.
@@ -43,3 +48,8 @@ Two-player check (both servers running): `node games/music-room/jamtest.mjs "$(p
 - `src/jukebox/`: the jukebox. `types.ts` (the `JukeboxSong` contract), `catalogShared.ts` (songs from `@lawn/music`),
   `catalogLocal.ts` (songs imported from a game's own source, read-only), `catalog.ts` (the merged list), `render.ts`
   (offline WAV render and download), `panel.ts` (the UI). A new song anywhere: add one `JukeboxSong` to a catalog.
+- `src/soundboard/`: the soundboard. `types.ts` (the `SoundboardSound` contract), `campy.ts` + `catalogCampy.ts` (the
+  room's own campy set), `catalogGamesA/B/C.ts` and `catalogGta.ts` (sound effects imported read-only from each game's
+  audio module, loaded on first press; each file's header lists the games skipped and why), `catalog.ts` (the merged
+  list), `panel.ts` (the UI). A new sound effect anywhere: add one `SoundboardSound` to a catalog.
+  `npm test -w games/music-room` checks the catalog.

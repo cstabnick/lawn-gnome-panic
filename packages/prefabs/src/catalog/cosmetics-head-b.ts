@@ -333,4 +333,22 @@ export const COSMETICS_HEAD_B: PrefabDef[] = [
       { s: 'ball', d: [0.03], at: [-0.082, 0.16, -0.113], c: 'purple', seg: 6 },
     ],
   },
+  {
+    id: 'novelty-party-hat', name: 'Novelty Party Hat', category: 'armor', uses: ['wear-head'],
+    tags: ['party', 'hat', 'cone', 'honk', 'horn', 'bobble', 'head', 'reward'], emoji: [],
+    about: 'Music Room: the Novelty Party Hat, a tall red paper cone with a yellow band, a pink bobble on the tip and a tin horn tucked in the band. Plain colours, no tint.',
+    examine: [
+      'A tall red paper cone with a yellow band round its base, a pink bobble on the tip and a little tin horn tucked into the band.',
+      'Saying from the Charters: the first honk is the loudest, and every honk after it is a little more embarrassing.',
+      'Tip: blow the horn once to see if it works, then never again in a library.',
+      'Joke: the horn was a gift, and the gnome who gave it has since been asked to stop giving things.',
+      'Someone scratched a single note on the inside of the band. Nobody now remembers which one it was.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.14, 0.14, 0.04], at: [0, 0.02, 0], c: 'yellow', seg: 12 },                  // band (min.y = 0)
+      { s: 'cone', d: [0.13, 0.38], at: [0, 0.23, 0], c: 'red', seg: 12 },                            // cone (base sits on the band)
+      { s: 'ball', d: [0.025], at: [0, 0.43, 0], c: 'pink', seg: 6 },                              // bobble
+      { s: 'cone', d: [0.02, 0.1], at: [0.13, 0.05, 0.02], rot: [0, 0, -80], c: 'brass', seg: 6 }, // tin horn in the band
+    ],
+  },
 ];

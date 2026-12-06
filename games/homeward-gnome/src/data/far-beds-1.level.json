@@ -1,0 +1,45 @@
+{
+  "format": "lawn-level",
+  "version": 1,
+  "game": "homeward-gnome",
+  "id": "far-beds-1",
+  "name": "The Far Beds",
+  "bounds": { "w": 300, "d": 220 },
+  "stamps": [
+    { "op": "gauss", "x": -70, "z": -45, "sigma": 2.5, "amount": 0.9 },
+    { "op": "gauss", "x": -66, "z": -44, "sigma": 2.5, "amount": 0.9 },
+    { "op": "gauss", "x": -62, "z": -42, "sigma": 2.5, "amount": 0.9 },
+    { "op": "gauss", "x": -59, "z": -41, "sigma": 2.5, "amount": 0.9 },
+    { "op": "gauss", "x": -55, "z": -40, "sigma": 2.5, "amount": 0.9 },
+    { "op": "gauss", "x": -51, "z": -39, "sigma": 2.5, "amount": 0.9 },
+    { "op": "gauss", "x": -47, "z": -37, "sigma": 2.5, "amount": 0.9 },
+    { "op": "gauss", "x": -44, "z": -36, "sigma": 2.5, "amount": 0.9 },
+    { "op": "gauss", "x": -40, "z": -35, "sigma": 2.5, "amount": 0.9 },
+    { "op": "gauss", "x": 5, "z": -95, "sigma": 4, "amount": 1 },
+    { "op": "flatten", "x": -110, "z": 70, "inner": 10, "outer": 14, "to": 4 },
+    { "op": "flatten", "x": 30, "z": 5, "inner": 12, "outer": 16, "to": 1.5 },
+    { "op": "flatten", "x": 70, "z": -5, "inner": 5, "outer": 9, "to": 2 },
+    { "op": "flatten", "x": 95, "z": -70, "inner": 5, "outer": 9, "to": 16 },
+    { "op": "flatten", "x": 90, "z": -55, "inner": 2.5, "outer": 4.5, "to": 13 }
+  ],
+  "paths": [
+    { "id": "spill", "kind": "water", "points": [[5, -90], [4, -70], [5, -45], [3, -20], [0, 0], [-1, 8], [-3, 30], [-8, 60], [-10, 110]], "width": 7 },
+    { "id": "bare-patch-fence", "kind": "fence", "points": [[-146, -110], [-146, 110]] }
+  ],
+  "props": [],
+  "markers": [
+    { "id": "spawn-soaks", "kind": "spawn", "x": -106, "z": 68 },
+    { "id": "spawn-spillford", "kind": "spawn", "x": 24, "z": 4 },
+    { "id": "spawn-cobblestair", "kind": "spawn", "x": 68, "z": -6 }
+  ],
+  "data": {
+    "creek": [[5, -90, 3.0, 0.6], [4, -70, 2.5, 0.12], [5, -45, 3.0, 0.8], [3, -20, 3.0, 0.2], [0, 0, 3.5, 0.10],
+      [-1, 8, 2.2, 0.25], [-3, 30, 3.0, 0.22], [-8, 60, 4.0, 0.3], [-10, 110, 4.0, 0.3]],
+    "ditch": { "points": [[-124, 52], [-94, 52]], "width": 1.8, "depth": 0.6 },
+    "postPath": [
+      { "id": "bank1", "points": [[-31, 24], [-22, 19]] },
+      { "id": "bank2", "points": [[-22, 19], [-30, 13]] },
+      { "id": "bank3", "points": [[-30, 13], [-19, 7]] }
+    ]
+  }
+}

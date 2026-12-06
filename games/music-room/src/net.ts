@@ -6,6 +6,7 @@ import {
   GAME_ID,
   HEARTBEAT_MS,
   isInstrument,
+  isSoundId,
   isValidNote,
   type InstrumentId,
   type Member,
@@ -27,6 +28,10 @@ export interface RoomNet {
   setInstrument(i: InstrumentId): void;
   /** Someone else played a note (already validated). */
   onNote(fn: (from: number, i: InstrumentId, n: number) => void): void;
+  /** Relays a soundboard press to the room (no-op when not in a room). */
+  sendSfx(id: string): void;
+  /** Another player pressed soundboard sound id. */
+  onSfx(fn: (from: number, id: string) => void): void;
   /** state changed (status, message, players or their instruments). */
   onChange(fn: () => void): void;
 }
@@ -43,6 +48,7 @@ export function createRoomNet(): RoomNet {
   };
   const changeListeners: (() => void)[] = [];
   const noteListeners: ((from: number, i: InstrumentId, n: number) => void)[] = [];
+  const sfxListeners: ((from: number, id: string) => void)[] = [];
   let link: NetClient<RoomMsg> | null = null;
   let mine: InstrumentId = 'keys';
   let timer: (() => void) | null = null; // stop() of the heartbeat
@@ -124,6 +130,8 @@ export function createRoomNet(): RoomNet {
           if (isInstrument(d.i) && isValidNote(d.i, d.n)) {
             for (const fn of noteListeners) fn(m.from, d.i, d.n);
           }
+        } else if (d.k === 'sfx') {
+          if (isSoundId(d.id)) for (const fn of sfxListeners) fn(m.from, d.id);
         }
         break;
       }
@@ -208,6 +216,10 @@ export function createRoomNet(): RoomNet {
     if (state.status === 'in-room' && link) link.send(null, { k: 'note', i, n });
   }
 
+  function sendSfx(id: string): void {
+    if (state.status === 'in-room' && link) link.send(null, { k: 'sfx', id });
+  }
+
   function setInstrument(i: InstrumentId): void {
     mine = i;
     const me = state.players.find((p) => p.me);
@@ -225,6 +237,10 @@ export function createRoomNet(): RoomNet {
     setInstrument,
     onNote(fn) {
       noteListeners.push(fn);
+    },
+    sendSfx,
+    onSfx(fn) {
+      sfxListeners.push(fn);
     },
     onChange(fn) {
       changeListeners.push(fn);

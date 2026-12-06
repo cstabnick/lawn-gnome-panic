@@ -60,6 +60,7 @@ import { COSMETICS_HEAD_A } from './cosmetics-head-a';
 import { COSMETICS_HEAD_B } from './cosmetics-head-b';
 import { COSMETICS_NECK } from './cosmetics-neck';
 import { COSMETICS_BACK } from './cosmetics-back';
+import { COSMETICS_HAND } from './cosmetics-hand';
 import { NOTHING_LEFT_TO_COLLECT } from './nothing-left-to-collect';
 import { GTA_BOATS } from './gta-boats';
 import { GTA_WATERWORKS } from './gta-waterworks';
@@ -247,12 +248,19 @@ import { GTA_UNDERSPAN_STRUNG } from './gta-underspan-strung';
 import { GTA_GUTTER_BOWLS_WALL } from './gta-gutter-bowls-wall';
 import { GNOME_CINEMA } from './gnome-cinema';
 import { GTA_LOCH_GLEN } from './gta-loch-glen';
+import { HOMEWARD_GEAR } from './homeward-gnome-gear';
+import { HOMEWARD_PIECES_A } from './homeward-gnome-pieces-a';
+import { HOMEWARD_PIECES_B } from './homeward-gnome-pieces-b';
+import { HOMEWARD_SCENERY_A } from './homeward-gnome-scenery-a';
+import { HOMEWARD_SCENERY_B } from './homeward-gnome-scenery-b';
+import { HOMEWARD_REWARDS } from './homeward-gnome-rewards';
+import { HOMEWARD_REWARDS_NECK } from './homeward-gnome-rewards-neck';
 
 export const CATALOG: readonly PrefabDef[] = [
   ...WEAPONS, ...ARMOR, ...CONSUMABLES, ...MATERIALS, ...TRINKETS, ...DOCUMENTS, ...TOOLS, ...FURNITURE, ...PROPS, ...BOWLING, ...CASINO, ...GNOMEOKEMON,
   ...MOWERS, ...CRITTERS, ...GOLF, ...GOLF_CART, ...FRONT, ...FRONT_WEAPONS,
   ...(SAMPLE_3D_SCENERY), ...(SAMPLE_3D_WEAPONS), ...(GNAFT), ...(LAWN_PRIX), ...(GNOME_GOLF_PROPS), ...(AETHER_BOARD), ...(GIANT_PUP), ...(TRIBUTE_SCHEDULE), ...(GNOMEOKEMON_WORLD), ...(PARAGNORMAL), ...(GNOME_COMPANY), ...(GNOMYLPICS), ...(GNOME_BOWLING_LANE), ...(GNOME_BLACKJACK), ...(GNOMES_OF_GNOMOMIA), ...(GNOME_FRONT_BATTLE), ...(GNOME_PARTY), ...(PEAK_CLIMB), ...(GNOME_THEFT_AUTO), ...(GTA_WORLD), ...(GTA_CRACKED), ...GTA_FACES, ...(GTA_WORLD_GREEN), ...(GTA_BRANDS), ...(GTA_STORY), ...(GTA_GUNS_AIR), ...KITCHEN, ...GNOME_JAM, ...GNOMEOKEMON_LAB, ...SNIGMS, ...GNOME_SET_RADIO, ...CLUB_GNOME_SHOP, ...CLUB_GNOME_SHOPS, ...GTA_STORY_PROPS, ...GTA_RACE_TRACK, ...GTA_RACE_GEAR,
-  ...COSMETICS_HEAD_A, ...COSMETICS_HEAD_B, ...COSMETICS_NECK, ...COSMETICS_BACK,
+  ...COSMETICS_HEAD_A, ...COSMETICS_HEAD_B, ...COSMETICS_NECK, ...COSMETICS_BACK, ...COSMETICS_HAND,
   ...NOTHING_LEFT_TO_COLLECT,
   ...GTA_BOATS, ...GTA_WATERWORKS, ...GTA_LANDSCAPING, ...GTA_TOWERS, ...GTA_HOUSES, ...GTA_REGION_MOTIFS, ...GTA_WATER_HINTS,
   ...GTA_FARM_CRITTERS, ...GTA_WILD_LIFE,
@@ -304,4 +312,5 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_TURFTON_HOMES, ...GTA_SAUCER_COURT_KIT, ...GTA_BODEGA_SHOP, ...GTA_UNDERSPAN_STRUNG, ...GTA_GUTTER_BOWLS_WALL,
   ...GNOME_CINEMA,
   ...GTA_LOCH_GLEN,
+  ...HOMEWARD_GEAR, ...HOMEWARD_PIECES_A, ...HOMEWARD_PIECES_B, ...HOMEWARD_SCENERY_A, ...HOMEWARD_SCENERY_B, ...HOMEWARD_REWARDS, ...HOMEWARD_REWARDS_NECK,
 ];

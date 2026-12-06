@@ -54,6 +54,22 @@ function frame(dt: number, excited: number) {
 }
 ```
 
+## Body kit (`src/body.ts`)
+
+A body of 3 spheres (hips, chest, head) and its contact response against boxes, so a pose can be checked for clipping.
+
+- `bodySpheres(pose, sizes)`: sphere centres from a `Pose` (`hips`, `chest`, `head` rotations, x pitches forward, z
+  rolls, angles add up the spine; `lift` raises all) and `BodySizes` (`hipsHeight`, `chestLen`, `headLen`, `radii`,
+  optional `at` origin and `yaw`). Returns `[{ c, r }, ...]`.
+- `skinned(sphere, skin = 0.05)`: the sphere inflated by a forgiving margin.
+- `collideBoxes(spheres, boxes)`: `Contact[]` of `{ sphere, box, depth, normal }` for each overlap with an
+  axis-aligned `{ min, max }` box. The normal points out of the box. Pass skinned spheres to be forgiving.
+- `resolveContacts(targets, contacts, freeSpots)`: each target whose sphere index has a contact moves to the nearest
+  free spot, others are copied unchanged. A blocked body re-solves to a free point instead of freezing.
+
+The game provides: the boxes (its obstacles in world space), the free spots (points it knows are clear, such as a stand
+spot or a seat), the pose and sizes, and the mapping of limb targets to sphere indices (0 hips, 1 chest, 2 head).
+
 ## Not in the package
 
 - Any three.js binding (setting `rotation`, `position.y` for `lift`); the game's animator does that.

@@ -219,7 +219,9 @@ import { ensureRideNear } from './quests/ensureRide';
 import { enterLabelFor } from './ui/enterLabel';
 import { buildEstates } from './lockup/estates';
 import { waterDepthAt } from './water';
-import { ROOTWELL_AIRFIELD, SPAWN as FLEET_NEAR, WORLD_HALF } from './config';
+import { ROOTWELL_AIRFIELD, RUN_OVER, SPAWN as FLEET_NEAR, WORLD_HALF } from './config';
+import { runOverHit } from './runOver';
+import type { GnomeLook } from '@lawn/gnome';
 import { createSetupGate, gapHoursSince } from './setup/prelude';
 import { getSceneSetup } from './setup/option';
 import { readPosition, validatePosition, writePosition, type SavedPosition } from './positionSave';
@@ -1422,6 +1424,44 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && !isAudioRunning()) for (const t of UNLOCK_EVENTS) window.addEventListener(t, unlock);
 });
 
+/** A pedestrian cracks: dispatch, quest hook, recycle, heat, stats, achievements, toast. */
+function crackNpc(n: Npc): void {
+  const name = n.name;
+  ambulances.dispatch(n.x, n.z, n.look.shirt);
+  quests.onCracked(n);
+  npcs.crack(n, player.x, player.z);
+  crackAchievements({ distance: Math.hypot(n.x - player.x, n.z - player.z), zoom: aimZoom(weapons.spec(), aimT) }, achievements);
+  stats.cracked++;
+  watch.addHeat(HEAT.crackPedestrian);
+  void achievements.increment('gta-rainmaker');
+  if (Math.random() < 0.5) hud.toast(`${name}: "${pickLine(CRACK_LINES)}"`);
+  play('crack');
+}
+
+/** A talker dies through the one kill path (bullet, vehicle, barrel): silenced and hidden, then cracked like a pedestrian. */
+function killTalker(amb: ReturnType<typeof createAmbientGnomes>, t: { id: string; x: number; z: number; look: GnomeLook }): void {
+  amb.kill(t.id);
+  crackNpc(npcs.spawnFleeing(t.x, t.z, player.x, player.z, t.look));
+}
+
+/** Vehicles and barrel blasts reach the talkers too (they stand outside npcs.list). */
+function talkersRunOver(dt: number): void {
+  for (const v of vehicles) {
+    if (Math.abs(v.speed) < RUN_OVER.minSpeed) continue;
+    for (const amb of [ambientGnomes, plResidents]) {
+      for (const t of amb.hitWhere((x, z) => Math.abs(v.x - x) < 15 && Math.abs(v.z - z) < 15 && runOverHit(v, x, z, 0.4, dt))) {
+        killTalker(amb, t);
+      }
+    }
+  }
+}
+
+function talkersBlast(bx: number, bz: number, r: number): void {
+  for (const amb of [ambientGnomes, plResidents]) {
+    for (const t of amb.hitWhere((x, z) => Math.hypot(x - bx, z - bz) < r)) killTalker(amb, t);
+  }
+}
+
 npcs.onRunOver = (n, v) => {
   if (v.driver !== 'player') return;
   jobs.onRunOver();
@@ -1735,18 +1775,6 @@ function blowUp(v: Vehicle): void {
 
 /** A bullet at (x, y, z): crack whoever it hits. */
 function hitTest(x: number, y: number, z: number): boolean {
-  function crackNpc(n: Npc): void {
-    const name = n.name;
-    ambulances.dispatch(n.x, n.z, n.look.shirt);
-    quests.onCracked(n);
-    npcs.crack(n, player.x, player.z);
-    crackAchievements({ distance: Math.hypot(n.x - player.x, n.z - player.z), zoom: aimZoom(weapons.spec(), aimT) }, achievements);
-    stats.cracked++;
-    watch.addHeat(HEAT.crackPedestrian);
-    void achievements.increment('gta-rainmaker');
-    if (Math.random() < 0.5) hud.toast(`${name}: "${pickLine(CRACK_LINES)}"`);
-    play('crack');
-  }
   const n = npcs.hitTest(x, y, z);
   if (n) {
     crackNpc(n);
@@ -1756,8 +1784,7 @@ function hitTest(x: number, y: number, z: number): boolean {
   for (const amb of [ambientGnomes, plResidents]) {
     const t = amb.hitTest(x, y, z);
     if (!t) continue;
-    amb.kill(t.id);
-    crackNpc(npcs.spawnFleeing(t.x, t.z, player.x, player.z, t.look));
+    killTalker(amb, t);
     return true;
   }
   // A bullet to an NPC driver's head cracks them out of the car, which rolls on without them.
@@ -1815,6 +1842,7 @@ function hitTest(x: number, y: number, z: number): boolean {
       const d = Math.hypot(n.x - b.x, n.z - b.z);
       if (d < 8) npcs.knock(n, (n.x - b.x) * 2, 7, (n.z - b.z) * 2, 8, b.x, b.z);
     }
+    talkersBlast(b.x, b.z, 8);
     watch.knockArea?.(b.x, b.z, 8, 12, 7, b.x, b.z);
     for (const v of vehicles) {
       if (!v.exploded && Math.hypot(v.x - b.x, v.z - b.z) < 7) {
@@ -2415,6 +2443,7 @@ function frameBody(now: number): void {
   if (player.vehicle) player.reseat?.();
   section('npcs');
   npcs.update(dt, world, simX, simZ, vehicles);
+  talkersRunOver(dt);
   section('police');
 
   const b = world.base;

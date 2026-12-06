@@ -1,5 +1,6 @@
 // Gnomey Bird (L94): a small flap-through-the-gaps game on the Gnomlet. Rules live in gnomeyBirdSim.ts.
 import { getMyGnome } from '@lawn/gnome';
+import { canvasDpr } from '../../canvasMemory';
 import { playUiSound } from '../../sound/ui';
 import { registerGnomletApp } from '../registry';
 import { KEYS } from '../../keys';
@@ -112,7 +113,7 @@ export function registerGnomeyBird(deps: GnomeyBirdDeps): void {
         if (w <= 0) return;
         const wCss = Math.max(160, Math.min(w, h > 0 ? h * (GB.width / GB.height) : w, GB.width * 1.6));
         const hCss = wCss * (GB.height / GB.width);
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = canvasDpr(Math.min(window.devicePixelRatio || 1, 2), wCss, hCss); // capped at 1 MP on phones (canvasMemory.ts)
         if (Math.abs(wCss - cw) < 0.5 && canvas.width === Math.round(wCss * dpr)) return;
         cw = wCss;
         canvas.style.width = wCss + 'px';

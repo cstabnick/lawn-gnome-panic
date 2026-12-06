@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { heightAt } from './terrain';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from './canvasMemory';
 
 /** Where the stage is: far outside the 1800 m map (the world edge is at +-900), so nothing of the world is near. */
 export const STAGE_CENTRE = { x: 4000, z: 0 } as const;
@@ -57,10 +58,11 @@ function backdrop(): THREE.Mesh {
 function signText(): THREE.Mesh | null {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 150;
+  c.width = Math.round(512 * TEXT_CANVAS_SCALE); // laid out in 512 x 150 px; phones paint half scale (canvasMemory.ts)
+  c.height = Math.round(150 * TEXT_CANVAS_SCALE);
   const ctx = c.getContext('2d');
   if (!ctx) return null;
+  ctx.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
   ctx.font = 'bold 88px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -71,6 +73,7 @@ function signText(): THREE.Mesh | null {
   ctx.fillText("PAY 'N' GLAZE", 256, 78);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  releaseCanvasAfterUpload(tex);
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 1.4), mat);
   m.position.set(0, 2.6, 0.14);

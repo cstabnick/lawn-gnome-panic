@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { registerCull } from '../cull';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
 import { addGroundToGeometry, drapedRibbon } from '../terrainMesh';
 import { TILE, groundTexture, planarUv } from '../textures';
 import type { Cable, GroundPatch, Mark, MarkTile, PatchKind } from './types';
@@ -96,9 +97,11 @@ const T = 256;
 function drawAtlas(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const cv = document.createElement('canvas');
-  cv.width = ATLAS; cv.height = ATLAS;
+  // Laid out in ATLAS px; phones paint it at half scale (canvasMemory.ts), UVs are unchanged.
+  cv.width = Math.round(ATLAS * TEXT_CANVAS_SCALE); cv.height = Math.round(ATLAS * TEXT_CANVAS_SCALE);
   const g = cv.getContext('2d');
   if (!g) return null;
+  g.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
   const tags = ['EVEN CUT', 'LGL', 'MOW NO MORE', '404'];
   const tagCol = ['#ff4fa3', '#3be8ff', '#f2c94c', '#7de38b'];
   const posters = [['LOST: ONE HAT', 'last seen on a mower', '#d93636'], ['VOTE MULCH', 'for a greener grid', '#2f6e3a'], ['TURFTON FM', '404.0 all night long', '#3a7ab8']];
@@ -142,6 +145,7 @@ function drawAtlas(): THREE.CanvasTexture | null {
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  releaseCanvasAfterUpload(tex);
   return tex;
 }
 

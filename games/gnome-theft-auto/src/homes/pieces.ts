@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { buildPrefab, getPrefab, type StaticPrefabPlacement, type Swatch } from '@lawn/prefabs';
 import { buildStaticCells } from '../cull';
 import { heightAt } from '../terrain';
-import { releaseCanvasAfterUpload, TEXT_CANVAS_SCALE } from '../canvasMemory';
+import { lazyCanvasTexture, TEXT_CANVAS_SCALE, type LazyCanvasTexture } from '../canvasMemory';
 import type { Box } from '../types';
 
 /** One prefab stood in the world. */
@@ -156,42 +156,47 @@ export function layoutPlate(text: string, w: number, h: number, measure: (s: str
   return { cw, ch, px: minPx, lines: wrapWords(text, innerW, (s) => measure(s, minPx)), fits: false };
 }
 
-const plateTextures = new Map<string, THREE.CanvasTexture>();
+const plateTextures = new Map<string, LazyCanvasTexture>();
+/** A 1 x 1 canvas that only measures text for the plate layout, so a plate's own canvas can wait until it is drawn. */
+let measureCtx: CanvasRenderingContext2D | null | undefined;
 
-/** The plate's canvas texture, cached by text, size and colours (null without a document: tests). */
-function plateTexture(text: string, w: number, h: number, bg: number, fg: number): THREE.CanvasTexture | null {
+/**
+ * The plate's canvas texture, cached by text, size and colours (null without a document: tests). A town holds hundreds
+ * of plates: on phones each is painted only when first drawn, at half scale (canvasMemory.ts).
+ */
+function plateTexture(text: string, w: number, h: number, bg: number, fg: number): LazyCanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const key = `${text}|${w.toFixed(3)}|${h.toFixed(3)}|${bg}|${fg}`;
   const hit = plateTextures.get(key);
   if (hit) return hit;
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
+  if (measureCtx === undefined) measureCtx = document.createElement('canvas').getContext('2d');
+  const mctx = measureCtx;
+  if (!mctx) return null;
   const font = (px: number): string => `bold ${px}px ${PLATE_FONT}`;
-  const lay = layoutPlate(text, w, h, (s, px) => { ctx.font = font(px); return ctx.measureText(s).width; });
+  const lay = layoutPlate(text, w, h, (s, px) => { mctx.font = font(px); return mctx.measureText(s).width; });
   if (!lay.fits) console.warn(`textPlate: "${text.slice(0, 40)}" does not fit a ${w} x ${h} m plate at the minimum size`);
   const { cw, ch, px, lines } = lay;
   // Laid out in cw x ch px; phones paint it smaller (canvasMemory.ts).
-  canvas.width = Math.max(1, Math.round(cw * TEXT_CANVAS_SCALE));
-  canvas.height = Math.max(1, Math.round(ch * TEXT_CANVAS_SCALE));
-  ctx.scale(canvas.width / cw, canvas.height / ch);
-  ctx.fillStyle = hex(bg);
-  ctx.fillRect(0, 0, cw, ch);
-  ctx.strokeStyle = hex(fg);
-  ctx.lineWidth = Math.max(2, ch * 0.05);
-  ctx.strokeRect(ctx.lineWidth, ctx.lineWidth, cw - ctx.lineWidth * 2, ch - ctx.lineWidth * 2);
-  ctx.fillStyle = hex(fg);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = font(px);
-  const total = lines.length * px * LINE_H;
-  lines.forEach((l, i) => ctx.fillText(l, cw / 2, ch / 2 - total / 2 + px * LINE_H * (i + 0.5)));
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  releaseCanvasAfterUpload(map);
-  plateTextures.set(key, map);
-  return map;
+  const pw = Math.max(1, Math.round(cw * TEXT_CANVAS_SCALE));
+  const ph = Math.max(1, Math.round(ch * TEXT_CANVAS_SCALE));
+  const lazy = lazyCanvasTexture(pw, ph, (ctx) => {
+    ctx.scale(pw / cw, ph / ch);
+    ctx.fillStyle = hex(bg);
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.strokeStyle = hex(fg);
+    ctx.lineWidth = Math.max(2, ch * 0.05);
+    ctx.strokeRect(ctx.lineWidth, ctx.lineWidth, cw - ctx.lineWidth * 2, ch - ctx.lineWidth * 2);
+    ctx.fillStyle = hex(fg);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = font(px);
+    const total = lines.length * px * LINE_H;
+    lines.forEach((l, i) => ctx.fillText(l, cw / 2, ch / 2 - total / 2 + px * LINE_H * (i + 0.5)));
+  });
+  lazy.tex.colorSpace = THREE.SRGBColorSpace;
+  lazy.tex.anisotropy = 4;
+  plateTextures.set(key, lazy);
+  return lazy;
 }
 
 export interface TextPlateOpts {
@@ -208,9 +213,12 @@ export interface TextPlateOpts {
 const BACKING_DEPTH = 0.04;
 
 function plateFace(text: string, w: number, h: number, bg: number, fg: number): THREE.Mesh {
-  const map = plateTexture(text, w, h, bg, fg);
+  const lazy = plateTexture(text, w, h, bg, fg);
+  const map = lazy ? lazy.tex : null;
   const mat = new THREE.MeshBasicMaterial({ color: map ? 0xffffff : bg, map, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  lazy?.drawOn(mesh);
+  return mesh;
 }
 
 /**

@@ -66,6 +66,23 @@ export function assertMegaBlockMatchesSite(): void {
   }
 }
 
+/** R3-G1: the tunnel lamps (under the slab, y = underside) and the radius of the road light pool under each. */
+export interface TunnelLamp { x: number; y: number; z: number; pool: number }
+
+/**
+ * Two rows (x 116, 124) every 6 m, and one lamp on the centre line at each tunnel mouth (0.9 m inside the slab's end),
+ * so the road is lit edge to edge and from end to end. Every lamp hangs over the road (x 115..125).
+ */
+export function tunnelLamps(): TunnelLamp[] {
+  const { roof } = MEGA_BLOCK;
+  const y = roof.y - roof.thickness - 0.02;
+  const out: TunnelLamp[] = [];
+  for (const x of [116, 124]) for (let z = -108; z <= -72; z += 6) out.push({ x, y, z, pool: 4.4 });
+  const mid = (roof.minX + roof.maxX) / 2;
+  out.push({ x: mid, y, z: roof.minZ + 1.2, pool: 5 }, { x: mid, y, z: roof.maxZ - 1.2, pool: 5 });
+  return out;
+}
+
 /**
  * Adds the two halves through `addTower` (centre x, z, width, depth, height, slot 0 west / 1 east) and the roof slab to
  * the scene. The slab is not a collider (a box is solid from the ground up and would block the road); the rooftop epic
@@ -95,17 +112,10 @@ export function buildMegaBlock(
   slab.name = 'double-pot-tunnel-roof';
   scene.add(slab);
 
-  // Tunnel lamps: two rows hung under the slab (underside y = roof.y - thickness), no real lights.
-  const lampY = roof.y - roof.thickness - 0.02;
-  const lamps: { id: string; x: number; y: number; z: number; yaw: number }[] = [];
-  for (const x of [116, 124]) {
-    for (let i = 0, z = -108; z <= -72; z += 6, i++) {
-      lamps.push({ id: 'tunnel-lamp', x, y: lampY, z, yaw: Math.PI / 2 });
-      // N8: a warm decal pool on the road under every second lamp (no point lights).
-      if (i % 2 === 0) scene.add(lightPool(x, 0.03, z, 3.2));
-    }
-  }
-  scene.add(buildStaticCells(lamps, { lights: false, name: 'double-pot-tunnel-lamps' }));
+  // Tunnel lamps: two rows hung under the slab plus a centre lamp at each mouth, a warm decal pool under every lamp.
+  const lamps = tunnelLamps();
+  for (const l of lamps) scene.add(lightPool(l.x, 0.03, l.z, l.pool, 0xffd08a, 0.7));
+  scene.add(buildStaticCells(lamps.map((l) => ({ id: 'tunnel-lamp', x: l.x, y: l.y, z: l.z, yaw: Math.PI / 2 })), { lights: false, name: 'double-pot-tunnel-lamps' }));
 
   // Portal plates on the slab's end faces (0.3 m inset), body y 8..9.
   const portal = 'DOUBLE POT TUNNEL\nHEADROOM 8 M';

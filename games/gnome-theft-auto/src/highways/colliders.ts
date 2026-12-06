@@ -12,6 +12,21 @@ import { CITY_HALF, HIGHWAYS, ROAD_LINES, ROAD_PITCH, ROAD_WIDTH } from '../conf
 import type { Box } from '../types';
 import { deckContactsAt, deckSamples, skywayDefs, type DeckSample } from './deck';
 import { SKYWAY } from './skyways';
+import { siteRect } from '../sites';
+
+/**
+ * R3-G1: the Double Pot's street plates ("DOUBLE POT · 2 FOR 1", 3.6 m wide, city/megaBlock.ts buildPotStreet) sit at the
+ * centre of each half's z -69 face. A bent column must not stand in front of them (it hid them from the street).
+ */
+const POT_HALF_W = 42;
+const POT_PLATE_W = 3.6;
+export function doublePotPlateRects(): { minX: number; maxX: number; minZ: number; maxZ: number }[] {
+  const r = siteRect('double-pot');
+  const half = POT_PLATE_W / 2 + SKYWAY.columnSize / 2 + 0.8;
+  return [r.minX + POT_HALF_W / 2, r.maxX - POT_HALF_W / 2].map((cx) => ({
+    minX: cx - half, maxX: cx + half, minZ: r.maxZ - 6, maxZ: r.maxZ + 8,
+  }));
+}
 
 /** A column centre must be at least this far from any road centre line. */
 export const ROAD_KEEP = ROAD_WIDTH / 2 + 2.5;
@@ -109,11 +124,11 @@ function columnsClear(id: string, s: DeckSample, c: { x: number; z: number }[]):
  * Above a city street the bents stand mid-block only (half a block from every crossing street): clear of the crossings,
  * the street lamps and the corner props. True when a sample there is a mid-block point (within 1 m).
  */
-function midBlock(s: DeckSample): boolean {
+function midBlock(s: DeckSample, tol = 1): boolean {
   const street = followedStreet(s);
   if (!street) return true;
   const u = street.axis === 'z' ? s.x : s.z;
-  return ROAD_LINES.some((v) => Math.abs(Math.abs(u - v) - ROAD_PITCH / 2) < 1);
+  return ROAD_LINES.some((v) => Math.abs(Math.abs(u - v) - ROAD_PITCH / 2) < tol);
 }
 
 /** Every column bent of every skyway, in order along each one. */
@@ -123,6 +138,7 @@ export function skywayBents(): Bent[] {
     const samples = deckSamples(def.id, 2);
     let lastAlong = -Infinity;
     let viaductStart = -Infinity;
+    let shifted = false; // a bent was refused by a Double Pot plate: take the next mid-block-ish clear sample
     for (let i = 0; i < samples.length; i++) {
       const s = samples[i];
       if (s.solid) { viaductStart = -Infinity; continue; }
@@ -131,7 +147,7 @@ export function skywayBents(): Bent[] {
       // would stand on a road is pushed on to the next clear sample.
       const street = followedStreet(s);
       const due = street
-        ? midBlock(s) && s.along - lastAlong > 4
+        ? midBlock(s, shifted ? 12 : 1) && s.along - lastAlong > 4
         : lastAlong === -Infinity || s.along - lastAlong >= SKYWAY.bentSpacing || s.along - viaductStart < 1e-6;
       const lastSample = i === samples.length - 1;
       if (!due && !(lastSample && !street && s.along - lastAlong > SKYWAY.bentSpacing / 3)) continue;
@@ -139,6 +155,11 @@ export function skywayBents(): Bent[] {
       if ((def.cracks ?? []).some((c) => Math.abs(s.along - c.along) < c.length / 2 + 3)) continue;
       const columns = columnsAt(s, def.width);
       if (!columnsClear(def.id, s, columns)) continue;
+      if (doublePotPlateRects().some((r) => columns.some((c) => c.x >= r.minX && c.x <= r.maxX && c.z >= r.minZ && c.z <= r.maxZ))) {
+        shifted = true;
+        continue;
+      }
+      shifted = false;
       out.push({ skyway: def.id, x: s.x, z: s.z, deckY: s.y, land: s.land, dirX: s.dirX, dirZ: s.dirZ, columns });
       lastAlong = s.along;
     }

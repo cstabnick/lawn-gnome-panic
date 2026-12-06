@@ -6,6 +6,7 @@ import { addInteractSpot } from '../interactables';
 import { heightAt } from '../terrain';
 import { districtAt, DISTRICTS } from './layout';
 import { createPlatzQueue } from './queueLine';
+import { notifySaveChanged } from '../saveHook';
 import {
   QUEUE_POINTS, ROUND_DROPS, deliverAt, parseVisited, roundComplete, roundReward, startPortrait, startQueue, startRound,
   stepPortrait, stepQueue, tickRound, visitDistrict, type PortraitState, type QueueState, type RoundState,
@@ -49,6 +50,7 @@ function readStore(key: string): string | null {
 function writeStore(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
+    notifySaveChanged();
   } catch {
     /* storage blocked: the activity still works, it just forgets */
   }

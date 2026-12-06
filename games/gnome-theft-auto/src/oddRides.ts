@@ -1,4 +1,5 @@
 import type { VehicleKind } from './types';
+import { notifySaveChanged } from './saveHook';
 
 /** The odd rides "Sunday Driver" counts (packages/achievements catalog.ts, gta-sunday-driver). */
 export const ODD_RIDES: readonly VehicleKind[] = ['pot-rod', 'lawn-roller', 'teacup-trundler', 'barrow-buggy'];
@@ -38,6 +39,7 @@ export function recordRideIn(
       if (known.has(kind)) return false;
       known.add(kind);
       storage.setItem(key, JSON.stringify([...known]));
+      notifySaveChanged();
       return true;
     } catch {
       // Storage is unavailable: fall through to the in-memory set.

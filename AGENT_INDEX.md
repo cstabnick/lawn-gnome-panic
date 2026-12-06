@@ -139,6 +139,9 @@ Online game IDs are the keys of `GAMES` in `packages/mp/src/protocol.ts`; a new 
 | `docs/roadmaps/gta-parties.md` | Gnome Theft Auto: online parties |
 | `docs/roadmaps/hedge-protocol.md` | Metal Gnome: foundation + 13 parallel Haiku issues (issues in `hedge-protocol/epic-1/`) |
 | `docs/roadmaps/gta-hunting.md` | Gnome Theft Auto: tuft hunting, Tuft & Tally Lodge |
+| `docs/roadmaps/gta-refactor-review.md` | Gnome Theft Auto code review and refactor plan (being implemented in one PR): size map, findings, four abstractions (`GameModule`, `defineStore`, typed objective registry, ordered build steps) and 11 epics |
+| `docs/design/gnome-theft-auto/engine-spike/` | Gnome Theft Auto engine spike (docs and measurements only; the flagged experiment code was left out): do not rebuild as WebAssembly, performance comes from crowd instancing, simulation budgets and a phone profile (`README.md`, `research-plan.md`, `solution-space.md`, `addendum-shared-engine.md`, raw output in `results/`). Stage 1 plan: `docs/roadmaps/gta-engine-stage1.md` |
+| `tools/gta-cpuprofile.mjs`, `tools/gta-sceneadds.mjs`, `tools/gta-trace.mjs` | Gnome Theft Auto CPU profile with scene census (`node tools/gta-cpuprofile.mjs [url] [--at x,z] [--cpu 4] [--variant ...] [--out file.md]`), scene-add counter by call site, and trace helper. Used by the engine spike research plan |
 | `docs/roadmaps/gta-gnome-animations.md` | Gnome Theft Auto: 107 animations and the emote menu |
 | `docs/roadmaps/gta-engine-sounds.md` | Gnome Theft Auto: per-vehicle engine profiles |
 | `docs/roadmaps/gta-garage-and-delivery.md` | Gnome Theft Auto: Side-Valve Lock-Up and the Sling-Lift phone |

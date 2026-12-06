@@ -52,6 +52,17 @@ describe('saveIO', () => {
       'gta-camp-loot-v1': JSON.stringify({ 'camp-west-1': 1 }),
       'gta-societies-v1': JSON.stringify({ v: 1, moleJobs: { roots: 1, lamps: 0, post: 0, dig: 0 }, moleBest: { roots: 3, lamps: 0, post: 0, dig: 0 }, molemanVisits: false, molemanMet: 0, updraftRides: 1, sermonsStood: 0 }),
       'gta-racing-v1': JSON.stringify({ v: 1, best: { 'lost-and-found': 48.2 }, runs: { 'lost-and-found': 3 }, pickupWins: 1, onlineWins: 0, wagerWon: 40 }),
+      'gta-comedy-v1': JSON.stringify({ played: 3 }),
+      'gta-chef-menu-v1': JSON.stringify(['soup']),
+      'gta-fire-kinds-v1': JSON.stringify(['bin']),
+      'gta-living-v1': JSON.stringify({ hides: ['h1'], places: [], rides: [], birds: [] }),
+      'gta-dewdrop-v1': JSON.stringify({ owed: 4 }),
+      'gta-hobby-intros-v1': JSON.stringify(['golf']),
+      'gta-roofs-visited-v1': JSON.stringify(['roof-1']),
+      'gta-unmown-checklist-v1': JSON.stringify(['hide-1']),
+      'gta-euro-rides-v1': JSON.stringify(['wespa']),
+      'gta-pl-flaneur-v1': '1',
+      'gta-pl-queue-v1': '1',
       'unrelated-key': 'keep-me',
     });
 

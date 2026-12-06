@@ -30,6 +30,7 @@ import { createHoseView } from './hoseView';
 import { openHoseUi, type HoseUi } from './hoseUi';
 import { buildStation, cityHydrants, updateStation, type Station } from './station';
 import { FIRE_JOB, FIRE_START_EVENT, PUMPER, type CallPlace, type FireCall } from './types';
+import { notifySaveChanged } from '../../saveHook';
 
 const KINDS_KEY = 'gta-fire-kinds-v1';
 const MIN_CALL_DIST = 80;
@@ -123,6 +124,7 @@ function loadKinds(): Set<string> {
 function saveKinds(s: Set<string>): void {
   try {
     localStorage.setItem(KINDS_KEY, JSON.stringify([...s]));
+    notifySaveChanged();
   } catch {
     // storage blocked: the achievement just counts again next time
   }

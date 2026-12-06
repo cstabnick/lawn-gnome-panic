@@ -7,6 +7,7 @@ import { showCharacterIntro } from './cutscene/introCard';
 import { SHOP } from './fishing/types';
 import { LODGE } from './hunting/species';
 import { HIDE } from './birding/types';
+import { notifySaveChanged } from './saveHook';
 
 export interface HobbyIntrosDeps {
   /** The player's position. */
@@ -49,6 +50,7 @@ function loadShown(): Set<string> {
 function saveShown(shown: Set<string>): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...shown]));
+    notifySaveChanged();
   } catch { /* storage blocked: the card may show again next visit */ }
 }
 

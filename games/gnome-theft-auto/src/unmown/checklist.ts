@@ -3,6 +3,7 @@
 // and one plant (the Last Dandelion). Local to this browser, saved under CHECKLIST_KEY. Pure: no three.js, no DOM.
 import type { CritterKind } from '../critters';
 import { LAST_DANDELION } from '../living/config';
+import { notifySaveChanged } from '../saveHook';
 
 export type ChecklistKind = 'bird' | 'animal' | 'plant';
 
@@ -63,7 +64,7 @@ export function createChecklistStore(storage?: Pick<Storage, 'getItem' | 'setIte
     mark(id) {
       if (!ids.has(id) || seen.has(id)) return false;
       seen.add(id);
-      try { storage?.setItem(CHECKLIST_KEY, JSON.stringify([...seen])); } catch { /* memory only */ }
+      try { storage?.setItem(CHECKLIST_KEY, JSON.stringify([...seen])); notifySaveChanged(); } catch { /* memory only */ }
       return true;
     },
     complete: () => seen.size === ids.size,

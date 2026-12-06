@@ -102,6 +102,29 @@ function quests(a: string, b: string): string {
   return JSON.stringify(sorted);
 }
 
+/** Open Mic `{ played }`: the larger count. */
+function mergeComedy(a: string, b: string): string {
+  const n = (s: string): number => {
+    const v = (parse(s) as { played?: unknown } | null)?.played;
+    return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+  };
+  return JSON.stringify({ played: Math.max(n(a), n(b)) });
+}
+
+/** Living progress `{ hides, places, rides, birds }`: each list is a union. */
+function mergeLiving(a: string, b: string): string {
+  const pa = (parse(a) ?? {}) as Record<string, unknown>;
+  const pb = (parse(b) ?? {}) as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const k of ['hides', 'places', 'rides', 'birds']) out[k] = union(pa[k], pb[k]);
+  return JSON.stringify(out);
+}
+
+/** A '1' flag: set on either device means set. */
+function flagOne(a: string, b: string): string {
+  return a === '1' || b === '1' ? '1' : a;
+}
+
 /** How two live values of a key combine; null = "the newer side wins". */
 const MERGES: Record<GtaSaveKey, ((a: string, b: string) => string) | null> = {
   'gta-quests-v1': quests,
@@ -142,11 +165,22 @@ const MERGES: Record<GtaSaveKey, ((a: string, b: string) => string) | null> = {
   'gta-camp-loot-v1': null, // country/campsBuild.ts: camp tin times; the newer side wins
   'gta-societies-v1': mergeSocietySave, // societies/save.ts: counts and bests take the larger side (E17)
   'gta-racing-v1': mergeRacingSaves, // streetRace/save.ts: lowest best per track, counts grow
+  'gta-comedy-v1': mergeComedy, // workplaces/comedy/runtime.ts: sets played only grow
+  'gta-chef-menu-v1': unionArrays, // workplaces/chef/runtime.ts
+  'gta-fire-kinds-v1': unionArrays, // workplaces/firefighter/runtime.ts
+  'gta-living-v1': mergeLiving, // living/watches.ts: four id lists, each a union
+  'gta-dewdrop-v1': null, // dewdrop/runtime.ts: one current tally; the newer side wins
+  'gta-hobby-intros-v1': unionArrays, // hobbyIntros.ts
+  'gta-roofs-visited-v1': unionArrays, // interiors/roofLife.ts
+  'gta-unmown-checklist-v1': unionArrays, // unmown/checklist.ts
+  'gta-euro-rides-v1': unionArrays, // euroRides.ts
+  'gta-pl-flaneur-v1': flagOne, // pardonlin/activities.ts: '1' once rewarded
+  'gta-pl-queue-v1': flagOne, // pardonlin/activities.ts: '1' once rewarded
 };
 
 /** Keys that only grow: refreshBundle merges a local write into the bundle instead of replacing it (a stale in-memory
  *  copy in a save module must not drop what another device added mid-session). */
-const GROWS = new Set<GtaSaveKey>(['gta-gnomeybird-v1', 'gta-homes-visited-v1', 'gta-collectibles-v1', 'gta-stunts-v1', 'gta-speedway-laps-v1', 'gta-boats-helmed-v1', 'gta-intro-seen-v1', 'gta-birding-v1', 'gta-sky-v1', 'gta-outskirts-v1', 'gta-mowing-v1', 'gta-odd-rides-v1', 'gta-racing-v1']);
+const GROWS = new Set<GtaSaveKey>(['gta-gnomeybird-v1', 'gta-homes-visited-v1', 'gta-collectibles-v1', 'gta-stunts-v1', 'gta-speedway-laps-v1', 'gta-boats-helmed-v1', 'gta-intro-seen-v1', 'gta-birding-v1', 'gta-sky-v1', 'gta-outskirts-v1', 'gta-mowing-v1', 'gta-odd-rides-v1', 'gta-racing-v1', 'gta-comedy-v1', 'gta-chef-menu-v1', 'gta-fire-kinds-v1', 'gta-living-v1', 'gta-hobby-intros-v1', 'gta-roofs-visited-v1', 'gta-unmown-checklist-v1', 'gta-euro-rides-v1', 'gta-pl-flaneur-v1', 'gta-pl-queue-v1']);
 
 function newer(a: BundleEntry, b: BundleEntry): BundleEntry {
   if (a.t !== b.t) return a.t > b.t ? a : b;

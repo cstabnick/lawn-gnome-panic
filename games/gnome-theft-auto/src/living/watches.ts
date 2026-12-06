@@ -3,6 +3,7 @@
 // LIVING_KEY so a counted hide, place or ride is never counted twice.
 import { BOARDWALK, HIDE_INSIDE_R, NEW_RIDES, OFF_BEATEN_PLACES, UNMOWN_HIDES } from './config';
 import type { VehicleKind } from '../types';
+import { notifySaveChanged } from '../saveHook';
 
 export const LIVING_KEY = 'gta-living-v1';
 
@@ -29,7 +30,7 @@ export function createLivingProgress(storage?: Pick<Storage, 'getItem' | 'setIte
     add(list, id) {
       if (d[list].includes(id)) return false;
       d[list].push(id);
-      try { storage?.setItem(LIVING_KEY, JSON.stringify(d)); } catch { /* memory only */ }
+      try { storage?.setItem(LIVING_KEY, JSON.stringify(d)); notifySaveChanged(); } catch { /* memory only */ }
       return true;
     },
   };

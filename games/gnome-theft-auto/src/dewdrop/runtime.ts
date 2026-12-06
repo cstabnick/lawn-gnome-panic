@@ -8,6 +8,7 @@ import { createVehicle, removeVehicle } from '../vehicles';
 import { addInteractSpot } from '../interactables';
 import { UNDERSPAN } from '../societies/config';
 import { DEWDROP_ACH, DEWDROP_BAY, DEWDROP_KIND, DEWDROP_PRICE, HAMSTER_HOUR_SECONDS, bubbleUnlocked } from './config';
+import { notifySaveChanged } from '../saveHook';
 
 export interface Dewdrop {
   update(dt: number): void;
@@ -58,6 +59,7 @@ function loadOwed(): boolean {
 function saveOwed(owed: boolean): void {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ owed }));
+    notifySaveChanged();
   } catch {
     // Storage off: the wreck is forgotten on reload, which is the old (free) behaviour.
   }

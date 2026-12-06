@@ -19,6 +19,7 @@ import { BOO_CROWD, BOO_LEVEL, BOO_TOMATO_CHANCE, DOUBLE_DOWN_LINES, HECKLERS, H
 import { createShow, type Show } from './show';
 import { openStageUi } from './stageUi';
 import { CLUB, COMEDY_CLUB_ID, COMEDY_START_EVENT, type CrowdReaction, type ShowEvent, type StageUi } from './types';
+import { notifySaveChanged } from '../../saveHook';
 
 const SAVE_KEY = 'gta-comedy-v1';
 const FLIGHT_S = 0.75;
@@ -58,7 +59,7 @@ function loadPlayed(): number {
   } catch { return 0; }
 }
 function savePlayed(n: number): void {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ played: n })); } catch { /* storage off */ }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ played: n })); notifySaveChanged(); } catch { /* storage off */ }
 }
 
 export function installComedy(deps: WorkDeps): WorkJobRuntime {

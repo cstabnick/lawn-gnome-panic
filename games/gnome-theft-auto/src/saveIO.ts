@@ -1,6 +1,7 @@
 // Pure save-bundle export/import/reset for dev testing in Options -> Experimental.
 // GTA_SAVE_KEYS is every progress key: the same list is the cloud save (cloudSave.ts). Each holds JSON text.
 // Settings stay out on purpose (per device): volumes, mute, radio station and text, text speed, map players, driving mode.
+// Also out on purpose: gta-race-ghosts-v1 (streetRace/ghost.ts, big, device-local). See DEVICE_ONLY_KEYS and saveIO.test.ts.
 // Also out: gta-perks-v1 (perks.ts: trainer grants/revokes and the "already announced" list; earned perks come from the
 // quest save, gta-quests-v1, which is in), gta-trainer-backup-v1 and cloud bookkeeping (cloudSave.ts), sessionStorage
 // (party code, quest sim runs) and dev-tool keys (gta-questsim-cheats).
@@ -43,6 +44,17 @@ export const GTA_SAVE_KEYS = [
   'gta-camp-loot-v1', // country/campsBuild.ts: when each hunter camp's tin was last emptied (E16)
   'gta-societies-v1', // societies/save.ts: mole job shifts and bests, DJ Moleman's visit, Updraft rides, sermons stood (E17)
   'gta-racing-v1', // streetRace/save.ts: race best times, runs, wins, wagers (E26)
+  'gta-comedy-v1', // workplaces/comedy/runtime.ts: Open Mic sets played
+  'gta-chef-menu-v1', // workplaces/chef/runtime.ts: dishes on the menu
+  'gta-fire-kinds-v1', // workplaces/firefighter/runtime.ts: fire kinds put out
+  'gta-living-v1', // living/watches.ts: hides, places, rides, birds found
+  'gta-dewdrop-v1', // dewdrop/runtime.ts: what is owed
+  'gta-hobby-intros-v1', // hobbyIntros.ts: hobby intros already shown
+  'gta-roofs-visited-v1', // interiors/roofLife.ts: roofs visited
+  'gta-unmown-checklist-v1', // unmown/checklist.ts: Unmown checklist entries seen
+  'gta-euro-rides-v1', // euroRides.ts: European rides driven
+  'gta-pl-flaneur-v1', // pardonlin/activities.ts: Flaneur rewarded flag
+  'gta-pl-queue-v1', // pardonlin/activities.ts: Queued for Nothing rewarded flag
 ] as const;
 export type GtaSaveKey = (typeof GTA_SAVE_KEYS)[number];
 

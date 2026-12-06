@@ -12,6 +12,7 @@ import type { WorkDeps, WorkJobRuntime } from '../types';
 import { SAGE_LINES, DISHES, isRush, makeTickets } from './menu';
 import { openKitchen } from './kitchenUi';
 import { CHEF_KITCHEN_ID, CHEF_START_EVENT, DISH_IDS, dishItemId, type KitchenSession, type ShiftSummary } from './types';
+import { notifySaveChanged } from '../../saveHook';
 
 /** Localstorage key: the dish ids the player has ever served (The Whole Menu). */
 const MENU_KEY = 'gta-chef-menu-v1';
@@ -65,6 +66,7 @@ function loadMenu(): Set<string> {
 function saveMenu(s: Set<string>): void {
   try {
     localStorage.setItem(MENU_KEY, JSON.stringify([...s]));
+    notifySaveChanged();
   } catch {
     // Storage is full or blocked: the achievement just cannot remember this time.
   }

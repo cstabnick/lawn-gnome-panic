@@ -1,6 +1,7 @@
 // Rooftop life (E05, L75): notices landings and roof visits and unlocks the rooftop achievements.
 import type { Hud, Player } from '../types';
 import { rooftopAt } from './rooftops';
+import { notifySaveChanged } from '../saveHook';
 
 export interface RoofLifeDeps {
   player: Player;
@@ -34,6 +35,7 @@ function loadVisited(): Set<string> {
 function saveVisited(visited: Set<string>): void {
   try {
     globalThis.localStorage?.setItem(VISITED_KEY, JSON.stringify([...visited]));
+    notifySaveChanged();
   } catch {
     // Storage blocked or missing (tests): the set still lives for this session.
   }

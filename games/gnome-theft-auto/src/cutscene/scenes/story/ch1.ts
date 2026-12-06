@@ -127,6 +127,11 @@ export const PROLOGUE_INTRO: SceneScript = {
     { do: 'shake', amp: 0.06, s: 0.5 },
     { do: 'wait', s: 2.2 },
     { do: 'title', text: null },
+    // Act I opens under the game title: the act card follows it (D64, bookend decision).
+    { do: 'wait', s: 0.4 },
+    { do: 'title', text: 'ACT I — THE RIDE-ON' },
+    { do: 'wait', s: 2.4 },
+    { do: 'title', text: null },
   ],
 };
 

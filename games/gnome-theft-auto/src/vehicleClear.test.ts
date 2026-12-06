@@ -30,6 +30,11 @@ describe('W4-20 vehicle clearance', () => {
     expect(a.part).toBe('windscreen');
     expect(a.clear).toBeGreaterThanOrEqual(0.15);
   });
+  it('W4-23: the cone-van head clears the glazing by at least 0.15 m', () => {
+    const a = measureAhead(VEHICLES['cone-van']);
+    expect(a.part).toBe('windscreen');
+    expect(a.clear).toBeGreaterThanOrEqual(0.15);
+  });
   it('the ranger buggy and the bubble-mobile have room to lean now (a measured limit past the 0.12 floor)', () => {
     for (const k of ['ranger-buggy', 'bubble-mobile'] as const) expect(measureSeatBack(VEHICLES[k]).limit, k).toBeGreaterThan(0.18);
   });

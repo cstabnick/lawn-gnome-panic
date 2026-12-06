@@ -31,7 +31,7 @@ import { createGarages } from './garages';
 import { clearHandsUp } from './gnomes';
 import { createHud, regionCardText } from './hud';
 import { landmarkBlips, placeBlips } from './mapPois';
-import { createInteractables } from './interactables';
+import { createInteractables, addInteractSpot } from './interactables';
 import { createGnomecinoDoor } from './portal/gnomecinoDoor';
 import { buildRooftops, createInteriors, createRoofLife, currentInterior } from './interiors';
 import { buildDoublePotRoof, DOUBLE_POT_ROOF_ARRIVAL } from './interiors/showcase/doublePot';
@@ -226,9 +226,13 @@ import { createSetupGate, gapHoursSince } from './setup/prelude';
 import { getSceneSetup } from './setup/option';
 import { readPosition, validatePosition, writePosition, type SavedPosition } from './positionSave';
 import { interiorById } from './interiors/registry';
-import { SHOP_DOORS, setGunCounter } from './shops/interiors';
+import { SHOP_DOORS, setGunCounter, setGlazeCounter } from './shops/interiors';
+import { openGlazeAtCounter } from './shops/glazeCounter';
 import { buildShopFronts } from './shops/fronts';
-import { setShopWorld } from './shops/staff';
+import { streetLifeDefs, streetLifeVan } from './shops/streetLife';
+import { PIT_STATION, buildPitStation, pitStationTalk } from './shops/pitStation';
+import { quipToast } from './shops/quips';
+import { setShopWorld, staffOf } from './shops/staff';
 import type { ShopId } from './shops/types';
 import { activeWorldEvents } from './events/api';
 import { mountSteamConnect } from '@lawn/gamepad';
@@ -716,6 +720,7 @@ const gunStore = createGunStore({
 world.boxes.push(...gunStore.boxes);
 // W4-5 shops: the counter inside the Ammu-Gnation interior opens the mod sheet; the staff and the fronts read the world.
 setGunCounter(() => gunStore.openAtCounter());
+setGlazeCounter(() => openGlazeAtCounter({ vehicle: () => { const v = lastDrivenCar; return v && !v.spec.flies && !v.exploded && Math.hypot(v.x - SHOP_DOORS['pay-n-glaze'].door.x, v.z - SHOP_DOORS['pay-n-glaze'].door.z) < 60 ? v : null; }, open: (v) => garages.openGlaze(v, true), say: (line) => window.dispatchEvent(new CustomEvent('gta:interior-say', { detail: { name: staffOf('pay-n-glaze').name, line } })) }));
 setShopWorld(() => {
   const near = (id: ShopId): boolean => {
     const v = lastDrivenCar;
@@ -735,6 +740,25 @@ setShopWorld(() => {
 const shopFronts = buildShopFronts(scene, {
   'ammu-gnation': { x: SHOP_DOORS['ammu-gnation'].exit.x, z: SHOP_DOORS['ammu-gnation'].exit.z, yaw: -Math.PI / 2, y: heightAt(190.4, -30) },
   'pay-n-glaze': { x: SHOP_DOORS['pay-n-glaze'].exit.x, z: SHOP_DOORS['pay-n-glaze'].exit.z, yaw: Math.PI / 2, y: heightAt(104.6, 150) },
+});
+// W4-5 rest: queue + loiterer townsgnomes at each shop front (the ambient spawn), the Pay 'n' Glaze delivery van parked at the kerb,
+// and the Speedway Pit Glaze station (prop booth, counter used from outside).
+const shopFrontSites = {
+  'ammu-gnation': { x: SHOP_DOORS['ammu-gnation'].exit.x, z: SHOP_DOORS['ammu-gnation'].exit.z, yaw: -Math.PI / 2 },
+  'pay-n-glaze': { x: SHOP_DOORS['pay-n-glaze'].exit.x, z: SHOP_DOORS['pay-n-glaze'].exit.z, yaw: Math.PI / 2 },
+};
+const shopLife = createAmbientGnomes(scene, (['ammu-gnation', 'pay-n-glaze'] as const).flatMap((id) => streetLifeDefs(id, shopFrontSites[id])));
+for (const id of ['ammu-gnation', 'pay-n-glaze'] as const) {
+  const van = streetLifeVan(id, shopFrontSites[id]);
+  if (!van) continue;
+  const sv = createVehicle(scene, van.kind, van.x, van.z, van.yaw);
+  sv.questOwned = true;
+  vehicles.push(sv);
+}
+buildPitStation(scene, heightAt(PIT_STATION.site.x, PIT_STATION.site.z));
+addInteractSpot({
+  x: PIT_STATION.site.x, z: PIT_STATION.site.z, prompt: `Talk to ${PIT_STATION.staff.name} (${PIT_STATION.name})`,
+  run: (_p, d) => { d.hud.toast(quipToast(PIT_STATION.staff.name, pitStationTalk())); return true; },
 });
 // Gun mods anywhere (gunModKit.ts, K or the wheel's 🔧) and the weapon wheel (weaponWheel.ts, hold Q / Tab / LB, or the Guns button).
 const onFootFree = (): boolean => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !mount
@@ -2011,6 +2035,7 @@ function liveWorldFrame(dt: number, live: LiveWorld): void {
   // Far away as the "player": no chatter bubbles pop up in a scene's frame.
   ambientGnomes.update(dt, 1e6, 1e6);
   plResidents.update(dt, 1e6, 1e6);
+  shopLife.update(dt, 1e6, 1e6);
   plLife.update(dt, 1e6, 1e6, 0);
   living.update(dt, 1e6, 1e6, false, 0, true);
   const liveBiome = world.biomeAt(cx, cz);
@@ -2598,6 +2623,7 @@ function frameBody(now: number): void {
   ambientGnomes.update(dt, simX, simZ);
   // E30: Pardonlin's life, sound and activities (each does nothing while the player is far from town).
   plResidents.update(dt, simX, simZ);
+  shopLife.update(dt, simX, simZ);
   plLife.update(dt, simX, simZ, atmosphere?.nightFactor() ?? 0);
   plSound.update(dt, simX, simZ, atmosphere?.nightFactor() ?? 0, !!currentInterior());
   living.update(dt, simX, simZ, !player.vehicle, atmosphere?.nightFactor() ?? 0, !!currentInterior());

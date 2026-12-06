@@ -224,7 +224,7 @@ import { ownedLoadout } from './glazeStore';
 import { glazeAchievements } from './glazeAchievements';
 import { createGlazeStage, type GlazeStage } from './glazeStage';
 import { beginFrame, endFrame, initPerf, section } from './perf';
-import { cullAll, cullStats, registerLate, registerScenery, setCullScale, syncCullSet, updateCull } from './cull';
+import { cullAll, cullStats, frozenCount, frozenDrift, frozenDriftSample, registerLate, registerScenery, setCullScale, syncCullSet, updateCull } from './cull';
 import { createQualityGovernor, initialTier, shadowFrame } from './quality';
 import { followSunShadow, sizeSunShadow } from './sunShadow';
 import { regionAt } from './levels';
@@ -387,7 +387,8 @@ buildHoaLockupDoor(scene);
 if (stageParams.has('stagemarks')) scene.add(buildStageMarks(scene));
 // Everything buildWorld and the stage sets placed is static scenery: the culler (cull.ts) stops drawing it past its
 // class's distance and stops its shadows sooner. ?cull=0 turns this off to compare.
-if (stageParams.get('cull') !== '0') registerScenery(scene, sceneryFrom);
+// ?freeze=1 freezes the static scenery's matrices (stage 0 of the engine spike, cull.ts freezeMatrices).
+if (stageParams.get('cull') !== '0') registerScenery(scene, sceneryFrom, 200, { freeze: stageParams.get('freeze') === '1' });
 const lateFrom = scene.children.length;
 const fx = createFx(scene);
 const chase = createChaseCamera(camera);
@@ -3166,6 +3167,8 @@ if (new URLSearchParams(location.search).has('questsim')) void import('./questSi
 // Test hook for scripted checks and demos: ?debug exposes the live objects.
 if (new URLSearchParams(location.search).has('debug')) {
   (window as unknown as Record<string, unknown>).__gta = {
+    // Engine spike stage 0 (?freeze=1): frozen node count, and nodes that moved after freezing (should be 0).
+    frozenCount, frozenDrift, frozenDriftSample,
     // Social (social/): social.target (with npcs.react(n, 'attack', x, z) to start a fight).
     social,
     // Sim jobs and tubing (jobs/, tubing/): jobs.goOnDuty('taxi'), jobs.forceGig(), jobs.callCab(id), jobs.debug(); tubing.setTow(true), tubing.hopOn(), tubing.debug().

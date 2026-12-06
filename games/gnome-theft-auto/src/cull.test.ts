@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { attachCullPass, classBySize, cullDecision, cullPassActive, cullStats, endCullPass, registerCull, setCullScale, updateCull, unregisterCull, CULL_DIST } from './cull';
+import { attachCullPass, classBySize, cullDecision, cullPassActive, cullStats, endCullPass, freezeMatrices, frozenDrift, registerCull, setCullScale, updateCull, unregisterCull, CULL_DIST } from './cull';
 import { GOVERNOR, initialTier, QUALITY, shadowFrame, stepTier, TIERS, type GovernorState } from './quality';
 
 function box(x: number, z: number, size = 1): THREE.Mesh {
@@ -161,5 +161,27 @@ describe('quality governor', () => {
     for (let i = 0; i < 2000; i++) s = stepTier(s, 16.7);
     expect(s.tier).toBe('high');
     expect(GOVERNOR.fastMs).toBeLessThan(16.7);
+  });
+
+  it('freezes static subtrees and leaves movers alone', () => {
+    const scenery = new THREE.Group();
+    const post = box(2, 2, 1);
+    scenery.add(post);
+    scenery.position.set(10, 0, 10);
+    scenery.updateMatrixWorld(true);
+    expect(freezeMatrices(scenery)).toBe(true);
+    expect(scenery.matrixAutoUpdate).toBe(false);
+    expect(post.matrixAutoUpdate).toBe(false);
+    const at = post.matrixWorld.elements.slice();
+    post.position.x += 5;
+    scenery.updateMatrixWorld(true);
+    expect(post.matrixWorld.elements).toEqual(at);
+    expect(frozenDrift()).toBe(1);
+
+    const moving = new THREE.Group();
+    moving.userData.dynamic = true;
+    moving.add(box(0, 0, 1));
+    expect(freezeMatrices(moving)).toBe(false);
+    expect(moving.matrixAutoUpdate).toBe(true);
   });
 });

@@ -4,7 +4,7 @@
 //
 //   npm run dev -w games/gnome-theft-auto          # http://localhost:5198/
 //   node tools/gta-cpuprofile.mjs [url] [--at 60,-60] [--label turfton] [--cpu 4] [--seconds 10]
-//        [--variant baseline|noshadow|nomatrix|nognomes|novehicles|norender|lowdpr] [--quality medium] [--out file.md] [--save]
+//        [--variant baseline|noshadow|nomatrix|nognomes|novehicles|norender|lowdpr] [--quality medium] [--query "&freeze=1"] [--out file.md] [--save]
 //
 // --variant is a what-if switch applied after the scene has settled, to measure a ceiling before building anything:
 //   noshadow    the sun casts no shadow (no shadow pass)
@@ -55,7 +55,8 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 
 const R = 70;
-await page.goto(`${url}?offline&no-intro&debug&drive=arcade&mount=zero-turn&mountat=${cx + R},${cz},3.14&profile=50&quality=${quality}`, { waitUntil: 'load' });
+const extra = opt('query', '');   // extra URL parameters, e.g. --query "&freeze=1"
+await page.goto(`${url}?offline&no-intro&debug&drive=arcade&mount=zero-turn&mountat=${cx + R},${cz},3.14&profile=50&quality=${quality}${extra}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__gta?.player?.vehicle, { timeout: 300_000 });
 
 // Circle the centre at 25 m/s, recording frame gaps. The variant is re-applied each frame (the game shows things again).
@@ -136,6 +137,7 @@ const stats = await page.evaluate(() => {
     pixelRatio: g.renderer?.getPixelRatio(),
     frames: f.length, avg: f.reduce((a, b) => a + b, 0) / Math.max(1, f.length), p50: f[Math.floor(f.length * 0.5)] ?? 0, p95: f[Math.floor(f.length * 0.95)] ?? 0,
     live: live ? { cpuMs: live.cpuMs, systems: live.systems } : null,
+    frozen: g.frozenCount?.(), drift: g.frozenDrift?.(), driftSample: g.frozenDriftSample?.(20),
   };
 });
 await browser.close();
@@ -216,6 +218,7 @@ out.push('');
 out.push(`- frames ${stats.frames}, avg ${stats.avg.toFixed(1)} ms, p50 ${stats.p50.toFixed(1)}, p95 ${stats.p95.toFixed(1)}`);
 out.push(`- main thread busy ${((busy / total) * 100).toFixed(0)}% (${(busy / 1000).toFixed(0)} of ${(total / 1000).toFixed(0)} ms), ${(busy / 1000 / Math.max(1, stats.frames)).toFixed(1)} ms busy per frame`);
 out.push(`- scene: ${stats.nodes} nodes (${stats.auto} with matrixAutoUpdate), ${stats.meshes} meshes, ${stats.instancedMeshes} InstancedMesh (${stats.instances} instances), ${stats.geometries} geometries and ${stats.materials} materials in use`);
+if (stats.frozen !== undefined) out.push(`- frozen (stage 0): ${stats.frozen} nodes, ${stats.drift} moved after freezing${stats.driftSample?.length ? ': ' + stats.driftSample.join('; ') : ''}`);
 out.push(`- of which: ${stats.gnomes} NPC gnomes = ${stats.gnomeNodes} nodes, ${stats.vehicles} vehicles = ${stats.vehicleNodes} nodes (riders included)`);
 out.push(`- render: ${stats.calls} draw calls, ${stats.tris} triangles, ${stats.gpuGeometries} GPU geometries, ${stats.textures} textures, ${stats.programs} programs, pixel ratio ${stats.pixelRatio}`);
 out.push('', 'Self time by category, share of busy time (native builtins charged to their JS caller):', '');

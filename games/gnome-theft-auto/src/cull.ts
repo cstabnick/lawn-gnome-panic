@@ -460,6 +460,59 @@ export function classBySize(r: number, h: number): CullClass {
   return 'building';
 }
 
+// ---- Frozen matrices (engine spike, stage 0; ?freeze=1) ----------------------------------------------------------------
+// Static scenery computes its world matrices once, at registration, and never again: matrixAutoUpdate is off on the
+// subtree, so three composes no local matrix for it and multiplies no world matrix for it. A subtree that something
+// moves later would stay where it was, so: skinned meshes, animated objects and anything tagged userData.dynamic are
+// never frozen (the whole top-level object is then left alone). frozenDrift() reports frozen nodes whose transform
+// changed after freezing, which is how a missed mover shows up in a run.
+
+interface FrozenNode { obj: THREE.Object3D; p: number[]; q: number[]; s: number[] }
+const frozenNodes: FrozenNode[] = [];
+
+/** Freezes `obj`'s subtree if nothing in it moves. Returns true when it was frozen. */
+export function freezeMatrices(obj: THREE.Object3D): boolean {
+  let movable = false;
+  obj.traverse((o) => {
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh || (o as THREE.Bone).isBone || o.userData.dynamic || o.animations?.length) movable = true;
+  });
+  if (movable) return false;
+  obj.traverse((o) => {
+    o.matrixAutoUpdate = false;
+    frozenNodes.push({ obj: o, p: o.position.toArray(), q: o.quaternion.toArray(), s: o.scale.toArray() });
+  });
+  obj.updateMatrixWorld(true);
+  return true;
+}
+
+/** How many frozen nodes have a position, rotation or scale different from when they were frozen. Should be 0. */
+export function frozenDrift(): number {
+  let n = 0;
+  for (const f of frozenNodes) {
+    const o = f.obj;
+    if (o.position.toArray().some((x, i) => x !== f.p[i]) || o.quaternion.toArray().some((x, i) => x !== f.q[i]) || o.scale.toArray().some((x, i) => x !== f.s[i])) n++;
+  }
+  return n;
+}
+
+/** Up to `max` frozen nodes that moved, as `name (type) under parent`, for finding what a system still moves. */
+export function frozenDriftSample(max = 20): string[] {
+  const out: string[] = [];
+  for (const f of frozenNodes) {
+    if (out.length >= max) break;
+    const o = f.obj;
+    if (o.position.toArray().some((x, i) => x !== f.p[i]) || o.quaternion.toArray().some((x, i) => x !== f.q[i]) || o.scale.toArray().some((x, i) => x !== f.s[i])) {
+      out.push(`${o.name || '(unnamed)'} (${o.type}) under ${o.parent?.name || o.parent?.type || '?'}`);
+    }
+  }
+  return out;
+}
+
+/** How many nodes are frozen (stage 0 build log). */
+export function frozenCount(): number {
+  return frozenNodes.length;
+}
+
 /** Scene objects never registered by registerScenery (they stream, or cover the map). */
 const SKIP_NAMES = new Set(['terrain-chunks', 'water', 'waterworks']);
 
@@ -468,7 +521,12 @@ const SKIP_NAMES = new Set(['terrain-chunks', 'water', 'waterworks']);
  * object in the class its size gives. Skips lights, cameras, named streaming groups, already-registered batches and
  * anything wider than `maxRadius` (map-wide meshes). Returns how many were registered.
  */
-export function registerScenery(scene: THREE.Object3D, fromIndex: number, maxRadius = 200): number {
+export function registerScenery(
+  scene: THREE.Object3D,
+  fromIndex: number,
+  maxRadius = 200,
+  opts: { freeze?: boolean } = {},
+): number {
   attachCullPass(scene);
   let n = 0;
   const one = (obj: THREE.Object3D, depth: number): void => {
@@ -482,6 +540,7 @@ export function registerScenery(scene: THREE.Object3D, fromIndex: number, maxRad
       return;
     }
     registerCull(obj, classBySize(b[2], b[3]));
+    if (opts.freeze) freezeMatrices(obj);
     n++;
   };
   for (const obj of scene.children.slice(fromIndex)) one(obj, 0);

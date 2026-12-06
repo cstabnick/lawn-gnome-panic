@@ -472,4 +472,45 @@ export const WEAPONS: PrefabDef[] = [
       { s: 'box', d: [0.008, 0.12, 0.09], at: [0, 0.44, 0], c: 'tint' },
     ],
   },
+  {
+    id: 'ammo-canister', name: 'Ammo Canister', category: 'material', uses: ['hold', 'collect'],
+    wear: { rot: [90, 0, 0] },
+    tags: ['ammo', 'ammunition', 'canister', 'rounds', 'shot', 'metal', 'tin', 'industry'], emoji: ['💥'],
+    grip: [0, 0.1, 0], about: 'A squat steel ammo canister with a carry handle on top and a thumb-catch lid. Metal parts are made in a metal works.',
+    examine: [
+      'A squat steel canister, stamped with a round count nobody has trusted since the stamp was made.',
+      'Rounds sealed in greased paper and packed tight, under a wax seal that is still whole. Kept dry, they keep.',
+      'The lid lifts on a thumb catch. Lift it slowly: a damp lid means dead rounds.',
+      'Carry it handle up. Set it on its side and the seal cracks, and then the rounds are only brass.',
+      'Settlements trade ammo before food. A full canister settles more arguments than a fed mouth.',
+    ],
+    parts: [
+      { s: 'box', d: [0.12, 0.08, 0.07], at: [0, 0.04, 0], c: 'iron' },                 // body
+      { s: 'box', d: [0.124, 0.02, 0.074], at: [0, 0.09, 0], c: 'iron-dark' },          // lid
+      { s: 'box', d: [0.03, 0.01, 0.03], at: [0, 0.1, 0], c: 'brass' },                  // thumb catch
+      { s: 'box', d: [0.07, 0.012, 0.012], at: [0, 0.115, 0], c: 'iron-dark' },         // carry handle
+      { s: 'box', d: [0.09, 0.03, 0.002], at: [0, 0.04, 0.036], c: 'rust' },             // stencil band
+    ],
+  },
+  {
+    id: 'gunpowder-keg', name: 'Gunpowder Keg', category: 'container', uses: ['hold', 'collect'],
+    wear: { rot: [90, 0, 0] },
+    tags: ['gunpowder', 'powder', 'keg', 'barrel', 'black', 'explosive', 'wood', 'industry'], emoji: ['🧨'],
+    grip: [0, 0.1, 0], about: 'A small oak keg of black gunpowder with iron hoops and a bung in the lid. Made in a chemical works.',
+    examine: [
+      'A small oak keg with iron hoops, a bung in the lid and a dusty black ring round the seam.',
+      'Coarse black powder: charcoal, sulphur and saltpetre, ground and mixed by people who knew the ratios.',
+      'Keep it dry, keep it cool, and keep it well away from fire and from anybody who is smoking.',
+      'The hoops are scored where someone tapped them with a hammer to check the powder had not caked.',
+      'NO OPEN FLAME is stencilled on the side in red. The paint has been licked off in one place.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.065, 0.06, 0.18], at: [0, 0.1, 0], c: 'wood', seg: 12 },        // staves
+      { s: 'cyl', d: [0.07, 0.07, 0.014], at: [0, 0.035, 0], c: 'iron-dark', seg: 12 },   // lower hoop
+      { s: 'cyl', d: [0.068, 0.068, 0.014], at: [0, 0.165, 0], c: 'iron-dark', seg: 12 }, // upper hoop
+      { s: 'cyl', d: [0.05, 0.05, 0.008], at: [0, 0.2, 0], c: 'wood-light', seg: 10 },   // lid
+      { s: 'cyl', d: [0.012, 0.012, 0.02], at: [0, 0.21, 0.02], c: 'iron', seg: 6 },     // bung
+      { s: 'box', d: [0.1, 0.05, 0.004], at: [0, 0.1, 0.063], c: 'straw' },              // warning label
+    ],
+  },
 ];

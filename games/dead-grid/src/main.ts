@@ -11,6 +11,7 @@ import { EconomyModal, type PriceSample } from './ui/economyModal';
 import { Hud, type HistorySample } from './ui/hud';
 import { OptimizerModal } from './ui/optimizerModal';
 import { WorldMap } from './ui/worldMap';
+import { mountView3dToggle } from './view3d';
 import { WindowStreamer } from './sim/streamer';
 import { createChunkSource } from './world/stream/chunkSource';
 import { createChunkStore } from './world/stream/store';
@@ -243,6 +244,9 @@ async function main(): Promise<void> {
   });
 
   afterReset();
+
+  // Low-detail 3D view (button "3D" or key "3"): reads the kernel views of the window on screen.
+  mountView3dToggle(ui, () => ({ views: sim.stream.views, gridW: sim.gridW, gridH: sim.gridH, bases: sim.readBases() }));
 
   window.__deadGrid = { sim, viewport, hud };
 

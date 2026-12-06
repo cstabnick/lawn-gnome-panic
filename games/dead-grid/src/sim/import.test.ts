@@ -211,7 +211,7 @@ describe('open-world import', () => {
     const tiles = tileView(ex, 1024 * 1024);
     let maxId = 0;
     for (let i = 0; i < tiles.length; i++) if (tiles[i] > maxId) maxId = tiles[i];
-    expect(maxId).toBeLessThanOrEqual(17);
+    expect(maxId).toBeLessThanOrEqual(18); // 18 = BRIDGE (open world)
     expect(count(tiles, TILE_WATER)).toBe(water0);
     expect(count(tiles, TILE_BUILDING)).toBe(building0);
     expect(count(tiles, TILE_STREET)).toBe(street0);

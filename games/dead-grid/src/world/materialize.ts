@@ -7,7 +7,7 @@ import { layoutCity } from './city';
 import { nodesInRect } from './spatial';
 import { roadsInRect, traceRoad } from './roads';
 import { sampleTerrain } from './terrain';
-import { ROAD_WIDTH, T, forEachRoadTile } from './tiles';
+import { ROAD_WIDTH, T, forEachRoadTile, stampRoadTile } from './tiles';
 import type { CityLayout, Lot, MacroWorld, RegionTiles, RoadEdge, SettlementKind, SettlementNode } from './types';
 
 const CHUNK = 1024;
@@ -114,7 +114,7 @@ function paintEdge(
       const i = indexOf(out, px, py);
       if (i < 0) return;
       if (keepGround && isSettlementGround(out.tile[i])) return;
-      out.tile[i] = tile;
+      out.tile[i] = stampRoadTile(out.tile[i], edge.cls, tile);
       out.roadCond[i] = cond;
       out.water[i] = 0;
     });

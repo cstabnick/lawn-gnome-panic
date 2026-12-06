@@ -13,8 +13,8 @@ export const MAX_GROUPS: i32 = 256;
 export const MAX_BASES: i32 = 512;
 export const MAX_EVENTS: i32 = 64;
 
-// ---- Fixed Linear Memory Map (0x000000 .. 0x53E0000; 1536 pages = 96 MB, never grows) ----
-// Free from 0x53E0000 to 0x6000000. Streaming: SCENT_SCRATCH doubles as the host staging buffer
+// ---- Fixed Linear Memory Map (0x000000 .. 0x5460000; 1536 pages = 96 MB, never grows) ----
+// Free from 0x5460000 to 0x6000000. Streaming: SCENT_SCRATCH doubles as the host staging buffer
 // between stepTicks calls (only updateScentAndLoot and resetWorldState write it).
 const CFG_PTR: usize = 0x0008000; // 64 * f32 (256 B)
 const STATS_PTR: usize = 0x0008100; // 32 * i32 (128 B)
@@ -82,6 +82,13 @@ const FAC_IND_GREENHOUSE: usize = 0x000B7C0; // 32 * u8 (32 B) - Greenhouses
 const FAC_WAR_TARGET: usize = 0x000B7E0; // 32 * u8 (32 B, 255 = at peace)
 const FAC_UNDER_SIEGE: usize = 0x000B800; // 32 * u8 (32 B)
 const FAC_CARAVAN_CD: usize = 0x000B820; // 32 * u8 (32 B)
+const FAC_IND_CHEM: usize = 0x000B840; // 32 * u8 (chemical works count)
+const FAC_IND_METAL: usize = 0x000B860; // 32 * u8 (metal works count)
+const FAC_GUNPOWDER: usize = 0x000B880; // 32 * f32 (128 B)
+const FAC_AMMO: usize = 0x000B900; // 32 * f32 (128 B)
+const FAC_RES_CHEM: usize = 0x000B980; // 32 * f32 (128 B): chemistry research points (E6)
+const FAC_RES_METAL: usize = 0x000BA00; // 32 * f32 (128 B): metallurgy research points (E6)
+const FAC_KNOW: usize = 0x000BA80; // 32 * u8: bit 1 = chemical process known, bit 2 = metal process known (E6)
 const LOOT_TABLE_PTR: usize = 0x000BC00; // 18 tile rows * 4 f32 (food, water, gear, respawn); rows 14..17 = TREE, BUILDING, STREET, PARK (host-written, 288 B)
 
 const TILE_TYPE: usize = 0x0010000; // 4194304 * u8 (4 MB)
@@ -149,6 +156,8 @@ const AG_HOME_BASE: usize = 0x51A0000; // 262144 * i16 (512 KB)
 const BASE_CELL: usize = 0x5220000; // 262144 * i16 (512 KB)
 const AG_BIRTH_CD: usize = 0x52A0000; // 262144 * u8 (256 KB)
 const AG_UID: usize = 0x52E0000; // 262144 * u32 (1 MB); stable agent id, 0 = none
+const AG_TAME: usize = 0x53E0000; // 262144 * u8: 0 = wild, else owner faction slot + 1
+const AG_SKILL: usize = 0x5420000; // 262144 * u8: bit 1 = handler, bit 2 = trader (reserved)
 
 // Open-world herd hints (0x00C000 .. 0x00C180, low area unused in classic): 64 * { u16 x, u16 y, u8 species, u8 count }
 const HERD_HINT_PTR: usize = 0x000C000;
@@ -172,6 +181,7 @@ const TILE_TREE: u8       = 14; // open world: woodland (movement/habitat/fire l
 const TILE_BUILDING: u8   = 15; // open world: built-up block (settlement like TOWN, never converts)
 const TILE_STREET: u8     = 16; // open world: paved street (ROAD-like bonus, never decays or burns)
 const TILE_PARK: u8       = 17; // open world: park (GRASS-like)
+const TILE_BRIDGE: u8     = 18; // open world: road over shallow water (passable, mirrors T.BRIDGE)
 
 // ---- Agent kinds & subkinds ----
 const KIND_DEAD: u8     = 0;
@@ -220,6 +230,9 @@ const STATE_GUARD: u8    = 5;
 const STATE_RAID: u8     = 6;
 const STATE_SHAMBLE: u8  = 7;
 const STATE_CHASE: u8    = 8;
+const SKILL_HANDLER: u8  = 1; // bit 1: can tame deer and boar near its faction's base
+const SKILL_CHEMIST: u8  = 4; // bit 4: dedicated to chemistry research (E6)
+const SKILL_ENGINEER: u8 = 8; // bit 8: dedicated to metallurgy research (E6)
 const STATE_GRAZE: u8    = 9;
 const STATE_HUNT: u8     = 10;
 const STATE_TRADE: u8    = 11;
@@ -401,7 +414,15 @@ export function getFacIndPowerPtr(): usize { return FAC_IND_POWER; }
 export function getFacIndTowerPtr(): usize { return FAC_IND_TOWER; }
 export function getFacIndRadioPtr(): usize { return FAC_IND_RADIO; }
 export function getFacIndGreenhousePtr(): usize { return FAC_IND_GREENHOUSE; }
+export function getFacIndChemPtr(): usize { return FAC_IND_CHEM; }
+export function getFacIndMetalPtr(): usize { return FAC_IND_METAL; }
+export function getFacGunpowderPtr(): usize { return FAC_GUNPOWDER; }
+export function getFacAmmoPtr(): usize { return FAC_AMMO; }
+export function getFacResChemPtr(): usize { return FAC_RES_CHEM; }
+export function getFacResMetalPtr(): usize { return FAC_RES_METAL; }
+export function getFacKnowPtr(): usize { return FAC_KNOW; }
 export function getFacWarTargetPtr(): usize { return FAC_WAR_TARGET; }
+export function getFacRelPtr(): usize { return FAC_REL; }
 
 export function getAgKindPtr(): usize { return AG_KIND; }
 export function getAgSubkindPtr(): usize { return AG_SUBKIND; }
@@ -441,6 +462,8 @@ export function getAgHomeBasePtr(): usize { return AG_HOME_BASE; }
 
 // ---- Streaming ABI (part a): uids, staging, RNG state, loot rect seeding, window shift ----
 export function getAgUidPtr(): usize { return AG_UID; }
+export function getAgTamePtr(): usize { return AG_TAME; }
+export function getAgSkillPtr(): usize { return AG_SKILL; }
 export function getUidCounter(): u32 { return uidNext; }
 export function setUidCounter(v: u32): void { uidNext = v; }
 export function getStagingPtr(): usize { return SCENT_SCRATCH; }
@@ -778,6 +801,10 @@ function spawnAgent(
   store<u8>(AG_MISSION_FAC + u, 255);
   store<i16>(AG_HOME_BASE + (u << 1), -1);
   store<u8>(AG_BIRTH_CD + u, 0);
+  store<u8>(AG_TAME + u, 0);
+  // Handler skill: one human in six, by a hash of the slot so the rng stream (and every golden world) is unchanged.
+  const skillHash: u32 = <u32>(slot + 1) * 2654435761;
+  store<u8>(AG_SKILL + u, kind == KIND_HUMAN && (skillHash >> 16) % 6 == 0 ? SKILL_HANDLER : 0);
   return slot;
 }
 
@@ -787,7 +814,8 @@ function spawnAgent(
 // 26 u16 personality | 28 u16 age | 30 i16 homeBase | 32 u8 kind | 33 subkind | 34 hp | 35 hunger
 // 36 thirst | 37 energy | 38 invFood | 39 invWater | 40 invGear | 41 invMeds | 42 invMats | 43 state
 // 44 social | 45 i8 rep | 46 cooldown | 47 infection | 48 pdStrategy | 49 pdMem | 50 i8 adaptTrust
-// 51 missionFac | 52 birthCd | 53..55 zero
+// 51 missionFac | 52 birthCd | 53 tame (0 wild, else owner faction + 1) | 54 skill (bit 1 handler)
+// 55 zero
 const AGENT_REC_BYTES: i32 = 56;
 // Base record, 24 B: 0 u8 kind | 1 u8 hp | 2 u16 x | 4 u16 y | 6 food | 8 water | 10 gear | 12 mats
 // 14 u16 pop | 16 u8 ownerKind (0 none, 1 agent, 2 group) | 17..19 zero | 20 u32 ownerUid
@@ -852,8 +880,8 @@ export function exportAgentsInRect(x0: i32, y0: i32, x1: i32, y1: i32, max: i32)
     store<i8>(r + 50, load<i8>(AG_ADAPT_TRUST + u));
     store<u8>(r + 51, 255);
     store<u8>(r + 52, load<u8>(AG_BIRTH_CD + u));
-    store<u8>(r + 53, 0);
-    store<u8>(r + 54, 0);
+    store<u8>(r + 53, load<u8>(AG_TAME + u));
+    store<u8>(r + 54, load<u8>(AG_SKILL + u));
     store<u8>(r + 55, 0);
     n++;
 
@@ -934,6 +962,8 @@ export function importAgents(n: i32, ox: i32, oy: i32): i32 {
     store<u8>(AG_PD_MEM + u, load<u8>(r + 49));
     store<i8>(AG_ADAPT_TRUST + u, load<i8>(r + 50));
     store<u8>(AG_BIRTH_CD + u, load<u8>(r + 52));
+    store<u8>(AG_TAME + u, load<u8>(r + 53));
+    store<u8>(AG_SKILL + u, load<u8>(r + 54));
     store<u16>(AG_GROUP + (u << 1), grp);
     store<u16>(AG_PERSONALITY + (u << 1), load<u16>(r + 26));
     store<u16>(AG_AGE + (u << 1), load<u16>(r + 28));
@@ -1055,9 +1085,11 @@ export function importBases(n: i32, ox: i32, oy: i32): i32 {
 // 0 u8 level | 1 u8 ethos | 2 u16 x | 4 u16 y | 6 u16 pop | 8 f32 food | 12 f32 water | 16 f32 mats
 // 20 u32 color | 24 u32 kills | 28 u32 founded | 32 f32 wealth | 36 f32 priceFood | 40 f32 priceWater
 // 44 f32 priceGear | 48 f32 priceMats | 52 u32 tradeVol | 56..62 u8 ind[7] (water, workshop, clinic,
-// power, tower, radio, greenhouse) | 63 zero | 64 u8 warTarget | 65 u8 underSiege | 66 u8 caravanCd
+// power, tower, radio, greenhouse) | 63 u8 know (bit 1 chemistry, bit 2 metallurgy) | 64 u8 warTarget | 65 u8 underSiege | 66 u8 caravanCd
 // 67 u8 republic | 68 u8 roadActive | 69 zero | 70 u16 roadTx | 72 u16 roadTy | 74 u16 roadCx
-// 76 u16 roadCy | 78..95 zero | 96..127 i8 relRow[32] | 128..159 i8 relCol[32] | 160..191 zero
+// 76 u16 roadCy | 78 f32 gunpowder | 82 f32 ammo | 86 u8 chemWorks | 87 u8 metalWorks
+// 88 f32 resChem | 92 f32 resMetal (E6 research points; byte 63 holds the known-process bits, see FAC_KNOW)
+// 96..127 i8 relRow[32] | 128..159 i8 relCol[32] | 160..191 zero
 const FACTION_REC_BYTES: i32 = 192;
 
 // Republic bookkeeping as stepDiplomacyAndRepublics does it when a republic dies.
@@ -1111,6 +1143,13 @@ export function exportFaction(slot: i32, ox: i32, oy: i32): i32 {
   store<u8>(r + 66, load<u8>(FAC_CARAVAN_CD + u));
   store<u8>(r + 67, load<u8>(FAC_REPUBLIC + u));
   store<u8>(r + 68, load<u8>(FAC_ROAD_ACTIVE + u));
+  store<f32>(r + 78, load<f32>(FAC_GUNPOWDER + (u << 2)));
+  store<f32>(r + 82, load<f32>(FAC_AMMO + (u << 2)));
+  store<u8>(r + 86, load<u8>(FAC_IND_CHEM + u));
+  store<u8>(r + 87, load<u8>(FAC_IND_METAL + u));
+  store<f32>(r + 88, load<f32>(FAC_RES_CHEM + (u << 2)));
+  store<f32>(r + 92, load<f32>(FAC_RES_METAL + (u << 2)));
+  store<u8>(r + 63, load<u8>(FAC_KNOW + u));
   store<u16>(r + 70, recU16(<i32>load<u16>(FAC_ROAD_TX + (u << 1)) - ox));
   store<u16>(r + 72, recU16(<i32>load<u16>(FAC_ROAD_TY + (u << 1)) - oy));
   store<u16>(r + 74, recU16(<i32>load<u16>(FAC_ROAD_CX + (u << 1)) - ox));
@@ -1210,6 +1249,13 @@ export function importFaction(ox: i32, oy: i32): i32 {
   store<u8>(FAC_WAR_TARGET + u, wt < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>wt) != 0 ? <u8>wt : 255);
   store<u8>(FAC_UNDER_SIEGE + u, load<u8>(r + 65));
   store<u8>(FAC_CARAVAN_CD + u, load<u8>(r + 66));
+  store<f32>(FAC_GUNPOWDER + (u << 2), load<f32>(r + 78));
+  store<f32>(FAC_AMMO + (u << 2), load<f32>(r + 82));
+  store<u8>(FAC_IND_CHEM + u, load<u8>(r + 86));
+  store<u8>(FAC_IND_METAL + u, load<u8>(r + 87));
+  store<f32>(FAC_RES_CHEM + (u << 2), load<f32>(r + 88));
+  store<f32>(FAC_RES_METAL + (u << 2), load<f32>(r + 92));
+  store<u8>(FAC_KNOW + u, load<u8>(r + 63));
   store<u8>(FAC_REPUBLIC + u, 255);
   store<u8>(FAC_ROAD_ACTIVE + u, load<u8>(r + 68));
   store<u16>(FAC_ROAD_TX + (u << 1), <u16>clampI(<i32>load<u16>(r + 70) + ox, 0, gridW - 1));
@@ -1342,6 +1388,13 @@ export function clearWindow(): void {
   memory.fill(BASE_KIND, BASE_NONE, MAX_BASES);
   memory.fill(GRP_ACTIVE, 0, MAX_GROUPS);
   memory.fill(FAC_ACTIVE, 0, MAX_FACTIONS);
+  memory.fill(FAC_IND_CHEM, 0, MAX_FACTIONS);
+  memory.fill(FAC_IND_METAL, 0, MAX_FACTIONS);
+  memory.fill(FAC_GUNPOWDER, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_AMMO, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_RES_CHEM, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_RES_METAL, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_KNOW, 0, MAX_FACTIONS);
   memory.fill(REP_ACTIVE, 0, MAX_REPUBLICS);
 }
 
@@ -1507,6 +1560,13 @@ function resetWorldState(seed: u32, size: i32): void {
   memory.fill(FAC_REPUBLIC, 255, MAX_FACTIONS);
   memory.fill(FAC_WEALTH, 0, 0x0440);
   memory.fill(FAC_WAR_TARGET, 255, MAX_FACTIONS);
+  memory.fill(FAC_IND_CHEM, 0, MAX_FACTIONS);
+  memory.fill(FAC_IND_METAL, 0, MAX_FACTIONS);
+  memory.fill(FAC_GUNPOWDER, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_AMMO, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_RES_CHEM, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_RES_METAL, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_KNOW, 0, MAX_FACTIONS);
   memory.fill(FACTION_CLAIM, 0, <usize>gridN);
   memory.fill(ROAD_COND, 0, <usize>gridN);
   memory.fill(WATER_DEPTH, 0, <usize>gridN);
@@ -1525,6 +1585,8 @@ function resetWorldState(seed: u32, size: i32): void {
   memory.fill(AG_HOME_BASE, 0xFF, MAX_AGENTS * 2);
   memory.fill(BASE_CELL, 0xFF, MAX_HASH_N * 2);
   memory.fill(AG_BIRTH_CD, 0, MAX_AGENTS);
+  memory.fill(AG_TAME, 0, MAX_AGENTS);
+  memory.fill(AG_SKILL, 0, MAX_AGENTS);
   memory.fill(AG_UID, 0, MAX_AGENTS * 4);
   uidNext = 1;
   activeLimit = 0;
@@ -1534,7 +1596,11 @@ function resetWorldState(seed: u32, size: i32): void {
   setStat(ST_GRID_H, gridH);
 }
 
+// Open world only: road builder places bridges over shallow water. Classic keeps its old rules.
+let openWorldBridges: bool = false;
+
 export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
+  openWorldBridges = false;
   resetWorldState(seed, size);
   const dim = gridW;
 
@@ -1899,6 +1965,7 @@ export function getHerdHintPtr(): usize { return HERD_HINT_PTR; }
 
 // Seeds loot, spawns agents (animals at the herd hints first) and stashes on the written grid.
 export function finishImportWorld(herdCount: i32): void {
+  openWorldBridges = true;
   populateWorld(clampI(herdCount, 0, HERD_HINT_MAX));
 }
 
@@ -2187,6 +2254,13 @@ function tryFoundSociety(leaderIdx: i32, x: i32, y: i32): void {
   store<f32>(FAC_FOOD + (u << 2), 28.0);
   store<f32>(FAC_WATER + (u << 2), 28.0);
   store<f32>(FAC_MATS + (u << 2), 12.0);
+  store<u8>(FAC_IND_CHEM + u, 0);
+  store<u8>(FAC_IND_METAL + u, 0);
+  store<f32>(FAC_GUNPOWDER + (u << 2), 0.0);
+  store<f32>(FAC_AMMO + (u << 2), 0.0);
+  store<f32>(FAC_RES_CHEM + (u << 2), 0.0);
+  store<f32>(FAC_RES_METAL + (u << 2), 0.0);
+  store<u8>(FAC_KNOW + u, 0);
   store<u32>(FAC_COLOR + (u << 2), factionPalette(slot));
   store<u32>(FAC_KILLS + (u << 2), 0);
   store<u32>(FAC_FOUNDED + (u << 2), <u32>stat(ST_TICK));
@@ -3772,8 +3846,48 @@ function stepZombie(i: i32, tick: i32): void {
   store<u8>(AG_COOLDOWN + u, <u8>cd);
 }
 
+// Pack hunt: the prey (deer or human) within sight of wolf i that lies nearest
+// to the pack centroid (cx, cy). Returns -1 when none. Bounded like the main scan.
+function findPackPrey(i: i32, ax: f32, ay: f32, cx: f32, cy: f32): i32 {
+  const bx = clampI(<i32>ax, 0, gridW - 1) >> 2;
+  const by = clampI(<i32>ay, 0, gridH - 1) >> 2;
+  let best = -1;
+  let bestD2: f32 = 1.0e9;
+  for (let dy = -1; dy <= 1; dy++) {
+    const ny = by + dy;
+    if (ny < 0 || ny >= hashH) continue;
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = bx + dx;
+      if (nx < 0 || nx >= hashW) continue;
+      let cur = load<i32>(HASH_HEAD + (<usize>(ny * hashW + nx) << 2));
+      let guard = 0;
+      while (cur >= 0 && guard < 10) {
+        guard++;
+        if (cur != i) {
+          const k = load<u8>(AG_KIND + <usize>cur);
+          if (k == KIND_HUMAN || (k == KIND_ANIMAL && load<u8>(AG_SUBKIND + <usize>cur) == ANI_DEER)) {
+            const px = load<f32>(AG_X + (<usize>cur << 2));
+            const py = load<f32>(AG_Y + (<usize>cur << 2));
+            const sd2 = (px - ax) * (px - ax) + (py - ay) * (py - ay);
+            if (sd2 < 64.0) {
+              const cd2 = (px - cx) * (px - cx) + (py - cy) * (py - cy);
+              if (cd2 < bestD2) {
+                bestD2 = cd2;
+                best = cur;
+              }
+            }
+          }
+        }
+        cur = load<i32>(AG_NEXT + (<usize>cur << 2));
+      }
+    }
+  }
+  return best;
+}
+
 function stepAnimal(i: i32, tick: i32): void {
   const u = <usize>i;
+  const myTame = <i32>load<u8>(AG_TAME + u);
   let ax = load<f32>(AG_X + (u << 2));
   let ay = load<f32>(AG_Y + (u << 2));
   const sub = load<u8>(AG_SUBKIND + u);
@@ -3797,6 +3911,13 @@ function stepAnimal(i: i32, tick: i32): void {
   let nearThreatD2: f32 = 100.0;
   let nearPreyA = -1;
   let nearPreyAD2: f32 = 64.0;
+  // Flock sample (up to 8 same-subkind neighbours): deer/boar within 6 tiles, wolves within 10.
+  const flockR2: f32 = sub == ANI_WOLF ? 100.0 : 36.0;
+  let flockN: i32 = 0;
+  let flockX: f32 = 0.0;
+  let flockY: f32 = 0.0;
+  let flockVX: f32 = 0.0;
+  let flockVY: f32 = 0.0;
 
   if (((tick + i) & 1) == 0) {
     const bx = tx >> 2;
@@ -3813,7 +3934,8 @@ function stepAnimal(i: i32, tick: i32): void {
           guard++;
           if (cur != i) {
             const k = load<u8>(AG_KIND + <usize>cur);
-            if (k == KIND_ZOMBIE || ((sub != ANI_WOLF) && (k == KIND_HUMAN || (k == KIND_ANIMAL && load<u8>(AG_SUBKIND + <usize>cur) == ANI_WOLF)))) {
+            const sameOwner = myTame != 0 && k == KIND_HUMAN && agentFaction(<usize>cur) == myTame - 1;
+            if (!sameOwner && (k == KIND_ZOMBIE || ((sub != ANI_WOLF) && (k == KIND_HUMAN || (k == KIND_ANIMAL && load<u8>(AG_SUBKIND + <usize>cur) == ANI_WOLF))))) {
               const px = load<f32>(AG_X + (<usize>cur << 2));
               const py = load<f32>(AG_Y + (<usize>cur << 2));
               const d2 = (px - ax) * (px - ax) + (py - ay) * (py - ay);
@@ -3831,10 +3953,37 @@ function stepAnimal(i: i32, tick: i32): void {
                 nearPreyA = cur;
               }
             }
+            if (k == KIND_ANIMAL && load<u8>(AG_SUBKIND + <usize>cur) == sub && flockN < 8) {
+              const px = load<f32>(AG_X + (<usize>cur << 2));
+              const py = load<f32>(AG_Y + (<usize>cur << 2));
+              const d2 = (px - ax) * (px - ax) + (py - ay) * (py - ay);
+              if (d2 < flockR2) {
+                flockN++;
+                flockX += px;
+                flockY += py;
+                flockVX += load<f32>(AG_VX + (<usize>cur << 2));
+                flockVY += load<f32>(AG_VY + (<usize>cur << 2));
+              }
+            }
           }
           cur = load<i32>(AG_NEXT + (<usize>cur << 2));
         }
       }
+    }
+  }
+
+  // Pack hunt: a hunting wolf with pack-mates in range aims at the prey nearest the pack centroid.
+  let huntA = nearPreyA;
+  let huntD2 = nearPreyAD2;
+  if (openWorldBridges && sub == ANI_WOLF && nearPreyA >= 0 && flockN > 0) {
+    const pcx = (flockX + ax) / <f32>(flockN + 1);
+    const pcy = (flockY + ay) / <f32>(flockN + 1);
+    const packPrey = findPackPrey(i, ax, ay, pcx, pcy);
+    if (packPrey >= 0) {
+      huntA = packPrey;
+      const qx = load<f32>(AG_X + (<usize>packPrey << 2)) - ax;
+      const qy = load<f32>(AG_Y + (<usize>packPrey << 2)) - ay;
+      huntD2 = qx * qx + qy * qy;
     }
   }
 
@@ -3857,14 +4006,14 @@ function stepAnimal(i: i32, tick: i32): void {
     state = STATE_FLEE;
   } else if (sub == ANI_WOLF && nearPreyA >= 0) {
     state = STATE_HUNT;
-    const px = load<f32>(AG_X + (<usize>nearPreyA << 2));
-    const py = load<f32>(AG_Y + (<usize>nearPreyA << 2));
+    const px = load<f32>(AG_X + (<usize>huntA << 2));
+    const py = load<f32>(AG_Y + (<usize>huntA << 2));
     const dx = px - ax;
     const dy = py - ay;
-    const d = Mathf.sqrt(nearPreyAD2) + 0.001;
+    const d = Mathf.sqrt(huntD2) + 0.001;
     if (d <= 1.6) {
-      const tHp = <i32>load<u8>(AG_HP + <usize>nearPreyA) - 10;
-      store<u8>(AG_HP + <usize>nearPreyA, <u8>(tHp > 0 ? tHp : 0));
+      const tHp = <i32>load<u8>(AG_HP + <usize>huntA) - 10;
+      store<u8>(AG_HP + <usize>huntA, <u8>(tHp > 0 ? tHp : 0));
       hp = clampI(hp + 12, 0, 55);
       store<u8>(AG_HP + u, <u8>hp);
     } else {
@@ -3913,6 +4062,44 @@ function stepAnimal(i: i32, tick: i32): void {
     const ang = randF() * 6.283;
     vx = Mathf.cos(ang) * spd * 0.55;
     vy = Mathf.sin(ang) * spd * 0.55;
+  }
+
+  // Flocking while grazing: cohesion toward the sampled flock mean (weight 0.3);
+  // deer and boar also align with the flock's mean velocity (0.2). Wander stays dominant
+  // through the speed cap.
+  if (openWorldBridges && state == STATE_GRAZE && flockN > 0) {
+    const fc: f32 = <f32>flockN;
+    const cdx = flockX / fc - ax;
+    const cdy = flockY / fc - ay;
+    const cdl = Mathf.sqrt(cdx * cdx + cdy * cdy) + 0.001;
+    const cw = spd * 0.3 * clampF(cdl, 0.0, 1.0) / cdl;
+    vx += cdx * cw;
+    vy += cdy * cw;
+    if (sub != ANI_WOLF) {
+      vx += (flockVX / fc) * 0.2;
+      vy += (flockVY / fc) * 0.2;
+    }
+    const hsp = Mathf.sqrt(vx * vx + vy * vy);
+    const hmax = spd * 0.6;
+    if (hsp > hmax) {
+      vx = vx / hsp * hmax;
+      vy = vy / hsp * hmax;
+    }
+  }
+
+  // Tamed animals keep to their owner's base: while grazing, steer home once more than 6 tiles away.
+  if (myTame != 0 && state == STATE_GRAZE) {
+    const hb = <i32>load<i16>(AG_HOME_BASE + (u << 1));
+    if (hb >= 0 && hb < MAX_BASES) {
+      const hbu = <usize>hb;
+      const hdx = <f32>load<u16>(BASE_X + (hbu << 1)) - ax;
+      const hdy = <f32>load<u16>(BASE_Y + (hbu << 1)) - ay;
+      const hd = Mathf.sqrt(hdx * hdx + hdy * hdy);
+      if (hd > 6.0) {
+        vx = (hdx / hd) * spd * 0.6;
+        vy = (hdy / hd) * spd * 0.6;
+      }
+    }
   }
 
   if (!isPassable(tileAt(tx, ty))) {
@@ -4271,9 +4458,11 @@ function stepRoadConstruction(f: i32): void {
     cy = clampI(cy, 1, gridH - 2);
 
     const cur = tileAt(cx, cy);
-    if (cur != TILE_WATER && cur != TILE_MOUNTAIN) {
+    // Shallow water (depth <= 2, i.e. dry enough) takes a bridge; deep water stays a skip.
+    const shallow = openWorldBridges && cur == TILE_WATER && load<u8>(WATER_DEPTH + <usize>(cy * gridW + cx)) <= 2;
+    if (shallow || (cur != TILE_WATER && cur != TILE_MOUNTAIN)) {
       if (cur != TILE_ROAD) addStat(ST_ROADS_BUILT, 1);
-      setTile(cx, cy, TILE_ROAD);
+      setTile(cx, cy, shallow ? TILE_BRIDGE : TILE_ROAD);
       store<u8>(ROAD_COND + <usize>(cy * gridW + cx), 255);
       store<u8>(FACTION_CLAIM + <usize>(cy * gridW + cx), <u8>(f + 1));
     }
@@ -4294,14 +4483,17 @@ function stepTerritory(tick: i32): void {
       const claim = <i32>load<u8>(FACTION_CLAIM + <usize>idx);
       if (claim == 0 || claim > MAX_FACTIONS) continue;
       const f = claim - 1;
-      if (load<u8>(FAC_ACTIVE + <usize>f) == 0) {
+      if (load<u8>(FAC_ACTIVE + <usize>f) == 0 || load<u16>(FAC_POP + (<usize>f << 1)) == 0) {
         store<u8>(FACTION_CLAIM + <usize>idx, 0);
         continue;
       }
 
       const pop = <i32>load<u16>(FAC_POP + (<usize>f << 1));
       const lvl = <i32>load<u8>(FAC_LEVEL + <usize>f);
-      const maxRad = 8 + lvl * 5 + (pop >> 2);
+      let wBonus: f32 = openWorldBridges ? load<f32>(FAC_WEALTH + (<usize>f << 2)) / 50.0 : 0.0;
+      if (wBonus > 12.0) wBonus = 12.0;
+      if (wBonus < 0.0) wBonus = 0.0;
+      const maxRad = 8 + lvl * 5 + (pop >> 2) + <i32>wBonus;
       const fx = <i32>load<u16>(FAC_X + (<usize>f << 1));
       const fy = <i32>load<u16>(FAC_Y + (<usize>f << 1));
       if ((x - fx) * (x - fx) + (y - fy) * (y - fy) > maxRad * maxRad) continue;
@@ -4323,7 +4515,11 @@ function stepTerritory(tick: i32): void {
         const myRep = load<u8>(FAC_REPUBLIC + <usize>f);
         const oRep = load<u8>(FAC_REPUBLIC + <usize>o);
         if (myRep != 255 && myRep == oRep) continue; // Republic allies respect borders
-        if (load<i8>(FAC_REL + <usize>(f * MAX_FACTIONS + o)) < -20 && pop > <i32>load<u16>(FAC_POP + (<usize>o << 1)) + 4) {
+        // At war with o (FAC_WAR_TARGET holds the faction index, 255 = peace): 1/4 odds.
+        const atWar = openWorldBridges && <i32>load<u8>(FAC_WAR_TARGET + <usize>f) == o;
+        if (atWar) {
+          if ((randU32() & 3) == 0) store<u8>(FACTION_CLAIM + <usize>nIdx, <u8>claim);
+        } else if (load<i8>(FAC_REL + <usize>(f * MAX_FACTIONS + o)) < -20 && pop > <i32>load<u16>(FAC_POP + (<usize>o << 1)) + 4) {
           if ((randU32() & 7) == 0) store<u8>(FACTION_CLAIM + <usize>nIdx, <u8>claim);
         }
       }
@@ -4443,6 +4639,240 @@ function stepDiplomacyAndRepublics(tick: i32): void {
       }
       break;
     }
+  }
+}
+
+// Specialists and research (E6). Chemists (SKILL_CHEMIST) and engineers (SKILL_ENGINEER) are people a
+// faction dedicates to research; they research chemistry and metallurgy and so unlock the works.
+// Open world only. Solo play has a rare lucky find instead.
+const SPECIALISTS_WANTED: i32 = 3;
+const SPECIALIST_MIN_POP: u16 = 20;
+const RESEARCH_TARGET: f32 = 100.0;
+const KNOW_CHEM: u8 = 1;
+const KNOW_METAL: u8 = 2;
+const LUCKY_FIND_MASK: u32 = 4095; // 1 in 4096 per research call while the process is unknown
+
+// Per-faction specialist scratch, refreshed by stepSpecialists (every 64 ticks) and read by stepResearch.
+// Plain memory (the stub runtime does not run module-level array initialisers). Counts are capped at 3.
+const SPEC_CHEM_COUNT: usize = 0x000BAC0; // 32 * u8 (scratch)
+const SPEC_ENG_COUNT: usize = 0x000BAE0; // 32 * u8 (scratch)
+const SPEC_DONE: usize = 0x000BB00; // 32 * u8 (scratch): one designation per faction per pass
+
+@inline function specCount(plane: usize, f: i32): i32 {
+  return <i32>load<u8>(plane + <usize>f);
+}
+
+@inline function bumpSpec(plane: usize, f: i32): void {
+  store<u8>(plane + <usize>f, <u8>(load<u8>(plane + <usize>f) + 1));
+}
+
+// Chemical and metal works need their process known (FAC_KNOW), from research or a lucky find.
+function canBuildChem(f: i32): bool {
+  return (load<u8>(FAC_KNOW + <usize>f) & KNOW_CHEM) != 0;
+}
+
+function canBuildMetal(f: i32): bool {
+  return (load<u8>(FAC_KNOW + <usize>f) & KNOW_METAL) != 0;
+}
+
+// Every 64 ticks, open world only. Counts each faction's chemists and engineers in one pass over the
+// agents, then designates at most one new specialist per faction in a second pass (an adult roaming
+// human with no specialist skill). A faction needs pop >= 20 and level >= 2 to designate.
+function stepSpecialists(tick: i32): void {
+  if (!openWorldBridges || (tick & 63) != 0) return;
+  memory.fill(SPEC_CHEM_COUNT, 0, MAX_FACTIONS);
+  memory.fill(SPEC_ENG_COUNT, 0, MAX_FACTIONS);
+  memory.fill(SPEC_DONE, 0, MAX_FACTIONS);
+  for (let j = 0; j < activeLimit; j++) {
+    const ju = <usize>j;
+    if (load<u8>(AG_KIND + ju) != KIND_HUMAN) continue;
+    const sk = load<u8>(AG_SKILL + ju) & (SKILL_CHEMIST | SKILL_ENGINEER);
+    if (sk == 0) continue;
+    const f = agentFaction(ju);
+    if (f < 0) continue;
+    if ((sk & SKILL_CHEMIST) != 0) bumpSpec(SPEC_CHEM_COUNT, f);
+    if ((sk & SKILL_ENGINEER) != 0) bumpSpec(SPEC_ENG_COUNT, f);
+  }
+  for (let j = 0; j < activeLimit; j++) {
+    const ju = <usize>j;
+    if (load<u8>(AG_KIND + ju) != KIND_HUMAN) continue;
+    if ((load<u8>(AG_SKILL + ju) & (SKILL_CHEMIST | SKILL_ENGINEER)) != 0) continue;
+    if (load<u8>(AG_STATE + ju) != STATE_ROAM) continue;
+    const f = agentFaction(ju);
+    if (f < 0 || specCount(SPEC_DONE, f) != 0) continue;
+    const fu = <usize>f;
+    if (load<u16>(FAC_POP + (fu << 1)) < SPECIALIST_MIN_POP || load<u8>(FAC_LEVEL + fu) < 2) continue;
+    if (specCount(SPEC_CHEM_COUNT, f) < SPECIALISTS_WANTED) {
+      store<u8>(AG_SKILL + ju, load<u8>(AG_SKILL + ju) | SKILL_CHEMIST);
+      bumpSpec(SPEC_CHEM_COUNT, f);
+      store<u8>(SPEC_DONE + fu, 1);
+    } else if (specCount(SPEC_ENG_COUNT, f) < SPECIALISTS_WANTED) {
+      store<u8>(AG_SKILL + ju, load<u8>(AG_SKILL + ju) | SKILL_ENGINEER);
+      bumpSpec(SPEC_ENG_COUNT, f);
+      store<u8>(SPEC_DONE + fu, 1);
+    }
+  }
+}
+
+// One research step for one process: a specialist spends 1 material and adds 0.5 points per specialist.
+// At RESEARCH_TARGET points the process becomes known and stops accumulating.
+function advanceResearch(u: usize, resPlane: usize, bit: u8, workers: i32): void {
+  if (workers < 1) return;
+  const know = load<u8>(FAC_KNOW + u);
+  if ((know & bit) != 0) return;
+  const matsPtr = FAC_MATS + (u << 2);
+  const mats = load<f32>(matsPtr);
+  if (mats < 1.0) return;
+  store<f32>(matsPtr, mats - 1.0);
+  const resPtr = resPlane + (u << 2);
+  const res = load<f32>(resPtr) + 0.5 * <f32>workers;
+  store<f32>(resPtr, res);
+  if (res >= RESEARCH_TARGET) store<u8>(FAC_KNOW + u, know | bit);
+}
+
+// Every 32 ticks, open world only: chemistry and metallurgy research by specialists, and the solo
+// lucky find (a rare chance each call, for a faction with people, that the process is already known).
+function stepResearch(tick: i32): void {
+  if (!openWorldBridges || (tick & 31) != 0) return;
+  for (let f = 0; f < MAX_FACTIONS; f++) {
+    const u = <usize>f;
+    if (load<u8>(FAC_ACTIVE + u) == 0) continue;
+    advanceResearch(u, FAC_RES_CHEM, KNOW_CHEM, specCount(SPEC_CHEM_COUNT, f));
+    advanceResearch(u, FAC_RES_METAL, KNOW_METAL, specCount(SPEC_ENG_COUNT, f));
+    if (load<u16>(FAC_POP + (u << 1)) < 1) continue;
+    if ((load<u8>(FAC_KNOW + u) & KNOW_CHEM) == 0 && (randU32() & LUCKY_FIND_MASK) == 0) {
+      store<u8>(FAC_KNOW + u, load<u8>(FAC_KNOW + u) | KNOW_CHEM);
+    }
+    if ((load<u8>(FAC_KNOW + u) & KNOW_METAL) == 0 && (randU32() & LUCKY_FIND_MASK) == 0) {
+      store<u8>(FAC_KNOW + u, load<u8>(FAC_KNOW + u) | KNOW_METAL);
+    }
+  }
+}
+
+// Gunpowder and ammo, every 32 ticks. No RNG. A known process gets a works for 20 materials.
+function stepWorks(tick: i32): void {
+  if ((tick & 31) != 0) return;
+  const cost2: f32 = 2.0;
+  const cost3: f32 = 3.0;
+  const one: f32 = 1.0;
+  const cap: f32 = 200.0;
+  const build: f32 = 20.0;
+  for (let f = 0; f < MAX_FACTIONS; f++) {
+    const u = <usize>f;
+    if (load<u8>(FAC_ACTIVE + u) == 0) continue;
+    const matsPtr = FAC_MATS + (u << 2);
+    const gpPtr = FAC_GUNPOWDER + (u << 2);
+    const ammoPtr = FAC_AMMO + (u << 2);
+    if (canBuildChem(f) && load<u8>(FAC_IND_CHEM + u) == 0 && load<f32>(matsPtr) >= build) {
+      store<f32>(matsPtr, load<f32>(matsPtr) - build);
+      store<u8>(FAC_IND_CHEM + u, 1);
+    }
+    if (canBuildMetal(f) && load<u8>(FAC_IND_METAL + u) == 0 && load<f32>(matsPtr) >= build) {
+      store<f32>(matsPtr, load<f32>(matsPtr) - build);
+      store<u8>(FAC_IND_METAL + u, 1);
+    }
+    if (canBuildChem(f) && load<u8>(FAC_IND_CHEM + u) > 0) {
+      const mats = load<f32>(matsPtr);
+      if (mats >= cost2) {
+        store<f32>(matsPtr, mats - cost2);
+        store<f32>(gpPtr, clampF(load<f32>(gpPtr) + one, 0.0, cap));
+      }
+    }
+    if (canBuildMetal(f) && load<u8>(FAC_IND_METAL + u) > 0) {
+      const mats = load<f32>(matsPtr);
+      const gp = load<f32>(gpPtr);
+      if (mats >= cost3 && gp >= one) {
+        store<f32>(matsPtr, mats - cost3);
+        store<f32>(gpPtr, gp - one);
+        store<f32>(ammoPtr, clampF(load<f32>(ammoPtr) + one, 0.0, cap));
+      }
+    }
+  }
+}
+
+// Faction slot of a society agent (its AG_GROUP), or -1 when it has none or the faction is inactive.
+@inline function agentFaction(j: usize): i32 {
+  if (load<u8>(AG_SOCIAL + j) != SOC_SOCIETY) return -1;
+  const g = <i32>load<u16>(AG_GROUP + (j << 1));
+  return g < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>g) != 0 ? g : -1;
+}
+
+// Handlers tame wild deer and boar (E5a). Every 16 ticks each handler human whose faction has
+// food >= 5 looks for the nearest wild deer or boar within 3 tiles (the 3x3 hash cells around it)
+// and, with chance 1/8, tames it for that faction at a cost of 5 food. One tame per human per call.
+const TAME_FOOD_COST: f32 = 5.0;
+const TAME_RADIUS2: f32 = 9.0;
+
+function stepTaming(tick: i32): void {
+  // Open-world only (like the herding rules): classic worlds keep their rng stream and goldens.
+  if (!openWorldBridges || (tick & 15) != 0) return;
+  for (let h = 0; h < activeLimit; h++) {
+    const hu = <usize>h;
+    if (load<u8>(AG_KIND + hu) != KIND_HUMAN) continue;
+    if ((load<u8>(AG_SKILL + hu) & SKILL_HANDLER) == 0) continue;
+    const f = agentFaction(hu);
+    if (f < 0) continue;
+    const foodPtr = FAC_FOOD + (<usize>f << 2);
+    if (load<f32>(foodPtr) < TAME_FOOD_COST) continue;
+
+    const hx = load<f32>(AG_X + (hu << 2));
+    const hy = load<f32>(AG_Y + (hu << 2));
+    const cx = clampI(<i32>hx, 0, gridW - 1) >> 2;
+    const cy = clampI(<i32>hy, 0, gridH - 1) >> 2;
+    let best = -1;
+    let bestD2: f32 = TAME_RADIUS2;
+    for (let dy = -1; dy <= 1; dy++) {
+      const ny = cy + dy;
+      if (ny < 0 || ny >= hashH) continue;
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = cx + dx;
+        if (nx < 0 || nx >= hashW) continue;
+        let cur = load<i32>(HASH_HEAD + (<usize>(ny * hashW + nx) << 2));
+        let guard = 0;
+        while (cur >= 0 && guard < 10) {
+          guard++;
+          const cu = <usize>cur;
+          if (cur != h && load<u8>(AG_KIND + cu) == KIND_ANIMAL && load<u8>(AG_TAME + cu) == 0) {
+            const sub = load<u8>(AG_SUBKIND + cu);
+            if (sub == ANI_DEER || sub == ANI_BOAR) {
+              const ddx = load<f32>(AG_X + (cu << 2)) - hx;
+              const ddy = load<f32>(AG_Y + (cu << 2)) - hy;
+              const d2 = ddx * ddx + ddy * ddy;
+              if (d2 < bestD2) {
+                bestD2 = d2;
+                best = cur;
+              }
+            }
+          }
+          cur = load<i32>(AG_NEXT + (cu << 2));
+        }
+      }
+    }
+    if (best < 0 || randInt(8) != 0) continue;
+    store<u8>(AG_TAME + <usize>best, <u8>(f + 1));
+    store<u8>(AG_STATE + <usize>best, STATE_GRAZE);
+    store<f32>(foodPtr, load<f32>(foodPtr) - TAME_FOOD_COST);
+  }
+}
+
+// Tamed animals haul materials home: a tamed deer or boar within 8 tiles of its owner's base adds
+// 0.5 materials to that faction (capped at 500). Open world only, every 64 ticks.
+function stepHaulage(tick: i32): void {
+  if (!openWorldBridges || (tick & 63) != 0) return;
+  for (let i = 0; i < activeLimit; i++) {
+    const iu = <usize>i;
+    if (load<u8>(AG_KIND + iu) != KIND_ANIMAL) continue;
+    const tame = <i32>load<u8>(AG_TAME + iu);
+    if (tame == 0) continue;
+    const f = tame - 1;
+    if (f >= MAX_FACTIONS || load<u8>(FAC_ACTIVE + <usize>f) == 0) continue;
+    const fu = <usize>f;
+    // Float distance in tile units: a float-to-int cast traps on a non-finite or out-of-range position.
+    const dx: f32 = load<f32>(AG_X + (iu << 2)) - <f32>load<u16>(FAC_X + (fu << 1));
+    const dy: f32 = load<f32>(AG_Y + (iu << 2)) - <f32>load<u16>(FAC_Y + (fu << 1));
+    if (dx * dx + dy * dy > 64.0) continue;
+    const m = load<f32>(FAC_MATS + (fu << 2)) + 0.5;
+    store<f32>(FAC_MATS + (fu << 2), m > 500.0 ? 500.0 : m);
   }
 }
 
@@ -4601,8 +5031,40 @@ function stepEconomy(tick: i32): void {
           }
         }
       }
+
+      // Works goods (open world only): ammo and gunpowder for materials between trading societies.
+      if (openWorldBridges) {
+        tradeWorksGood(ua, ub, FAC_AMMO, 3.0);
+        tradeWorksGood(ua, ub, FAC_GUNPOWDER, 2.0);
+      }
     }
   }
+}
+
+// One exchange of a works good for materials. The seller holds at least 10 of the good, the buyer at
+// most 5 of it and at least 20 materials. Deterministic: no rng draws. Called only in open world.
+function tradeWorksGood(ua: usize, ub: usize, goodsBase: usize, matCost: f32): void {
+  const gA = load<f32>(goodsBase + (ua << 2));
+  const gB = load<f32>(goodsBase + (ub << 2));
+  const mA = load<f32>(FAC_MATS + (ua << 2));
+  const mB = load<f32>(FAC_MATS + (ub << 2));
+  let s: usize = ua;
+  let b: usize = ub;
+  if (gA >= 10.0 && gB <= 5.0 && mB >= 20.0) {
+    s = ua;
+    b = ub;
+  } else if (gB >= 10.0 && gA <= 5.0 && mA >= 20.0) {
+    s = ub;
+    b = ua;
+  } else {
+    return;
+  }
+  store<f32>(goodsBase + (s << 2), load<f32>(goodsBase + (s << 2)) - 1.0);
+  store<f32>(goodsBase + (b << 2), load<f32>(goodsBase + (b << 2)) + 1.0);
+  store<f32>(FAC_MATS + (b << 2), load<f32>(FAC_MATS + (b << 2)) - matCost);
+  store<f32>(FAC_MATS + (s << 2), load<f32>(FAC_MATS + (s << 2)) + matCost);
+  store<u32>(FAC_TRADE_VOL + (ua << 2), load<u32>(FAC_TRADE_VOL + (ua << 2)) + 3);
+  store<u32>(FAC_TRADE_VOL + (ub << 2), load<u32>(FAC_TRADE_VOL + (ub << 2)) + 3);
 }
 
 function stepGroups(tick: i32): void {
@@ -5012,6 +5474,11 @@ function stepSocieties(tick: i32): void {
   stepTerritory(tick);
   stepDiplomacyAndRepublics(tick);
   stepEconomy(tick);
+  stepSpecialists(tick);
+  stepResearch(tick);
+  stepWorks(tick);
+  stepTaming(tick);
+  stepHaulage(tick);
 }
 
 function stepBases(tick: i32): void {
@@ -5376,6 +5843,7 @@ export function stepTicks(count: i32): void {
     case TILE_BUILDING:   return 0xFF7A6E62;
     case TILE_STREET:     return 0xFF4A4D52;
     case TILE_PARK:       return 0xFF3F6A38;
+    case TILE_BRIDGE:     return 0xFF2B4A6B; // wood brown (#6B4A2B)
     default:              return 0xFF334C2F;
   }
 }

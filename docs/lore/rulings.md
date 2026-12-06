@@ -1691,3 +1691,24 @@ Mabel sends newcomers to them.
 **Ruling:** (1) The #62 lockup guard is **Shim** (Grommet stays the act I HOA enforcer). (2) The hunters' camps in the north highlands and on the south shore are **Mugwort's Shack** (260, -1440) and **Sneezewort's Tent** (1210, 1060); Eyebright and Knapweed are the quad students only (amends R-272). (3) **Old Burdock Benchley** is **Old Benchley** (alias kept); Burdock is the Head Ranger Burdock Haybright and the speedway's Burdock. (4) "Tuesday" is kept for the Flock, Cam's code, the prologue, the folly and Teacup Quays' chemist; the other uses moved to other days or times, about three per region (D25). (5) Status pass: an entry that lists `gnome-theft-auto` is `canon` when its name, id or an alias appears in the game's source (`npm run lore` now fails on a draft that does); seven entries that FX24 flipped with no such evidence (grape-dew, reeves-minutes, turfton-gazetteer, turfton-parks, turfton-timeline, turfton-transit, watch-house) go back to `draft`.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
 **Why:** R2-FX09 (GR1, D25): two characters shared a name three times, the Tuesday gag had become a tic, and 346 entries the game uses still said draft.
+
+## R-289
+
+**Question:** Which factions can run a chemical works (gunpowder) or a metal works (ammo canisters) in Dead Grid?
+**Ruling:** Chemical works and metal works can be run only by a faction at level 3 or higher, or by a faction in a republic. Below that, the industry stays off the society table and its stock stays at zero. *Superseded by R-291.*
+**Applies to:** dead-grid.  **Date:** 2026-12-06.
+**Why:** The E4 industry roadmap (docs/roadmaps/dead-grid-features.md) needs an industrial tier for gunpowder and ammo; the faction level is the tier the kernel already tracks, so the lore and the code name the same gate.
+
+## R-290
+
+**Question:** What does taming mean in Dead Grid, who can do it, and which faction does a handler belong to (E5b)?
+**Ruling:** Only an animal can be tamed, and only by a handler: a human with the handler skill. A wild animal does not follow anyone. A tamed animal belongs to the faction that tamed it and keeps to that faction's base. A handler belongs to the faction that owns their home base; if the base falls, the handler counts for no one. The society table shows each faction's tamed animals and handlers.
+**Applies to:** dead-grid.  **Date:** 2026-12-06.
+**Why:** The E5 taming roadmap (docs/roadmaps/dead-grid-features.md) needs a profession and an ownership rule before the kernel can count tamed animals; the home base is the owner the kernel already tracks, so handlers and their base share one faction.
+
+## R-291
+
+**Question:** What gates a chemical works or a metal works in Dead Grid, and how does a faction learn chemistry or metallurgy (replacing R-289)?
+**Ruling:** Chemical and metal works need a known process: research by dedicated chemists or engineers, or a rare lucky find. Level and republic no longer gate them. Research runs 0 to 100 per process, and a process is known once its research is full. Superseded R-284.
+**Applies to:** dead-grid.  **Date:** 2026-12-06.
+**Why:** The kernel research and specialist epics track the process and the people behind it, so the lore names the same gate the code uses instead of the faction level.

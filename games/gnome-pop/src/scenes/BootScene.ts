@@ -136,7 +136,7 @@ function drawShed(g: Phaser.GameObjects.Graphics): void {
   g.fillRect(29, 40, 12, 20);
 }
 
-/** STUB (filled by the view issue): generates every TEX texture, then starts the game. */
+/** Generates every TEX texture, then starts the game. */
 export class BootScene extends Phaser.Scene {
   constructor() { super(SCENES.boot); }
 

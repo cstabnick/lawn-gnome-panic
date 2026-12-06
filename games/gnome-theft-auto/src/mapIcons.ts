@@ -98,8 +98,8 @@ export interface MapLabelObstacle { x: number; y: number; w: number; h: number }
 /** Baseline gap from the badge centre: a place's name sits under its badge, a quest's over its marker. */
 const LABEL_BELOW = 20;
 const LABEL_ABOVE = 14;
-/** Keep labels this far inside the map's edge. */
-const LABEL_MARGIN = 2;
+/** Keep labels this far inside the map's edge (a name by the right edge read as clipped at 2 px, G9 N5). */
+const LABEL_MARGIN = 6;
 
 /**
  * Lay out big-map names in priority order: each one is shifted to stay inside [0, w] x [0, h] (a name by the left or
@@ -139,6 +139,27 @@ export function layoutMapLabels(
     out.push({ text: wish.text, x, y, box, wish });
   }
   return out;
+}
+
+/** A place badge wanting a spot on the big map: its index in the blip list, centre (CSS px) and priority (lower is kept first). */
+export interface BadgeSpot { i: number; x: number; y: number; prio: number }
+/** Badge radius on the big map, and the gap kept between two badges' rims. */
+export const BIG_BADGE_R = 9;
+export const BIG_BADGE_GAP = 2;
+
+/**
+ * Thin the big map's badges so no two overlap (G9 N5: downtown at the default zoom was a solid blob). Greedy: the lowest
+ * `prio` (services first, then list order) keeps its spot, any later badge whose centre is closer than two radii plus the
+ * gap is left out. Returns the kept `i` values. Zooming in spreads the badges, so more of them come back.
+ */
+export function thinBadges(spots: readonly BadgeSpot[], r: number = BIG_BADGE_R, gap: number = BIG_BADGE_GAP): Set<number> {
+  const min = 2 * r + gap;
+  const order = [...spots].sort((a, b) => a.prio - b.prio || a.i - b.i);
+  const kept: BadgeSpot[] = [];
+  for (const s of order) {
+    if (kept.every((k) => Math.hypot(k.x - s.x, k.y - s.y) >= min)) kept.push(s);
+  }
+  return new Set(kept.map((k) => k.i));
 }
 
 /** A closed polygon through points given in glyph units (-1..1 across the glyph), filled. */

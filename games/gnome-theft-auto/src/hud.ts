@@ -8,7 +8,7 @@ import { GRID_N, normalAt, terrainFlat } from './terrain';
 import type { Blip, GunKind, Hud, HudState, RoadNode, WatchSearch, World } from './types';
 import { isTyping, KEYS } from './keys';
 import {
-  drawPlaceIcon, isPlace, labelCase, layoutMapLabels, LEGEND_GROUP_NAME, type MapLabelObstacle, PLACE_GROUP, PLACE_STYLE, RIM_PLACES,
+  BIG_BADGE_R, type BadgeSpot, drawPlaceIcon, isPlace, labelCase, layoutMapLabels, LEGEND_GROUP_NAME, type MapLabelObstacle, thinBadges, PLACE_GROUP, PLACE_STYLE, RIM_PLACES,
   type LegendGroup, type MapLabelWish, type PlaceKind,
 } from './mapIcons';
 import { Z } from './ui/layers';
@@ -2050,6 +2050,15 @@ export function createHud(ui: HTMLElement): Hud {
     const players: { text: string; x: number; y: number }[] = [];
     // The legend lists what is in view before the hidden kinds are taken out, so a hidden kind keeps its chip to turn back on.
     const inViewAll: Blip[] = hiddenKinds.size === 0 ? inView : orig.blips.filter((b) => onScreen(SX(b.x), SY(b.z), 0));
+    // Badges that would overlap another are left out, services first (G9 N5); the legend still lists them.
+    const badgeSpots: BadgeSpot[] = [];
+    s.blips.forEach((b, i) => {
+      if (!isPlace(b) || (b.kind === 'tower' && !allNames)) return;
+      const bx = SX(b.x);
+      const by = SY(b.z);
+      if (onScreen(bx, by, 40)) badgeSpots.push({ i, x: bx, y: by, prio: RIM_PLACES.has(b.kind) ? 0 : 1 });
+    });
+    const keptBadges = thinBadges(badgeSpots);
     s.blips.forEach((b, i) => {
       const bx = SX(b.x);
       const by = SY(b.z);
@@ -2057,8 +2066,9 @@ export function createHud(ui: HTMLElement): Hud {
       if (onScreen(bx, by, 0)) inView.push(b);
       if (isPlace(b)) {
         if (b.kind === 'tower' && !allNames) return; // downtown's skyline waits for the zoom
-        drawPlaceIcon(g, bx, by, 9, b.kind);
-        badgeRects.push({ x: bx - 9, y: by - 9, w: 18, h: 18 });
+        if (!keptBadges.has(i)) return;
+        drawPlaceIcon(g, bx, by, BIG_BADGE_R, b.kind);
+        badgeRects.push({ x: bx - BIG_BADGE_R, y: by - BIG_BADGE_R, w: 2 * BIG_BADGE_R, h: 2 * BIG_BADGE_R });
         const label = b.label ?? (b.kind === 'shop' ? PLACE_STYLE.shop.name : undefined);
         const service = RIM_PLACES.has(b.kind);
         if (label && (service || allNames)) {

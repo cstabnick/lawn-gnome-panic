@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { VIEW } from './config';
 import type { BiomeId } from './types';
+import { fogToSky, horizonHex, installSoftFog, type FogWeather } from './atmosphere/fogTable';
+
+installSoftFog();
 
 export type TimeMode = 'auto' | 'noon' | 'golden' | 'night';
 export type TimeLabel = 'Morning' | 'Noon' | 'Golden Hour' | 'Dusk' | 'Neon Night' | 'Dawn';
@@ -10,12 +13,9 @@ export type TimeLabel = 'Morning' | 'Noon' | 'Golden Hour' | 'Dusk' | 'Neon Nigh
 export const CYCLE_SECONDS = 360;
 /** Starting phase in 'auto' mode: bright morning-noon (0 = dawn/midnight, 0.25 = noon, 0.5 = golden, 0.75 = night). */
 export const INITIAL_PHASE = 0.22;
-/**
- * How far the drawn fog colour is pulled toward the sky colour (G6#26). Anything past the fog's far end is drawn in the
- * fog colour; when that is paler than the sky, the far skyline (Turfton's towers seen from the Croft) hangs in the sky as
- * pale see-through ghosts. Near the sky colour, far towers sink into the sky instead.
- */
-export const FOG_TO_SKY = 0.8;
+// How far the drawn fog colour is pulled toward the sky colour (G6#26, now W4-24) is a table per time of day and
+// weather in ./atmosphere/fogTable.ts: anything past the fog's far end is drawn in that colour, so the far skyline
+// (Turfton's towers seen from the Croft) sinks into the sky instead of hanging in it as pale ghosts.
 
 /** Which of the 4 atlas cells a mote uses: 0 round glow, 1 petal, 2 leaf, 3 seed fluff. Night is always the glow.
  *  The mote shader mirrors this (floor(seed * 4), night > 0.5 gives 0). */
@@ -703,7 +703,7 @@ export interface AtmosphereController {
    */
   advanceWorldTime(target: Exclude<TimeMode, 'auto'> | number, seconds?: number): TimeLapse;
   /** Weather dimming (src/weather/): see applyWeatherLook. Eased in over about a second. */
-  setWeatherLook(overcast: number, mist: number): void;
+  setWeatherLook(overcast: number, mist: number, kind?: FogWeather | 'cloud', intensity?: number): void;
 }
 
 function wrapCoord(v: number, center: number, halfSpan: number): number {
@@ -731,6 +731,10 @@ export function createAtmosphere(
   let lastDisplay = effectivePhase(INITIAL_PHASE, 'auto');
   let wantOvercast = 0;
   let wantMist = 0;
+  let wantKind: FogWeather | 'cloud' = 'clear';
+  let wantIntensity = 0;
+  /** How far the fog colour is pulled to the sky (fogTable.ts), eased like the colour itself. */
+  let curToSky = 0.94;
   let curOvercast = 0;
   let curMist = 0;
   /** The first weather look is taken at once (the game starts in the weather already there, G9#26). */
@@ -872,7 +876,8 @@ export function createAtmosphere(
     initialized = true;
 
     curSkyHex = lerpHex(curSkyHex, state.skyHex, blend);
-    curFogHex = lerpHex(curFogHex, lerpHex(state.fogHex, state.skyHex, FOG_TO_SKY), blend);
+    curToSky = lerpNum(curToSky, fogToSky(state.phase, wantKind, wantIntensity), blend);
+    curFogHex = lerpHex(curFogHex, horizonHex(state.fogHex, state.skyHex, curToSky), blend);
     curFogNear = lerpNum(curFogNear, state.fogNear, blend);
     curFogFar = lerpNum(curFogFar, targetFogFar, blend);
 
@@ -976,7 +981,9 @@ export function createAtmosphere(
       mode = 'auto';
       return startLapse('advance', targetPhase(target), seconds, true);
     },
-    setWeatherLook: (overcast: number, mist: number) => {
+    setWeatherLook: (overcast: number, mist: number, kind: FogWeather | 'cloud' = 'clear', intensity = 0) => {
+      wantKind = kind;
+      wantIntensity = intensity;
       wantOvercast = overcast;
       wantMist = mist;
       if (!lookPrimed) {

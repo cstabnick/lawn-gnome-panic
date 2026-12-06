@@ -5,6 +5,7 @@ import type * as THREE from 'three';
 import { getPrefab } from '@lawn/prefabs';
 import { buildPieces, type HomePiece } from '../homes/pieces';
 import { heightAt } from '../terrain';
+import { varyHandTree } from '../trees/handPlaced';
 import type { Box } from '../types';
 import { DEAN_ROUTE, MOW_ROUTE, STUDENT_ROUTES } from './life';
 import { CAMPUS, QUAD_SPOTS } from './types';
@@ -85,7 +86,7 @@ function avenueTrees(): QuadItem[] {
         n++;
         if (!treeClear(x, z, 0.3)) continue;
         out.push({
-          piece: { prefab: 'euro-plane-tree', x, z, yaw: (n * 2.399) % 6.283, scale: 0.8 + ((n * 7) % 5) * 0.03, solid: false },
+          piece: varyHandTree('campus', { prefab: 'euro-plane-tree', x, z, yaw: (n * 2.399) % 6.283, scale: 0.8 + ((n * 7) % 5) * 0.03, solid: false }),
           r: 0.3, kind: 'tree', trunk: 0.3,
         });
       }
@@ -104,7 +105,7 @@ export function quadItems(): QuadItem[] {
 
   // Two big shade trees, a rug under the west one (clear of the Dean's walk at z -202), a bench under the east one.
   for (const [x, z, yaw] of [[S.shadeWest.x, S.shadeWest.z - 2.2, 1.3], [S.shadeEast.x, S.shadeEast.z, 4.1]] as [number, number, number][]) {
-    items.push({ piece: { prefab: 'giant-oak', x, z, yaw, scale: 3.2, solid: false }, r: 1, kind: 'tree', trunk: 1 });
+    items.push({ piece: varyHandTree('campus', { prefab: 'giant-oak', x, z, yaw, scale: 3.2, solid: false }), r: 1, kind: 'tree', trunk: 1 });
   }
   items.push(prop({ prefab: 'rug', x: S.shadeWest.x, z: S.shadeWest.z + 2.8, yaw: 0.15, tint: 0x3d7a5a, y: 0.03, solid: false }, 1.3));
   items.push(prop({ prefab: 'book-pile', x: S.shadeWest.x - 1.1, z: S.shadeWest.z + 3.0, yaw: 0.8, y: RUG_Y, solid: false }, 0.4));

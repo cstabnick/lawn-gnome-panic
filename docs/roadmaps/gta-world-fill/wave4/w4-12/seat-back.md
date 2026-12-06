@@ -36,14 +36,18 @@ Gaps are ray distances in metres at hip/shoulder/head. "Own style" is the player
 | wespa | 0,0.58,-0.16 | none | none | none | 0.230 / 0.230 | 0.230 / 0.230 | no |
 | dirt-bike | 0,0.58,-0.19 | none | none | none | 0.085 / 0.085 | 0.230 / 0.230 | no |
 | baguette-trike | 0,0.6,0.12 | 0.68/none/none | 0.896 | none | 0.165 / 0.165 | 0.165 / 0.165 | no |
-| crepe-van | 0.32,0.38,0.76 | 0.13/0.13/0.13 | 0.000 (hip) | 0.12 | 0.200 / 0.120 | 0.200 / 0.120 | yes |
+| crepe-van | 0.32,0.38,0.96 | 0.33/0.33/0.33 | 0.213 | 0.21 | 0.200 / 0.120 | 0.200 / 0.120 | yes |
 | ranger-buggy | 0.256,0.496,-0.096 | 0.19/none/0.26 | 0.000 (hip) | 0.12 | 0.085 / 0.085 | 0.230 / 0.120 | npc |
 | shell-camper | 0.324,0.558,0.846 | 0.20/0.34/0.34 | 0.000 (hip) | 0.12 | 0.085 / 0.085 | 0.230 / 0.120 | npc |
-| cone-van | 0.32,0.38,0.76 | 0.13/0.13/0.13 | 0.000 (hip) | 0.12 | 0.085 / 0.085 | 0.230 / 0.120 | npc |
-| bin-lorry | 0.3,0.5,1 | 0.01/0.05/0.05 | 0.000 (hip) | 0.12 | 0.200 / 0.120 | 0.200 / 0.120 | yes |
+| cone-van | 0.32,0.38,0.86 | 0.23/0.23/0.23 | 0.000 (hip) | 0.12 | 0.085 / 0.085 | 0.230 / 0.120 | npc |
+| bin-lorry | 0.3,0.5,1.3 | 0.31/0.35/0.35 | 0.230 | 0.23 | 0.200 / 0.120 | 0.200 / 0.120 | yes |
 | fire-engine | 0.3,0.5,1 | 0.30/0.24/0.24 | 0.094 (head) | 0.12 | 0 / 0 | 0 / 0 | no (forward style) |
 
 (tea-tray-sled has no seat back, a nominal 0.085 / 0.230 and no limit.)
+
+## Update: vans gap
+
+The crepe-van, cone-van and bin-lorry seat points were moved forward (`../w4-12-vans/measure.md`); their rows above carry the new seat, gaps and `seatBack` (their own-style, npc-worst and over-before columns are from before the move). Still at the floor: shell-camper (hip gap 0.20), ranger-buggy, push-bike, mulch-spreader, bubble-mobile, spoke-gondola.
 
 ## Findings
 

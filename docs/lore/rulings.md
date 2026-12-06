@@ -1645,3 +1645,10 @@ Mabel sends newcomers to them.
 **Ruling:** Each street-race meet runs its 250 envelope once a day; after that its bookie offers the 100 and says so in the house's own manner (Tuppence Pomfret at the Skyway Foot: "The house does not race the same mug twice before supper"; Monsieur Pipette at the Boucle: "The big envelope is spoken for until tomorrow"; Shingle Nan Trimm: the big bucket "has had its swim today"). Stakes of 0, 25 and 100 are always taken; races between players carry no house money. On the Opera forecourt, La Boucle's board, signs, cafe grandstand, cone count, marshals' post, flag-dropper, residents and crowd are there only while a race is on. At all hours Commissaire Aurelie Fonce keeps a folding table at the Boulevard kerb at the forecourt's south-west edge, about (-1692, -141.5), off the Opera's portico axis, with Monsieur Pipette beside her taking envelopes and one small board ("LA BOUCLE / Course autorisee. / Ask at the table."). The Saltbucket Dash's finish line now stands at the boardwalk entrance sign, (0, 1072): the route runs off the end of the coast spur across the firm sand to it. This amends R-271's line on the last of the tarmac.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-04.
 **Why:** R1 round 2 (D66: the big race stays a thrill and stops being a job; D62: the forecourt belongs to the Opera; D15 and G3#27: the Dash reaches the sea).
+
+## R-283
+
+**Question:** Does the Yard's loud tone hold in the Far Beds (Homeward Gnome)?
+**Ruling:** No. The Far Beds are a quiet corner of the Yard: the loud tone holds in town, but out here it is quiet and the mowers are far away. Gnomes still chip and never bleed, and the Tall Ones are never seen (the downspout and water butt are their traces).
+**Applies to:** the-yard, homeward-gnome.  **Date:** 2026-12-05.
+**Why:** Homeward Gnome is a slow walk with a heavy pack; a place-scoped departure from the Yard's tone, recorded so other games do not copy the quiet back into town.

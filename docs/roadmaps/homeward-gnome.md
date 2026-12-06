@@ -171,22 +171,22 @@ Status: `not started` -> `running` -> `done` (checks passed) / `blocked` (reason
 | U8 | Dialogue | E1 | haiku | ui/dialog.ts | done | port 5250 |
 | U9 | Pause, settings, end card | E1 | haiku | ui/pause.ts | done | port 5251 |
 | S1 | Sound effects | E1 | haiku | audio/sfx.ts | done | port 5255 |
-| S2 | Ambience | E1 | haiku | audio/ambience.ts | not started | port 5256 |
-| S3 | Music | E1 | haiku | audio/music.ts | not started | port 5257 |
-| F1 | Footprints | E1 | haiku | fx/footprints.ts | not started | port 5252 |
-| F2 | Splashes and flecks | E1 | haiku | fx/splashes.ts | not started | port 5253 |
-| F3 | Rain | E1 | haiku | fx/rain.ts | not started | port 5254 |
-| C1 | Prefabs: gear | E1 | haiku | homeward-gnome-gear.ts | not started | |
-| C2 | Prefabs: pieces A | E1 | haiku | homeward-gnome-pieces-a.ts | not started | |
-| C3 | Prefabs: pieces B | E1 | haiku | homeward-gnome-pieces-b.ts | not started | |
-| C4 | Prefabs: scenery A | E1 | haiku | homeward-gnome-scenery-a.ts | not started | |
-| C5 | Prefabs: scenery B | E1 | haiku | homeward-gnome-scenery-b.ts | not started | |
-| C6 | Prefabs: rewards | E1 | haiku | homeward-gnome-rewards.ts | not started | |
-| C7 | Prefabs: neck rewards | E1 | haiku | homeward-gnome-rewards-neck.ts | not started | |
-| L1 | Lore: places | E1 | sonnet | place entries, garden-gate.md | not started | |
-| L2 | Lore: people, faction, terms, ruling | E1 | sonnet | person/faction/term entries, two existing entries, rulings.md | not started | |
-| L3 | Dialogue lines | E1 | sonnet | src/data/lines.ts | not started | |
-| P1 | Cloud save game id | E1 | sonnet | common.proto + regenerated code, save_test.go | not started | server redeploy needed afterwards |
+| S2 | Ambience | E1 | haiku | audio/ambience.ts | done | port 5256 |
+| S3 | Music | E1 | haiku | audio/music.ts | done | port 5257 |
+| F1 | Footprints | E1 | haiku | fx/footprints.ts | done | port 5252 |
+| F2 | Splashes and flecks | E1 | haiku | fx/splashes.ts | done | port 5253 |
+| F3 | Rain | E1 | haiku | fx/rain.ts | done | port 5254 |
+| C1 | Prefabs: gear | E1 | haiku | homeward-gnome-gear.ts | done | |
+| C2 | Prefabs: pieces A | E1 | haiku | homeward-gnome-pieces-a.ts | done | |
+| C3 | Prefabs: pieces B | E1 | haiku | homeward-gnome-pieces-b.ts | done | |
+| C4 | Prefabs: scenery A | E1 | haiku | homeward-gnome-scenery-a.ts | done | |
+| C5 | Prefabs: scenery B | E1 | haiku | homeward-gnome-scenery-b.ts | done | |
+| C6 | Prefabs: rewards | E1 | haiku | homeward-gnome-rewards.ts | done | |
+| C7 | Prefabs: neck rewards | E1 | haiku | homeward-gnome-rewards-neck.ts | done | |
+| L1 | Lore: places | E1 | sonnet | place entries, garden-gate.md | done | |
+| L2 | Lore: people, faction, terms, ruling | E1 | sonnet | person/faction/term entries, two existing entries, rulings.md | done | |
+| L3 | Dialogue lines | E1 | sonnet | src/data/lines.ts | done | |
+| P1 | Cloud save game id | E1 | sonnet | common.proto + regenerated code, save_test.go | done | server redeploy needed afterwards |
 | E2.1 | Shared seed pieces and salvage | E2 | haiku | data/shared-seed.json, rules/seed.ts | not started | port 5260 |
 | E2.2 | Cloud save slot | E2 | haiku | cloud.ts | not started | needs P1 |
 | E2.3 | Achievements | E2 | haiku | packages/achievements catalog, achievements.ts | not started | |

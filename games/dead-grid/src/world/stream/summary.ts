@@ -10,7 +10,7 @@ const ANIMAL_W = [5, 100, 130, 60, 20, 60];
 const FOOD_B = [10, 80, 100, 50, 20, 70];
 const WATER_B = [255, 120, 140, 100, 80, 200];
 const BIRTH_CAP = 20000;   // per-chunk human guard for births
-const AWAKE_RANGE = 4;     // Chebyshev distance (in chunks) from the window that counts as awake
+export const AWAKE_RANGE = 4;     // Chebyshev distance (in chunks) from the window that counts as awake
 const CHUNK_AREA = CHUNK * CHUNK; // 262144
 
 /** Settlement share of one chunk, 0..1000 (overlap of its area with settlement circles), plus its military count. */
@@ -122,7 +122,7 @@ export function awakeChunks(s: ChunkStore, regions: number, win: WindowState): C
 
 // Tiered sweep cadence (E7): a chunk's population step runs every `period` sweeps, where the period
 // grows with its Chebyshev distance from the window. Near chunks run every sweep; far chunks run less often.
-const TIER_MID_RANGE = 16; // chunks: up to this distance the mid period applies
+export const TIER_MID_RANGE = 16; // chunks: up to this distance the mid period applies
 const TIER_MID_PERIOD = 4;
 const TIER_FAR_PERIOD = 16;
 

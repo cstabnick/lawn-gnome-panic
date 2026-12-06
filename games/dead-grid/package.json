@@ -2,9 +2,6 @@
   "name": "dead-grid",
   "private": true,
   "type": "module",
-  "lawn": {
-    "hidden": true
-  },
   "description": "WASM-core post-apocalyptic society simulator: thousands of zombies and survivors on a 512x512 DayZ-inspired grid with live tuning and overlays.",
   "scripts": {
     "dev": "vite",

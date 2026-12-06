@@ -5,7 +5,7 @@ import { buildNodeGrid, nearestK, nodesNearPoint } from './spatial';
 import type { MacroWorld, RoadClass, RoadEdge, SettlementNode, WorldSpec } from './types';
 
 const NEAR_K = 8;
-const BUCKET = 1024; // world tiles per road bucket
+const BUCKET = 2048; // world tiles per road bucket (one region)
 
 function isBig(kind: SettlementNode['kind']): boolean {
   return kind === 'city' || kind === 'military' || kind === 'industrial';

@@ -1,7 +1,7 @@
 // Open World: shared types for the macro world, regions, cities, flora, fauna and interiors.
 // Pure TypeScript, seed-driven, no DOM or WASM imports. Contract owned by the E0 foundation.
 
-export interface WorldSpec { seed: number; regions: number /*e.g. 16*/; regionSize: 1024; metersPerTile: 4; waterStyle: 0 | 1 | 2 | 3 }
+export interface WorldSpec { seed: number; regions: number /*e.g. 16*/; regionSize: 2048; metersPerTile: 2; waterStyle: 0 | 1 | 2 | 3 }
 export type SettlementKind = 'hamlet' | 'town' | 'city' | 'military' | 'industrial';
 export interface SettlementNode { id: number; x: number; y: number; kind: SettlementKind; radius: number } // x,y,radius in WORLD tiles
 export type RoadClass = 'highway' | 'arterial' | 'street' | 'lane';
@@ -10,12 +10,12 @@ export interface MacroWorld { spec: WorldSpec; nodes: SettlementNode[]; roads: R
 export type Zone = 'res' | 'com' | 'ind' | 'mil' | 'park' | 'farm';
 export interface Lot { id: number; x: number; y: number; w: number; h: number; zone: Zone; door: 0 | 1 | 2 | 3 /*N E S W*/; seed: number }
 export interface CityLayout { nodeId: number; streets: RoadEdge[]; lots: Lot[] } // CityLayout coordinates are WORLD tiles
-export interface TreeInst { x: number; y: number; species: 0 | 1 | 2 | 3 }         // REGION-LOCAL tiles (0..1023)
+export interface TreeInst { x: number; y: number; species: 0 | 1 | 2 | 3 }         // REGION-LOCAL tiles (0..2047)
 export interface HerdHint { x: number; y: number; species: 0 | 1 | 2 /*Deer,Wolf,Boar*/; count: number } // REGION-LOCAL tiles
 export interface RegionTiles {
   size: number;
-  originX: number; // rx*1024 (world tiles)
-  originY: number; // ry*1024 (world tiles)
+  originX: number; // rx*2048 (world tiles)
+  originY: number; // ry*2048 (world tiles)
   tile: Uint8Array; elevation: Uint8Array; water: Uint8Array; roadCond: Uint8Array; // each size*size, index y*size+x, region-local
   lots: Lot[]; // LOCAL x,y. A lot is listed by the chunk/region holding its TOP-LEFT tile; it may extend past the edge (x+w > size).
   trees: TreeInst[];

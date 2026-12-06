@@ -5,14 +5,14 @@ import type { WorldSpec } from './types';
 const spec = (regions: number, waterStyle: 0 | 1 | 2 | 3 = 0): WorldSpec => ({
   seed: 4242,
   regions,
-  regionSize: 1024,
-  metersPerTile: 4,
+  regionSize: 2048,
+  metersPerTile: 2,
   waterStyle,
 });
 
 /** The pre-cap formula: scale = worldSize / 18 for every world size. */
 function oldTerrain(s: WorldSpec, wx: number, wy: number): { elev: number; moisture: number; waterLevel: number } {
-  const worldSize = s.regions * 1024;
+  const worldSize = s.regions * 2048;
   const scale = worldSize / 18;
   const nx = wx / scale;
   const ny = wy / scale;

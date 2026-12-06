@@ -7,8 +7,10 @@ export const T = {
   MILITARY: 10, FARM: 11, INDUSTRIAL: 12, WALL: 13, TREE: 14, BUILDING: 15, STREET: 16, PARK: 17,
 } as const;
 export const TILE_COUNT = 18;
-export const REGION_SIZE = 1024;
-export const ROAD_WIDTH: Record<RoadClass, number> = { highway: 3, arterial: 2, street: 1, lane: 1 };
+export const REGION_SIZE = 2048; // tiles per region side; 1 tile = 2 m (was 4 m)
+export const METERS_PER_TILE = 2;
+// Road widths in tiles: doubled with the tile size so roads keep their physical width (2 m tiles).
+export const ROAD_WIDTH: Record<RoadClass, number> = { highway: 6, arterial: 4, street: 2, lane: 2 };
 /** Values of MacroWorld.regionBiome. */
 export const Biome = { WATER: 0, GRASS: 1, FOREST: 2, HILLS: 3, MOUNTAIN: 4, SWAMP: 5 } as const;
 

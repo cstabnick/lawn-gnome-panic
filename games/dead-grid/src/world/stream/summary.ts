@@ -2,7 +2,7 @@
 // Pure integer math. Same input, identical output. No randomness, no wall clock.
 import type { MacroWorld } from '../types';
 import { nodesInRect } from '../spatial';
-import { CHUNK, chunkXY, chunksPerSide } from './types';
+import { CHUNK, SWEEP_TICKS, chunkXY, chunksPerSide } from './types';
 import type { ChunkId, ChunkStore, ChunkSummary, PopulationDensity, WindowState } from './types';
 
 // Animal carrying-capacity weights per Biome (WATER, GRASS, FOREST, HILLS, MOUNTAIN, SWAMP).
@@ -118,6 +118,46 @@ export function awakeChunks(s: ChunkStore, regions: number, win: WindowState): C
     }
   }
   return [...set].sort((a, b) => a - b);
+}
+
+// Tiered sweep cadence (E7): a chunk's population step runs every `period` sweeps, where the period
+// grows with its Chebyshev distance from the window. Near chunks run every sweep; far chunks run less often.
+const TIER_MID_RANGE = 16; // chunks: up to this distance the mid period applies
+const TIER_MID_PERIOD = 4;
+const TIER_FAR_PERIOD = 16;
+
+/** Sweep period (in SWEEP_TICKS units) for a chunk at Chebyshev distance `dist` from the window. */
+export function sweepPeriod(dist: number): number {
+  if (dist <= AWAKE_RANGE) return 1;
+  if (dist <= TIER_MID_RANGE) return TIER_MID_PERIOD;
+  return TIER_FAR_PERIOD;
+}
+
+/**
+ * Chunks due for a population sweep at `tick`. Every chunk in the world is eligible (touched or not),
+ * except the window's own four chunks (kernel-resident) and chunks whose agents sit in warm records.
+ * Each chunk runs when `(tick / SWEEP_TICKS + id) % period === 0`, so due chunks are spread across sweeps.
+ * Pure integer math: same inputs, same output.
+ */
+export function sweepDue(regions: number, win: WindowState, tick: number, warm: ReadonlySet<ChunkId>): ChunkId[] {
+  const side = chunksPerSide(regions);
+  const wx0 = Math.floor(win.originX / CHUNK);
+  const wy0 = Math.floor(win.originY / CHUNK);
+  const index = Math.floor(tick / SWEEP_TICKS);
+  const out: ChunkId[] = [];
+  for (let cy = 0; cy < side; cy++) {
+    const dy = Math.max(0, wy0 - cy, cy - (wy0 + 1));
+    for (let cx = 0; cx < side; cx++) {
+      const dx = Math.max(0, wx0 - cx, cx - (wx0 + 1));
+      const dist = Math.max(dx, dy);
+      if (dist === 0) continue; // resident in the kernel window
+      const id = cy * side + cx;
+      if (warm.has(id)) continue;
+      const period = sweepPeriod(dist);
+      if ((index + id) % period === 0) out.push(id);
+    }
+  }
+  return out;
 }
 
 function grow(n: number, cap: number): number {

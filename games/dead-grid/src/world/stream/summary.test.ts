@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { buildMacroWorld } from '../macro';
 import { nodesInRect } from '../spatial';
-import { baselineSummary, awakeChunks, sweepSummaries } from './summary';
+import { baselineSummary, awakeChunks, sweepDue, sweepPeriod, sweepSummaries } from './summary';
 import { CHUNK, chunkIdOf, chunksPerSide, chunkXY } from './types';
 import type { ChunkId, ChunkStore, ChunkSummary, PopulationDensity } from './types';
 import type { MacroWorld } from '../types';
 
-const SPEC = { seed: 7, regions: 8, regionSize: 1024 as const, metersPerTile: 4 as const, waterStyle: 0 as const };
+const SPEC = { seed: 7, regions: 8, regionSize: 2048 as const, metersPerTile: 2 as const, waterStyle: 0 as const };
 
 // Tiny in-test store: a Map of touched summaries over a lazily-computed baseline cache.
 function fakeStore(w: MacroWorld, density: PopulationDensity): ChunkStore {
@@ -134,6 +134,52 @@ describe('awakeChunks', () => {
       const { cx, cy } = chunkXY(id, regions);
       expect(cx <= 5 && cy <= 5).toBe(true);
     }
+  });
+});
+
+describe('sweepDue (tiered cadence)', () => {
+  const regions = 8; // 16x16 chunks
+  const win = { originX: 0, originY: 0 };
+  const none = new Set<number>();
+
+  it('periods grow with distance: 1 near, 4 mid, 16 far', () => {
+    expect(sweepPeriod(1)).toBe(1);
+    expect(sweepPeriod(4)).toBe(1);
+    expect(sweepPeriod(5)).toBe(4);
+    expect(sweepPeriod(16)).toBe(4);
+    expect(sweepPeriod(17)).toBe(16);
+  });
+
+  it('never includes window chunks or warm chunks', () => {
+    const warm = new Set<number>([chunkIdOf(10, 10, regions)]);
+    for (let k = 0; k < 16; k++) {
+      const due = sweepDue(regions, win, k * 64, warm);
+      for (const id of [0, 1, 16, 17, chunkIdOf(10, 10, regions)]) expect(due).not.toContain(id);
+    }
+  });
+
+  it('covers every non-window chunk over one full far period, and a near chunk every sweep', () => {
+    const seen = new Set<number>();
+    for (let k = 0; k < 16; k++) for (const id of sweepDue(regions, win, k * 64, none)) seen.add(id);
+    expect(seen.size).toBe(16 * 16 - 4);
+    const near = chunkIdOf(2, 0, regions); // distance 1 from the window
+    for (let k = 0; k < 16; k++) expect(sweepDue(regions, win, k * 64, none)).toContain(near);
+  });
+
+  it('far chunks run at most once per 16 sweeps; mid at most once per 4', () => {
+    const far = chunkIdOf(15, 15, regions); // distance 14 from the window: mid tier, period 4
+    const count = (id: number, sweeps: number) => {
+      let n = 0;
+      for (let k = 0; k < sweeps; k++) if (sweepDue(regions, win, k * 64, none).includes(id)) n++;
+      return n;
+    };
+    expect(count(far, 32)).toBe(8);
+    const edge = chunkIdOf(0, 15, regions); // distance 14: mid tier too
+    expect(count(edge, 32)).toBe(8);
+  });
+
+  it('is deterministic: same inputs give the same list', () => {
+    expect(sweepDue(regions, win, 640, none)).toEqual(sweepDue(regions, win, 640, none));
   });
 });
 

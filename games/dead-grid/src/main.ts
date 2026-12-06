@@ -289,11 +289,11 @@ async function main(): Promise<void> {
         const win = streamer.window;
         const lx = cam.x - win.originX;
         const ly = cam.y - win.originY;
-        const box = { x0: 0, y0: 0, x1: 1024, y1: 1024 };
-        if (lx >= 768) box.x1 = 768;
-        else if (lx < 256) box.x0 = 256;
-        if (ly >= 768) box.y1 = 768;
-        else if (ly < 256) box.y0 = 256;
+        const box = { x0: 0, y0: 0, x1: 2048, y1: 2048 };
+        if (lx >= 1536) box.x1 = 1536;
+        else if (lx < 512) box.x0 = 512;
+        if (ly >= 1536) box.y1 = 1536;
+        else if (ly < 512) box.y0 = 512;
         viewport.setCameraBox(box);
       } else {
         viewport.setCameraBox(null);

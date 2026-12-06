@@ -4,8 +4,8 @@ import { makeRng, type Rng } from '../rng';
 import { Cell, type FloorPlan, type Lot, type Room } from '../types';
 import { ZONE_TEMPLATES, roomCountFor } from './templates';
 
-const MIN_ROOM = 5; // no room is narrower than this many cells
-const WINDOW_EVERY = 6; // every Nth outer wall cell along a side may be a window
+const MIN_ROOM = 10; // no room is narrower than this many cells (2 m cells: 20 m, as before)
+const WINDOW_EVERY = 12; // every Nth outer wall cell along a side may be a window
 
 interface Rect { x: number; y: number; w: number; h: number }
 

@@ -4,7 +4,7 @@ import { buildMacroWorld } from '../macro';
 import { materializeChunk } from '../materialize';
 import type { MacroWorld, RegionTiles, WorldSpec } from '../types';
 
-const spec: WorldSpec = { seed: 5, regions: 4, regionSize: 1024, metersPerTile: 4, waterStyle: 0 };
+const spec: WorldSpec = { seed: 5, regions: 4, regionSize: 2048, metersPerTile: 2, waterStyle: 0 };
 
 function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
@@ -42,7 +42,7 @@ describe('chunk source (sync mode)', () => {
     ] as const) {
       const got = await src.request(cx, cy);
       expectSameChunk(got, materializeChunk(world, cx, cy));
-      expect(got.size).toBe(512);
+      expect(got.size).toBe(1024);
     }
     src.dispose();
   });
@@ -81,7 +81,7 @@ describe('chunk source (sync mode)', () => {
     src.prefetch(4, 4);
     src.prefetch(4, 4);
     const chunk = await src.request(4, 4);
-    expect(chunk.size).toBe(512);
+    expect(chunk.size).toBe(1024);
     expect(onMaterialize).toHaveBeenCalledTimes(1);
     await expect(src.request(4, 4)).resolves.toBe(chunk);
     expect(onMaterialize).toHaveBeenCalledTimes(1);

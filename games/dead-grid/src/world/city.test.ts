@@ -19,7 +19,7 @@ const roads: RoadEdge[] = [
 ];
 
 const world: MacroWorld = {
-  spec: { seed: 7, regions: 4, regionSize: 1024, metersPerTile: 4, waterStyle: 0 },
+  spec: { seed: 7, regions: 4, regionSize: 2048, metersPerTile: 2, waterStyle: 0 },
   nodes,
   roads,
   regionBiome: new Uint8Array(16),

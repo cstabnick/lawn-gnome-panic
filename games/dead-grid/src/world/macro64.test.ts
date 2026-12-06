@@ -4,7 +4,7 @@ import { buildMacroWorld } from './macro';
 import { roadsInRect } from './roads';
 import type { MacroWorld, WorldSpec } from './types';
 
-const SPEC: WorldSpec = { seed: 4242, regions: 64, regionSize: 1024, metersPerTile: 4, waterStyle: 0 };
+const SPEC: WorldSpec = { seed: 4242, regions: 64, regionSize: 2048, metersPerTile: 2, waterStyle: 0 };
 
 function components(w: MacroWorld): number {
   const parent = Array.from({ length: w.nodes.length }, (_, i) => i);
@@ -32,7 +32,7 @@ describe('macro world at 64 regions', () => {
   });
 
   it('roadsInRect over the whole world returns every road edge', () => {
-    const size = SPEC.regions * 1024;
+    const size = SPEC.regions * 2048;
     const all = roadsInRect(w, 0, 0, size - 1, size - 1);
     expect(all.length).toBe(w.roads.length);
   });

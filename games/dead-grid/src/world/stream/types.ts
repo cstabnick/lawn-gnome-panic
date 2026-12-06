@@ -1,9 +1,9 @@
 // src/world/stream/types.ts (E0; read-only for workers). Positions in records and deltas are CHUNK-LOCAL (0..511), never window-local, never world.
 import type { Lot, MacroWorld, RegionTiles, WorldSpec } from '../types';
 
-export const CHUNK = 512, WINDOW = 1024, BAND = 16, SWEEP_TICKS = 64;
+export const CHUNK = 1024, WINDOW = 2048, BAND = 32, SWEEP_TICKS = 64;
 export const AGENT_REC_BYTES = 56, BASE_REC_BYTES = 24, FACTION_REC_BYTES = 192; // NOT 40: an agent is 53 bytes (49 SoA fields + uid) padded to 56
-export const LOOT_BLOCK = 8, LOOT_BLOCKS = 64; // delta.loot = 3 planes (food,water,gear) x 64*64 block means (u8)
+export const LOOT_BLOCK = 16, LOOT_BLOCKS = 64; // delta.loot = 3 planes (food,water,gear) x 64*64 block means (u8)
 export const KIND_HUMAN = 1, KIND_ZOMBIE = 2, KIND_ANIMAL = 3; // AG_KIND values; animal subkinds: 0 deer, 1 wolf, 2 boar
 
 export type ChunkId = number; // cy * (regions*2) + cx
@@ -30,7 +30,7 @@ export interface ChunkDelta {
   v: 1; id: ChunkId; tick: number;
   tileDiff: Uint8Array; // rle(xor(base.tile, live.tile)) over 512*512
   roadCond: Uint8Array; // sparse entries (u32 LE index, u8 value) for ROAD/STREET tiles whose live roadCond != base
-  loot: Uint8Array; // 3*4096 u8: mean live loot of every 8x8 block (food plane, water plane, gear plane)
+  loot: Uint8Array; // rle of 3*4096 u8: mean live loot of every LOOT_BLOCK x LOOT_BLOCK block (food, water, gear planes)
   claim: Uint8Array; // rle of palette indices (0 = unclaimed, k = claimWids[k-1]) over 512*512
   claimWids: number[]; // world faction ids used by `claim`
   bases: Uint8Array; // n * BASE_REC_BYTES, positions chunk-local
@@ -68,6 +68,8 @@ export interface WindowView { originX: number; originY: number; worldSize: numbe
 export declare function baselineSummary(w: MacroWorld, id: ChunkId, density: PopulationDensity): ChunkSummary;
 export declare function sweepSummaries(s: ChunkStore, w: MacroWorld, tick: number, awake: ChunkId[], opts?: { births?: boolean }): void;
 export declare function awakeChunks(s: ChunkStore, regions: number, win: WindowState): ChunkId[];
+export declare function sweepDue(regions: number, win: WindowState, tick: number, warm: ReadonlySet<ChunkId>): ChunkId[]; // E7 tiered cadence
+export declare function sweepPeriod(dist: number): number;
 // delta.ts (E4b):
 export declare function rleEncode(a: Uint8Array): Uint8Array;
 export declare function rleDecode(a: Uint8Array, outLen: number): Uint8Array;

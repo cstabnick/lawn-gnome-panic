@@ -1,6 +1,7 @@
 // f64 port of the kernel's noise (assembly/sim.ts: hash2, valueNoise, fbm, ridged, and the
 // waterStyle shaping in the topography pass). Owned by the E0 foundation.
 import { hash2 } from './rng';
+import { REGION_SIZE } from './tiles';
 import type { WorldSpec } from './types';
 
 export function valueNoise(x: number, y: number, seed: number): number {
@@ -43,15 +44,15 @@ export function ridged(x: number, y: number, seed: number): number {
   return sum;
 }
 
-/** Noise is sampled at world tile / scale, where scale = regions*1024/18 (world-size-relative, as the kernel's grid/18). */
+/** Noise is sampled at world tile / scale, where scale = regions*REGION_SIZE/18 (world-size-relative, as the kernel's grid/18). */
 export function terrainField(
   spec: WorldSpec,
   wx: number,
   wy: number,
 ): { elev: number; moisture: number; waterLevel: number } {
-  const worldSize = spec.regions * 1024;
+  const worldSize = spec.regions * REGION_SIZE;
   // Capped at 16 regions so larger worlds get more continents, not bigger ones.
-  const scale = (Math.min(spec.regions, 16) * 1024) / 18;
+  const scale = (Math.min(spec.regions, 16) * REGION_SIZE) / 18;
   const nx = wx / scale;
   const ny = wy / scale;
   const seed = spec.seed >>> 0;

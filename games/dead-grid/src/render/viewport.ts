@@ -234,14 +234,14 @@ export class Viewport {
         ctx.strokeStyle = 'rgba(255,255,255,0.05)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        const chunks = Math.floor(wv.worldSize / 512);
+        const chunks = Math.floor(wv.worldSize / 1024);
         for (let k = 0; k <= chunks; k++) {
-          const gx = left + (k * 512 - wv.originX) * this.zoom;
+          const gx = left + (k * 1024 - wv.originX) * this.zoom;
           if (gx >= sx0 && gx <= sx1) {
             ctx.moveTo(gx, Math.max(0, sy0));
             ctx.lineTo(gx, Math.min(h, sy1));
           }
-          const gy = top + (k * 512 - wv.originY) * this.zoom;
+          const gy = top + (k * 1024 - wv.originY) * this.zoom;
           if (gy >= sy0 && gy <= sy1) {
             ctx.moveTo(Math.max(0, sx0), gy);
             ctx.lineTo(Math.min(w, sx1), gy);

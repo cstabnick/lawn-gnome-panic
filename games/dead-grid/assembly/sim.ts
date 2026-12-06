@@ -2,10 +2,10 @@
 // Supports dynamic grids (512, 768, 1024), up to 262,144 (256k) agents, 32 societies, 256 roving groups/packs.
 // Zero heap allocations: every buffer and scratch array sits at a fixed linear memory address (< 25 MB = 400 pages).
 
-export const MAX_GRID_DIM: i32 = 1024;
-export const MAX_GRID_N: i32 = 1048576; // 1024 * 1024
-export const MAX_HASH_DIM: i32 = 256;
-export const MAX_HASH_N: i32 = 65536;   // 256 * 256
+export const MAX_GRID_DIM: i32 = 2048;
+export const MAX_GRID_N: i32 = 4194304; // 2048 * 2048
+export const MAX_HASH_DIM: i32 = 512;
+export const MAX_HASH_N: i32 = 262144;  // 512 * 512
 export const MAX_AGENTS: i32 = 262144;  // 256k
 export const MAX_FACTIONS: i32 = 32;
 export const MAX_REPUBLICS: i32 = 8;
@@ -13,145 +13,145 @@ export const MAX_GROUPS: i32 = 256;
 export const MAX_BASES: i32 = 512;
 export const MAX_EVENTS: i32 = 64;
 
-// ---- Fixed Linear Memory Map (0x000000 .. 0x1FC0000; 512 pages = 32 MB, never grows) ----
-// Free from 0x1FC0000 to 0x2000000. Streaming: SCENT_SCRATCH doubles as the host staging buffer
+// ---- Fixed Linear Memory Map (0x000000 .. 0x53E0000; 1536 pages = 96 MB, never grows) ----
+// Free from 0x53E0000 to 0x6000000. Streaming: SCENT_SCRATCH doubles as the host staging buffer
 // between stepTicks calls (only updateScentAndLoot and resetWorldState write it).
-const CFG_PTR: usize        = 0x008000; // 64 * f32 (256 B)
-const STATS_PTR: usize      = 0x008100; // 32 * i32 (128 B)
-const EVENTS_PTR: usize     = 0x008200; // 64 * 16 B (1024 B)
+const CFG_PTR: usize = 0x0008000; // 64 * f32 (256 B)
+const STATS_PTR: usize = 0x0008100; // 32 * i32 (128 B)
+const EVENTS_PTR: usize = 0x0008200; // 64 * 16 B (1024 B)
 
-const FAC_ACTIVE: usize     = 0x008600; // 32 * u8
-const FAC_LEVEL: usize      = 0x008620; // 32 * u8
-const FAC_ETHOS: usize      = 0x008640; // 32 * u8
-const FAC_X: usize          = 0x008660; // 32 * u16 (64 B)
-const FAC_Y: usize          = 0x0086A0; // 32 * u16 (64 B)
-const FAC_POP: usize        = 0x0086E0; // 32 * u16 (64 B)
-const FAC_FOOD: usize       = 0x008720; // 32 * f32 (128 B)
-const FAC_WATER: usize      = 0x0087A0; // 32 * f32 (128 B)
-const FAC_MATS: usize       = 0x008820; // 32 * f32 (128 B)
-const FAC_COLOR: usize      = 0x0088A0; // 32 * u32 (128 B)
-const FAC_KILLS: usize      = 0x008920; // 32 * u32 (128 B)
-const FAC_FOUNDED: usize    = 0x0089A0; // 32 * u32 (128 B)
-const FAC_REL: usize        = 0x008A20; // 1024 * i8 (1024 B -> 0x008E20)
+const FAC_ACTIVE: usize = 0x0008600; // 32 * u8
+const FAC_LEVEL: usize = 0x0008620; // 32 * u8
+const FAC_ETHOS: usize = 0x0008640; // 32 * u8
+const FAC_X: usize = 0x0008660; // 32 * u16 (64 B)
+const FAC_Y: usize = 0x00086A0; // 32 * u16 (64 B)
+const FAC_POP: usize = 0x00086E0; // 32 * u16 (64 B)
+const FAC_FOOD: usize = 0x0008720; // 32 * f32 (128 B)
+const FAC_WATER: usize = 0x00087A0; // 32 * f32 (128 B)
+const FAC_MATS: usize = 0x0008820; // 32 * f32 (128 B)
+const FAC_COLOR: usize = 0x00088A0; // 32 * u32 (128 B)
+const FAC_KILLS: usize = 0x0008920; // 32 * u32 (128 B)
+const FAC_FOUNDED: usize = 0x00089A0; // 32 * u32 (128 B)
+const FAC_REL: usize = 0x0008A20; // 1024 * i8 (1024 B)
 
-const GRP_ACTIVE: usize     = 0x008E20; // 256 * u8
-const GRP_KIND: usize       = 0x008F20; // 256 * u8 (1=human group, 2=zombie pack, 3=wolf pack)
-const GRP_X: usize          = 0x009020; // 256 * u16 (512 B)
-const GRP_Y: usize          = 0x009220; // 256 * u16 (512 B)
-const GRP_POP: usize        = 0x009420; // 256 * u16 (512 B)
-const GRP_FOOD: usize       = 0x009620; // 256 * f32 (1024 B)
-const GRP_WATER: usize      = 0x009A20; // 256 * f32 (1024 B -> 0x009E20)
+const GRP_ACTIVE: usize = 0x0008E20; // 256 * u8
+const GRP_KIND: usize = 0x0008F20; // 256 * u8 (1=human group, 2=zombie pack, 3=wolf pack)
+const GRP_X: usize = 0x0009020; // 256 * u16 (512 B)
+const GRP_Y: usize = 0x0009220; // 256 * u16 (512 B)
+const GRP_POP: usize = 0x0009420; // 256 * u16 (512 B)
+const GRP_FOOD: usize = 0x0009620; // 256 * f32 (1024 B)
+const GRP_WATER: usize = 0x0009A20; // 256 * f32 (1024 B)
 
-const SCR_FAC_COUNTS: usize = 0x009E20; // 32 * i32 (128 B)
-const SCR_GRP_COUNTS: usize = 0x009EA0; // 256 * i32 (1024 B)
-const SCR_GRP_SX: usize     = 0x00A2A0; // 256 * f32 (1024 B)
-const SCR_GRP_SY: usize     = 0x00A6A0; // 256 * f32 (1024 B)
-const SCR_HUB_X: usize      = 0x00AAA0; // 96 * i32 (384 B)
-const SCR_HUB_Y: usize      = 0x00AC20; // 96 * i32 (384 B -> 0x00ADA0)
+const SCR_FAC_COUNTS: usize = 0x0009E20; // 32 * i32 (128 B)
+const SCR_GRP_COUNTS: usize = 0x0009EA0; // 256 * i32 (1024 B)
+const SCR_GRP_SX: usize = 0x000A2A0; // 256 * f32 (1024 B)
+const SCR_GRP_SY: usize = 0x000A6A0; // 256 * f32 (1024 B)
+const SCR_HUB_X: usize = 0x000AAA0; // 96 * i32 (384 B)
+const SCR_HUB_Y: usize = 0x000AC20; // 96 * i32 (384 B)
 
 // Republic & Road Infrastructure tables (0x00B000 .. 0x00B600)
-const REP_ACTIVE: usize     = 0x00B000; // 8 * u8
-const REP_CAPITAL: usize    = 0x00B010; // 8 * u8
-const REP_MEMBERS: usize    = 0x00B020; // 8 * u8
-const REP_COLOR: usize      = 0x00B040; // 8 * u32 (32 B)
-const REP_POP: usize        = 0x00B060; // 8 * u32 (32 B)
-const REP_TREASURY: usize   = 0x00B080; // 8 * f32 (32 B)
-const REP_FOUNDED: usize    = 0x00B0A0; // 8 * u32 (32 B)
+const REP_ACTIVE: usize = 0x000B000; // 8 * u8
+const REP_CAPITAL: usize = 0x000B010; // 8 * u8
+const REP_MEMBERS: usize = 0x000B020; // 8 * u8
+const REP_COLOR: usize = 0x000B040; // 8 * u32 (32 B)
+const REP_POP: usize = 0x000B060; // 8 * u32 (32 B)
+const REP_TREASURY: usize = 0x000B080; // 8 * f32 (32 B)
+const REP_FOUNDED: usize = 0x000B0A0; // 8 * u32 (32 B)
 
-const FAC_REPUBLIC: usize   = 0x00B100; // 32 * u8 (255 = independent)
-const FAC_ROAD_ACTIVE: usize = 0x00B120; // 32 * u8
-const FAC_ROAD_TX: usize    = 0x00B140; // 32 * u16 (64 B)
-const FAC_ROAD_TY: usize    = 0x00B180; // 32 * u16 (64 B)
-const FAC_ROAD_CX: usize    = 0x00B1C0; // 32 * u16 (64 B)
-const FAC_ROAD_CY: usize    = 0x00B200; // 32 * u16 (64 B)
+const FAC_REPUBLIC: usize = 0x000B100; // 32 * u8 (255 = independent)
+const FAC_ROAD_ACTIVE: usize = 0x000B120; // 32 * u8
+const FAC_ROAD_TX: usize = 0x000B140; // 32 * u16 (64 B)
+const FAC_ROAD_TY: usize = 0x000B180; // 32 * u16 (64 B)
+const FAC_ROAD_CX: usize = 0x000B1C0; // 32 * u16 (64 B)
+const FAC_ROAD_CY: usize = 0x000B200; // 32 * u16 (64 B)
 
 // Economy & Loot Table (0x00B400 .. 0x00BE00)
-const FAC_WEALTH: usize      = 0x00B400; // 32 * f32 (128 B)
-const FAC_PRICE_FOOD: usize  = 0x00B480; // 32 * f32 (128 B)
-const FAC_PRICE_WATER: usize = 0x00B500; // 32 * f32 (128 B)
-const FAC_PRICE_GEAR: usize  = 0x00B580; // 32 * f32 (128 B)
-const FAC_PRICE_MATS: usize  = 0x00B600; // 32 * f32 (128 B)
-const FAC_TRADE_VOL: usize   = 0x00B680; // 32 * u32 (128 B)
-const FAC_IND_WATER: usize   = 0x00B700; // 32 * u8 (32 B) - Water Purifiers / Wells
-const FAC_IND_WORKSHOP: usize = 0x00B720; // 32 * u8 (32 B) - Scrap Workshops / Forges
-const FAC_IND_CLINIC: usize  = 0x00B740; // 32 * u8 (32 B) - Field Clinics
-const FAC_IND_POWER: usize   = 0x00B760; // 32 * u8 (32 B) - Generators / Mills
-const FAC_IND_TOWER: usize   = 0x00B780; // 32 * u8 (32 B) - Watchtowers
-const FAC_IND_RADIO: usize   = 0x00B7A0; // 32 * u8 (32 B) - Radio Towers
-const FAC_IND_GREENHOUSE: usize = 0x00B7C0; // 32 * u8 (32 B) - Greenhouses
-const FAC_WAR_TARGET: usize  = 0x00B7E0; // 32 * u8 (32 B, 255 = at peace)
-const FAC_UNDER_SIEGE: usize = 0x00B800; // 32 * u8 (32 B)
-const FAC_CARAVAN_CD: usize  = 0x00B820; // 32 * u8 (32 B)
-const LOOT_TABLE_PTR: usize  = 0x00BC00; // 18 tile rows * 4 f32 (food, water, gear, respawn); rows 14..17 = TREE, BUILDING, STREET, PARK (host-written, 288 B)
+const FAC_WEALTH: usize = 0x000B400; // 32 * f32 (128 B)
+const FAC_PRICE_FOOD: usize = 0x000B480; // 32 * f32 (128 B)
+const FAC_PRICE_WATER: usize = 0x000B500; // 32 * f32 (128 B)
+const FAC_PRICE_GEAR: usize = 0x000B580; // 32 * f32 (128 B)
+const FAC_PRICE_MATS: usize = 0x000B600; // 32 * f32 (128 B)
+const FAC_TRADE_VOL: usize = 0x000B680; // 32 * u32 (128 B)
+const FAC_IND_WATER: usize = 0x000B700; // 32 * u8 (32 B) - Water Purifiers / Wells
+const FAC_IND_WORKSHOP: usize = 0x000B720; // 32 * u8 (32 B) - Scrap Workshops / Forges
+const FAC_IND_CLINIC: usize = 0x000B740; // 32 * u8 (32 B) - Field Clinics
+const FAC_IND_POWER: usize = 0x000B760; // 32 * u8 (32 B) - Generators / Mills
+const FAC_IND_TOWER: usize = 0x000B780; // 32 * u8 (32 B) - Watchtowers
+const FAC_IND_RADIO: usize = 0x000B7A0; // 32 * u8 (32 B) - Radio Towers
+const FAC_IND_GREENHOUSE: usize = 0x000B7C0; // 32 * u8 (32 B) - Greenhouses
+const FAC_WAR_TARGET: usize = 0x000B7E0; // 32 * u8 (32 B, 255 = at peace)
+const FAC_UNDER_SIEGE: usize = 0x000B800; // 32 * u8 (32 B)
+const FAC_CARAVAN_CD: usize = 0x000B820; // 32 * u8 (32 B)
+const LOOT_TABLE_PTR: usize = 0x000BC00; // 18 tile rows * 4 f32 (food, water, gear, respawn); rows 14..17 = TREE, BUILDING, STREET, PARK (host-written, 288 B)
 
-const TILE_TYPE: usize      = 0x010000; // 1048576 * u8 (1 MB)
-const ELEVATION: usize      = 0x110000; // 1048576 * u8 (1 MB)
-const LOOT_FOOD: usize      = 0x210000; // 1048576 * u8 (1 MB)
-const LOOT_WATER: usize     = 0x310000; // 1048576 * u8 (1 MB)
-const LOOT_GEAR: usize      = 0x410000; // 1048576 * u8 (1 MB)
-const FACTION_CLAIM: usize  = 0x510000; // 1048576 * u8 (1 MB)
-const SCENT_HEAT: usize     = 0x610000; // 1048576 * u8 (1 MB)
-const SCENT_SCRATCH: usize  = 0x710000; // 1048576 * u8 (1 MB)
+const TILE_TYPE: usize = 0x0010000; // 4194304 * u8 (4 MB)
+const ELEVATION: usize = 0x0410000; // 4194304 * u8 (4 MB)
+const LOOT_FOOD: usize = 0x0810000; // 4194304 * u8 (4 MB)
+const LOOT_WATER: usize = 0x0C10000; // 4194304 * u8 (4 MB)
+const LOOT_GEAR: usize = 0x1010000; // 4194304 * u8 (4 MB)
+const FACTION_CLAIM: usize = 0x1410000; // 4194304 * u8 (4 MB)
+const SCENT_HEAT: usize = 0x1810000; // 4194304 * u8 (4 MB)
+const SCENT_SCRATCH: usize = 0x1C10000; // 4194304 * u8 (4 MB)
 
-const HASH_HEAD: usize      = 0x810000; // 65536 * i32 (256 KB)
-const AG_NEXT: usize        = 0x850000; // 262144 * i32 (1 MB)
+const HASH_HEAD: usize = 0x2010000; // 262144 * i32 (1 MB)
+const AG_NEXT: usize = 0x2110000; // 262144 * i32 (1 MB)
 
-const AG_KIND: usize        = 0x950000; // 262144 * u8 (256 KB)
-const AG_SUBKIND: usize     = 0x990000; // 262144 * u8
-const AG_HP: usize          = 0x9D0000; // 262144 * u8
-const AG_HUNGER: usize      = 0xA10000; // 262144 * u8
-const AG_THIRST: usize      = 0xA50000; // 262144 * u8
-const AG_ENERGY: usize      = 0xA90000; // 262144 * u8
-const AG_INV_FOOD: usize    = 0xAD0000; // 262144 * u8
-const AG_INV_WATER: usize   = 0xB10000; // 262144 * u8
-const AG_INV_GEAR: usize    = 0xB50000; // 262144 * u8
-const AG_INV_MEDS: usize    = 0xB90000; // 262144 * u8
-const AG_INV_MATS: usize    = 0xBD0000; // 262144 * u8
-const AG_STATE: usize       = 0xC10000; // 262144 * u8
-const AG_SOCIAL: usize      = 0xC50000; // 262144 * u8 (0=solo, 1=group/pack, 2=society)
-const AG_REP: usize         = 0xC90000; // 262144 * i8
-const AG_COOLDOWN: usize    = 0xCD0000; // 262144 * u8
-const AG_INFECTION: usize   = 0xD10000; // 262144 * u8
-const AG_GROUP: usize       = 0xD50000; // 262144 * u16 (512 KB)
-const AG_PERSONALITY: usize = 0xDD0000; // 262144 * u16 (512 KB)
-const AG_AGE: usize         = 0xE50000; // 262144 * u16 (512 KB)
-const AG_TARGET_X: usize    = 0xED0000; // 262144 * u16 (512 KB)
-const AG_TARGET_Y: usize    = 0xF50000; // 262144 * u16 (512 KB)
-const AG_X: usize           = 0xFD0000; // 262144 * f32 (1 MB)
-const AG_Y: usize           = 0x10D0000; // 262144 * f32 (1 MB)
-const AG_VX: usize          = 0x11D0000; // 262144 * f32 (1 MB)
-const AG_VY: usize          = 0x12D0000; // 262144 * f32 (1 MB)
+const AG_KIND: usize = 0x2210000; // 262144 * u8 (256 KB)
+const AG_SUBKIND: usize = 0x2250000; // 262144 * u8
+const AG_HP: usize = 0x2290000; // 262144 * u8
+const AG_HUNGER: usize = 0x22D0000; // 262144 * u8
+const AG_THIRST: usize = 0x2310000; // 262144 * u8
+const AG_ENERGY: usize = 0x2350000; // 262144 * u8
+const AG_INV_FOOD: usize = 0x2390000; // 262144 * u8
+const AG_INV_WATER: usize = 0x23D0000; // 262144 * u8
+const AG_INV_GEAR: usize = 0x2410000; // 262144 * u8
+const AG_INV_MEDS: usize = 0x2450000; // 262144 * u8
+const AG_INV_MATS: usize = 0x2490000; // 262144 * u8
+const AG_STATE: usize = 0x24D0000; // 262144 * u8
+const AG_SOCIAL: usize = 0x2510000; // 262144 * u8 (0=solo, 1=group/pack, 2=society)
+const AG_REP: usize = 0x2550000; // 262144 * i8
+const AG_COOLDOWN: usize = 0x2590000; // 262144 * u8
+const AG_INFECTION: usize = 0x25D0000; // 262144 * u8
+const AG_GROUP: usize = 0x2610000; // 262144 * u16 (512 KB)
+const AG_PERSONALITY: usize = 0x2690000; // 262144 * u16 (512 KB)
+const AG_AGE: usize = 0x2710000; // 262144 * u16 (512 KB)
+const AG_TARGET_X: usize = 0x2790000; // 262144 * u16 (512 KB)
+const AG_TARGET_Y: usize = 0x2810000; // 262144 * u16 (512 KB)
+const AG_X: usize = 0x2890000; // 262144 * f32 (1 MB)
+const AG_Y: usize = 0x2990000; // 262144 * f32 (1 MB)
+const AG_VX: usize = 0x2A90000; // 262144 * f32 (1 MB)
+const AG_VY: usize = 0x2B90000; // 262144 * f32 (1 MB)
 
-const FRAME_RGBA: usize     = 0x13D0000; // 1048576 * u32 (4 MB -> 0x17D0000)
-const ROAD_COND: usize      = 0x17D0000; // 1048576 * u8 (1 MB -> 0x18D0000)
-const WATER_DEPTH: usize    = 0x18D0000; // 1048576 * u8 (1 MB -> 0x19D0000)
-const WATER_SCRATCH: usize  = 0x19D0000; // 1048576 * u8 (1 MB -> 0x1AD0000)
-const FIRE_HEAT: usize      = 0x1AD0000; // 1048576 * u8 (1 MB -> 0x1BD0000)
-const BURN_COOLDOWN: usize  = 0x1BD0000; // 1048576 * u8 (1 MB -> 0x1CD0000)
-const AG_PD_STRATEGY: usize = 0x1CD0000; // 262144 * u8 (256 KB -> 0x1D10000)
-const AG_PD_MEM: usize      = 0x1D10000; // 262144 * u8 (256 KB -> 0x1D50000)
-const AG_ADAPT_TRUST: usize = 0x1D50000; // 262144 * i8 (256 KB -> 0x1D90000)
-const AG_MISSION_FAC: usize = 0x1D90000; // 262144 * u8 (256 KB -> 0x1DD0000)
+const FRAME_RGBA: usize = 0x2C90000; // 4194304 * u32 (16 MB)
+const ROAD_COND: usize = 0x3C90000; // 4194304 * u8 (16 MB)
+const WATER_DEPTH: usize = 0x4090000; // 4194304 * u8 (16 MB)
+const WATER_SCRATCH: usize = 0x4490000; // 4194304 * u8 (16 MB)
+const FIRE_HEAT: usize = 0x4890000; // 4194304 * u8 (16 MB)
+const BURN_COOLDOWN: usize = 0x4C90000; // 4194304 * u8 (16 MB)
+const AG_PD_STRATEGY: usize = 0x5090000; // 262144 * u8 (256 KB)
+const AG_PD_MEM: usize = 0x50D0000; // 262144 * u8 (256 KB)
+const AG_ADAPT_TRUST: usize = 0x5110000; // 262144 * i8 (256 KB)
+const AG_MISSION_FAC: usize = 0x5150000; // 262144 * u8 (256 KB)
 
 // Non-city individual & small-group bases/stashes + child lifecycle (0x1DD0000 .. 0x1EC0000 < 512 pages)
-const BASE_KIND: usize      = 0x1DD0000; // 512 * u8
-const BASE_HP: usize        = 0x1DD0200; // 512 * u8
-const BASE_X: usize         = 0x1DD0400; // 512 * u16
-const BASE_Y: usize         = 0x1DD0800; // 512 * u16
-const BASE_FOOD: usize      = 0x1DD0C00; // 512 * u16
-const BASE_WATER: usize     = 0x1DD1000; // 512 * u16
-const BASE_GEAR: usize      = 0x1DD1400; // 512 * u16
-const BASE_MATS: usize      = 0x1DD1800; // 512 * u16
-const BASE_POP: usize       = 0x1DD1C00; // 512 * u16
-const BASE_OWNER: usize     = 0x1DD2000; // 512 * i32 (2 KB -> 0x1DD2800)
-const GRP_BASE: usize       = 0x1DD2800; // 256 * i16 (512 B -> 0x1DD2A00)
-const AG_HOME_BASE: usize   = 0x1DE0000; // 262144 * i16 (512 KB -> 0x1E60000)
-const BASE_CELL: usize      = 0x1E60000; // 65536 * i16 (128 KB -> 0x1E80000)
-const AG_BIRTH_CD: usize    = 0x1E80000; // 262144 * u8 (256 KB -> 0x1EC0000)
-const AG_UID: usize         = 0x1EC0000; // 262144 * u32 (1 MB -> 0x1FC0000); stable agent id, 0 = none
+const BASE_KIND: usize = 0x5190000; // 512 * u8
+const BASE_HP: usize = 0x5190200; // 512 * u8
+const BASE_X: usize = 0x5190400; // 512 * u16
+const BASE_Y: usize = 0x5190800; // 512 * u16
+const BASE_FOOD: usize = 0x5190C00; // 512 * u16
+const BASE_WATER: usize = 0x5191000; // 512 * u16
+const BASE_GEAR: usize = 0x5191400; // 512 * u16
+const BASE_MATS: usize = 0x5191800; // 512 * u16
+const BASE_POP: usize = 0x5191C00; // 512 * u16
+const BASE_OWNER: usize = 0x5192000; // 512 * i32 (2 KB)
+const GRP_BASE: usize = 0x5192800; // 256 * i16 (512 B)
+const AG_HOME_BASE: usize = 0x51A0000; // 262144 * i16 (512 KB)
+const BASE_CELL: usize = 0x5220000; // 262144 * i16 (512 KB)
+const AG_BIRTH_CD: usize = 0x52A0000; // 262144 * u8 (256 KB)
+const AG_UID: usize = 0x52E0000; // 262144 * u32 (1 MB); stable agent id, 0 = none
 
 // Open-world herd hints (0x00C000 .. 0x00C180, low area unused in classic): 64 * { u16 x, u16 y, u8 species, u8 count }
-const HERD_HINT_PTR: usize  = 0x00C000;
+const HERD_HINT_PTR: usize = 0x000C000;
 
 // ---- Tile types ----
 const TILE_WATER: u8      = 0;
@@ -1294,7 +1294,7 @@ export function seedLootRect(x0: i32, y0: i32, w: i32, h: i32, salt: u32): void 
 }
 
 @inline function isShiftStep(d: i32): bool {
-  return d == 0 || d == 512 || d == -512;
+  return d == 0 || d == 1024 || d == -1024;
 }
 
 // Moves one per-cell plane (stride gridW, gridH rows) so that new(x,y) = old(x+dx, y+dy).
@@ -1327,12 +1327,24 @@ function shiftPlane(base: usize, dx: i32, dy: i32): void {
   store<u16>(ptr, <u16>clampI(<i32>load<u16>(ptr) - d, 0, lim));
 }
 
-// Slides the 1024x1024 window so that content moves by (-dx,-dy) (new local = old local - d).
-// dx, dy in {-512, 0, 512}; anything else returns -1 and changes nothing.
+// Slides the 2048x2048 window so that content moves by (-dx,-dy) (new local = old local - d).
+// dx, dy in {-1024, 0, 1024} (one chunk); anything else returns -1 and changes nothing.
 // Agents whose new position leaves the window die (returned count). Bases that leave are
 // deactivated. The host exports the evicted strip first, so the count is normally 0.
 // Per-cell planes, agent positions and window-local tables are moved; the host writes the
 // incoming strip afterwards. Spatial hashes and the base cell index are rebuilt.
+// Streaming visit (E7): empties the window so another 2x2 chunk block can be admitted. The host has
+// already evicted every resident chunk (agents, bases and factions are frozen in the store first).
+// Kills all agents, and clears bases, roving groups, factions and republics.
+export function clearWindow(): void {
+  for (let i = 0; i < activeLimit; i++) store<u8>(AG_KIND + <usize>i, KIND_DEAD);
+  freeCursor = 0;
+  memory.fill(BASE_KIND, BASE_NONE, MAX_BASES);
+  memory.fill(GRP_ACTIVE, 0, MAX_GROUPS);
+  memory.fill(FAC_ACTIVE, 0, MAX_FACTIONS);
+  memory.fill(REP_ACTIVE, 0, MAX_REPUBLICS);
+}
+
 export function shiftWindow(dx: i32, dy: i32): i32 {
   if (!isShiftStep(dx) || !isShiftStep(dy)) return -1;
   if (dx == 0 && dy == 0) return 0;
@@ -1474,7 +1486,7 @@ function findSpawnTile(preferA: u8, preferB: u8): i32 {
 }
 
 function resetWorldState(seed: u32, size: i32): void {
-  const dim = size >= 1024 ? 1024 : (size >= 768 ? 768 : (size <= 256 ? 256 : 512));
+  const dim = size >= 2048 ? 2048 : (size >= 1024 ? 1024 : (size >= 768 ? 768 : (size <= 256 ? 256 : 512)));
   gridW = dim;
   gridH = dim;
   gridN = dim * dim;
@@ -1878,7 +1890,7 @@ function populateWorld(herdCount: i32): void {
 // ---- Open-world import ABI (host: src/sim/bridge.ts, built in TypeScript from a seed) ----
 const HERD_HINT_MAX: i32 = 64;
 
-// Starts a fresh world of `size` (1024 for open worlds). The host then writes TILE_TYPE, ELEVATION, WATER_DEPTH, ROAD_COND.
+// Starts a fresh world of `size` (2048 for open worlds). The host then writes TILE_TYPE, ELEVATION, WATER_DEPTH, ROAD_COND.
 export function beginImportWorld(size: i32, seed: u32): void {
   resetWorldState(seed, size);
 }
@@ -2216,7 +2228,7 @@ function tryFoundSociety(leaderIdx: i32, x: i32, y: i32): void {
   store<u8>(AG_SOCIAL + <usize>leaderIdx, SOC_SOCIETY);
   store<u16>(AG_GROUP + (<usize>leaderIdx << 1), <u16>slot);
   claimTerritory(slot, x, y, 7, false);
-  pushEvent(EVT_FOUNDED, slot, (x << 10) | y);
+  pushEvent(EVT_FOUNDED, slot, (x << 11) | y);
 }
 
 // ---- Prisoner's Dilemma Encounter between two humans ----
@@ -2360,7 +2372,7 @@ function resolvePrisonersDilemma(a: i32, b: i32): void {
           store<i16>(AG_HOME_BASE + (ua << 1), baseId);
           store<i16>(AG_HOME_BASE + (ub << 1), baseId);
         }
-        pushEvent(EVT_GROUP_FORMED, g, (gx << 10) | gy);
+        pushEvent(EVT_GROUP_FORMED, g, (gx << 11) | gy);
       }
     } else if (socA == SOC_SOLO && socB == SOC_GROUP && <i32>grpB < MAX_GROUPS && load<u8>(GRP_ACTIVE + <usize>grpB) != 0) {
       const popB = load<u16>(GRP_POP + (<usize>grpB << 1));
@@ -2924,7 +2936,7 @@ function stepHuman(i: i32, tick: i32): void {
           food = clampI(food + 4, 0, 25);
           water = clampI(water + 4, 0, 25);
           gear = clampI(gear + 12, 0, 100);
-          pushEvent(EVT_CARAVAN_AMBUSH, <i32>load<u16>(AG_GROUP + (<usize>nearCaravan << 1)), (tx << 10) | ty);
+          pushEvent(EVT_CARAVAN_AMBUSH, <i32>load<u16>(AG_GROUP + (<usize>nearCaravan << 1)), (tx << 11) | ty);
         } else {
           store<u8>(AG_HP + <usize>nearCaravan, <u8>cHp);
         }
@@ -3182,7 +3194,7 @@ function stepHuman(i: i32, tick: i32): void {
         homeBase = <i16>b;
         store<i16>(GRP_BASE + (<usize>grp << 1), homeBase);
         store<i16>(AG_HOME_BASE + (u << 1), homeBase);
-        pushEvent(EVT_BASE_BUILT, <i32>BASE_GROUP_BASE, (tx << 10) | ty);
+        pushEvent(EVT_BASE_BUILT, <i32>BASE_GROUP_BASE, (tx << 11) | ty);
       }
     }
     if (homeBase >= 0 && <i32>homeBase < MAX_BASES && load<u8>(BASE_KIND + <usize>homeBase) != BASE_NONE) {
@@ -3282,7 +3294,7 @@ function stepHuman(i: i32, tick: i32): void {
           mats = 0;
           homeBase = <i16>b;
           store<i16>(AG_HOME_BASE + (u << 1), homeBase);
-          pushEvent(EVT_BASE_BUILT, <i32>BASE_STASH, (tx << 10) | ty);
+          pushEvent(EVT_BASE_BUILT, <i32>BASE_STASH, (tx << 11) | ty);
         }
       }
     }
@@ -3344,7 +3356,7 @@ function stepHuman(i: i32, tick: i32): void {
           else { bMats -= 2; store<u16>(BASE_MATS + (ub << 1), <u16>bMats); }
           store<u8>(BASE_KIND + ub, BASE_SOLO_BASE);
           store<u8>(BASE_HP + ub, 75);
-          pushEvent(EVT_BASE_BUILT, <i32>BASE_SOLO_BASE, (<i32>bx << 10) | <i32>by);
+          pushEvent(EVT_BASE_BUILT, <i32>BASE_SOLO_BASE, (<i32>bx << 11) | <i32>by);
         } else if (bKind == BASE_SOLO_BASE) {
           hp = clampI(hp + 2, 0, 100);
         }
@@ -3705,7 +3717,7 @@ function stepZombie(i: i32, tick: i32): void {
       if ((randU32() & 31) == 0) {
         setTile(ntx, nty, TILE_GRASS);
         const claim = <i32>load<u8>(FACTION_CLAIM + <usize>(nty * gridW + ntx));
-        if (claim > 0) pushEvent(EVT_HORDE_BREACH, claim - 1, (ntx << 10) | nty);
+        if (claim > 0) pushEvent(EVT_HORDE_BREACH, claim - 1, (ntx << 11) | nty);
       }
     } else if (isPassable(tileAt(ntx, ty))) {
       ax = nx;
@@ -4182,7 +4194,7 @@ function stepTerraformingAndFarms(f: i32): void {
     store<u8>(TILE_TYPE + <usize>idx, TILE_GRASS);
     store<f32>(matsPtr, mats - 10.0);
     addStat(ST_TERRAFORMS, 1);
-    pushEvent(EVT_TERRAFORM, f, (tx << 10) | ty);
+    pushEvent(EVT_TERRAFORM, f, (tx << 11) | ty);
   } else if (t == TILE_GRASS && mats >= 18.0 && cfg(CFG_WATER_FLOW) > 0.01) {
     // Check if adjacent to water -> dig irrigation canal
     const nearW =
@@ -4825,7 +4837,7 @@ function stepSocieties(tick: i32): void {
       store<u8>(FAC_ACTIVE + u, 0);
       const fx = <i32>load<u16>(FAC_X + (u << 1));
       const fy = <i32>load<u16>(FAC_Y + (u << 1));
-      pushEvent(EVT_FALLEN, f, (fx << 10) | fy);
+      pushEvent(EVT_FALLEN, f, (fx << 11) | fy);
       continue;
     }
 
@@ -4991,7 +5003,7 @@ function stepSocieties(tick: i32): void {
                 store<u16>(AG_TARGET_Y + (<usize>rSlot << 1), <u16>fy);
               }
             }
-            pushEvent(EVT_RAID, f, (rx << 10) | ry);
+            pushEvent(EVT_RAID, f, (rx << 11) | ry);
           }
         }
       }
@@ -5663,7 +5675,7 @@ export function disasterWildfire(cx: i32, cy: i32, radius: i32): void {
     }
   }
   addStat(ST_DISASTERS, 1);
-  pushEvent(EVT_DISASTER, 0, (cx << 10) | cy);
+  pushEvent(EVT_DISASTER, 0, (cx << 11) | cy);
 }
 
 export function brushExtinguish(cx: i32, cy: i32, radius: i32): void {
@@ -5698,7 +5710,7 @@ export function disasterFlood(cx: i32, cy: i32, radius: i32): void {
     }
   }
   addStat(ST_DISASTERS, 1);
-  pushEvent(EVT_DISASTER, 1, (cx << 10) | cy);
+  pushEvent(EVT_DISASTER, 1, (cx << 11) | cy);
 }
 
 export function disasterQuake(cx: i32, cy: i32, radius: i32): void {
@@ -5718,7 +5730,7 @@ export function disasterQuake(cx: i32, cy: i32, radius: i32): void {
     }
   }
   addStat(ST_DISASTERS, 1);
-  pushEvent(EVT_DISASTER, 2, (cx << 10) | cy);
+  pushEvent(EVT_DISASTER, 2, (cx << 11) | cy);
 }
 
 export function disasterPlague(cx: i32, cy: i32, radius: i32): void {
@@ -5732,7 +5744,7 @@ export function disasterPlague(cx: i32, cy: i32, radius: i32): void {
     }
   }
   addStat(ST_DISASTERS, 1);
-  pushEvent(EVT_DISASTER, 3, (cx << 10) | cy);
+  pushEvent(EVT_DISASTER, 3, (cx << 11) | cy);
 }
 
 export function disasterDrought(cx: i32, cy: i32, radius: i32): void {
@@ -5750,7 +5762,7 @@ export function disasterDrought(cx: i32, cy: i32, radius: i32): void {
     }
   }
   addStat(ST_DISASTERS, 1);
-  pushEvent(EVT_DISASTER, 4, (cx << 10) | cy);
+  pushEvent(EVT_DISASTER, 4, (cx << 11) | cy);
 }
 
 export function brushPaintZone(cx: i32, cy: i32, radius: i32, tileType: u8): void {

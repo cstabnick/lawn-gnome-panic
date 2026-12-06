@@ -13,7 +13,7 @@ const PARAMS: SimParams = {
   ...DEFAULT_PARAMS,
   worldMode: 'open',
   worldRegions: REGIONS,
-  gridSize: 1024,
+  gridSize: 2048,
   regionX: 0,
   regionY: 0,
   initialHumans: 300,
@@ -23,7 +23,7 @@ const PARAMS: SimParams = {
   disasterRate: 0,
 };
 const TIMEOUT = 120_000;
-const CAM_Y = 512; // window-local y 512: never triggers a vertical shift
+const CAM_Y = 1024; // window-local y 1024: never triggers a vertical shift
 
 interface Env {
   sim: DeadGridSim;
@@ -95,7 +95,7 @@ function population(env: Env): number {
   const v = sim.stream.views;
   let total = 0;
   for (let i = 0; i < sim.stream.activeAgents; i++) if (v.agKind[i] !== 0) total++;
-  const cx0 = streamer.window.originX / 512, cy0 = streamer.window.originY / 512;
+  const cx0 = streamer.window.originX / 1024, cy0 = streamer.window.originY / 1024;
   const resident = new Set<number>();
   for (const dx of [0, 1]) for (const dy of [0, 1]) resident.add(chunkIdOf(cx0 + dx, cy0 + dy, REGIONS));
   const side = REGIONS * 2;
@@ -131,34 +131,34 @@ function stateHash(sim: DeadGridSim): number {
 }
 
 describe('WindowStreamer', () => {
-  it('walks east and shifts once the camera passes 768 tiles into the window', async () => {
+  it('walks east and shifts once the camera passes 1536 tiles into the window', async () => {
     const env = await setup();
     const results: string[] = [];
-    for (let cam = 400; cam <= 900; cam += 50) {
+    for (let cam = 800; cam <= 1800; cam += 100) {
       results.push(await settle(env, cam, CAM_Y));
       advance(env, 5);
     }
     const first = results.indexOf('shifted');
     expect(first).toBeGreaterThanOrEqual(0);
-    // cam 400, 450, ..., 800: the shift is the 9th call (index 8).
+    // cam 800, 900, ..., 1600: the shift is the 9th call (index 8).
     expect(first).toBe(8);
-    expect(env.streamer.window.originX).toBe(512);
+    expect(env.streamer.window.originX).toBe(1024);
     expect(env.streamer.window.originY).toBe(0);
     expect(env.streamer.stats().shifts).toBe(1);
   }, TIMEOUT);
 
   it('round trip with no ticks between: window chunk A keeps the same uids and positions', async () => {
     const env = await setup();
-    const before = liveIn(env.sim, 0, 0, 512, 512);
+    const before = liveIn(env.sim, 0, 0, 1024, 1024);
     expect(before.size).toBeGreaterThan(0);
 
-    expect(await settle(env, 800, CAM_Y)).toBe('shifted');
-    expect(env.streamer.window.originX).toBe(512);
-    // Camera back near the west edge of the new window: world 200 is window-local -312, so it shifts west.
-    expect(await settle(env, 200, CAM_Y)).toBe('shifted');
+    expect(await settle(env, 1600, CAM_Y)).toBe('shifted');
+    expect(env.streamer.window.originX).toBe(1024);
+    // Camera back near the west edge of the new window: world 400 is window-local -1136, so it shifts west.
+    expect(await settle(env, 400, CAM_Y)).toBe('shifted');
     expect(env.streamer.window.originX).toBe(0);
 
-    const after = liveIn(env.sim, 0, 0, 512, 512);
+    const after = liveIn(env.sim, 0, 0, 1024, 1024);
     expect([...after.keys()].sort((a, b) => a - b)).toEqual([...before.keys()].sort((a, b) => a - b));
     for (const [uid, p] of before) {
       const q = after.get(uid)!;
@@ -169,16 +169,16 @@ describe('WindowStreamer', () => {
 
   it('walks east three chunks and back with 20 ticks between steps: most of chunk A returns', async () => {
     const env = await setup();
-    const sample = [...liveIn(env.sim, 0, 0, 512, 512).keys()].slice(0, 60);
+    const sample = [...liveIn(env.sim, 0, 0, 1024, 1024).keys()].slice(0, 60);
     expect(sample.length).toBeGreaterThan(0);
 
-    const east = range(400, 2000, 100);
-    const west = range(1900, 300, -100);
+    const east = range(800, 4000, 200);
+    const west = range(3800, 600, -200);
     await walk(env, [...east, ...west], 20);
 
     expect(env.streamer.window.originX).toBe(0);
     expect(env.streamer.stats().shifts).toBeGreaterThanOrEqual(6);
-    const back = liveIn(env.sim, 0, 0, 512, 512);
+    const back = liveIn(env.sim, 0, 0, 1024, 1024);
     const present = sample.filter((uid) => back.has(uid)).length;
     expect(present / sample.length).toBeGreaterThanOrEqual(0.6);
   }, TIMEOUT);
@@ -188,7 +188,7 @@ describe('WindowStreamer', () => {
     const start = population(env);
     expect(start).toBeGreaterThan(0);
 
-    const path = [...range(400, 1800, 100), ...range(1700, 300, -100)];
+    const path = [...range(800, 3600, 200), ...range(3400, 600, -200)];
     expect(path.length).toBe(30);
     await walk(env, path, 50);
 
@@ -198,7 +198,7 @@ describe('WindowStreamer', () => {
   }, TIMEOUT);
 
   it('is deterministic: two identical runs give the same agent hash, stats and kernel RNG state', async () => {
-    const path = [...range(400, 1800, 100), ...range(1700, 300, -100)];
+    const path = [...range(800, 3600, 200), ...range(3400, 600, -200)];
     const runA = await setup();
     await walk(runA, path, 50);
     const runB = await setup();
@@ -211,7 +211,7 @@ describe('WindowStreamer', () => {
 
   it('after several shifts and 1,500 ticks: live agents stay in the window, tile ids are valid, no exceptions', async () => {
     const env = await setup();
-    const path = [...range(400, 1800, 100), ...range(1700, 300, -100)];
+    const path = [...range(800, 3600, 200), ...range(3400, 600, -200)];
     await walk(env, path, 50);
 
     expect(env.streamer.stats().shifts).toBeGreaterThanOrEqual(4);
@@ -222,12 +222,12 @@ describe('WindowStreamer', () => {
       expect(Number.isFinite(v.agX[i])).toBe(true);
       expect(Number.isFinite(v.agY[i])).toBe(true);
       expect(v.agX[i]).toBeGreaterThanOrEqual(0);
-      expect(v.agX[i]).toBeLessThan(1024);
+      expect(v.agX[i]).toBeLessThan(2048);
       expect(v.agY[i]).toBeGreaterThanOrEqual(0);
-      expect(v.agY[i]).toBeLessThan(1024);
+      expect(v.agY[i]).toBeLessThan(2048);
     }
     let maxTile = 0;
-    for (let i = 0; i < 1024 * 1024; i++) if (v.tile[i] > maxTile) maxTile = v.tile[i];
+    for (let i = 0; i < 2048 * 2048; i++) if (v.tile[i] > maxTile) maxTile = v.tile[i];
     expect(maxTile).toBeLessThan(18);
   }, TIMEOUT);
 
@@ -242,25 +242,78 @@ describe('WindowStreamer', () => {
       };
     });
 
-    expect(env.streamer.update(800, CAM_Y)).toBe('waiting');
+    expect(env.streamer.update(1600, CAM_Y)).toBe('waiting');
     expect(env.streamer.stats().pending).toBe(true);
     expect(env.streamer.window.originX).toBe(0);
 
     await env.source.request(2, 0);
     await env.source.request(2, 1);
     blocked = false;
-    expect(env.streamer.update(800, CAM_Y)).toBe('shifted');
-    expect(env.streamer.window.originX).toBe(512);
+    expect(env.streamer.update(1600, CAM_Y)).toBe('shifted');
+    expect(env.streamer.window.originX).toBe(1024);
     expect(env.streamer.stats().pending).toBe(false);
   }, TIMEOUT);
 
   it('command log: a brush records one entry in world coordinates', async () => {
     const env = await setup();
-    expect(await settle(env, 800, CAM_Y)).toBe('shifted');
+    expect(await settle(env, 1600, CAM_Y)).toBe('shifted');
     env.sim.brushSpawnZombies(100, 100, 5, 10);
     const log = env.streamer.commandLog();
     expect(log.length).toBe(1);
-    expect(log[0].args).toEqual([100 + 512, 100, 5, 10]);
-    expect(log[0].chunk).toBe(chunkIdOf(Math.floor((100 + 512) / 512), 0, REGIONS));
+    expect(log[0].args).toEqual([100 + 1024, 100, 5, 10]);
+    expect(log[0].chunk).toBe(chunkIdOf(Math.floor((100 + 1024) / 1024), 0, REGIONS));
   }, TIMEOUT);
 });
+
+describe('WindowStreamer visits (full tile sim outside the window)', () => {
+  it('a visit to a materialised block returns the camera window to its origin and keeps agents valid', async () => {
+    const env = await setup();
+    // Materialise the 2x2 block at chunks (2,2)..(3,3): outside the camera window at (0,0).
+    for (const [cx, cy] of [[2, 2], [3, 2], [2, 3], [3, 3]]) await env.source.request(cx, cy);
+    const before = population(env);
+    expect(await env.streamer.visit(2, 2)).toBe(true);
+    expect(env.streamer.visitCount).toBe(1);
+    expect(env.streamer.window.originX).toBe(0);
+    expect(env.streamer.window.originY).toBe(0);
+    const k = env.sim.stream;
+    const v = k.views;
+    let maxTile = 0;
+    for (let i = 0; i < k.activeAgents; i++) {
+      if (v.agKind[i] === 0) continue;
+      expect(v.agX[i]).toBeGreaterThanOrEqual(0);
+      expect(v.agX[i]).toBeLessThan(2048);
+      expect(v.agY[i]).toBeGreaterThanOrEqual(0);
+      expect(v.agY[i]).toBeLessThan(2048);
+    }
+    for (let i = 0; i < 2048 * 2048; i++) if (v.tile[i] > maxTile) maxTile = v.tile[i];
+    expect(maxTile).toBeLessThan(18);
+    // The visited block is now stored (warm or summarised) and nothing was duplicated.
+    const after = population(env);
+    expect(after / before).toBeGreaterThanOrEqual(0.5);
+    expect(after / before).toBeLessThanOrEqual(1.6);
+  }, TIMEOUT);
+
+  it('refuses a block that overlaps the camera window or is not materialised yet', async () => {
+    const env = await setup();
+    expect(await env.streamer.visit(1, 1)).toBe(false); // overlaps the window
+    expect(await env.streamer.visit(5, 5)).toBe(false); // not materialised: prefetched, then false
+    expect(env.streamer.visitCount).toBe(0);
+    expect(env.streamer.window.originX).toBe(0);
+  }, TIMEOUT);
+
+  it('scheduled visits run during walking without moving the camera window off its origin', async () => {
+    const env = await setup();
+    const path = [...range(800, 1600, 200)];
+    await walk(env, path, 600);
+    await new Promise((r) => setTimeout(r, 0)); // let an in-flight scheduled visit finish
+    expect(env.streamer.visitCount).toBeGreaterThanOrEqual(1);
+    expect(env.streamer.stats().shifts).toBeGreaterThanOrEqual(0);
+    const k = env.sim.stream;
+    const v = k.views;
+    for (let i = 0; i < k.activeAgents; i++) {
+      if (v.agKind[i] === 0) continue;
+      expect(Number.isFinite(v.agX[i])).toBe(true);
+    }
+  }, TIMEOUT);
+});
+

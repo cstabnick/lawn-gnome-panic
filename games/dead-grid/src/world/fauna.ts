@@ -4,9 +4,9 @@ import type { HerdHint, MacroWorld, RegionTiles } from './types';
 import { T } from './tiles';
 import { hash2, makeRng, mixSeed } from './rng';
 
-const CELL = 16;
+const CELL = 32; // tiles per herd cell (2 m tiles)
 /** Herd cap and quotas are for a 1024-tile region; they scale with the chunk's area. */
-const REF_AREA = 1024 * 1024;
+const REF_AREA = 2048 * 2048; // one region, in tiles
 const MIN_GAP = 3; // cells that must lie between two chosen herds
 
 const SPECIES_DEER = 0;

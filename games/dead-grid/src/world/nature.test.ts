@@ -10,7 +10,7 @@ const ELIGIBLE = new Set<number>([T.GRASS, T.FOREST, T.HILL, T.SWAMP]);
 const CELL = 16;
 
 const w: MacroWorld = {
-  spec: { seed: 5, regions: 4, regionSize: 1024, metersPerTile: 4, waterStyle: 0 },
+  spec: { seed: 5, regions: 4, regionSize: 2048, metersPerTile: 2, waterStyle: 0 },
   nodes: [],
   roads: [],
   regionBiome: new Uint8Array(16),
@@ -179,7 +179,7 @@ describe('placeHerds', () => {
 describe('chunk-sized nature (512 tiles)', () => {
   const CHUNK = 512;
   const cw: MacroWorld = {
-    spec: { seed: 77, regions: 4, regionSize: 1024, metersPerTile: 4, waterStyle: 0 },
+    spec: { seed: 77, regions: 4, regionSize: 2048, metersPerTile: 2, waterStyle: 0 },
     nodes: [],
     roads: [],
     regionBiome: new Uint8Array(16),

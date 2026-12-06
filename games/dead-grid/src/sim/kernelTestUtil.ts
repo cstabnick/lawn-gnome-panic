@@ -68,13 +68,13 @@ export function fnv1a(bytes: Uint8Array): number {
 }
 
 /**
- * Imports a 1024x1024 grass window with a road cross along the middle row and column.
+ * Imports a size x size grass window (default 1024) with a road cross along the middle row and column.
  * The agent counts come from the cfg init counts (cfg 12 humans, 13 zombies, 14 animals):
  * `opts.agents` is split 60% humans, 25% zombies, the rest animals.
  * Herds: none (finishImportWorld(0)).
  */
-export function loadGrassWindow(ex: Kernel, seed: number, opts: { agents: number }): void {
-  const N = 1024;
+export function loadGrassWindow(ex: Kernel, seed: number, opts: { agents: number; size?: number }): void {
+  const N = opts.size ?? 1024;
   const humans = Math.round(opts.agents * 0.6);
   const zombies = Math.round(opts.agents * 0.25);
   const animals = Math.max(0, opts.agents - humans - zombies);
@@ -84,7 +84,7 @@ export function loadGrassWindow(ex: Kernel, seed: number, opts: { agents: number
   ex.beginImportWorld(N, seed >>> 0);
   const tiles = new Uint8Array(ex.memory.buffer, ex.getTileTypePtr(), N * N);
   tiles.fill(TILE_GRASS);
-  for (let x = 0; x < N; x++) tiles[512 * N + x] = TILE_ROAD;
-  for (let y = 0; y < N; y++) tiles[y * N + 512] = TILE_ROAD;
+  for (let x = 0; x < N; x++) tiles[(N >> 1) * N + x] = TILE_ROAD;
+  for (let y = 0; y < N; y++) tiles[y * N + (N >> 1)] = TILE_ROAD;
   ex.finishImportWorld(0);
 }

@@ -154,10 +154,10 @@ export function buildWickets(scene: THREE.Scene, boxes: Box[]): void {
     { id: 'pl-warden-kepi', x: hx + 0.33, y: ledgeY + 0.16, z: ledgeZ, yaw: Math.PI - 0.5, scale: 0.8 },
   ];
 
-  // ---- The welcome board on the town side: PARDONLIN. Pardon? Its face to the east, to a gnome driving in -------------
-  const bx = -1406, bz = -21.4, byaw = Math.PI / 2;
+  // ---- The welcome board on the town side: PARDONLIN. Pardon? Its face north, to the road -------------
+  const bx = -1410, bz = -21.4, byaw = Math.PI; // faces the road (north): its old east face stood against the town fence and could not be read
   still.push({ id: 'pl-welcome-board', x: bx, y: heightAt(bx, bz), z: bz, yaw: byaw });
-  boxes.push({ minX: bx - 0.25, maxX: bx + 0.25, minZ: bz - 1.55, maxZ: bz + 1.55, h: heightAt(bx, bz) + 3.1 });
+  boxes.push({ minX: bx - 1.55, maxX: bx + 1.55, minZ: bz - 0.25, maxZ: bz + 0.25, h: heightAt(bx, bz) + 3.1 });
 
   // ---- The queue at the boom, Trellisdown side: two small cars on the verge, suitcases, travellers ------------------------
   for (const c of WICKET_CARS) {

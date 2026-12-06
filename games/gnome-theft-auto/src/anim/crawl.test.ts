@@ -10,8 +10,6 @@ import type { VehicleKind } from '../types';
 
 /** One-frame hips step allowed (m). The climb's own pace is 0.65 m/s, which is 0.011 m a frame. */
 const POP_LIMIT = 0.1;
-/** Kinds whose geometry still has a slot the hips cannot rise through (a bar over the rim, W5-5 pop.md): a known, bounded pop. */
-const KNOWN: Partial<Record<VehicleKind, number>> = { 'pot-rod': 0.25, 'snail-coach': 0.2 };
 
 describe('the hips do not pop over a sill or rim', () => {
   for (const kind of groundKinds()) {
@@ -19,7 +17,7 @@ describe('the hips do not pop over a sill or rim', () => {
       let worst = 0;
       for (let a = 0; a < ANGLES; a++) worst = Math.max(worst, popRun(kind, a, 'enter').maxStep);
       worst = Math.max(worst, popRun(kind, 0, 'exit').maxStep);
-      expect(worst).toBeLessThanOrEqual(KNOWN[kind] ?? POP_LIMIT);
+      expect(worst).toBeLessThanOrEqual(POP_LIMIT);
     }, 60000);
   }
 

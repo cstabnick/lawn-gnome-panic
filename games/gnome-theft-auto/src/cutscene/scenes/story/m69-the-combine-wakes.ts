@@ -247,6 +247,9 @@ export const M69_OUTRO: SceneScript = {
     { do: 'say', who: 'hyssop', text: 'Come home. I will log the hour.' },
     cut(pullOut('hyssop', 'ms', 4.0, { to: 'ws', toward: 'player', side: 40 })),
     { do: 'wait', s: 2.2 },
+    { do: 'title', text: 'END OF ACT IV' },
+    { do: 'wait', s: 3 },
+    { do: 'title', text: null },
   ],
 };
 

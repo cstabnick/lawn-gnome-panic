@@ -10,5 +10,5 @@
 | 1 light | 14.7 / 15.1 | 18.1 / 15.8 | noisy (first leg hitch) |
 
 Every point light is paid per fragment by every lit material in a very large scene, so the phone count was lowered from 4 to 2.
-Final `POOL_SIZE`: min 1, low 2, medium 2 (phone default), high 8 (desktop; not measured at 390x844). `?glowlights=N` overrides, `?nolights` turns the pool off.
+Final `POOL_SIZE`: min 1, low 2, medium 2 (phone default), high 8 (desktop; measured at 1280x800, see perf-desktop.md). `?glowlights=N` overrides, `?nolights` turns the pool off.
 The baseline is the same tree with the pool off, not a separate `gta-wave-3` checkout; the new halo and strips are in both runs.

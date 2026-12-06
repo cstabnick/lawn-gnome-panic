@@ -26,7 +26,6 @@ const FRANK_LOOK = { hat: 0x8b5a2b, shirt: 0x6b4a2e };
 const GUARD_LOOK = { hat: 0xf4f4f8, shirt: 0xe6e8f0, skin: 0xfafafa };
 const WELDER_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 const ERNIE_LOOK = { hat: 0x555555, shirt: 0x6b4a2e };
-const TURNCOAT_LOOK = { hat: 0xf4f4f8, shirt: 0xc9b99b };
 
 /** Vesper's voice when he is off screen (his cast hz). */
 const VESPER_HZ = 92;

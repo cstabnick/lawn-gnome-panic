@@ -612,6 +612,8 @@ export function createQuests(
       },
       (t) => deps.hud.toast(t, 3200),
     );
+    // The active objective's disguise (null when it wears none): it replaces the last step's.
+    deps.wear?.(obj.wear ?? null);
     // E23 L101: each step saves a checkpoint (a resumed save keeps its own) and applies its Hat Watch policy.
     const p = deps.player;
     if (p && save.checkpoint?.step !== save.step) {
@@ -632,6 +634,8 @@ export function createQuests(
     retryIn = 0;
     run?.cleanup();
     run = null;
+    // The failed step's disguise comes off; startStep puts it back on for the restarted step.
+    deps.wear?.(null);
     const p = deps.player;
     if (p?.vehicle) {
       const v = p.vehicle;
@@ -682,6 +686,7 @@ export function createQuests(
         // A mid-quest scene: the next objective starts once it is over.
         run.cleanup();
         run = null;
+        deps.wear?.(null);
         playQuestScene(q, beat, () => { if (activeId === q.id) next(); });
         return;
       }
@@ -696,6 +701,7 @@ export function createQuests(
     }
     run.cleanup();
     run = null;
+    deps.wear?.(null);
     activeId = null;
     save.state = 'done';
     save.doneAt = beatsDone(saves, questList);
@@ -1059,6 +1065,7 @@ export function createQuests(
       if (!activeId) return false;
       run?.cleanup();
       run = null;
+      deps.wear?.(null);
       pins.releaseAll();
       retryIn = 0;
       deps.watch?.setCap?.(null);

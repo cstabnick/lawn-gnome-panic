@@ -46,6 +46,11 @@ export function mergeQuestSaves(local: string | null, remote: string): string {
 /** The finale's parts (E22): the old single quest ch5-even-cut is now p1, p2, p3 and the final (which keeps the id). */
 export const FINALE_PARTS = ['ch5-even-cut-p1', 'ch5-even-cut-p2', 'ch5-even-cut-p3'] as const;
 
+/** True when some act IV row (54-69) is not done in `saves`. */
+function hasUndoneActIVRow(saves: Record<string, QuestSave>): boolean {
+  return Object.entries(STORY_ROWS).some(([id, row]) => row >= 54 && row <= 69 && !/-p\d+$/.test(id) && saves[id]?.state !== 'done');
+}
+
 /**
  * E22 save compatibility: the pre-E22 finale was one quest of five objectives (0 Vanguard, 1 air-drop, 2 boss-combine,
  * 3 crack Vesper, 4 choice). It is now three parts and a final: p1 = 0, p2 = 1, p3 = the deck fight half of 2, the final
@@ -59,6 +64,13 @@ export function migrateFinaleSave(saves: Record<string, QuestSave>): boolean {
   const done = (): QuestSave => ({ state: 'done', step: 0, cracked: [], ...(fin.doneAt !== undefined ? { doneAt: fin.doneAt } : {}) });
   if (fin.state === 'done') {
     for (const id of FINALE_PARTS) saves[id] = done();
+    return true;
+  }
+  // D7 (R2-FX08): a save caught mid-finale before the act IV setups existed does not drop into the finale. The unfinished
+  // finale is set aside, so the chain queue serves the act IV rows it has not done (m54 ... m69, one at a time), and
+  // the finale parts open after them as in new play.
+  if (hasUndoneActIVRow(saves)) {
+    delete saves['ch5-even-cut'];
     return true;
   }
   const step = Math.max(0, fin.step ?? 0);

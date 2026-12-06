@@ -1628,7 +1628,7 @@ Mabel sends newcomers to them.
 ## R-280
 
 **Question:** What does Turncoat Cam wear, and when does he wear the HOA's colours (G10#11)?
-**Ruling:** Cam wears the bible's look: a drab olive cap, no beard and a rust-brown Side-Valve work apron over his shirt, broom in hand. The HOA's beige valet vest is worn only at the Patio Gate in #21 and in every scene from #35 on. This replaces the earlier note that his preset was a pale cap and a tan shirt.
+**Ruling:** Cam wears the bible's look: a drab olive cap, no beard and a rust-brown Side-Valve work apron over his shirt, broom in hand. The HOA's beige valet vest is worn only at the Patio Gate in #21 and in every scene from #35 on. In the epilogue he wears the apron again. This replaces the earlier note that his preset was a pale cap and a tan shirt.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
 **Why:** R1 editorial review FX22 (G10#11): porcelain white and HOA beige from the prologue gave the act II betrayal away by costume, and made the vest at the Patio Gate no change at all.
 

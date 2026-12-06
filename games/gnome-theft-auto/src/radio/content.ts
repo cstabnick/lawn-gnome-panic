@@ -320,7 +320,7 @@ export const EVENT_BULLETINS: Readonly<Record<string, readonly Line[]>> = {
     { who: 'BULLETIN', text: 'Fresh out the kiln and already on Hat Watch dispatch: a newly arrived gnome has reached Side-Valve Salvage in record time with half the block\'s paint on their bumper.' },
   ],
   'gta-boot-legger': [
-    { who: 'BULLETIN', text: 'The Founder\'s Trim Day parade has ended early after Gnorwin Clayfoot\'s thirty-foot papier-mache Boot Float went sideways through three acorn-pretzel carts and straight into the HOA Tribunal!' },
+    { who: 'BULLETIN', text: 'The Founder\'s Trim Day parade has ended early after Gnorwin Clayfoot\'s papier-mache Boot the size of a shed went sideways through three acorn-pretzel carts and straight into the HOA Tribunal!' },
     { who: 'BULLETIN', text: 'A rogue driver has hijacked Gnorwin\'s Boot Parade Float and parked it on the Tribunal\'s gavel. Red Caps and Blue Caps stopped throwing acorns long enough to applaud.' },
   ],
   'gta-turf-violator': [
@@ -361,7 +361,7 @@ export const EVENT_BULLETINS: Readonly<Record<string, readonly Line[]>> = {
   ],
   'ch1-founders-boot': [
     { who: 'BULLETIN', text: 'Chaos at the Turfton Amphitheater! Gnorwin Clayfoot\'s Boot Parade Float crashed straight through the HOA Tribunal\'s jury box while Reginald Vance dived behind a potted fern.' },
-    { who: 'BULLETIN', text: 'The Founder\'s Trim Day Tribunal has adjourned indefinitely after a thirty-foot papier-mache boot flattened the prosecution\'s clipboard.' },
+    { who: 'BULLETIN', text: 'The Founder\'s Trim Day Tribunal has adjourned indefinitely after a papier-mache Boot the size of a shed flattened the prosecution\'s clipboard.' },
   ],
   'ch2-dew-run': [
     { who: 'BULLETIN', text: 'A Black Dew tanker convoy has been relieved of its cargo on the South Highway! The driver says the hijackers were "very polite about the horn".' },

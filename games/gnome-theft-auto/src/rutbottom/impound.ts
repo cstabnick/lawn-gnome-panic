@@ -38,6 +38,18 @@ function tapedCar(): THREE.Group {
   g.name = 'rutbottom-impound-car';
   const car = buildPrefab(VEHICLES.lowrider.prefab, { lights: false, scale: VEHICLES.lowrider.scale });
   g.add(car);
+  g.add(tapeWrap(car));
+  return g;
+}
+
+/** R2-FX08 (G5#33): just the tape bands and text plates for a lowrider, in the car's own frame (m42's quest car wears them until it is driven out). */
+export function lowriderTapeWrap(): THREE.Group {
+  return tapeWrap(buildPrefab(VEHICLES.lowrider.prefab, { lights: false, scale: VEHICLES.lowrider.scale }));
+}
+
+function tapeWrap(car: THREE.Object3D): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'rutbottom-impound-tape';
   const b = new THREE.Box3().setFromObject(car);
   const w = b.max.x - b.min.x, h = b.max.y - b.min.y, cx = (b.max.x + b.min.x) / 2;
   const len = b.max.z - b.min.z, cz = (b.max.z + b.min.z) / 2;

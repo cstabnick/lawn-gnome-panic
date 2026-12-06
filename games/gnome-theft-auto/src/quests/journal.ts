@@ -30,9 +30,14 @@ const TABS: readonly { id: Tab; label: string }[] = [
   { id: 'items', label: 'Items' },
 ];
 
-/** The Story or Side tag for a quest: '★ Ch.N' (story) or '? Side' (side, from its giver). */
+/** D64: the story chip reads "Act I" to "Act IV"; the finale's chapter 5 is still act IV. */
+export function actChipText(chapter: number): string {
+  return `★ Act ${['I', 'II', 'III', 'IV'][Math.min(Math.max(chapter, 1), 4) - 1]}`;
+}
+
+/** The Story or Side tag for a quest: '★ Act N' (story) or '? Side' (side, from its giver). */
 function tagChip(q: QuestDef): HTMLElement {
-  if (q.chapter !== undefined) return kitChip(`★ Ch.${q.chapter}`, 'sale');
+  if (q.chapter !== undefined) return kitChip(actChipText(q.chapter), 'sale');
   return kitChip('? Side', 'info');
 }
 

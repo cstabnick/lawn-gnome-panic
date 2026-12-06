@@ -12,6 +12,7 @@ import { placeRoundBox } from '../../collide';
 import { rectColliders } from '../../solidProps';
 import { heightAt } from '../../terrain';
 import type { Box } from '../../types';
+import { questDone } from '../../campus/questFlags';
 import { WADERS_REST } from '../config';
 
 const N = Math.PI, E = Math.PI / 2, W = -Math.PI / 2;
@@ -217,14 +218,36 @@ function flatDisc(
   group.add(m);
 }
 
+/** R2-FX08 (G11#22): the Standing Lady's own group, so #51 (m51-the-flock-stands, which tows her to Hedgeworth) can take her away. */
+let ladyGroup: THREE.Object3D | null = null;
+export const LADY_TOWED_QUEST = 'm51-the-flock-stands';
+
+/** Shows the Lady on her mound until #51 is done; polled by the flock's life update. */
+export function syncStandingLady(): void {
+  if (ladyGroup) ladyGroup.visible = !questDone(LADY_TOWED_QUEST);
+}
+
 export function buildWadersRest(scene: THREE.Scene, boxes: Box[]): void {
   const plan = planWadersRest();
+  const ladyAt = plan.find((p) => p.id === 'standing-lady');
+  if (ladyAt) {
+    const g = new THREE.Group();
+    g.name = 'waders-standing-lady';
+    const lady = buildPrefab('standing-lady');
+    lady.position.set(ladyAt.x, ladyAt.y, ladyAt.z);
+    lady.rotation.y = ladyAt.yaw;
+    g.add(lady);
+    ladyGroup = g;
+    scene.add(g);
+    syncStandingLady();
+  }
   // Perf (GR9): the reed wall is about a thousand clumps. One in three stays a prefab reed or bulrush clump (the
   // heads, the stems that catch the light); the rest are drawn as the Unmown's instanced long grass at reed height,
   // about a tenth of the triangles, no shadows.
   const reedGrass: GrassClump[] = [];
   let reedN = 0;
   const statics = plan.filter((p) => {
+    if (p.id === 'standing-lady') return false;
     if (p.id !== 'reed-clump' && p.id !== 'bulrush-clump') return true;
     if (reedN++ % 3 === 0) return true;
     const s = p.scale ?? 1;

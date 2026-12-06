@@ -26,7 +26,8 @@ export interface SeatBackMeasure {
 /** Ground vehicles the seat-back check covers. */
 export const isSeated = (s: VehicleSpec): boolean => !s.flies && !s.boat && !s.stand;
 
-export function measureSeatBack(spec: VehicleSpec): SeatBackMeasure {
+/** The vehicle's prefab at its spec scale, every surface double-sided, ready for rays. */
+function buildSolid(spec: VehicleSpec): THREE.Object3D {
   const body = buildPrefab(spec.prefab, { scale: spec.scale });
   body.traverse((o) => {
     const m = o as THREE.Mesh;
@@ -34,6 +35,40 @@ export function measureSeatBack(spec: VehicleSpec): SeatBackMeasure {
     for (const mt of Array.isArray(m.material) ? m.material : [m.material]) mt.side = THREE.DoubleSide;
   });
   body.updateMatrixWorld(true);
+  return body;
+}
+
+/** W4-20: rig-space head height and radius (the head sphere of BODY_BACK). */
+export const HEAD_Y = 0.8;
+export const HEAD_R = 0.17;
+
+export interface AheadMeasure {
+  /** Ray distance (m) from the seat point at `y` straight ahead (+z, x = seat x and +/-0.1) to the nearest surface. */
+  gap: number;
+  /** Name of the part hit (the glazing for a windscreen). */
+  part: string;
+  /** Clearance of the head sphere: gap minus its radius. */
+  clear: number;
+}
+
+/** Distance ahead of the rider's head (rig height `y`) to the windscreen or dash (W4-20). */
+export function measureAhead(spec: VehicleSpec, y = HEAD_Y): AheadMeasure {
+  const body = buildSolid(spec);
+  const [sx, sy, sz] = spec.seat;
+  const rc = new THREE.Raycaster();
+  rc.far = 3;
+  let gap = Infinity;
+  let part = '-';
+  for (const dx of [-0.1, 0, 0.1]) {
+    rc.set(new THREE.Vector3(sx + dx, sy + y, sz), new THREE.Vector3(0, 0, 1));
+    const hit = rc.intersectObject(body, true)[0];
+    if (hit && hit.distance < gap) { gap = hit.distance; part = hit.object.name || hit.object.parent?.name || '?'; }
+  }
+  return { gap, part, clear: gap - HEAD_R };
+}
+
+export function measureSeatBack(spec: VehicleSpec): SeatBackMeasure {
+  const body = buildSolid(spec);
   const [sx, sy, sz] = spec.seat;
   const rc = new THREE.Raycaster();
   rc.far = 2;

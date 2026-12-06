@@ -47,7 +47,7 @@ const INTRO: SceneScript = {
   id: 'm50-trellisdown-tasting-intro',
   setup: {
     place: 'Trellisdown. Brassknock Manor terrace.',
-    shot: spot(TERRACE, 'step'),
+    shot: { kind: 'cut', pos: [-1166, 3, 0], look: [-1146, 3.5, 22], fov: 58 },
     card: 'Councilwoman Juniper Vance, City Council.',
   },
   stage: { kind: 'world' },

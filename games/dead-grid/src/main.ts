@@ -245,8 +245,8 @@ async function main(): Promise<void> {
 
   afterReset();
 
-  // Low-detail 3D view (button "3D" or key "3"): reads the kernel views of the window on screen.
-  mountView3dToggle(ui, () => ({ views: sim.stream.views, gridW: sim.gridW, gridH: sim.gridH, bases: sim.readBases() }));
+  // Low-detail 3D view (button "3D" or key "V"): reads the kernel views of the window on screen.
+  mountView3dToggle(ui, () => (streamer?.isVisiting ? null : { views: sim.stream.views, gridW: sim.gridW, gridH: sim.gridH, bases: sim.readBases() }));
 
   window.__deadGrid = { sim, viewport, hud };
 
@@ -280,6 +280,14 @@ async function main(): Promise<void> {
     lastTime = now;
 
     viewport.stepKeyboardPan(dt);
+
+    // A visit to an off-screen chunk block holds the kernel (cleared, or holding the far block) while it waits
+    // for the encode worker. Stepping or drawing it then flashes an empty map and ticks an empty window, so hold
+    // the last frame on screen until the camera window is back.
+    if (streamer?.isVisiting) {
+      requestAnimationFrame(frame);
+      return;
+    }
 
     // Open World: slide the kernel window toward the camera before stepping the sim.
     if (streamer) {

@@ -18,6 +18,7 @@ npm test -w games/dead-grid           # Run Vitest simulation tests
 - **Zoom**: Mouse wheel (zooms toward cursor) or 2-finger pinch
 - **Time Warp**: `Space` (Pause/Resume), `0.1x` / `0.25x` / `0.5x` slow-mo, `1`–`4` (`1x`, `5x`, `15x`, `40x`)
 - **Recenter**: `R` or `H`
+- **3D view**: `V` or the `3D` button (top right)
 
 ## Features
 

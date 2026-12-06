@@ -275,6 +275,11 @@ export class WindowStreamer {
     }
   }
 
+  /** True while a visit holds the kernel: it is cleared or holds another block, so do not step or draw it. */
+  get isVisiting(): boolean {
+    return this.visiting;
+  }
+
   get visitCount(): number {
     return this.visits;
   }

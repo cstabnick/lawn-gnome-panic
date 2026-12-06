@@ -1,0 +1,50 @@
+{
+  "pieces": [
+    {
+      "id": "seed-1", "kind": "waypost", "loc": "soaks",
+      "a": [-28, 4.031, 0], "rot": 0, "msg": 3, "wear": 20, "builtDay": 0,
+      "by": { "id": "carrier-teasel", "name": "Teasel Ropewell", "look": "g1.t1OIBN.A" },
+      "origin": "shared", "tips": 0
+    },
+    {
+      "id": "seed-2", "kind": "plank", "loc": "soaks",
+      "a": [-117, 3.879, 50.95], "b": [-117, 3.878, 53.05], "rot": 0, "wear": 40, "builtDay": 0,
+      "by": { "id": "carrier-madder", "name": "Madder Pegbag", "look": "g1.h1OIBN.A" },
+      "origin": "shared", "tips": 0
+    },
+    {
+      "id": "seed-3", "kind": "rope", "loc": "soaks",
+      "a": [-26, 3.775, 14], "b": [-19, 0.733, 14], "rot": 0, "wear": 15, "builtDay": 0,
+      "by": { "id": "carrier-vetch", "name": "Vetch Lanternby", "look": "g1.41OIBN.A" },
+      "origin": "shared", "tips": 0
+    },
+    {
+      "id": "seed-4", "kind": "waypost", "loc": "spillford",
+      "a": [33, 1.5, 12], "rot": 0, "msg": 2, "wear": 20, "builtDay": 0,
+      "by": { "id": "carrier-teasel", "name": "Teasel Ropewell", "look": "g1.t1OIBN.A" },
+      "origin": "shared", "tips": 0
+    },
+    {
+      "id": "seed-5", "kind": "ladder", "loc": "cobblestair",
+      "a": [84, 10.976, -41.6], "b": [84, 9.512, -40.2], "rot": 0, "wear": 0, "builtDay": 0,
+      "by": { "id": "carrier-madder", "name": "Madder Pegbag", "look": "g1.h1OIBN.A" },
+      "origin": "shared", "tips": 0
+    },
+    {
+      "id": "seed-6", "kind": "waypost", "loc": "cobblestair",
+      "a": [85, 14.5, -60], "rot": 0, "msg": 5, "wear": 20, "builtDay": 0,
+      "by": { "id": "carrier-vetch", "name": "Vetch Lanternby", "look": "g1.41OIBN.A" },
+      "origin": "shared", "tips": 0
+    }
+  ],
+  "salvage": [
+    [-74, -68, "twig", 1],
+    [-77, -72, "twig", 1],
+    [-72, -73, "twig", 1],
+    [-130, 60, "twig", 1],
+    [-133, 66, "twig", 1],
+    [-8, 8, "stone", 1],
+    [6, 10, "stone", 1],
+    [66, -14, "stone", 1]
+  ]
+}

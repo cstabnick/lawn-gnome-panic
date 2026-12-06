@@ -5,7 +5,7 @@ kind: person
 tier: game
 setting: the-yard
 status: canon
-games: [snigms]
+games: [snigms, homeward-gnome]
 sources: [games/snigms/src/people.ts, games/snigms/src/data/levels/town.level.json]
 related: [snigms-town, snigms-households, chervil-hammerclod, mallow-clayfoot, wren-splitwell, tall-ones]
 ---
@@ -19,6 +19,7 @@ one.
 - "Got one for you. Does not say who it is from. They never do."
 
 ## In the games
+- Homeward Gnome: at the Pothouse Post in the mornings, handing the town's letters to the carrier.
 - Snigms: the post office from 07:00 to 15:00, the square until 17:00, then the park until 20:00.
 - Nettle is the one neighbour who knows the bills come in, and says so without saying who posts them.
 

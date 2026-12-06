@@ -1,0 +1,12 @@
+{
+  "title": "Loaded walk in the Soaks: the hod wobbles, lean with Q and E to recover",
+  "url": "http://localhost:5212/",
+  "setup": { "nosave": true, "hod": true, "loc": "soaks" },
+  "warmup": 3,
+  "duration": 5.5,
+  "steps": [
+    { "t": 0.2, "hold": "forward", "for": 4.8 },
+    { "t": 1.2, "hold": "KeyQ", "for": 0.8 },
+    { "t": 2.6, "hold": "KeyE", "for": 0.8 }
+  ]
+}

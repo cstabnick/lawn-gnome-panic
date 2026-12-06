@@ -247,6 +247,13 @@ import { GTA_BODEGA_SHOP } from './gta-bodega-shop';
 import { GTA_UNDERSPAN_STRUNG } from './gta-underspan-strung';
 import { GTA_GUTTER_BOWLS_WALL } from './gta-gutter-bowls-wall';
 import { GNOME_CINEMA } from './gnome-cinema';
+import { HOMEWARD_GEAR } from './homeward-gnome-gear';
+import { HOMEWARD_PIECES_A } from './homeward-gnome-pieces-a';
+import { HOMEWARD_PIECES_B } from './homeward-gnome-pieces-b';
+import { HOMEWARD_SCENERY_A } from './homeward-gnome-scenery-a';
+import { HOMEWARD_SCENERY_B } from './homeward-gnome-scenery-b';
+import { HOMEWARD_REWARDS } from './homeward-gnome-rewards';
+import { HOMEWARD_REWARDS_NECK } from './homeward-gnome-rewards-neck';
 
 export const CATALOG: readonly PrefabDef[] = [
   ...WEAPONS, ...ARMOR, ...CONSUMABLES, ...MATERIALS, ...TRINKETS, ...DOCUMENTS, ...TOOLS, ...FURNITURE, ...PROPS, ...BOWLING, ...CASINO, ...GNOMEOKEMON,
@@ -303,4 +310,5 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_CITY_HALL, ...GTA_DOUBLE_POT, ...GTA_CONDEMNED, ...GTA_SURVEY_KIT,
   ...GTA_TURFTON_HOMES, ...GTA_SAUCER_COURT_KIT, ...GTA_BODEGA_SHOP, ...GTA_UNDERSPAN_STRUNG, ...GTA_GUTTER_BOWLS_WALL,
   ...GNOME_CINEMA,
+  ...HOMEWARD_GEAR, ...HOMEWARD_PIECES_A, ...HOMEWARD_PIECES_B, ...HOMEWARD_SCENERY_A, ...HOMEWARD_SCENERY_B, ...HOMEWARD_REWARDS, ...HOMEWARD_REWARDS_NECK,
 ];

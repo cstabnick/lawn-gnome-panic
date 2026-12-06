@@ -25,8 +25,10 @@ export function formatStreamStats(s: StreamStats): string[] {
 
 const CARD_CSS = [
   'position: fixed',
-  'top: calc(64px + env(safe-area-inset-top, 0px))',
-  'left: calc(10px + env(safe-area-inset-left, 0px))',
+  // Bottom-centre: clear of the top HUD rows and both side columns on desktop and phone.
+  'bottom: calc(12px + env(safe-area-inset-bottom, 0px))',
+  'left: 50%',
+  'transform: translateX(-50%)',
   'max-width: min(280px, calc(100vw - 20px))',
   'pointer-events: none',
   'z-index: 5',
@@ -51,7 +53,7 @@ export class StreamPanel {
   private readonly statusEl: HTMLDivElement;
   private stats: StreamStats | null = null;
   private status: string | null = null;
-  private collapsed = false;
+  private collapsed = true; // starts collapsed so it never covers the HUD
 
   constructor(parent: HTMLElement) {
     this.card = document.createElement('div');

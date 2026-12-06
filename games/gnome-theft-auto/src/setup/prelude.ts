@@ -1,7 +1,7 @@
 // W4-10b: the returning-player setup that plays before a quest intro. A tiny SceneScript (one establishing shot, one or
 // two caption lines) built from the intro scene's own stage and first speaker, played on the normal director, so its
 // Skip button is the one-tap skip and its onDone goes straight to the real scene. Rules live in rule.ts; no new UI.
-import type { CamShot, SceneScript, Step } from '../cutscene/script';
+import type { CamShot, SceneScript, ScriptActor, Step } from '../cutscene/script';
 import { introFor } from '../cutscene/castIntros';
 import { setupFor, setupLinesFor, type SceneTier } from './rule';
 
@@ -63,6 +63,22 @@ function shotFor(script: SceneScript, sp: ReturnType<typeof firstSpeaker>): CamS
   return { kind: 'dolly', from: [x + fx * 14, 6, z + fz * 14], to: [x + fx * 10, 4, z + fz * 10], look: [x, 1.2, z], s: SHOT_SECONDS };
 }
 
+/** Ids of the actors a shot names (who, toward, over). */
+export function shotActorIds(shot: CamShot): string[] {
+  const s = shot as { who?: string; toward?: string; over?: string };
+  return [s.who, s.toward, s.over].filter((x): x is string => typeof x === 'string');
+}
+
+/** The scene's own actor definitions for every id the authored shot names, so a framed speaker exists in the setup. */
+function actorsForShot(script: SceneScript, shot: CamShot): ScriptActor[] {
+  const out: ScriptActor[] = [];
+  for (const id of new Set(shotActorIds(shot))) {
+    const a = (script.actors ?? []).find((x) => x.id === id);
+    if (a) out.push({ ...a, hidden: false });
+  }
+  return out;
+}
+
 /** The setup scene for `info`, with its text lines; null when there is nothing to show. Pure apart from `placeAt`. */
 export function buildSetupScript(info: SetupInfo, lines: ReturnType<typeof setupLinesFor>, placeAt: SetupGateDeps['placeAt']): SceneScript | null {
   if (!lines.lines.length) return null;
@@ -85,6 +101,7 @@ export function buildSetupScript(info: SetupInfo, lines: ReturnType<typeof setup
   return {
     id: `setup-${info.script.id}`,
     stage: info.script.stage,
+    ...(authored ? { actors: actorsForShot(info.script, authored.shot) } : {}),
     skippable: true,
     world: 'paused',
     fadeIn: 0.5,

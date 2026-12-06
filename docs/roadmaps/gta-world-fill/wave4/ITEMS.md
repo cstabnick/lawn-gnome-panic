@@ -56,7 +56,7 @@ Dependencies: W4-6 can start now. W4-7 and W4-8 start after W4-5 is merged (they
 
 Dependencies: W4-18 can start now. W4-17 starts after W4-11 merges.
 
-| W4-10a rule module and tests (pure: gap threshold 24 h / 72 h, once per session, binge case, finished-quest case) | from W4-10 plan | Sonnet lead | new `src/setup/rule.ts` and `src/setup/rule.test.ts` | the rule module passes its tests; no wiring yet | not started |
+| W4-10a rule module and tests (pure: gap threshold 24 h / 72 h, once per session, binge case, finished-quest case) | from W4-10 plan | Sonnet lead | new `src/setup/rule.ts` and `src/setup/rule.test.ts` | the rule module passes its tests; no wiring yet | done |
 | W4-10b director prelude and one-tap skip of only the setup | from W4-10 plan | Sonnet lead | `src/cutscene/` (prelude hook only) | a setup plays before the first scene after the gap, skippable with one tap, never repeated in a session | not started |
 | W4-10c wiring in app, quests and the position save, plus the Options toggle | from W4-10 plan | Sonnet lead | `src/app.ts` (position block, read before the write), `src/quests.ts`, `src/positionSave.ts`, the options registry | reads the timestamp from the existing `gta-position-v1` key before it is overwritten; Options toggle turns the feature off | not started |
 | W4-10d hand-authored setups for the 15 tier-1 scenes | from W4-10 plan | Sonnet lead | `src/cutscene/scenes/story/` (setup beats only) | each of the 15 tier-1 scenes has an establishing shot and a who-card line | not started |

@@ -3,16 +3,20 @@
 // The lift kiosk on the slab (buildDoublePotRoof) and the "Take the lift down" spot (installDoublePotRoofLift).
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
+import { textPlate } from '../../homes/pieces';
 import { defineInterior } from '../registry';
 import { addInteractSpot } from '../../interactables';
 import { enterInterior } from '../runtime';
 
 export const DOUBLE_POT_INTERIOR = 'double-pot-sales';
 /**
- * Where the lift puts the player on the slab (world, y = slab top): 5.5 m in front of the kiosk's door, facing north
- * toward the helipad, so the follow camera (about 4.6 m behind) sits in the open between the player and the kiosk.
+ * Where the lift puts the player on the slab (world, y = slab top): 5.5 m north of the kiosk's door, standing at slab
+ * height and turned south (yaw 0) to the slot's open end, so the first view is the city. The follow camera (about 4.6 m
+ * behind) sits in the open between the player and the helipad.
  */
-export const DOUBLE_POT_ROOF_ARRIVAL = { x: 120, y: 9, z: -77.5, yaw: Math.PI } as const;
+export const DOUBLE_POT_ROOF_ARRIVAL = { x: 120, y: 9, z: -77.5, yaw: 0 } as const;
+/** The helipad pad on the slab (rooftopsBuild.ts: 12 m square, centred here). */
+const PAD = { x: 120, z: -92, half: 6 } as const;
 /** The lift kiosk's footprint on the slab (world): against the south parapet, its door on the north face. `top` is its roof y. */
 export const DOUBLE_POT_ROOF_KIOSK = { minX: 118.8, maxX: 121.2, minZ: -72.0, maxZ: -70.0, top: 11.7 } as const;
 /** The "Take the lift down" spot, just in front of the kiosk door. */
@@ -55,6 +59,31 @@ export function buildDoublePotRoof(scene: THREE.Scene): void {
   obj.rotation.y = Math.PI;
   scene.add(obj);
   installDoublePotRoofLift();
+  dressHelipadSlot(scene);
+}
+
+/**
+ * G1 N2: the pad reads as a landing slot. A windsock on a pole beside it, four red edge lights on its corners and a
+ * plate on its south edge facing the arrival. Visual only, nothing is solid.
+ */
+function dressHelipadSlot(scene: THREE.Scene): void {
+  const sock = buildPrefab('windsock-mast', { lights: false });
+  sock.position.set(PAD.x + PAD.half + 1.5, DOUBLE_POT_ROOF_LIFT.y, PAD.z);
+  sock.name = 'double-pot-windsock';
+  scene.add(sock);
+  for (const dx of [-PAD.half + 0.5, PAD.half - 0.5]) {
+    for (const dz of [-PAD.half + 0.5, PAD.half - 0.5]) {
+      const light = buildPrefab('runway-edge-light', { tint: 0xff2b2b, lights: false });
+      light.position.set(PAD.x + dx, DOUBLE_POT_ROOF_LIFT.y, PAD.z + dz);
+      light.name = 'double-pot-helipad-edge-light';
+      scene.add(light);
+    }
+  }
+  const plate = textPlate('THORNE HELIPAD · HOVER WITH CONFIDENCE', PAD.x, DOUBLE_POT_ROOF_LIFT.y + 0.9, PAD.z + PAD.half + 0.6, 0, {
+    w: 6, h: 0.7, bg: 0x1d2a3a, fg: 0xf2c14e,
+  });
+  plate.name = 'double-pot-helipad-plate';
+  scene.add(plate);
 }
 
 defineInterior({

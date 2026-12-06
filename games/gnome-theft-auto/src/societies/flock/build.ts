@@ -142,37 +142,30 @@ export function planWadersRest(): WadersPlacement[] {
   // A tipped-over cup of reed tea beside the stool (the stool itself is built separately, on its side).
   put('reed-tea-cup', -1191, -698, 0);
 
-  // The reed wall: three rows deep round the whole site edge, wobbling, broken only at the gate lane.
+  // The reed bed: three staggered ranks round the whole site edge (front rank 0.8 m in, 1.2 m apart across, 1.9 m along),
+  // the back rank tallest, wobbling, broken only at the gate lane. Count is about the old four-row wall's, so GR9 holds.
   const width = site.maxX - site.minX, depth = site.maxZ - site.minZ;
   let n = 0;
-  const clump = (x: number, z: number): void => {
+  const clump = (x: number, z: number, rank: number): void => {
     n++;
     if (reedBlocked(x, z)) return;
     const bul = n % 3 === 0;
     put(bul ? 'bulrush-clump' : 'reed-clump', x, z, hash(n, 3) * Math.PI * 2, 0, undefined,
-      (bul ? 1.1 : 0.95) + hash(n, 4) * 0.25);
+      0.85 + rank * 0.2 + (bul ? 0.15 : 0) + hash(n, 4) * 0.3);
   };
-  for (let row = 0; row < 4; row++) {
-    const inset = 1.3 + row * 1.8;
+  for (let row = 0; row < 3; row++) {
+    const inset = 0.8 + row * 1.2;
     for (let side = 0; side < 4; side++) {
       const len = side % 2 === 0 ? width : depth;
-      for (let t = inset; t < len - inset; t += 2.3) {
-        const along = t + (hash(n, 1) - 0.5) * 1.6;
-        const d = Math.max(0.6, inset + Math.sin(along * 0.07 + side * 1.3 + row) * 1.3 + (hash(n, 2) - 0.5) * 1.2);
-        if (side === 0) clump(site.minX + along, site.minZ + d);
-        else if (side === 1) clump(site.maxX - d, site.minZ + along);
-        else if (side === 2) clump(site.minX + along, site.maxZ - d);
-        else clump(site.minX + d, site.minZ + along);
+      for (let t = inset + (row % 2) * 0.95; t < len - inset; t += 1.9) {
+        const along = t + (hash(n, 1) - 0.5) * 1.2;
+        const d = Math.max(0.6, inset + Math.sin(along * 0.07 + side * 1.3 + row) * 1.0 + (hash(n, 2) - 0.5) * 0.8);
+        if (side === 0) clump(site.minX + along, site.minZ + d, row);
+        else if (side === 1) clump(site.maxX - d, site.minZ + along, row);
+        else if (side === 2) clump(site.minX + along, site.maxZ - d, row);
+        else clump(site.minX + d, site.minZ + along, row);
       }
     }
-  }
-  // A few clumps just inside the wall; the middle stays open.
-  for (let i = 0; i < 40; i++) {
-    const side = i % 4, u = 12 + hash(i, 5) * (180 - 24), d = 9.5 + hash(i, 6) * 6;
-    if (side === 0) clump(site.minX + u, site.minZ + d);
-    else if (side === 1) clump(site.maxX - d, site.minZ + u);
-    else if (side === 2) clump(site.minX + u, site.maxZ - d);
-    else clump(site.minX + d, site.minZ + u);
   }
 
   // The gate lane: low reed fences either side of the gap, the bell post at the north row's east end.

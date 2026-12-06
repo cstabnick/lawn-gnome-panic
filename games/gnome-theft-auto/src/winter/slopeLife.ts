@@ -130,6 +130,8 @@ export function buildSlopeLife(parent: THREE.Object3D): SlopeLife {
     pane(-4.84, 1.5, lz, -half, 1.0, 0.7);
   }
   for (const lx of [-3, 0, 3]) pane(lx, 1.5, -3.34, Math.PI, 1.0, 0.7);
+  // The front windows: the prefab's own panes are dark glass (they glowed yellow at noon); these warm up at dusk.
+  for (const lx of [-3, 3]) pane(lx, 1.5, 3.34, 0, 1.0, 0.7);
   const nightF = (): number => {
     const m = panes[0]?.material as THREE.MeshBasicMaterial | undefined;
     return m ? Math.min(1, Math.max(0, (m.color.r - 0.23) / 0.77)) : 0;

@@ -308,8 +308,29 @@ export function buildUnderspan(scene: THREE.Scene, boxes: Box[]): void {
     strung.add(earth);
   }
   // Oil stains and sawdust: discs draped over the terrain, on the decal layer.
-  const oilMat = flatLayer(new THREE.MeshLambertMaterial({ color: 0x1d1b19 }), LAYER.decal);
+  // Oil: dark brown at half opacity (it soaks in; it does not read as a hole), on an irregular edge.
+  const oilMat = flatLayer(new THREE.MeshLambertMaterial({ color: 0x3b2817, transparent: true, opacity: 0.5, depthWrite: false }), LAYER.decal);
   const dustMat = flatLayer(new THREE.MeshLambertMaterial({ color: 0xd8bf8a }), LAYER.decal);
+  const stain = (x: number, z: number, r: number, mat: THREE.Material, name: string): void => {
+    const n = 16;
+    const pos: number[] = [x, 0, z];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const rr = r * (0.7 + 0.3 * hash(x + i * 0.37, z + r));
+      const wx = x + Math.cos(a) * rr, wz = z + Math.sin(a) * rr;
+      pos.push(wx, heightAt(wx, wz) + 0.05, wz);
+    }
+    pos[1] = heightAt(x, z) + 0.05;
+    const idx: number[] = [];
+    for (let i = 0; i < n; i++) idx.push(0, 1 + ((i + 1) % n), 1 + i);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat);
+    m.name = name;
+    strung.add(m);
+  };
   const disc = (x: number, z: number, r: number, mat: THREE.Material, name: string): void => {
     const g = new THREE.CircleGeometry(r, 14);
     g.rotateX(-Math.PI / 2);
@@ -330,7 +351,10 @@ export function buildUnderspan(scene: THREE.Scene, boxes: Box[]): void {
     [575, -23.5, 1.0], [579, -20.5, 0.7], [567, -13.5, 1.2], [574, -4.5, 0.9], [564, -9, 0.8],
     [589, -4, 0.8], [583, -42, 1.0], [595, -30, 0.9], [568.5, -28.5, 0.6],
   ];
-  oil.forEach(([x, z, r], i) => disc(x, z, r, oilMat, `underspan-oil-${i}`));
+  // Fewer near the walk in from the west to the workshop door and Hogweed (z -18): none within 6 m of that line.
+  const WALK_Z = -18;
+  oil.filter(([x, z]) => x > 586 || Math.abs(z - WALK_Z) >= 6)
+    .forEach(([x, z, r], i) => stain(x, z, r, oilMat, `underspan-oil-${i}`));
   dust.forEach(([x, z, r], i) => disc(x, z, r, dustMat, `underspan-sawdust-${i}`));
 
   // Cables and ropes: thin single-mesh tubes (a prefab cannot express a curve between two points).

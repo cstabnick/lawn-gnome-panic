@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LOBBY_H, TILE_W, box, colored, quad, type Facing } from './kit';
 import { signUv } from './signAtlas';
+import { MEGA_BLOCK } from '../city/megaBlock';
 import type { Mass, TowerGeoms, TowerSpec, TowerStyle } from './types';
 
 /** Outward normal of each face. */
@@ -30,8 +31,13 @@ export function buildStreetLevel(
   const front: Facing = Math.abs(spec.x) > Math.abs(spec.z) ? (spec.x > 0 ? 'nx' : 'px') : (spec.z > 0 ? 'nz' : 'pz');
   let boxes = 0;
   const add = (g: THREE.BufferGeometry): void => { if (boxes < 40) { out.trim.push(g); boxes++; } };
+  // A Double Pot half (city/megaBlock.ts) has no awnings or canopy: its foot stands 0.66 m proud of the facade, so they
+  // would hang over nothing. The foot's own street dressing lives in city/megaBlock.ts.
+  const pot = [MEGA_BLOCK.west, MEGA_BLOCK.east].some((r) => spec.x >= r.minX && spec.x <= r.maxX && spec.z >= r.minZ && spec.z <= r.maxZ);
 
-  if (style.lobby === 'shops') {
+  if (pot) {
+    // no ground-floor awnings or canopy
+  } else if (style.lobby === 'shops') {
     // One tilted awning per window bay, colours alternating, wall edge 0.05 inside the wall at y 3.6.
     for (const f of FACES) {
       const fc = face(ground, f);

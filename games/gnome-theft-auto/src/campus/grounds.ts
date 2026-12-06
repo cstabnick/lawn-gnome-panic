@@ -530,7 +530,8 @@ export function buildCampusGrounds(scene: THREE.Scene, boxes: Box[]): void {
     const head = new THREE.SphereGeometry(r, 8, 6);
     head.translate(x, g(x, z) + headY, z);
     heads.push(head);
-    root.add(lightPool(x, g(x, z) + 0.02, z, 4.5));
+    // G5#13: a wider, brighter decal pool so the quad's lamps light the grass round them, not just a dot.
+    root.add(lightPool(x, g(x, z) + 0.02, z, 6.5, 0xffd08a, 0.85));
   };
   for (const [x, z] of euroLamps) { add({ prefab: 'euro-lamp-post', x, z, yaw: 0, solid: false }); lampLight(x, z, 3.9, 0.1); }
   for (const [x, z] of gardenLamps) { add({ prefab: 'garden-lamp-post', x, z, yaw: 0, solid: false }); lampLight(x, z, 1.78, 0.13); }

@@ -1,6 +1,9 @@
 // Dev URL flags (?loc, ?job, ?day, ?clock, ?rain, ?god, ?nosave, ?touch, ?seed, ?quality, ?pieces, ?hod) and how they set the sim.
-import { DAY_LEN, PIECES } from './config';
-import { SPAWN } from './world/locations';
+import { DAY_LEN, JOBS, PIECES } from './config';
+import { PLACES, SPAWN } from './world/locations';
+import { createBus } from './events';
+import { onJobTaken } from './rules/story';
+import { takeJob, trustAfter } from './rules/jobs';
 import { JOB_IDS, PIECE_KINDS, type JobId, type LocationId, type PieceKind, type Piece, type Sim, type Terrain, type Vec3 } from './types';
 import type { Quality } from './view/types';
 
@@ -70,7 +73,20 @@ export function applyDevFlags(sim: Sim, t: Terrain, f: DevFlags): void {
   if (f.clock !== null) sim.world.clock = f.clock;
   if (f.rain) sim.world.weather.spells = [{ kind: 'rain', start: 0, end: DAY_LEN }];
   if (f.god) sim.god = true;
-  // job: E2.4 (mark earlier jobs done, teleport to giverAt, takeJob)
+  if (f.job !== null) {
+    // Every earlier job counts as 'hatOff' delivered, with its trust applied; Comfrey follows via stepNpcs.
+    const w = sim.world;
+    for (const id of JOB_IDS) {
+      if (id === f.job) break;
+      w.jobs.done[id] = 'hatOff';
+      const to = JOBS[id].to;
+      w.trust[to] = trustAfter(w.trust[to] ?? 0, 'hatOff');
+    }
+    const at = PLACES[JOBS[f.job].giverAt];
+    sim.carrier.pos = [at[0], t.heightAt(at[0], at[1]), at[1]];
+    takeJob(sim, t, f.job);
+    if (f.job === 'd5') onJobTaken(sim, 'd5', createBus());
+  }
 
   if (f.pieces) {
     PIECE_KINDS.forEach((kind, i) => {

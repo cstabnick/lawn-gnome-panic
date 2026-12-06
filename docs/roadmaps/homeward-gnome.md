@@ -187,13 +187,13 @@ Status: `not started` -> `running` -> `done` (checks passed) / `blocked` (reason
 | L2 | Lore: people, faction, terms, ruling | E1 | sonnet | person/faction/term entries, two existing entries, rulings.md | done | |
 | L3 | Dialogue lines | E1 | sonnet | src/data/lines.ts | done | |
 | P1 | Cloud save game id | E1 | sonnet | common.proto + regenerated code, save_test.go | done | server redeploy needed afterwards |
-| E2.1 | Shared seed pieces and salvage | E2 | haiku | data/shared-seed.json, rules/seed.ts | not started | port 5260 |
-| E2.2 | Cloud save slot | E2 | haiku | cloud.ts | not started | needs P1 |
-| E2.3 | Achievements | E2 | haiku | packages/achievements catalog, achievements.ts | not started | |
-| E2.4 | Delivery chain: dev params and scenario tests | E2 | haiku | dev.ts, scenario.test.ts, chain.test.ts | not started | port 5261 |
-| E2.7 | README and index | E2 | haiku | game README, AGENT_INDEX row | not started | |
-| E2.5 | End-to-end check and fixes | E2 | sonnet | any file (runs alone) | not started | after E2.1-E2.4, E2.7 |
-| E2.6 | Demo GIFs | E2 | haiku | demos/*.json | not started | after E2.5; planner uploads via media-upload MCP |
+| E2.1 | Shared seed pieces and salvage | E2 | haiku | data/shared-seed.json, rules/seed.ts | done | six pieces validate unmoved |
+| E2.2 | Cloud save slot | E2 | haiku | cloud.ts | done | HOMEWARD_GNOME id present |
+| E2.3 | Achievements | E2 | haiku | packages/achievements catalog, achievements.ts | done | tracker has no `game` option; game id on catalog rows |
+| E2.4 | Delivery chain: dev params and scenario tests | E2 | haiku | dev.ts, scenario.test.ts, chain.test.ts | done | D1 scenario needs stand-still rests (369 s unrested vs 300 par) |
+| E2.7 | README and index | E2 | haiku | game README, AGENT_INDEX row | done |  |
+| E2.5 | End-to-end check and fixes | E2 | sonnet | any file (runs alone) | done | no files changed; tuning open: braced 30 kg knife edge, D1 braced pace, landscape nameplate |
+| E2.6 | Demo GIFs | E2 | haiku | demos/*.json | done | GIFs in games/homeward-gnome/demos/out/; planner uploads |
 | E3.0 | Slice scaffold and entry split | E3 | planner | new-mini output, main.ts/app.ts split, stubs | not started | |
 | E3.1 | Slice rules and the course | E3 | haiku | minigames/parcel-dash.ts, minigames/course.ts | not started | |
 | E3.2 | Slice view | E3 | haiku | minigames/parcel-dash-view.ts | not started | port 5262 |

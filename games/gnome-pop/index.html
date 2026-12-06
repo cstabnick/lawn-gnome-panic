@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <title>Gnome Pop</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #1d2b16; overflow: hidden; touch-action: manipulation; }
+      body {
+        display: flex; flex-direction: row; box-sizing: border-box;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        font-family: system-ui, sans-serif; color: #f3f0e0;
+      }
+      #game { flex: 1 1 auto; min-width: 0; min-height: 0; position: relative; }
+      #ui { flex: 0 0 260px; min-height: 0; position: relative; overflow-y: auto; }
+      @media (orientation: portrait) {
+        body { flex-direction: column; }
+        #ui { flex: 0 0 auto; max-height: 45%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="ui"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

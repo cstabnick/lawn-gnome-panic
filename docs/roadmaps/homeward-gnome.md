@@ -194,6 +194,6 @@ Status: `not started` -> `running` -> `done` (checks passed) / `blocked` (reason
 | E2.7 | README and index | E2 | haiku | game README, AGENT_INDEX row | done |  |
 | E2.5 | End-to-end check and fixes | E2 | sonnet | any file (runs alone) | done | no files changed; tuning open: braced 30 kg knife edge, D1 braced pace, landscape nameplate |
 | E2.6 | Demo GIFs | E2 | haiku | demos/*.json | done | GIFs in games/homeward-gnome/demos/out/; planner uploads |
-| E3.0 | Slice scaffold and entry split | E3 | planner | new-mini output, main.ts/app.ts split, stubs | not started | |
-| E3.1 | Slice rules and the course | E3 | haiku | minigames/parcel-dash.ts, minigames/course.ts | not started | |
-| E3.2 | Slice view | E3 | haiku | minigames/parcel-dash-view.ts | not started | port 5262 |
+| E3.0 | Slice scaffold and entry split | E3 | planner | new-mini output, main.ts/app.ts split, stubs | done | scaffold by planner |
+| E3.1 | Slice rules and the course | E3 | haiku | minigames/parcel-dash.ts, minigames/course.ts | done | |
+| E3.2 | Slice view | E3 | haiku | minigames/parcel-dash-view.ts | done | port 5262 |

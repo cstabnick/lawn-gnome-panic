@@ -20,7 +20,8 @@
     "@lawn/oakcount": "*",
     "@lawn/prefabs": "*",
     "@lawn/procedural": "*",
-    "three": "0.187.0"
+    "three": "0.187.0",
+    "@lawn/party": "*"
   },
   "devDependencies": {
     "@types/three": "0.187.0",

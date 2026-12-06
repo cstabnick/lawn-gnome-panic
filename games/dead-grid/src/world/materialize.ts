@@ -1,17 +1,21 @@
-// Materialises one 1024x1024 region of the open world into kernel-ready tile buffers.
-// Pure and deterministic: a function of (world, rx, ry) only. Order of painting:
-// terrain, settlement ground, macro roads, city streets, lots, trees, herds.
+// Materialises the open world into kernel-ready tile buffers: 512x512 chunks, and 1024x1024 regions
+// stitched from four chunks. Pure and deterministic: a function of (world, cx, cy) or (world, rx, ry) only.
+// Order of painting per chunk: terrain, settlement ground, macro roads, city streets, lots, trees, herds.
 import { placeHerds } from './fauna';
 import { placeTrees } from './flora';
 import { layoutCity } from './city';
+import { nodesInRect } from './spatial';
 import { roadsInRect, traceRoad } from './roads';
 import { sampleTerrain } from './terrain';
 import { ROAD_WIDTH, T, forEachRoadTile } from './tiles';
 import type { CityLayout, Lot, MacroWorld, RegionTiles, RoadEdge, SettlementKind, SettlementNode } from './types';
 
-const SIZE = 1024;
+const CHUNK = 512;
+const REGION = 1024;
+/** Max city layouts kept per world (LRU). */
+const LAYOUT_CACHE_MAX = 64;
 
-/** Per-world cache: layoutCity runs once per settlement node. */
+/** Per-world LRU cache: layoutCity runs once per settlement node. Map order is recency (oldest first). */
 const layoutCache = new WeakMap<MacroWorld, Map<number, CityLayout>>();
 
 function cityLayoutCached(w: MacroWorld, nodeId: number): CityLayout {
@@ -20,11 +24,18 @@ function cityLayoutCached(w: MacroWorld, nodeId: number): CityLayout {
     m = new Map();
     layoutCache.set(w, m);
   }
-  let layout = m.get(nodeId);
-  if (!layout) {
-    layout = layoutCity(w, nodeId);
-    m.set(nodeId, layout);
+  const hit = m.get(nodeId);
+  if (hit) {
+    m.delete(nodeId);
+    m.set(nodeId, hit);
+    return hit;
   }
+  const layout = layoutCity(w, nodeId);
+  if (m.size >= LAYOUT_CACHE_MAX) {
+    const oldest = m.keys().next();
+    if (!oldest.done) m.delete(oldest.value);
+  }
+  m.set(nodeId, layout);
   return layout;
 }
 
@@ -40,22 +51,28 @@ function isSettlementGround(t: number): boolean {
   return t === T.TOWN || t === T.CITY || t === T.MILITARY || t === T.INDUSTRIAL;
 }
 
-/** Region-local index of a world tile, or -1 when it lies outside the region. */
+/** Local index of a world tile in `out`, or -1 when it lies outside the buffer. */
 function indexOf(out: RegionTiles, wx: number, wy: number): number {
   const lx = wx - out.originX;
   const ly = wy - out.originY;
-  if (lx < 0 || ly < 0 || lx >= SIZE || ly >= SIZE) return -1;
-  return ly * SIZE + lx;
+  if (lx < 0 || ly < 0 || lx >= out.size || ly >= out.size) return -1;
+  return ly * out.size + lx;
 }
 
-/** Square [x-r, x+r] of a node touches the region's world rect. */
-function nodeTouchesRegion(n: SettlementNode, out: RegionTiles): boolean {
-  return (
-    n.x + n.radius >= out.originX &&
-    n.x - n.radius <= out.originX + SIZE - 1 &&
-    n.y + n.radius >= out.originY &&
-    n.y - n.radius <= out.originY + SIZE - 1
-  );
+function allocTiles(size: number, originX: number, originY: number): RegionTiles {
+  const n = size * size;
+  return {
+    size,
+    originX,
+    originY,
+    tile: new Uint8Array(n),
+    elevation: new Uint8Array(n),
+    water: new Uint8Array(n),
+    roadCond: new Uint8Array(n),
+    lots: [],
+    trees: [],
+    herds: [],
+  };
 }
 
 function paintSettlementGround(out: RegionTiles, n: SettlementNode): void {
@@ -63,14 +80,16 @@ function paintSettlementGround(out: RegionTiles, n: SettlementNode): void {
   const r2 = r * r;
   const ground = GROUND_TILE[n.kind];
   const dyMax = Math.ceil(r);
+  const xMax = out.originX + out.size - 1;
+  const yMax = out.originY + out.size - 1;
   for (let dy = -dyMax; dy <= dyMax; dy++) {
     const wy = n.y + dy;
-    if (wy < out.originY || wy >= out.originY + SIZE) continue;
+    if (wy < out.originY || wy > yMax) continue;
     const rem = r2 - dy * dy;
     if (rem < 0) continue;
     const half = Math.floor(Math.sqrt(rem));
     const x0 = Math.max(out.originX, n.x - half);
-    const x1 = Math.min(out.originX + SIZE - 1, n.x + half);
+    const x1 = Math.min(xMax, n.x + half);
     for (let wx = x0; wx <= x1; wx++) {
       const i = indexOf(out, wx, wy);
       if (i < 0) continue;
@@ -81,7 +100,7 @@ function paintSettlementGround(out: RegionTiles, n: SettlementNode): void {
   }
 }
 
-/** Paints a road edge's tiles inside the region. Settlement ground is kept as is when `keepGround` is set. */
+/** Paints a road edge's tiles inside the buffer. Settlement ground is kept as is when `keepGround` is set. */
 function paintEdge(
   out: RegionTiles,
   edge: RoadEdge,
@@ -102,17 +121,29 @@ function paintEdge(
   });
 }
 
-function lotInsideRegion(lot: Lot, out: RegionTiles): boolean {
+/** The lot's whole rect lies inside the buffer. */
+function lotWithin(lot: Lot, out: RegionTiles): boolean {
   const x1 = lot.x + lot.w - 1;
   const y1 = lot.y + lot.h - 1;
   return (
     lot.x >= out.originX &&
     lot.y >= out.originY &&
-    x1 <= out.originX + SIZE - 1 &&
-    y1 <= out.originY + SIZE - 1
+    x1 <= out.originX + out.size - 1 &&
+    y1 <= out.originY + out.size - 1
   );
 }
 
+/** The lot's rect shares at least one tile with the buffer. */
+function lotOverlaps(lot: Lot, out: RegionTiles): boolean {
+  return (
+    lot.x + lot.w - 1 >= out.originX &&
+    lot.x <= out.originX + out.size - 1 &&
+    lot.y + lot.h - 1 >= out.originY &&
+    lot.y <= out.originY + out.size - 1
+  );
+}
+
+/** Tests the lot's own rect in `out` for a street or road tile. Tiles outside `out` are ignored. */
 function lotHasRoad(lot: Lot, out: RegionTiles): boolean {
   for (let y = lot.y; y < lot.y + lot.h; y++) {
     for (let x = lot.x; x < lot.x + lot.w; x++) {
@@ -123,6 +154,27 @@ function lotHasRoad(lot: Lot, out: RegionTiles): boolean {
     }
   }
   return false;
+}
+
+/**
+ * A lot is blocked when a road crosses its rect. A lot wholly inside the chunk reads the chunk's own
+ * tiles (all streets of the touching nodes are already painted, so this is order independent). A lot
+ * that straddles the chunk edge is decided on a scratch buffer over its own rect, painted from every node
+ * touching that rect, so every chunk that holds a piece of it reaches the same answer.
+ */
+function lotBlockedByRoad(w: MacroWorld, lot: Lot, out: RegionTiles): boolean {
+  if (lotWithin(lot, out)) return lotHasRoad(lot, out);
+  const size = Math.max(lot.w, lot.h);
+  const scratch = allocTiles(size, lot.x, lot.y);
+  const x1 = lot.x + lot.w - 1;
+  const y1 = lot.y + lot.h - 1;
+  const nodes = nodesInRect(w, lot.x, lot.y, x1, y1);
+  for (const n of nodes) paintSettlementGround(scratch, n);
+  for (const edge of roadsInRect(w, lot.x, lot.y, x1, y1)) paintEdge(scratch, edge, T.ROAD, 200, true);
+  for (const n of nodes) {
+    for (const edge of cityLayoutCached(w, n.id).streets) paintEdge(scratch, edge, T.STREET, 255, false);
+  }
+  return lotHasRoad(lot, scratch);
 }
 
 function paintLot(out: RegionTiles, lot: Lot): void {
@@ -140,7 +192,7 @@ function paintLot(out: RegionTiles, lot: Lot): void {
 }
 
 export function regionOfWorldTile(wx: number, wy: number): { rx: number; ry: number } {
-  return { rx: Math.floor(wx / SIZE), ry: Math.floor(wy / SIZE) };
+  return { rx: Math.floor(wx / REGION), ry: Math.floor(wy / REGION) };
 }
 
 /** Region holding the largest-radius city node (ties: lowest id); the world centre region when there is no city. */
@@ -155,59 +207,45 @@ export function pickStartRegion(w: MacroWorld): { rx: number; ry: number } {
   return { rx: c, ry: c };
 }
 
-export function materializeRegion(w: MacroWorld, rx: number, ry: number): RegionTiles {
-  const originX = rx * SIZE;
-  const originY = ry * SIZE;
-  const out: RegionTiles = {
-    size: SIZE,
-    originX,
-    originY,
-    tile: new Uint8Array(SIZE * SIZE),
-    elevation: new Uint8Array(SIZE * SIZE),
-    water: new Uint8Array(SIZE * SIZE),
-    roadCond: new Uint8Array(SIZE * SIZE),
-    lots: [],
-    trees: [],
-    herds: [],
-  };
+/** Chunk (512x512) materializer. Pure function of (w, cx, cy). */
+export function materializeChunk(w: MacroWorld, cx: number, cy: number): RegionTiles {
+  const ox = cx * CHUNK;
+  const oy = cy * CHUNK;
+  const x1 = ox + CHUNK - 1;
+  const y1 = oy + CHUNK - 1;
+  const out = allocTiles(CHUNK, ox, oy);
 
-  // 2. Terrain.
+  // Terrain.
   sampleTerrain(w, out);
 
-  // 3. Settlement ground and their layouts.
-  const touching: SettlementNode[] = [];
-  for (const n of w.nodes) {
-    if (!nodeTouchesRegion(n, out)) continue;
-    touching.push(n);
-    paintSettlementGround(out, n);
+  // Settlement ground, macro roads, then every street of the touching nodes.
+  const touching = nodesInRect(w, ox, oy, x1, y1);
+  for (const n of touching) paintSettlementGround(out, n);
+  for (const edge of roadsInRect(w, ox, oy, x1, y1)) paintEdge(out, edge, T.ROAD, 200, true);
+  const layouts = touching.map((n) => cityLayoutCached(w, n.id));
+  for (const layout of layouts) {
+    for (const edge of layout.streets) paintEdge(out, edge, T.STREET, 255, false);
   }
 
-  // 4. Macro roads (not over settlement ground; streets are drawn there instead).
-  for (const edge of roadsInRect(w, originX, originY, originX + SIZE - 1, originY + SIZE - 1)) {
-    paintEdge(out, edge, T.ROAD, 200, true);
-  }
-
-  // 5 and 6. City streets and lots, per settlement node touching the region.
-  for (const n of touching) {
-    const layout = cityLayoutCached(w, n.id);
-    for (const edge of layout.streets) {
-      paintEdge(out, edge, T.STREET, 255, false);
-    }
+  // Lots: painted clipped to the chunk, listed by the chunk holding their top-left tile.
+  for (const layout of layouts) {
     for (const lot of layout.lots) {
-      if (!lotInsideRegion(lot, out)) continue;
-      if (lotHasRoad(lot, out)) continue;
-      out.lots.push({ ...lot, x: lot.x - originX, y: lot.y - originY });
+      if (!lotOverlaps(lot, out)) continue;
+      if (lotBlockedByRoad(w, lot, out)) continue;
       paintLot(out, lot);
+      if (lot.x >= ox && lot.x <= x1 && lot.y >= oy && lot.y <= y1) {
+        out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
+      }
     }
   }
 
-  // 7. Flora and fauna.
+  // Flora and fauna.
   placeTrees(w, out);
   placeHerds(w, out);
 
   // Invariant: standing water only on WATER/SWAMP tiles. Terrain water depth left on
   // any other tile (trees, roads, settlements) is cleared here.
-  const n = SIZE * SIZE;
+  const n = CHUNK * CHUNK;
   for (let i = 0; i < n; i++) {
     const t = out.tile[i];
     if (t !== T.WATER && t !== T.SWAMP) out.water[i] = 0;
@@ -216,19 +254,26 @@ export function materializeRegion(w: MacroWorld, rx: number, ry: number): Region
   return out;
 }
 
-/** Chunk (512x512) materializer. E0 stub (blank grass chunk); E2a replaces it. Pure function of (w, cx, cy). */
-export function materializeChunk(w: MacroWorld, cx: number, cy: number): RegionTiles {
-  const size = 512;
-  return {
-    size,
-    originX: cx * size,
-    originY: cy * size,
-    tile: new Uint8Array(size * size).fill(T.GRASS),
-    elevation: new Uint8Array(size * size).fill(128),
-    water: new Uint8Array(size * size),
-    roadCond: new Uint8Array(size * size),
-    lots: [],
-    trees: [],
-    herds: [],
-  };
+/** Region (1024x1024) built from the four chunks (2rx..2rx+1, 2ry..2ry+1). */
+export function materializeRegion(w: MacroWorld, rx: number, ry: number): RegionTiles {
+  const out = allocTiles(REGION, rx * REGION, ry * REGION);
+  for (let j = 0; j < 2; j++) {
+    for (let i = 0; i < 2; i++) {
+      const c = materializeChunk(w, 2 * rx + i, 2 * ry + j);
+      const ox = i * CHUNK;
+      const oy = j * CHUNK;
+      for (let y = 0; y < CHUNK; y++) {
+        const src = y * CHUNK;
+        const dst = (oy + y) * REGION + ox;
+        out.tile.set(c.tile.subarray(src, src + CHUNK), dst);
+        out.elevation.set(c.elevation.subarray(src, src + CHUNK), dst);
+        out.water.set(c.water.subarray(src, src + CHUNK), dst);
+        out.roadCond.set(c.roadCond.subarray(src, src + CHUNK), dst);
+      }
+      for (const lot of c.lots) out.lots.push({ ...lot, x: lot.x + ox, y: lot.y + oy });
+      for (const t of c.trees) out.trees.push({ ...t, x: t.x + ox, y: t.y + oy });
+      for (const h of c.herds) out.herds.push({ ...h, x: h.x + ox, y: h.y + oy });
+    }
+  }
+  return out;
 }

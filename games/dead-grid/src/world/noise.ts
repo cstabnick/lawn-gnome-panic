@@ -50,7 +50,8 @@ export function terrainField(
   wy: number,
 ): { elev: number; moisture: number; waterLevel: number } {
   const worldSize = spec.regions * 1024;
-  const scale = worldSize / 18;
+  // Capped at 16 regions so larger worlds get more continents, not bigger ones.
+  const scale = (Math.min(spec.regions, 16) * 1024) / 18;
   const nx = wx / scale;
   const ny = wy / scale;
   const seed = spec.seed >>> 0;

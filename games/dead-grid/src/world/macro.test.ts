@@ -1,8 +1,67 @@
 import { describe, expect, it } from 'vitest';
-import { buildMacroWorld } from './macro';
+import { buildMacroWorld, placeSettlementNodes } from './macro';
 import { traceRoad, roadsInRect } from './roads';
 import { terrainField } from './noise';
-import type { MacroWorld, RoadEdge, WorldSpec } from './types';
+import { makeRng, mixSeed, type Rng } from './rng';
+import { buildNodeGrid, nodesNearPoint } from './spatial';
+import type { MacroWorld, RoadEdge, SettlementKind, SettlementNode, WorldSpec } from './types';
+
+// Reference copy of the placement loop as it was before the spatial index (linear scan, no node cap).
+function referencePlaceNode(
+  spec: WorldSpec,
+  size: number,
+  nodes: SettlementNode[],
+  radius: number,
+  rng: Rng,
+): { x: number; y: number } | null {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const x = Math.floor(rng.range(80, size - 80));
+    const y = Math.floor(rng.range(80, size - 80));
+    const f = terrainField(spec, x, y);
+    if (f.elev < f.waterLevel + 0.06) continue;
+    let ok = true;
+    for (const n of nodes) {
+      const need = (n.radius + radius) * 1.6 + 24;
+      const dx = n.x - x;
+      const dy = n.y - y;
+      if (dx * dx + dy * dy < need * need) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return { x, y };
+  }
+  return null;
+}
+
+function referenceNodes(spec: WorldSpec, rng: Rng): SettlementNode[] {
+  const RADIUS: Record<SettlementKind, [number, number]> = {
+    city: [40, 70],
+    military: [20, 30],
+    industrial: [18, 28],
+    town: [16, 28],
+    hamlet: [8, 14],
+  };
+  const R = spec.regions;
+  const size = R * 1024;
+  const counts: Array<[SettlementKind, number]> = [
+    ['city', Math.max(3, Math.floor((R * R) / 16))],
+    ['military', Math.max(1, Math.floor((R * R) / 32))],
+    ['industrial', Math.max(1, Math.floor((R * R) / 32))],
+    ['town', Math.floor((R * R) / 4)],
+    ['hamlet', Math.floor((R * R) / 2)],
+  ];
+  const nodes: SettlementNode[] = [];
+  for (const [kind, count] of counts) {
+    const [lo, hi] = RADIUS[kind];
+    for (let i = 0; i < count; i++) {
+      const radius = Math.round(rng.range(lo, hi));
+      const p = referencePlaceNode(spec, size, nodes, radius, rng);
+      if (p) nodes.push({ id: nodes.length, x: p.x, y: p.y, kind, radius });
+    }
+  }
+  return nodes;
+}
 
 const SPEC: WorldSpec = { seed: 1234, regions: 16, regionSize: 1024, metersPerTile: 4, waterStyle: 0 };
 const SIZE = SPEC.regions * 1024;
@@ -79,6 +138,48 @@ describe('buildMacroWorld', () => {
     buildMacroWorld(SPEC);
     expect(performance.now() - t0).toBeLessThan(1500);
   });
+});
+
+describe('settlement placement at scale', () => {
+  it('keeps the node list for 4, 8 and 16 regions identical to the linear-scan placement', () => {
+    for (const regions of [4, 8, 16]) {
+      for (const seed of [4242, 77]) {
+        const spec: WorldSpec = { seed, regions, regionSize: 1024, metersPerTile: 4, waterStyle: 0 };
+        const got = placeSettlementNodes(spec, makeRng(mixSeed(seed, 0xa11ce)));
+        const want = referenceNodes(spec, makeRng(mixSeed(seed, 0xa11ce)));
+        expect(got).toEqual(want);
+      }
+    }
+  });
+
+  it('places at least 2500 nodes on 64 regions quickly, with every pair at the minimum distance', () => {
+    const spec: WorldSpec = { seed: 4242, regions: 64, regionSize: 1024, metersPerTile: 4, waterStyle: 0 };
+    const t0 = performance.now();
+    const nodes = placeSettlementNodes(spec, makeRng(mixSeed(spec.seed, 0xa11ce)));
+    expect(performance.now() - t0).toBeLessThan(1500);
+    expect(nodes.length).toBeGreaterThanOrEqual(2500);
+
+    const grid = buildNodeGrid(nodes);
+    const maxR = grid.maxRadius;
+    const step = Math.max(1, Math.floor(nodes.length / 200));
+    for (let s = 0; s < nodes.length && s / step < 200; s += step) {
+      const a = nodes[s];
+      const reach = Math.ceil(maxR * 2 * 1.6 + 24);
+      for (const id of nodesNearPoint(grid, a.x, a.y, reach)) {
+        if (id === a.id) continue;
+        const b = nodes[id];
+        const need = (a.radius + b.radius) * 1.6 + 24;
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        expect(dx * dx + dy * dy).toBeGreaterThanOrEqual(need * need);
+      }
+    }
+  });
+
+  it('builds more than 400 nodes for 32 regions (no node cap)', () => {
+    const spec: WorldSpec = { seed: 4242, regions: 32, regionSize: 1024, metersPerTile: 4, waterStyle: 0 };
+    expect(buildMacroWorld(spec).nodes.length).toBeGreaterThan(400);
+  }, 60000);
 });
 
 describe('traceRoad and roadsInRect', () => {

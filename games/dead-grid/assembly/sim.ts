@@ -13,7 +13,9 @@ export const MAX_GROUPS: i32 = 256;
 export const MAX_BASES: i32 = 512;
 export const MAX_EVENTS: i32 = 64;
 
-// ---- Fixed Linear Memory Map (0x000000 .. 0x18D0000 < 27 MB = 432 pages) ----
+// ---- Fixed Linear Memory Map (0x000000 .. 0x1FC0000; 512 pages = 32 MB, never grows) ----
+// Free from 0x1FC0000 to 0x2000000. Streaming: SCENT_SCRATCH doubles as the host staging buffer
+// between stepTicks calls (only updateScentAndLoot and resetWorldState write it).
 const CFG_PTR: usize        = 0x008000; // 64 * f32 (256 B)
 const STATS_PTR: usize      = 0x008100; // 32 * i32 (128 B)
 const EVENTS_PTR: usize     = 0x008200; // 64 * 16 B (1024 B)
@@ -146,6 +148,7 @@ const GRP_BASE: usize       = 0x1DD2800; // 256 * i16 (512 B -> 0x1DD2A00)
 const AG_HOME_BASE: usize   = 0x1DE0000; // 262144 * i16 (512 KB -> 0x1E60000)
 const BASE_CELL: usize      = 0x1E60000; // 65536 * i16 (128 KB -> 0x1E80000)
 const AG_BIRTH_CD: usize    = 0x1E80000; // 262144 * u8 (256 KB -> 0x1EC0000)
+const AG_UID: usize         = 0x1EC0000; // 262144 * u32 (1 MB -> 0x1FC0000); stable agent id, 0 = none
 
 // Open-world herd hints (0x00C000 .. 0x00C180, low area unused in classic): 64 * { u16 x, u16 y, u8 species, u8 count }
 const HERD_HINT_PTR: usize  = 0x00C000;
@@ -436,6 +439,15 @@ export function getBasePopPtr(): usize { return BASE_POP; }
 export function getBaseOwnerPtr(): usize { return BASE_OWNER; }
 export function getAgHomeBasePtr(): usize { return AG_HOME_BASE; }
 
+// ---- Streaming ABI (part a): uids, staging, RNG state, loot rect seeding, window shift ----
+export function getAgUidPtr(): usize { return AG_UID; }
+export function getUidCounter(): u32 { return uidNext; }
+export function setUidCounter(v: u32): void { uidNext = v; }
+export function getStagingPtr(): usize { return SCENT_SCRATCH; }
+export function getStagingBytes(): i32 { return 1048576; }
+export function getRngState(): u32 { return rngState; }
+export function setRngState(s: u32): void { rngState = s; }
+
 // ---- Global runtime state ----
 let gridW: i32 = 512;
 let gridH: i32 = 512;
@@ -448,6 +460,7 @@ let rngState: u32 = 0x12345678;
 let worldSeed: u32 = 1337;
 let activeLimit: i32 = 0;
 let freeCursor: i32 = 0;
+let uidNext: u32 = 1; // next agent uid (spawnAgent stores uidNext++ in AG_UID)
 
 @inline function randU32(): u32 {
   let x = rngState;
@@ -684,23 +697,8 @@ function carveRiver(startX: i32, startY: i32, width: i32): void {
   return <u16>((coop & 15) | ((brave & 15) << 4) | ((greed & 15) << 8) | ((trust & 15) << 12));
 }
 
-function spawnAgent(
-  kind: u8,
-  subkind: u8,
-  x: f32,
-  y: f32,
-  hp: u8,
-  hunger: u8,
-  thirst: u8,
-  food: u8,
-  water: u8,
-  gear: u8,
-  meds: u8,
-  mats: u8,
-  social: u8,
-  group: u16,
-  personality: u16,
-): i32 {
+// Free-slot search shared by spawnAgent and importAgents. Returns -1 when the table is full.
+function allocAgentSlot(): i32 {
   let slot = -1;
   // Fast cursor scan for dead slots
   for (let probe = 0; probe < 128 && freeCursor < activeLimit; probe++) {
@@ -724,9 +722,31 @@ function spawnAgent(
       }
     }
   }
+  return slot;
+}
+
+function spawnAgent(
+  kind: u8,
+  subkind: u8,
+  x: f32,
+  y: f32,
+  hp: u8,
+  hunger: u8,
+  thirst: u8,
+  food: u8,
+  water: u8,
+  gear: u8,
+  meds: u8,
+  mats: u8,
+  social: u8,
+  group: u16,
+  personality: u16,
+): i32 {
+  const slot = allocAgentSlot();
   if (slot < 0) return -1;
 
   const u = <usize>slot;
+  store<u32>(AG_UID + (u << 2), uidNext++);
   store<u8>(AG_KIND + u, kind);
   store<u8>(AG_SUBKIND + u, subkind);
   store<u8>(AG_HP + u, hp);
@@ -758,6 +778,452 @@ function spawnAgent(
   store<u8>(AG_MISSION_FAC + u, 255);
   store<i16>(AG_HOME_BASE + (u << 1), -1);
   store<u8>(AG_BIRTH_CD + u, 0);
+  return slot;
+}
+
+// ---- Streaming hand-off (E3b): agent and base records through the staging buffer ----
+// Agent record, 56 B little endian (rect-relative x,y and targets; see the streaming contract):
+// 0 u32 uid | 4 f32 x | 8 f32 y | 12 f32 vx | 16 f32 vy | 20 i16 targetX | 22 i16 targetY | 24 u16 group
+// 26 u16 personality | 28 u16 age | 30 i16 homeBase | 32 u8 kind | 33 subkind | 34 hp | 35 hunger
+// 36 thirst | 37 energy | 38 invFood | 39 invWater | 40 invGear | 41 invMeds | 42 invMats | 43 state
+// 44 social | 45 i8 rep | 46 cooldown | 47 infection | 48 pdStrategy | 49 pdMem | 50 i8 adaptTrust
+// 51 missionFac | 52 birthCd | 53..55 zero
+const AGENT_REC_BYTES: i32 = 56;
+// Base record, 24 B: 0 u8 kind | 1 u8 hp | 2 u16 x | 4 u16 y | 6 food | 8 water | 10 gear | 12 mats
+// 14 u16 pop | 16 u8 ownerKind (0 none, 1 agent, 2 group) | 17..19 zero | 20 u32 ownerUid
+const BASE_REC_BYTES: i32 = 24;
+
+function findAgentByUid(uid: u32): i32 {
+  for (let i = 0; i < activeLimit; i++) {
+    const u = <usize>i;
+    if (load<u8>(AG_KIND + u) == KIND_DEAD) continue;
+    if (load<u32>(AG_UID + (u << 2)) == uid) return i;
+  }
+  return -1;
+}
+
+// Removes every agent whose floor position is inside [x0,x1) x [y0,y1), writing up to `max` records
+// to staging in ascending slot order. Deterministic; draws no RNG.
+export function exportAgentsInRect(x0: i32, y0: i32, x1: i32, y1: i32, max: i32): i32 {
+  const cap = getStagingBytes() / AGENT_REC_BYTES;
+  const limit = max < cap ? max : cap;
+  let n: i32 = 0;
+  if (limit <= 0) return 0;
+  for (let i = 0; i < activeLimit && n < limit; i++) {
+    const u = <usize>i;
+    if (load<u8>(AG_KIND + u) == KIND_DEAD) continue;
+    const ax = <i32>Mathf.floor(load<f32>(AG_X + (u << 2)));
+    const ay = <i32>Mathf.floor(load<f32>(AG_Y + (u << 2)));
+    if (ax < x0 || ax >= x1 || ay < y0 || ay >= y1) continue;
+
+    const r = SCENT_SCRATCH + (<usize>n * <usize>AGENT_REC_BYTES);
+    const soc = load<u8>(AG_SOCIAL + u);
+    const homeBase = <i32>load<i16>(AG_HOME_BASE + (u << 1));
+
+    store<u32>(r, load<u32>(AG_UID + (u << 2)));
+    store<f32>(r + 4, load<f32>(AG_X + (u << 2)) - <f32>x0);
+    store<f32>(r + 8, load<f32>(AG_Y + (u << 2)) - <f32>y0);
+    store<f32>(r + 12, load<f32>(AG_VX + (u << 2)));
+    store<f32>(r + 16, load<f32>(AG_VY + (u << 2)));
+    store<i16>(r + 20, <i16>clampI(<i32>load<u16>(AG_TARGET_X + (u << 1)) - x0, -32768, 32767));
+    store<i16>(r + 22, <i16>clampI(<i32>load<u16>(AG_TARGET_Y + (u << 1)) - y0, -32768, 32767));
+    store<u16>(r + 24, soc == SOC_GROUP ? <u16>0xFFFF : load<u16>(AG_GROUP + (u << 1)));
+    store<u16>(r + 26, load<u16>(AG_PERSONALITY + (u << 1)));
+    store<u16>(r + 28, load<u16>(AG_AGE + (u << 1)));
+    store<i16>(r + 30, -1);
+    store<u8>(r + 32, load<u8>(AG_KIND + u));
+    store<u8>(r + 33, load<u8>(AG_SUBKIND + u));
+    store<u8>(r + 34, load<u8>(AG_HP + u));
+    store<u8>(r + 35, load<u8>(AG_HUNGER + u));
+    store<u8>(r + 36, load<u8>(AG_THIRST + u));
+    store<u8>(r + 37, load<u8>(AG_ENERGY + u));
+    store<u8>(r + 38, load<u8>(AG_INV_FOOD + u));
+    store<u8>(r + 39, load<u8>(AG_INV_WATER + u));
+    store<u8>(r + 40, load<u8>(AG_INV_GEAR + u));
+    store<u8>(r + 41, load<u8>(AG_INV_MEDS + u));
+    store<u8>(r + 42, load<u8>(AG_INV_MATS + u));
+    store<u8>(r + 43, load<u8>(AG_STATE + u));
+    store<u8>(r + 44, soc == SOC_GROUP ? SOC_SOLO : soc);
+    store<i8>(r + 45, load<i8>(AG_REP + u));
+    store<u8>(r + 46, load<u8>(AG_COOLDOWN + u));
+    store<u8>(r + 47, load<u8>(AG_INFECTION + u));
+    store<u8>(r + 48, load<u8>(AG_PD_STRATEGY + u));
+    store<u8>(r + 49, load<u8>(AG_PD_MEM + u));
+    store<i8>(r + 50, load<i8>(AG_ADAPT_TRUST + u));
+    store<u8>(r + 51, 255);
+    store<u8>(r + 52, load<u8>(AG_BIRTH_CD + u));
+    store<u8>(r + 53, 0);
+    store<u8>(r + 54, 0);
+    store<u8>(r + 55, 0);
+    n++;
+
+    // The agent leaves the kernel: release the base it owned (the base stays, unowned).
+    if (homeBase >= 0 && homeBase < MAX_BASES && <i32>load<i32>(BASE_OWNER + (<usize>homeBase << 2)) == i) {
+      store<i32>(BASE_OWNER + (<usize>homeBase << 2), -1);
+      store<u16>(BASE_POP + (<usize>homeBase << 1), 0);
+    }
+    store<u8>(AG_KIND + u, KIND_DEAD);
+    store<u16>(AG_GROUP + (u << 1), 0xFFFF);
+    store<i16>(AG_HOME_BASE + (u << 1), -1);
+  }
+  freeCursor = 0;
+  recountAll();
+  return n;
+}
+
+// Writes records back at (ox,oy) offset. Keeps the record uid (fresh one when 0). No RNG, no events.
+export function importAgents(n: i32, ox: i32, oy: i32): i32 {
+  const cap = getStagingBytes() / AGENT_REC_BYTES;
+  const count = n < cap ? n : cap;
+  let made: i32 = 0;
+  for (let i = 0; i < count; i++) {
+    const r = SCENT_SCRATCH + (<usize>i * <usize>AGENT_REC_BYTES);
+    const kind = load<u8>(r + 32);
+    if (kind < KIND_HUMAN || kind > KIND_ANIMAL) continue;
+    const slot = allocAgentSlot();
+    if (slot < 0) break;
+    const u = <usize>slot;
+
+    // Position: shifted, clamped to the playable interior, moved off impassable tiles.
+    let px: f32 = load<f32>(r + 4) + <f32>ox;
+    let py: f32 = load<f32>(r + 8) + <f32>oy;
+    px = px < 1.0 ? 1.0 : (px > <f32>(gridW - 2) ? <f32>(gridW - 2) : px);
+    py = py < 1.0 ? 1.0 : (py > <f32>(gridH - 2) ? <f32>(gridH - 2) : py);
+    if (!isPassable(tileAt(<i32>Mathf.floor(px), <i32>Mathf.floor(py)))) {
+      const land = findNearestPassable(<i32>Mathf.floor(px), <i32>Mathf.floor(py));
+      if (land >= 0) {
+        px = <f32>(land % gridW) + 0.5;
+        py = <f32>(land / gridW) + 0.5;
+      }
+    }
+
+    // Target: the record's target shifted by the same origin, clamped to the grid.
+    const tx = clampI(<i32>load<i16>(r + 20) + ox, 0, gridW - 1);
+    const ty = clampI(<i32>load<i16>(r + 22) + oy, 0, gridH - 1);
+
+    // Social: group members become solo; society members stay only with an active faction.
+    const rsoc = load<u8>(r + 44);
+    const rgrp = load<u16>(r + 24);
+    let soc: u8 = SOC_SOLO;
+    let grp: u16 = 0xFFFF;
+    if (rsoc == SOC_SOCIETY && <i32>rgrp < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>rgrp) != 0) {
+      soc = SOC_SOCIETY;
+      grp = rgrp;
+    }
+
+    let uid = load<u32>(r);
+    if (uid == 0) uid = uidNext++;
+    store<u32>(AG_UID + (u << 2), uid);
+    store<u8>(AG_KIND + u, kind);
+    store<u8>(AG_SUBKIND + u, load<u8>(r + 33));
+    store<u8>(AG_HP + u, load<u8>(r + 34));
+    store<u8>(AG_HUNGER + u, load<u8>(r + 35));
+    store<u8>(AG_THIRST + u, load<u8>(r + 36));
+    store<u8>(AG_ENERGY + u, load<u8>(r + 37));
+    store<u8>(AG_INV_FOOD + u, load<u8>(r + 38));
+    store<u8>(AG_INV_WATER + u, load<u8>(r + 39));
+    store<u8>(AG_INV_GEAR + u, load<u8>(r + 40));
+    store<u8>(AG_INV_MEDS + u, load<u8>(r + 41));
+    store<u8>(AG_INV_MATS + u, load<u8>(r + 42));
+    store<u8>(AG_STATE + u, load<u8>(r + 43));
+    store<u8>(AG_SOCIAL + u, soc);
+    store<i8>(AG_REP + u, load<i8>(r + 45));
+    store<u8>(AG_COOLDOWN + u, load<u8>(r + 46));
+    store<u8>(AG_INFECTION + u, load<u8>(r + 47));
+    store<u8>(AG_PD_STRATEGY + u, load<u8>(r + 48));
+    store<u8>(AG_PD_MEM + u, load<u8>(r + 49));
+    store<i8>(AG_ADAPT_TRUST + u, load<i8>(r + 50));
+    store<u8>(AG_BIRTH_CD + u, load<u8>(r + 52));
+    store<u16>(AG_GROUP + (u << 1), grp);
+    store<u16>(AG_PERSONALITY + (u << 1), load<u16>(r + 26));
+    store<u16>(AG_AGE + (u << 1), load<u16>(r + 28));
+    store<u16>(AG_TARGET_X + (u << 1), <u16>tx);
+    store<u16>(AG_TARGET_Y + (u << 1), <u16>ty);
+    store<f32>(AG_X + (u << 2), px);
+    store<f32>(AG_Y + (u << 2), py);
+    store<f32>(AG_VX + (u << 2), load<f32>(r + 12));
+    store<f32>(AG_VY + (u << 2), load<f32>(r + 16));
+    store<i16>(AG_HOME_BASE + (u << 1), -1);
+    store<u8>(AG_MISSION_FAC + u, 255);
+    made++;
+  }
+  recountAll();
+  return made;
+}
+
+// Removes every live base whose position is inside the rect, writing 24-byte records. Removal is
+// silent (no loot spill, unlike destroyBase). Owners keep their uid in the record.
+export function exportBasesInRect(x0: i32, y0: i32, x1: i32, y1: i32): i32 {
+  const cap = getStagingBytes() / BASE_REC_BYTES;
+  let n: i32 = 0;
+  for (let b = 0; b < MAX_BASES && n < cap; b++) {
+    const ub = <usize>b;
+    const kind = load<u8>(BASE_KIND + ub);
+    if (kind == BASE_NONE) continue;
+    const bx = <i32>load<u16>(BASE_X + (ub << 1));
+    const by = <i32>load<u16>(BASE_Y + (ub << 1));
+    if (bx < x0 || bx >= x1 || by < y0 || by >= y1) continue;
+
+    const owner = load<i32>(BASE_OWNER + (ub << 2));
+    let ownerKind: u8 = 0;
+    let ownerUid: u32 = 0;
+    if (kind == BASE_GROUP_BASE) {
+      ownerKind = 2;
+    } else if (owner >= 0 && owner < MAX_AGENTS) {
+      ownerKind = 1;
+      ownerUid = load<u32>(AG_UID + (<usize>owner << 2));
+    }
+
+    const r = SCENT_SCRATCH + (<usize>n * <usize>BASE_REC_BYTES);
+    store<u8>(r, kind);
+    store<u8>(r + 1, load<u8>(BASE_HP + ub));
+    store<u16>(r + 2, <u16>(bx - x0));
+    store<u16>(r + 4, <u16>(by - y0));
+    store<u16>(r + 6, load<u16>(BASE_FOOD + (ub << 1)));
+    store<u16>(r + 8, load<u16>(BASE_WATER + (ub << 1)));
+    store<u16>(r + 10, load<u16>(BASE_GEAR + (ub << 1)));
+    store<u16>(r + 12, load<u16>(BASE_MATS + (ub << 1)));
+    store<u16>(r + 14, load<u16>(BASE_POP + (ub << 1)));
+    store<u8>(r + 16, ownerKind);
+    store<u8>(r + 17, 0);
+    store<u8>(r + 18, 0);
+    store<u8>(r + 19, 0);
+    store<u32>(r + 20, ownerUid);
+    n++;
+
+    // Silent removal: clear the cell index entry, the kind, owner and population.
+    const cell = (by >> 2) * hashW + (bx >> 2);
+    if (cell >= 0 && cell < hashN && <i32>load<i16>(BASE_CELL + (<usize>cell << 1)) == b) {
+      store<i16>(BASE_CELL + (<usize>cell << 1), -1);
+    }
+    store<u8>(BASE_KIND + ub, BASE_NONE);
+    store<i32>(BASE_OWNER + (ub << 2), -1);
+    store<u16>(BASE_POP + (ub << 1), 0);
+  }
+  if (n > 0) {
+    // Drop home-base and group-base references to the bases just removed.
+    for (let i = 0; i < activeLimit; i++) {
+      const hb = <i32>load<i16>(AG_HOME_BASE + (<usize>i << 1));
+      if (hb >= 0 && load<u8>(BASE_KIND + <usize>hb) == BASE_NONE) {
+        store<i16>(AG_HOME_BASE + (<usize>i << 1), -1);
+      }
+    }
+    for (let g = 0; g < MAX_GROUPS; g++) {
+      const gb = <i32>load<i16>(GRP_BASE + (<usize>g << 1));
+      if (gb >= 0 && load<u8>(BASE_KIND + <usize>gb) == BASE_NONE) {
+        store<i16>(GRP_BASE + (<usize>g << 1), -1);
+      }
+    }
+  }
+  return n;
+}
+
+// Re-creates bases from records at (ox,oy). Owners are restored when the owner agent (by uid) is alive.
+export function importBases(n: i32, ox: i32, oy: i32): i32 {
+  const cap = getStagingBytes() / BASE_REC_BYTES;
+  const count = n < cap ? n : cap;
+  let made: i32 = 0;
+  for (let i = 0; i < count; i++) {
+    const r = SCENT_SCRATCH + (<usize>i * <usize>BASE_REC_BYTES);
+    const kind = load<u8>(r);
+    if (kind == BASE_NONE || kind > BASE_GROUP_BASE) continue;
+    const x = <i32>load<u16>(r + 2) + ox;
+    const y = <i32>load<u16>(r + 4) + oy;
+    if (x < 0 || x >= gridW || y < 0 || y >= gridH) continue;
+    const b = createBase(kind, x, y, -1,
+      <i32>load<u16>(r + 6), <i32>load<u16>(r + 8), <i32>load<u16>(r + 10), <i32>load<u16>(r + 12));
+    if (b < 0) continue;
+    const ub = <usize>b;
+    store<u8>(BASE_HP + ub, load<u8>(r + 1));
+    store<u16>(BASE_POP + (ub << 1), load<u16>(r + 14));
+    const uid = load<u32>(r + 20);
+    if (load<u8>(r + 16) == 1 && uid != 0) {
+      const slot = findAgentByUid(uid);
+      if (slot >= 0) {
+        store<i32>(BASE_OWNER + (ub << 2), slot);
+        store<i16>(AG_HOME_BASE + (<usize>slot << 1), <i16>b);
+        store<u16>(BASE_POP + (ub << 1), 1);
+      }
+    }
+    made++;
+  }
+  return made;
+}
+
+// ---- Streaming hand-off (E3c): one faction record through the staging buffer ----
+// Faction record, 192 B little endian (slot-indexed warTarget/republic/relations; the host remaps):
+// 0 u8 level | 1 u8 ethos | 2 u16 x | 4 u16 y | 6 u16 pop | 8 f32 food | 12 f32 water | 16 f32 mats
+// 20 u32 color | 24 u32 kills | 28 u32 founded | 32 f32 wealth | 36 f32 priceFood | 40 f32 priceWater
+// 44 f32 priceGear | 48 f32 priceMats | 52 u32 tradeVol | 56..62 u8 ind[7] (water, workshop, clinic,
+// power, tower, radio, greenhouse) | 63 zero | 64 u8 warTarget | 65 u8 underSiege | 66 u8 caravanCd
+// 67 u8 republic | 68 u8 roadActive | 69 zero | 70 u16 roadTx | 72 u16 roadTy | 74 u16 roadCx
+// 76 u16 roadCy | 78..95 zero | 96..127 i8 relRow[32] | 128..159 i8 relCol[32] | 160..191 zero
+const FACTION_REC_BYTES: i32 = 192;
+
+// Republic bookkeeping as stepDiplomacyAndRepublics does it when a republic dies.
+function dissolveRepublic(rep: i32): void {
+  const ru = <usize>rep;
+  store<u8>(REP_ACTIVE + ru, 0);
+  for (let f = 0; f < MAX_FACTIONS; f++) {
+    if (load<u8>(FAC_REPUBLIC + <usize>f) == <u8>rep) store<u8>(FAC_REPUBLIC + <usize>f, 255);
+  }
+}
+
+@inline function recU16(v: i32): u16 {
+  return <u16>(v < 0 ? 0 : v);
+}
+
+// Lifts faction `slot` out of the kernel into the staging record (x,y minus (ox,oy), clamped at 0)
+// and frees the slot. Returns 1, or 0 when the slot is out of range or inactive. No RNG, no events.
+export function exportFaction(slot: i32, ox: i32, oy: i32): i32 {
+  if (slot < 0 || slot >= MAX_FACTIONS) return 0;
+  const u = <usize>slot;
+  if (load<u8>(FAC_ACTIVE + u) == 0) return 0;
+
+  const r = SCENT_SCRATCH;
+  memory.fill(r, 0, <usize>FACTION_REC_BYTES);
+  store<u8>(r, load<u8>(FAC_LEVEL + u));
+  store<u8>(r + 1, load<u8>(FAC_ETHOS + u));
+  store<u16>(r + 2, recU16(<i32>load<u16>(FAC_X + (u << 1)) - ox));
+  store<u16>(r + 4, recU16(<i32>load<u16>(FAC_Y + (u << 1)) - oy));
+  store<u16>(r + 6, load<u16>(FAC_POP + (u << 1)));
+  store<f32>(r + 8, load<f32>(FAC_FOOD + (u << 2)));
+  store<f32>(r + 12, load<f32>(FAC_WATER + (u << 2)));
+  store<f32>(r + 16, load<f32>(FAC_MATS + (u << 2)));
+  store<u32>(r + 20, load<u32>(FAC_COLOR + (u << 2)));
+  store<u32>(r + 24, load<u32>(FAC_KILLS + (u << 2)));
+  store<u32>(r + 28, load<u32>(FAC_FOUNDED + (u << 2)));
+  store<f32>(r + 32, load<f32>(FAC_WEALTH + (u << 2)));
+  store<f32>(r + 36, load<f32>(FAC_PRICE_FOOD + (u << 2)));
+  store<f32>(r + 40, load<f32>(FAC_PRICE_WATER + (u << 2)));
+  store<f32>(r + 44, load<f32>(FAC_PRICE_GEAR + (u << 2)));
+  store<f32>(r + 48, load<f32>(FAC_PRICE_MATS + (u << 2)));
+  store<u32>(r + 52, load<u32>(FAC_TRADE_VOL + (u << 2)));
+  store<u8>(r + 56, load<u8>(FAC_IND_WATER + u));
+  store<u8>(r + 57, load<u8>(FAC_IND_WORKSHOP + u));
+  store<u8>(r + 58, load<u8>(FAC_IND_CLINIC + u));
+  store<u8>(r + 59, load<u8>(FAC_IND_POWER + u));
+  store<u8>(r + 60, load<u8>(FAC_IND_TOWER + u));
+  store<u8>(r + 61, load<u8>(FAC_IND_RADIO + u));
+  store<u8>(r + 62, load<u8>(FAC_IND_GREENHOUSE + u));
+  store<u8>(r + 64, load<u8>(FAC_WAR_TARGET + u));
+  store<u8>(r + 65, load<u8>(FAC_UNDER_SIEGE + u));
+  store<u8>(r + 66, load<u8>(FAC_CARAVAN_CD + u));
+  store<u8>(r + 67, load<u8>(FAC_REPUBLIC + u));
+  store<u8>(r + 68, load<u8>(FAC_ROAD_ACTIVE + u));
+  store<u16>(r + 70, recU16(<i32>load<u16>(FAC_ROAD_TX + (u << 1)) - ox));
+  store<u16>(r + 72, recU16(<i32>load<u16>(FAC_ROAD_TY + (u << 1)) - oy));
+  store<u16>(r + 74, recU16(<i32>load<u16>(FAC_ROAD_CX + (u << 1)) - ox));
+  store<u16>(r + 76, recU16(<i32>load<u16>(FAC_ROAD_CY + (u << 1)) - oy));
+  for (let j = 0; j < MAX_FACTIONS; j++) {
+    const uj = <usize>j;
+    store<i8>(r + 96 + uj, load<i8>(FAC_REL + <usize>(slot * MAX_FACTIONS + j)));
+    store<i8>(r + 128 + uj, load<i8>(FAC_REL + <usize>(j * MAX_FACTIONS + slot)));
+  }
+
+  // Free the slot.
+  store<u8>(FAC_ACTIVE + u, 0);
+  store<u16>(FAC_POP + (u << 1), 0);
+  store<u8>(FAC_WAR_TARGET + u, 255);
+  for (let j = 0; j < MAX_FACTIONS; j++) {
+    store<i8>(FAC_REL + <usize>(slot * MAX_FACTIONS + j), 0);
+    store<i8>(FAC_REL + <usize>(j * MAX_FACTIONS + slot), 0);
+  }
+  for (let f = 0; f < MAX_FACTIONS; f++) {
+    if (<i32>load<u8>(FAC_WAR_TARGET + <usize>f) == slot) store<u8>(FAC_WAR_TARGET + <usize>f, 255);
+  }
+  const claimTag = <u8>(slot + 1);
+  for (let i = 0; i < gridN; i++) {
+    if (load<u8>(FACTION_CLAIM + <usize>i) == claimTag) store<u8>(FACTION_CLAIM + <usize>i, 0);
+  }
+  for (let i = 0; i < activeLimit; i++) {
+    const a = <usize>i;
+    if (load<u8>(AG_SOCIAL + a) == SOC_SOCIETY && <i32>load<u16>(AG_GROUP + (a << 1)) == slot) {
+      store<u8>(AG_SOCIAL + a, SOC_SOLO);
+      store<u16>(AG_GROUP + (a << 1), 0xFFFF);
+      store<u8>(AG_MISSION_FAC + a, 255);
+    }
+    if (<i32>load<u8>(AG_MISSION_FAC + a) == slot) store<u8>(AG_MISSION_FAC + a, 255);
+  }
+
+  // Republic: a member leaves (dissolving the republic if fewer than two members remain);
+  // the capital takes the whole republic down.
+  const rep = <i32>load<u8>(FAC_REPUBLIC + u);
+  store<u8>(FAC_REPUBLIC + u, 255);
+  if (rep < MAX_REPUBLICS && load<u8>(REP_ACTIVE + <usize>rep) != 0) {
+    if (<i32>load<u8>(REP_CAPITAL + <usize>rep) == slot) {
+      dissolveRepublic(rep);
+    } else {
+      let members: i32 = 0;
+      for (let f = 0; f < MAX_FACTIONS; f++) {
+        if (load<u8>(FAC_ACTIVE + <usize>f) != 0 && <i32>load<u8>(FAC_REPUBLIC + <usize>f) == rep) members++;
+      }
+      if (members < 2) {
+        dissolveRepublic(rep);
+      } else {
+        store<u8>(REP_MEMBERS + <usize>rep, <u8>members);
+      }
+    }
+  }
+  recountAll();
+  return 1;
+}
+
+// Writes the staging record into the first free slot (x,y plus (ox,oy), clamped to the grid).
+// Relations are written only for active slots. Republic is always 255 (restore is out of scope).
+// No claims, no RNG, no events. Returns the slot, or -1 when all slots are in use.
+export function importFaction(ox: i32, oy: i32): i32 {
+  let slot = -1;
+  for (let f = 0; f < MAX_FACTIONS; f++) {
+    if (load<u8>(FAC_ACTIVE + <usize>f) == 0) { slot = f; break; }
+  }
+  if (slot < 0) return -1;
+
+  const r = SCENT_SCRATCH;
+  const u = <usize>slot;
+  store<u8>(FAC_ACTIVE + u, 1);
+  store<u8>(FAC_LEVEL + u, load<u8>(r));
+  store<u8>(FAC_ETHOS + u, load<u8>(r + 1));
+  store<u16>(FAC_X + (u << 1), <u16>clampI(<i32>load<u16>(r + 2) + ox, 0, gridW - 1));
+  store<u16>(FAC_Y + (u << 1), <u16>clampI(<i32>load<u16>(r + 4) + oy, 0, gridH - 1));
+  store<u16>(FAC_POP + (u << 1), load<u16>(r + 6));
+  store<f32>(FAC_FOOD + (u << 2), load<f32>(r + 8));
+  store<f32>(FAC_WATER + (u << 2), load<f32>(r + 12));
+  store<f32>(FAC_MATS + (u << 2), load<f32>(r + 16));
+  store<u32>(FAC_COLOR + (u << 2), load<u32>(r + 20));
+  store<u32>(FAC_KILLS + (u << 2), load<u32>(r + 24));
+  store<u32>(FAC_FOUNDED + (u << 2), load<u32>(r + 28));
+  store<f32>(FAC_WEALTH + (u << 2), load<f32>(r + 32));
+  store<f32>(FAC_PRICE_FOOD + (u << 2), load<f32>(r + 36));
+  store<f32>(FAC_PRICE_WATER + (u << 2), load<f32>(r + 40));
+  store<f32>(FAC_PRICE_GEAR + (u << 2), load<f32>(r + 44));
+  store<f32>(FAC_PRICE_MATS + (u << 2), load<f32>(r + 48));
+  store<u32>(FAC_TRADE_VOL + (u << 2), load<u32>(r + 52));
+  store<u8>(FAC_IND_WATER + u, load<u8>(r + 56));
+  store<u8>(FAC_IND_WORKSHOP + u, load<u8>(r + 57));
+  store<u8>(FAC_IND_CLINIC + u, load<u8>(r + 58));
+  store<u8>(FAC_IND_POWER + u, load<u8>(r + 59));
+  store<u8>(FAC_IND_TOWER + u, load<u8>(r + 60));
+  store<u8>(FAC_IND_RADIO + u, load<u8>(r + 61));
+  store<u8>(FAC_IND_GREENHOUSE + u, load<u8>(r + 62));
+  const wt = <i32>load<u8>(r + 64);
+  store<u8>(FAC_WAR_TARGET + u, wt < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>wt) != 0 ? <u8>wt : 255);
+  store<u8>(FAC_UNDER_SIEGE + u, load<u8>(r + 65));
+  store<u8>(FAC_CARAVAN_CD + u, load<u8>(r + 66));
+  store<u8>(FAC_REPUBLIC + u, 255);
+  store<u8>(FAC_ROAD_ACTIVE + u, load<u8>(r + 68));
+  store<u16>(FAC_ROAD_TX + (u << 1), <u16>clampI(<i32>load<u16>(r + 70) + ox, 0, gridW - 1));
+  store<u16>(FAC_ROAD_TY + (u << 1), <u16>clampI(<i32>load<u16>(r + 72) + oy, 0, gridH - 1));
+  store<u16>(FAC_ROAD_CX + (u << 1), <u16>clampI(<i32>load<u16>(r + 74) + ox, 0, gridW - 1));
+  store<u16>(FAC_ROAD_CY + (u << 1), <u16>clampI(<i32>load<u16>(r + 76) + oy, 0, gridH - 1));
+
+  // Relations: the slot's row and column, only for active partners (the slot itself is active now).
+  for (let j = 0; j < MAX_FACTIONS; j++) {
+    const uj = <usize>j;
+    const active = load<u8>(FAC_ACTIVE + uj) != 0;
+    store<i8>(FAC_REL + <usize>(slot * MAX_FACTIONS + j), active ? load<i8>(r + 96 + uj) : <i8>0);
+    store<i8>(FAC_REL + <usize>(j * MAX_FACTIONS + slot), active ? load<i8>(r + 128 + uj) : <i8>0);
+  }
   return slot;
 }
 
@@ -804,6 +1270,168 @@ function seedTileLoot(i: i32, t: u8): void {
   store<u8>(LOOT_WATER + <usize>i, <u8>w);
   store<u8>(LOOT_GEAR + <usize>i, <u8>g);
 }
+// Seeds loot for the half-open rect [x0,x1) x [y0,y1) (clamped to the grid) using a private RNG
+// seeded from (worldSeed, salt): (worldSeed ^ salt * 2654435761) | 1 (Knuth's multiplicative mix,
+// forced odd so the xorshift state is never 0). Water and road cells are skipped (no draws).
+// The global rngState is saved and restored, so classic generation is unaffected.
+export function seedLootRect(x0: i32, y0: i32, w: i32, h: i32, salt: u32): void {
+  const xa = clampI(x0, 0, gridW);
+  const ya = clampI(y0, 0, gridH);
+  const xb = clampI(x0 + w, 0, gridW);
+  const yb = clampI(y0 + h, 0, gridH);
+  if (xb <= xa || yb <= ya) return;
+  const saved = rngState;
+  rngState = (worldSeed ^ (salt * 2654435761)) | 1;
+  for (let y = ya; y < yb; y++) {
+    for (let x = xa; x < xb; x++) {
+      const i = y * gridW + x;
+      const t = load<u8>(TILE_TYPE + <usize>i);
+      if (t == TILE_WATER || t == TILE_ROAD) continue;
+      seedTileLoot(i, t);
+    }
+  }
+  rngState = saved;
+}
+
+@inline function isShiftStep(d: i32): bool {
+  return d == 0 || d == 512 || d == -512;
+}
+
+// Moves one per-cell plane (stride gridW, gridH rows) so that new(x,y) = old(x+dx, y+dy).
+// Cells with no source (the incoming strip) are zeroed. Rows are visited so that every source
+// row is read before it is overwritten (ascending when dy >= 0, descending when dy < 0);
+// memory.copy handles the overlap inside a row.
+function shiftPlane(base: usize, dx: i32, dy: i32): void {
+  const W = gridW;
+  const H = gridH;
+  const cols = W - (dx < 0 ? -dx : dx);
+  const dstX = dx < 0 ? -dx : 0; // first new column that receives old data
+  const srcX = dstX + dx;        // matching old column
+  const inStart = dx > 0 ? W - dx : 0; // incoming columns, zeroed in every valid row
+  const inEnd = dx > 0 ? W : -dx;
+  for (let k = 0; k < H; k++) {
+    const ny = dy < 0 ? H - 1 - k : k;
+    const oy = ny + dy;
+    const rowDst = base + <usize>(ny * W);
+    if (oy < 0 || oy >= H) {
+      memory.fill(rowDst, 0, <usize>W);
+      continue;
+    }
+    const rowSrc = base + <usize>(oy * W);
+    if (cols > 0) memory.copy(rowDst + <usize>dstX, rowSrc + <usize>srcX, <usize>cols);
+    if (inEnd > inStart) memory.fill(rowDst + <usize>inStart, 0, <usize>(inEnd - inStart));
+  }
+}
+
+@inline function shiftU16(ptr: usize, d: i32, lim: i32): void {
+  store<u16>(ptr, <u16>clampI(<i32>load<u16>(ptr) - d, 0, lim));
+}
+
+// Slides the 1024x1024 window so that content moves by (-dx,-dy) (new local = old local - d).
+// dx, dy in {-512, 0, 512}; anything else returns -1 and changes nothing.
+// Agents whose new position leaves the window die (returned count). Bases that leave are
+// deactivated. The host exports the evicted strip first, so the count is normally 0.
+// Per-cell planes, agent positions and window-local tables are moved; the host writes the
+// incoming strip afterwards. Spatial hashes and the base cell index are rebuilt.
+export function shiftWindow(dx: i32, dy: i32): i32 {
+  if (!isShiftStep(dx) || !isShiftStep(dy)) return -1;
+  if (dx == 0 && dy == 0) return 0;
+  const W = gridW;
+  const H = gridH;
+
+  shiftPlane(TILE_TYPE, dx, dy);
+  shiftPlane(ELEVATION, dx, dy);
+  shiftPlane(LOOT_FOOD, dx, dy);
+  shiftPlane(LOOT_WATER, dx, dy);
+  shiftPlane(LOOT_GEAR, dx, dy);
+  shiftPlane(FACTION_CLAIM, dx, dy);
+  shiftPlane(SCENT_HEAT, dx, dy);
+  shiftPlane(ROAD_COND, dx, dy);
+  shiftPlane(WATER_DEPTH, dx, dy);
+  shiftPlane(FIRE_HEAT, dx, dy);
+  shiftPlane(BURN_COOLDOWN, dx, dy);
+
+  // Agents: position, shifted target (own tile if it leaves the window), death when off-window.
+  let killed: i32 = 0;
+  for (let i = 0; i < activeLimit; i++) {
+    const u = <usize>i;
+    if (load<u8>(AG_KIND + u) == KIND_DEAD) continue;
+    const nx = load<f32>(AG_X + (u << 2)) - <f32>dx;
+    const ny = load<f32>(AG_Y + (u << 2)) - <f32>dy;
+    store<f32>(AG_X + (u << 2), nx);
+    store<f32>(AG_Y + (u << 2), ny);
+    const tx = <i32>load<u16>(AG_TARGET_X + (u << 1)) - dx;
+    const ty = <i32>load<u16>(AG_TARGET_Y + (u << 1)) - dy;
+    store<u16>(AG_TARGET_X + (u << 1), <u16>(tx >= 0 && tx < W ? tx : clampI(<i32>nx, 0, W - 1)));
+    store<u16>(AG_TARGET_Y + (u << 1), <u16>(ty >= 0 && ty < H ? ty : clampI(<i32>ny, 0, H - 1)));
+    if (nx < 0.0 || nx >= <f32>W || ny < 0.0 || ny >= <f32>H) {
+      store<u8>(AG_KIND + u, KIND_DEAD);
+      store<u16>(AG_GROUP + (u << 1), 0xFFFF);
+      killed++;
+    }
+  }
+
+  // Window-local tables: shifted and clamped, never deactivated.
+  for (let f = 0; f < MAX_FACTIONS; f++) {
+    const uf = <usize>f;
+    shiftU16(FAC_X + (uf << 1), dx, W - 1);
+    shiftU16(FAC_Y + (uf << 1), dy, H - 1);
+    shiftU16(FAC_ROAD_TX + (uf << 1), dx, W - 1);
+    shiftU16(FAC_ROAD_TY + (uf << 1), dy, H - 1);
+    shiftU16(FAC_ROAD_CX + (uf << 1), dx, W - 1);
+    shiftU16(FAC_ROAD_CY + (uf << 1), dy, H - 1);
+  }
+  for (let g = 0; g < MAX_GROUPS; g++) {
+    const ug = <usize>g;
+    shiftU16(GRP_X + (ug << 1), dx, W - 1);
+    shiftU16(GRP_Y + (ug << 1), dy, H - 1);
+  }
+
+  // Bases: deactivate the ones whose unshifted position leaves the window.
+  for (let b = 0; b < MAX_BASES; b++) {
+    const ub = <usize>b;
+    if (load<u8>(BASE_KIND + ub) == BASE_NONE) continue;
+    const nx = <i32>load<u16>(BASE_X + (ub << 1)) - dx;
+    const ny = <i32>load<u16>(BASE_Y + (ub << 1)) - dy;
+    if (nx < 0 || nx >= W || ny < 0 || ny >= H) {
+      store<u8>(BASE_KIND + ub, BASE_NONE);
+      store<i32>(BASE_OWNER + (ub << 2), -1);
+      store<u16>(BASE_POP + (ub << 1), 0);
+    } else {
+      store<u16>(BASE_X + (ub << 1), <u16>nx);
+      store<u16>(BASE_Y + (ub << 1), <u16>ny);
+    }
+  }
+  // Clear home-base and group-base references to bases that are no longer live.
+  for (let i = 0; i < activeLimit; i++) {
+    const hb = <i32>load<i16>(AG_HOME_BASE + (<usize>i << 1));
+    if (hb >= 0 && load<u8>(BASE_KIND + <usize>hb) == BASE_NONE) {
+      store<i16>(AG_HOME_BASE + (<usize>i << 1), -1);
+    }
+  }
+  for (let g = 0; g < MAX_GROUPS; g++) {
+    const gb = <i32>load<i16>(GRP_BASE + (<usize>g << 1));
+    if (gb >= 0 && load<u8>(BASE_KIND + <usize>gb) == BASE_NONE) {
+      store<i16>(GRP_BASE + (<usize>g << 1), -1);
+    }
+  }
+
+  // Rebuild the base cell index from the live bases.
+  memory.fill(BASE_CELL, 0xFF, MAX_HASH_N * 2);
+  for (let b = 0; b < MAX_BASES; b++) {
+    const ub = <usize>b;
+    if (load<u8>(BASE_KIND + ub) == BASE_NONE) continue;
+    const bx = <i32>load<u16>(BASE_X + (ub << 1));
+    const by = <i32>load<u16>(BASE_Y + (ub << 1));
+    const cell = (by >> 2) * hashW + (bx >> 2);
+    store<i16>(BASE_CELL + (<usize>cell << 1), <i16>b);
+  }
+
+  rebuildSpatialHash();
+  recountAll();
+  return killed;
+}
+
 function findNearestPassable(tx: i32, ty: i32): i32 {
   for (let ring = 0; ring < 10; ring++) {
     const r = ring == 0 ? 1 : (ring == 1 ? 2 : (ring == 2 ? 3 : (ring == 3 ? 4 : (ring == 4 ? 6 : (ring == 5 ? 9 : (ring == 6 ? 14 : (ring == 7 ? 22 : (ring == 8 ? 34 : 52))))))));
@@ -885,6 +1513,8 @@ function resetWorldState(seed: u32, size: i32): void {
   memory.fill(AG_HOME_BASE, 0xFF, MAX_AGENTS * 2);
   memory.fill(BASE_CELL, 0xFF, MAX_HASH_N * 2);
   memory.fill(AG_BIRTH_CD, 0, MAX_AGENTS);
+  memory.fill(AG_UID, 0, MAX_AGENTS * 4);
+  uidNext = 1;
   activeLimit = 0;
   freeCursor = 0;
 

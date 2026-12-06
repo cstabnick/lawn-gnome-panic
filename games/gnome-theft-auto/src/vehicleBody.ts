@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import type { Box } from '@lawn/procedural';
 import { VEHICLES } from './config';
-import { seatPos } from './seats';
+import { exitLocal, seatPos } from './seats';
 import type { VehicleKind, VehicleSpec } from './types';
 
 /** Most boxes one vehicle gets (the phone budget from the triage: 8 boxes x 3 spheres). */
@@ -42,6 +42,10 @@ const MOVING = /^(steer|handle|door-left|door-right|reel|blade|rotor|tail-rotor|
 const ONLY: Partial<Record<VehicleKind, RegExp>> = { 'bubble-mobile': /^(seat|bar)/ };
 /** Kinds that are an open tub round the seat (one hollow shell mesh): floor and walls of this thickness. */
 const TUB: Partial<Record<VehicleKind, number>> = { 'spoke-gondola': 0.15 };
+
+/** Open-top kinds whose seat sits inside cab walls: they get a slot from the seat out of the exit side (W5-4: the gnome has to get in somewhere), and are got into from that side. */
+const SLOT: readonly VehicleKind[] = ['combine'];
+export const hasSlot = (s: VehicleSpec): boolean => SLOT.includes(s.kind);
 
 /** Ground vehicles only: a flyer, boat or standing rider (skis, board) has no walk-in body. */
 export const hasBody = (s: VehicleSpec): boolean => !s.flies && !s.boat && !s.stand;
@@ -254,7 +258,14 @@ function cavities(spec: VehicleSpec, root: THREE.Object3D, closed: boolean): Box
   const floor = (y: number): number => y - SEAT_FLOOR;
   const top = (y: number): number => (closed ? y + SEAT_HEADROOM : BIG);
   const out: Box[] = seats.map(([x, y, z]) => ({ min: [x - SEAT_HALF_X, floor(y), z - SEAT_HALF_Z], max: [x + SEAT_HALF_X, top(y), z + SEAT_HALF_Z] }));
-  if (!closed) return out;
+  if (!closed) {
+    if (hasSlot(spec)) {
+      const [sx, sy, sz] = seats[0];
+      const left = exitLocal(spec, 0).x > 0;
+      out.push({ min: [left ? sx - SEAT_HALF_X : -BIG, sy - 0.75, sz - SEAT_HALF_Z], max: [left ? BIG : sx + SEAT_HALF_X, BIG, sz + SEAT_HALF_Z] });
+    }
+    return out;
+  }
   const [sx, sy, sz] = seats[0];
   const doors = spec.doors ?? [];
   const tunnel = (sign: 1 | -1, z0: number, z1: number): Box => ({

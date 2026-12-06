@@ -7,6 +7,18 @@ The proposal was written with one profile taken on a busy machine. Its shares an
 milliseconds are not. This plan replaces those numbers with clean ones and adds the what-if runs that put a ceiling
 on each direction before anything is built.
 
+First run: [results/2026-12-05.md](results/2026-12-05.md), read in [solution-space.md](solution-space.md). Lessons from it:
+
+- On a machine that is not quiet, unthrottled runs (`--cpu 1`) were far steadier than `--cpu 4`, and the share of
+  "native code outside JavaScript" is inflated by throttling. Run R3 at both.
+- `tools/gta-perf.mjs` waits 90 s for the game; at `--cpu 4` on the dev server the load took longer, so R1 and R7's
+  throttled runs failed. Use `--cpu 1` for load, or a production build.
+- Two things were added: a `norender` variant (nothing drawn: the floor for any renderer), now part of the R3 loop,
+  and `tools/gta-trace.mjs` (thread and event breakdown, GPU process load).
+- R5 is built: `npm run bench:engine -w games/gnome-theft-auto`. It adds a static cull over many spheres, and its
+  boundary test samples a height grid three ways instead of calling `naturalHeightAtWasm`, so both sides do the same
+  work.
+
 ## Rules for whoever runs it
 
 - Do not commit, stash or switch branches. Do not edit anything under `games/` or `packages/`, except in R5.
@@ -70,7 +82,7 @@ Each variant switches one cost off after the scene has settled. Run them back to
 last so drift shows.
 
 ```bash
-for v in baseline noshadow nomatrix nognomes novehicles baseline; do
+for v in baseline noshadow nomatrix nognomes novehicles norender baseline; do
   node tools/gta-cpuprofile.mjs --label turfton-whatif --variant $v --at 60,-60 --cpu 4 --seconds 12 --out $OUT
 done
 ```
@@ -83,6 +95,7 @@ What each one bounds:
 | `nomatrix` | three's world-matrix walk (the scene freezes) | frozen static matrices, and transforms kept in flat memory |
 | `nognomes` | every NPC gnome's draw and walk | an instanced gnome crowd |
 | `novehicles` | every NPC vehicle's draw and walk | instanced or flattened vehicles |
+| `norender` | all drawing | any renderer at all: what is left is simulation, HUD, audio and the browser |
 
 Repeat the same loop at Pardonlin (`--at -1600,100 --label pardonlin-whatif`).
 

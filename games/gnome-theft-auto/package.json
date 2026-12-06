@@ -11,6 +11,7 @@
     "test": "vitest run",
     "build:wasm": "node scripts/build-wasm.mjs",
     "bench:wasm": "node scripts/bench-wasm.mjs",
+    "bench:engine": "node scripts/bench-engine.mjs",
     "mp-audit": "vitest run --config vitest.slow.config.ts",
     "cutscene-report": "vitest run src/cutscene/pacing.test.ts",
     "quest-sim": "node ../../tools/quest-sim.mjs --headless",

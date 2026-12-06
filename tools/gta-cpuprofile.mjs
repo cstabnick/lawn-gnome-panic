@@ -4,13 +4,14 @@
 //
 //   npm run dev -w games/gnome-theft-auto          # http://localhost:5198/
 //   node tools/gta-cpuprofile.mjs [url] [--at 60,-60] [--label turfton] [--cpu 4] [--seconds 10]
-//        [--variant baseline|noshadow|nomatrix|nognomes|novehicles|lowdpr] [--quality medium] [--out file.md] [--save]
+//        [--variant baseline|noshadow|nomatrix|nognomes|novehicles|norender|lowdpr] [--quality medium] [--out file.md] [--save]
 //
 // --variant is a what-if switch applied after the scene has settled, to measure a ceiling before building anything:
 //   noshadow    the sun casts no shadow (no shadow pass)
 //   nomatrix    three stops updating world matrices (things freeze where they are; the cost of the matrix walk)
 //   nognomes    every pedestrian and seated NPC gnome is hidden
 //   novehicles  every vehicle but the player's is hidden
+//   norender    nothing is drawn (what is left is the simulation, the HUD and the browser: the floor for any renderer)
 //   lowdpr      pixel ratio 0.5 (if the frame time drops, the GPU's fill rate is the limit, not the CPU)
 // --quality pins the tier (default medium) so the adaptive governor does not change settings between runs.
 // --save writes the raw profile next to --out (open it in DevTools > Performance).
@@ -31,7 +32,7 @@ const variant = opt('variant', 'baseline');
 const quality = opt('quality', 'medium');
 const outFile = opt('out', '');
 const save = args.includes('--save');
-const VARIANTS = ['baseline', 'noshadow', 'nomatrix', 'nognomes', 'novehicles', 'lowdpr'];
+const VARIANTS = ['baseline', 'noshadow', 'nomatrix', 'nognomes', 'novehicles', 'norender', 'lowdpr'];
 if (!VARIANTS.includes(variant)) { console.error(`gta-cpuprofile: --variant must be one of ${VARIANTS.join(', ')}`); process.exit(2); }
 
 const BROWSERS = [
@@ -89,6 +90,7 @@ await page.evaluate((variant) => {
   window.__spike.variant = variant;
   if (variant === 'noshadow') g.scene.traverse((o) => { if (o.isLight) o.castShadow = false; });
   if (variant === 'nomatrix') g.scene.matrixWorldAutoUpdate = false;
+  if (variant === 'norender') g.renderer.render = () => {};
   if (variant === 'lowdpr') g.renderer.setPixelRatio(0.5);
 }, variant);
 await new Promise((r) => setTimeout(r, 4000)); // materials recompile once when the lights change

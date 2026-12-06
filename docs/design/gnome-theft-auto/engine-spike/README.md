@@ -4,6 +4,9 @@ An architectural spike: a review of the code, a feasibility call, the direction 
 an outline of the proof of concept. No game code changes with this document.
 
 - [research-plan.md](research-plan.md): the measurements that confirm or overturn this, written for a worker to run.
+- [solution-space.md](solution-space.md): **the results of that plan (2026-12-05), the gates read, and every direction
+  placed against the measured frame, including a full WebAssembly rebuild.** Where it disagrees with this document,
+  it is the newer one.
 - [addendum-shared-engine.md](addendum-shared-engine.md): how the result generalises to the other gnome games.
 
 ## Recommendation
@@ -26,6 +29,11 @@ So the work that pays is the engine part (flat data, a compiled static world, a 
 and the language of its inner loops is a detail to settle by benchmark (step R5 of the research plan).
 
 The first step is the research plan. It costs a worker run and no code, and each of its results maps to a decision.
+
+**After the measurements** ([solution-space.md](solution-space.md)): rendering is about 70% of the frame and three.js's
+matrix walk alone is 28%, so stage 0 and stage 1 go ahead. WebAssembly measured about 2x typed-array JavaScript, on
+work that is tens of microseconds at this game's sizes. A WebAssembly rebuild has the highest ceiling of any option and
+is kept open: its first steps are the same as stages 0 and 1, and the decision is better made after them.
 
 ## What the code is today
 

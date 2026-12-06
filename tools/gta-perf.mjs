@@ -13,6 +13,8 @@ import puppeteer from 'puppeteer-core';
 const args = process.argv.slice(2);
 const url = args.find((a) => a.startsWith('http')) ?? 'http://localhost:5198/';
 const landscape = args.includes('--landscape');
+// --desktop: 1280x800 at 1x, no touch (the desktop tier; pair with --query '&quality=high' to pin the tier).
+const desktop = args.includes('--desktop');
 const speedArg = args.indexOf('--speed');
 const speed = speedArg >= 0 ? Number(args[speedArg + 1]) : 40;
 // --cpu 4: slow the CPU down 4x (Chrome DevTools throttling), roughly a mid-range phone, so CPU-side costs show up
@@ -68,7 +70,7 @@ if (!exe) {
 
 const browser = await puppeteer.launch({ executablePath: exe, headless: 'new', protocolTimeout: 900_000, args: ['--ignore-gpu-blocklist', '--use-angle=default'] });
 const page = await browser.newPage();
-await page.setViewport({ width: landscape ? 844 : 390, height: landscape ? 390 : 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.setViewport(desktop ? { width: 1280, height: 800, deviceScaleFactor: 1 } : { width: landscape ? 844 : 390, height: landscape ? 390 : 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const errors = [];
 if (cpuRate > 1) await (await page.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
 page.on('pageerror', (e) => errors.push(e.stack ?? String(e)));
@@ -174,7 +176,7 @@ const hitches = await page.evaluate(() => (window.__lawnProfile?.reports ?? []).
 await browser.close();
 
 const pct = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
-console.log(`gta-perf: ${landscape ? '844x390' : '390x844'} @2x, ${speed} m/s${cpuRate > 1 ? `, cpu /${cpuRate}` : ''}, load ${loadS.toFixed(1)} s, ${exe}`);
+console.log(`gta-perf: ${desktop ? '1280x800 @1x' : `${landscape ? '844x390' : '390x844'} @2x`}, ${speed} m/s${cpuRate > 1 ? `, cpu /${cpuRate}` : ''}, load ${loadS.toFixed(1)} s, ${exe}`);
 console.log('leg                  frames  avg ms  p50 ms  p95 ms  max ms  >50ms  draw calls avg/max  tris avg (k)');
 for (const [name] of ROUTE) {
   const f = frames.filter((x) => x[2] === name);

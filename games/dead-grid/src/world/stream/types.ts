@@ -30,7 +30,7 @@ export interface ChunkDelta {
   v: 1; id: ChunkId; tick: number;
   tileDiff: Uint8Array; // rle(xor(base.tile, live.tile)) over 512*512
   roadCond: Uint8Array; // sparse entries (u32 LE index, u8 value) for ROAD/STREET tiles whose live roadCond != base
-  loot: Uint8Array; // 3*4096 u8: mean live loot of every LOOT_BLOCK x LOOT_BLOCK block (food plane, water plane, gear plane)
+  loot: Uint8Array; // rle of 3*4096 u8: mean live loot of every LOOT_BLOCK x LOOT_BLOCK block (food, water, gear planes)
   claim: Uint8Array; // rle of palette indices (0 = unclaimed, k = claimWids[k-1]) over 512*512
   claimWids: number[]; // world faction ids used by `claim`
   bases: Uint8Array; // n * BASE_REC_BYTES, positions chunk-local

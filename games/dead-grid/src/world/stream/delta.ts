@@ -102,7 +102,7 @@ export function encodeDelta(
     tick: meta.tick,
     tileDiff,
     roadCond,
-    loot,
+    loot: rleEncode(loot), // most block means are 0: run-length encoded (decoded in applyDeltaLoot)
     claim,
     claimWids,
     bases: meta.bases,
@@ -133,6 +133,7 @@ export function applyDeltaTiles(base: RegionTiles, d: ChunkDelta, out: ChunkPlan
 /** Scales freshly seeded loot down to the saved block means. Never raises a cell. */
 export function applyDeltaLoot(seeded: { lootFood: Uint8Array; lootWater: Uint8Array; lootGear: Uint8Array }, d: ChunkDelta): void {
   const planes = [seeded.lootFood, seeded.lootWater, seeded.lootGear];
+  const means = rleDecode(d.loot, 3 * LOOT_BLOCKS * LOOT_BLOCKS);
   for (let p = 0; p < 3; p++) {
     const arr = planes[p];
     for (let by = 0; by < LOOT_BLOCKS; by++) {
@@ -147,7 +148,7 @@ export function applyDeltaLoot(seeded: { lootFood: Uint8Array; lootWater: Uint8A
           }
         }
         const m = Math.floor(sum / (LOOT_BLOCK * LOOT_BLOCK));
-        const t = d.loot[p * LOOT_BLOCKS * LOOT_BLOCKS + by * LOOT_BLOCKS + bx];
+        const t = means[p * LOOT_BLOCKS * LOOT_BLOCKS + by * LOOT_BLOCKS + bx];
         if (m > 0 && t < m) {
           for (const i of cells) arr[i] = Math.floor((arr[i] * t) / m);
         }

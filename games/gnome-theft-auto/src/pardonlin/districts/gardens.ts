@@ -298,10 +298,15 @@ export function planGardens(): DistrictPlan {
   // -- The river avenue: planes, lavender and benches along the Thymes' east bank, which is the view from the first shot.
   // trail/thymes-walk runs along the bank from (-1592, -700) to (-1607, -520): keep off it.
   const walkX = (z: number): number => (z > -700 ? -1592 - (15 * (z + 700)) / 180 : -1592);
+  // R2-FX04 (D62): the row is open where the cross axis meets the canal (z -720 +- 10), so from the stepping stones you look
+  // straight up the lime avenue to the parterre and the rill court beyond.
+  const axisGap = (z: number): boolean => Math.abs(z - CZ) < 10;
   for (let z = -850; z <= -575; z += 11) {
-    put({ id: 'euro-plane-tree', x: walkX(z) + 6, z, solid: { r: 0.45, h: 9 } });
-    put({ id: 'lavender-row', x: walkX(z) + 9.5, z: z + 5.5, yaw: PI / 2 });
+    if (!axisGap(z)) put({ id: 'euro-plane-tree', x: walkX(z) + 6, z, solid: { r: 0.45, h: 9 } });
+    if (!axisGap(z + 5.5)) put({ id: 'lavender-row', x: walkX(z) + 9.5, z: z + 5.5, yaw: PI / 2 });
   }
+  // The cross axis runs on from the west round to the canal's coping, over the thymes-walk (an accent patch may cross it).
+  rect('gravel', -1599.5, CZ - W / 2, -1584, CZ + W / 2, true);
   for (const z of [-790, -735, -680, -625]) {
     put({ id: 'park-bench', x: walkX(z) + 3.6, z, yaw: -PI / 2, solid: { w: 1.8, d: 0.7, h: 0.9 } });
   }
@@ -446,7 +451,7 @@ export function planGardens(): DistrictPlan {
     });
     vignettes.push({
       id: 'gd-english-folly', name: 'The folly', x: -1718, z: -698,
-      story: 'A romantic ruin made of one post-booth, two stretches of ivy wall and a headless statue, built on Tuesday and ruined on Wednesday by a very thorough committee.',
+      story: 'A romantic ruin made of a nine-stone arch with one stone missing, two broken columns and a fallen drum, with a headless statue to admire it, built on Tuesday and ruined on Wednesday by a very thorough committee.',
     });
   }
 
@@ -681,6 +686,21 @@ export function planGardens(): DistrictPlan {
       }
     }
     for (const sgn of [-1, 1]) put({ id: 'pl-terracotta-urn', x: -1437.5, z: PONT_Z + sgn * 2.4, tint: 0xe8708a });
+    // The quay either side of the allée is paved (gravel, one layer up so it may cross the footpaths), round the tabac's
+    // setts square, instead of bare lawn.
+    rect('gravel', -1529, 1013, -1479, PONT_Z - 3.1, true);
+    rect('gravel', -1457.5, 1013, -1434, PONT_Z - 3.1, true);
+    rect('gravel', -1479, 1013, -1457.5, 1023.4, true);
+    rect('gravel', -1479, 1031.5, -1457.5, PONT_Z - 3.1, true);
+    rect('gravel', -1529, PONT_Z + 3.1, -1434, 1080, true);
+    // The quay's end: the allée stops at a flagged terrace with two bollards, a lamp either side and a bench facing back
+    // down the walk towards the water.
+    rect('flags', -1441, PONT_Z - 3.1, -1433.5, PONT_Z + 3.1, true);
+    for (const sgn of [-1, 1]) {
+      put({ id: 'euro-bollard', x: -1434.4, z: PONT_Z + sgn * 2.6, solid: { r: 0.15, h: 1 } });
+      put({ id: 'euro-lamp-post', x: -1435, z: PONT_Z + sgn * 1.4, solid: { r: 0.2, h: 4.2 } });
+    }
+    put({ id: 'park-bench', x: -1435.6, z: PONT_Z, yaw: -PI / 2, solid: { w: 1.8, d: 0.7, h: 0.9 } });
   }
 
   // The terraces' footways: plane trees and lamps between the pavement and the water, bollards on the edge of the west bank.

@@ -148,7 +148,8 @@ export function planThymes(): Omit<DistrictPlan, 'id'> {
   const s0 = sAtZ(WALL_Z.from), s1 = sAtZ(WALL_Z.to);
   const stations: number[] = [];
   for (let s = s0 + PIECE / 2; s < s1; s += STEP) stations.push(s);
-  const stairZ = new Map<Side, number[]>([[1, [-470, -195, 60, 335, 615]], [-1, [-340, -80, 175, 470, 735]]]);
+  // -720: the Jardin's stepping-stone crossing (a landing on each bank, where the parterre's cross axis meets the water).
+  const stairZ = new Map<Side, number[]>([[1, [-720, -470, -195, 60, 335, 615]], [-1, [-720, -340, -80, 175, 470, 735]]]);
   const stairAt = new Map<string, number>(); // "side:station" -> stair z
   for (const side of SIDES) {
     for (const z of stairZ.get(side)!) {
@@ -173,9 +174,11 @@ export function planThymes(): Omit<DistrictPlan, 'id'> {
       const yaw = yawToWater(f, side);
       const town = inTown(f.z);
       const stair = stairAt.has(`${side}:${i}`);
-      const id = stair ? 'pl-quay-stairs' : town ? 'pl-quay-wall' : 'pl-quay-wall-low';
-      // The stairs and the Jardin's bank are tinted a little mossier than the town's stone.
-      const tint = stair || town ? (i % 5 === 2 ? 0x938e85 : undefined) : (i % 3 === 0 ? 0x8f9078 : i % 3 === 1 ? 0x9a958c : 0x868a74);
+      // R2-FX04 (D62): the Jardin's stretch (north of the town) is a formal canal, the town's wall in a darker stone.
+      const jardin = f.z < TOWN_Z.from;
+      const id = stair ? 'pl-quay-stairs' : town || jardin ? 'pl-quay-wall' : 'pl-quay-wall-low';
+      // The stairs and the bank after the town are tinted a little mossier than the town's stone.
+      const tint = jardin ? (i % 2 ? 0x4f4d49 : 0x57544f) : stair || town ? (i % 5 === 2 ? 0x938e85 : undefined) : (i % 3 === 0 ? 0x8f9078 : i % 3 === 1 ? 0x9a958c : 0x868a74);
       prop(id, f.x, f.z, { yaw, y: top + LIFT - WALL_H - heightAt(f.x, f.z), tint });
       if (stair) stairs.push({ side, s, x: f.x, z: f.z, yaw, top });
     });
@@ -189,6 +192,34 @@ export function planThymes(): Omit<DistrictPlan, 'id'> {
       const f = inside(s, side, 8.1);
       if (nearBridge(f.z, 8) || nearStair(side, s)) continue;
       prop('euro-iron-railing', f.x, f.z, { yaw: yawAlong(f), y: onQuay(side, s, f.x, f.z) });
+    }
+  }
+
+  // ---- The Jardin's crossing (R2-FX04, D62) ------------------------------------------------------------------------------
+  // Where the parterre's cross axis (z -720) meets the canal: a stair landing on each bank, a LOW balustrade (the bridge
+  // parapet, scaled to 0.7) either side of it and nowhere else along the canal, and a line of stepping stones between the
+  // landings, each standing 20 cm proud of the water. The sign asks the town to keep off them.
+  {
+    const cross = stairs.filter((st) => st.z < TOWN_Z.from);
+    for (const st of cross) {
+      for (const o of [-1, 1]) for (const k of [0, 1]) {
+        const ss = st.s + o * (3.45 + k * 2.55);
+        const f = inside(ss, st.side, 8.5);
+        if (nearBridge(f.z, 8)) continue;
+        prop('pl-bridge-parapet', f.x, f.z, { yaw: yawAlong(f), y: onQuay(st.side, ss, f.x, f.z), scale: 0.7, tint: 0xb9b3a6, trim: 0xd6cfbf });
+      }
+    }
+    const east = cross.find((st) => st.side === 1);
+    if (east) {
+      const stoneS = east.s;
+      [4.6, 2.3, 0, -2.3, -4.6].forEach((d, i) => {
+        const f = frame(stoneS + (i % 2 ? 0.35 : -0.3), d);
+        const w = waterAt(f.x, f.z);
+        if (!w) return;
+        prop('stepping-stone', f.x, f.z, { yaw: i * 1.3, y: w.surface + 0.2 - 0.4 - heightAt(f.x, f.z), scale: 8, tint: 0x8d8a82 });
+      });
+      const f = inside(stoneS - 5.9, 1, 9.3);
+      signs.push({ kind: 'poster', text: 'THE STONES ARE FOR THE JARDIN.', x: f.x, z: f.z, yaw: yawFromWater(f, 1) });
     }
   }
 

@@ -12,7 +12,7 @@ sources: [games/gnome-theft-auto/src/pardonlin/districts/gardens.ts, docs/lore/r
 related: [the-jardin, pardonlin, aurele-clippe, the-little-gardens]
 ---
 
-A ruin built on purpose in the Jardin's north-west corner: a post booth, two stretches of ivy wall and a statue with no head. A plaque reads "FOLLY (Romantic Ruin). Built last Tuesday. Ruined Wednesday."
+A ruin built on purpose in the Jardin's north-west corner: a nine-stone arch with one stone missing, two broken columns, a fallen drum and a statue with no head. A plaque reads "FOLLY (Romantic Ruin). Built last Tuesday. Ruined Wednesday."
 
 ## What gnomes say
 

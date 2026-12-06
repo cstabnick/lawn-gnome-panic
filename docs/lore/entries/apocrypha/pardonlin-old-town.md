@@ -26,7 +26,7 @@ The district is the rectangle x -1595 to -1400, z -460 to -52. It is built in bo
 
 ## In the games
 
-Gnome Theft Auto (E30): the Old Town district plan (`pardonlin/districts/oldTown.ts`). Activities: queueing for nothing, the Baguette Round from Brigitte Levain's bakery, sitting for Odile's portrait on the Platz. People: Marcel Muet, the Gastons, Fifi Haricot, Brigitte Levain.
+Gnome Theft Auto (E30): the Old Town district plan (`pardonlin/districts/oldTown.ts`). Activities: queueing for nothing, the Baguette Round from Brigitte Levain's bakery, sitting for Odile's portrait on the Platz. People: Marcel Muet, the Gastons, Fifi Haricot, Brigitte Levain. The shared courtyards behind the rows are laid in gravel and worn setts (R-285, `districts/yards.ts`): the washing court (two lines, one sock, and the neighbours Clothilde Peglin and Ysolde Hemming), the bicycle court and the draughts court, each with a pump or bird bath, benches and pots on the steps, and a garden wall with a gate ajar where the street could see in.
 
 ## Loose threads
 

@@ -80,6 +80,8 @@ export interface HudCallbacks {
   onRecenter: () => void;
   onOpenOptimizer: () => void;
   onOpenEconomy: () => void;
+  /** Open World only: show the world map of the loaded macro world. */
+  onOpenWorldMap?: () => void;
 }
 
 const SPEED_OPTIONS = [
@@ -123,6 +125,11 @@ export class Hud {
   private sliderInputs = new Map<keyof SimParams, { input: HTMLInputElement; val: HTMLSpanElement; fmt: (v: number) => string }>();
   private gridSelect!: HTMLSelectElement;
   private waterSelect!: HTMLSelectElement;
+  private worldModeSelect!: HTMLSelectElement;
+  private regionsSelect!: HTMLSelectElement;
+  private worldMapBtn!: HTMLButtonElement;
+  /** Classic grid size remembered while Open World is selected (restored on Classic). */
+  private classicGridSize: GridSize | null = null;
   private seedInput!: HTMLInputElement;
   private savedListEl!: HTMLDivElement;
   private scenarioNameInput!: HTMLInputElement;
@@ -362,10 +369,26 @@ export class Hud {
     this.cb.onBrushChange(tool, this.brushRadius, this.brushCount);
   }
 
+  /** Shows the Open World controls only in Open World, and locks the grid to 1024×1024 there. */
+  private applyWorldModeUi(): void {
+    const open = this.params.worldMode === 'open';
+    if (this.worldModeSelect) this.worldModeSelect.value = open ? 'open' : 'classic';
+    if (this.gridSelect) {
+      this.gridSelect.disabled = open;
+      this.gridSelect.value = open ? '1024' : String(this.params.gridSize);
+    }
+    if (this.regionsSelect) {
+      this.regionsSelect.value = String(this.params.worldRegions ?? 16);
+      this.regionsSelect.style.display = open ? '' : 'none';
+    }
+    if (this.worldMapBtn) this.worldMapBtn.style.display = open ? '' : 'none';
+  }
+
   syncParams(p: SimParams): void {
     this.params = { ...p };
     if (this.gridSelect) this.gridSelect.value = String(p.gridSize);
     if (this.waterSelect) this.waterSelect.value = String(p.waterStyle);
+    this.applyWorldModeUi();
     for (const [k, entry] of this.sliderInputs.entries()) {
       const v = p[k] as number;
       entry.input.value = String(v);
@@ -486,6 +509,63 @@ export class Hud {
 
     selRow.append(this.gridSelect, this.waterSelect);
     worldCard.appendChild(selRow);
+
+    // World mode: Classic (default) or Open World. Only edits this.params;
+    // the "New World" button applies it through onResetWorld.
+    const modeRow = document.createElement('div');
+    modeRow.className = 'dg-mode-row';
+
+    this.worldModeSelect = document.createElement('select');
+    this.worldModeSelect.className = 'dg-select';
+    this.worldModeSelect.ariaLabel = 'World mode';
+    for (const [value, text] of [['classic', 'World: Classic'], ['open', 'World: Open World']] as const) {
+      const opt = document.createElement('option');
+      opt.value = value;
+      opt.textContent = text;
+      this.worldModeSelect.appendChild(opt);
+    }
+    this.worldModeSelect.addEventListener('change', () => {
+      if (this.worldModeSelect.value === 'open') {
+        if (this.params.worldMode !== 'open') this.classicGridSize = this.params.gridSize;
+        this.params.worldMode = 'open';
+        this.params.worldRegions = this.params.worldRegions ?? 16;
+        this.params.gridSize = 1024;
+      } else {
+        if (this.classicGridSize !== null) this.params.gridSize = this.classicGridSize;
+        this.classicGridSize = null;
+        delete this.params.worldMode;
+        delete this.params.worldRegions;
+        delete this.params.regionX;
+        delete this.params.regionY;
+      }
+      this.applyWorldModeUi();
+    });
+
+    this.regionsSelect = document.createElement('select');
+    this.regionsSelect.className = 'dg-select';
+    this.regionsSelect.ariaLabel = 'Open World regions';
+    for (const n of [4, 8, 16]) {
+      const opt = document.createElement('option');
+      opt.value = String(n);
+      opt.textContent = `${n}×${n} Regions`;
+      this.regionsSelect.appendChild(opt);
+    }
+    this.regionsSelect.addEventListener('change', () => {
+      const n = Number(this.regionsSelect.value);
+      this.params.worldRegions = n;
+      if (this.params.regionX !== undefined) this.params.regionX = Math.min(this.params.regionX, n - 1);
+      if (this.params.regionY !== undefined) this.params.regionY = Math.min(this.params.regionY, n - 1);
+    });
+
+    this.worldMapBtn = document.createElement('button');
+    this.worldMapBtn.type = 'button';
+    this.worldMapBtn.className = 'dg-btn dg-world-map-btn';
+    this.worldMapBtn.textContent = 'World Map';
+    this.worldMapBtn.addEventListener('click', () => this.cb.onOpenWorldMap?.());
+
+    modeRow.append(this.worldModeSelect, this.regionsSelect, this.worldMapBtn);
+    worldCard.appendChild(modeRow);
+    this.applyWorldModeUi();
 
     this.addSlider(worldCard, 'initialHumans', 'Init Humans', 0, 80000, 500, (v) => v.toLocaleString());
     this.addSlider(worldCard, 'initialZombies', 'Init Zombies', 0, 150000, 1000, (v) => v.toLocaleString());
@@ -1166,6 +1246,9 @@ export class Hud {
       .dg-slider-val { color: #79c0ff; font-weight: 600; font-variant-numeric: tabular-nums; }
       .dg-slider input[type="range"] { width: 100%; accent-color: #58a6ff; height: 24px; margin: 0; cursor: pointer; }
       .dg-seed-row { display: flex; gap: 5px; align-items: center; }
+      .dg-mode-row { display: flex; flex-wrap: wrap; gap: 6px; }
+      .dg-mode-row > * { flex: 1 1 120px; min-width: 0; }
+      .dg-world-map-btn { min-height: 44px; touch-action: manipulation; }
       .dg-input, .dg-select {
         flex: 1; min-width: 0; height: 40px; padding: 0 9px;
         background: rgba(11, 15, 22, 0.9); color: #e6edf3;

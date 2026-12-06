@@ -10,6 +10,7 @@ import {
 import { EconomyModal, type PriceSample } from './ui/economyModal';
 import { Hud, type HistorySample } from './ui/hud';
 import { OptimizerModal } from './ui/optimizerModal';
+import { WorldMap } from './ui/worldMap';
 
 declare global {
   interface Window {
@@ -95,6 +96,13 @@ async function main(): Promise<void> {
     },
   });
 
+  // Sizes the viewport to the sim and hands it the loaded Open World region (null in classic).
+  const afterReset = (): void => {
+    viewport.syncWorldSize(sim.gridW, sim.gridH);
+    viewport.setOpenRegion(sim.openWorld ? sim.openWorld.region : null);
+  };
+  afterReset();
+
   const hud = new Hud(ui, params, seed, {
     onSpeedChange(newSpeed, isPaused) {
       speed = newSpeed;
@@ -112,7 +120,7 @@ async function main(): Promise<void> {
       lastHistoryTick = -100;
       tickAccum = 0;
       sim.reset(seed, params);
-      viewport.syncWorldSize(sim.gridW, sim.gridH);
+      afterReset();
     },
     onResetWorld(newSeed, nextParams) {
       seed = newSeed;
@@ -124,7 +132,10 @@ async function main(): Promise<void> {
       viewport.selectedTile = null;
       hud.showInspection(null, null, [], []);
       sim.reset(seed, params);
-      viewport.syncWorldSize(sim.gridW, sim.gridH);
+      afterReset();
+    },
+    onOpenWorldMap() {
+      if (sim.openWorld) worldMap.open(sim.openWorld.world, { rx: sim.openWorld.rx, ry: sim.openWorld.ry });
     },
     onOverlayChange(overlay) {
       viewport.overlay = overlay;
@@ -158,7 +169,7 @@ async function main(): Promise<void> {
       priceHistory.length = 0;
       lastHistoryTick = -100;
       sim.reset(seed, params);
-      viewport.syncWorldSize(sim.gridW, sim.gridH);
+      afterReset();
     },
     onSelectZoneBrush(brush) {
       hud.setBrushTool(brush);
@@ -175,13 +186,32 @@ async function main(): Promise<void> {
       lastHistoryTick = -100;
       tickAccum = 0;
       sim.reset(seed, params);
-      viewport.syncWorldSize(sim.gridW, sim.gridH);
+      afterReset();
     },
+  });
+
+  const worldMap = new WorldMap(ui, {
+    onPick(rx, ry) {
+      params = { ...params, worldMode: 'open', regionX: rx, regionY: ry };
+      hud.syncParams(params);
+      history.length = 0;
+      lastHistoryTick = -100;
+      tickAccum = 0;
+      viewport.selectedAgent = -1;
+      viewport.selectedTile = null;
+      sim.reset(seed, params);
+      afterReset();
+    },
+    onClose() {},
   });
 
   window.__deadGrid = { sim, viewport, hud };
 
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && worldMap.isOpen) {
+      worldMap.close();
+      return;
+    }
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     if (e.code === 'Space') {
       e.preventDefault();

@@ -8,6 +8,8 @@ import {
   type OverlayMode,
   type RepublicInfo,
 } from '../sim/bridge';
+import type { RegionTiles } from '../world/types';
+import { InteriorLayer, ZONE_OUTLINE, visibleLots } from './interiorLayer';
 
 export interface ViewportCallbacks {
   onTap: (wx: number, wy: number) => void;
@@ -16,6 +18,15 @@ export interface ViewportCallbacks {
 }
 
 export class Viewport {
+  private openRegion: RegionTiles | null = null;
+  private interior = new InteriorLayer();
+
+  /** Open World: lot outlines and interiors for the loaded region. `null` keeps the classic view. */
+  setOpenRegion(region: RegionTiles | null): void {
+    this.openRegion = region;
+    this.interior.clear();
+  }
+
   readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly offscreen: HTMLCanvasElement;
@@ -183,6 +194,29 @@ export class Viewport {
         ctx.lineTo(left + endX * this.zoom, sy);
       }
       ctx.stroke();
+    }
+
+    const region = this.openRegion;
+    if (region && this.zoom >= 3) {
+      const view = { left, top, zoom: this.zoom, w, h };
+      const lots = visibleLots(
+        region.lots,
+        -left / this.zoom,
+        -top / this.zoom,
+        (w - left) / this.zoom,
+        (h - top) / this.zoom,
+      );
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.9;
+      for (const lot of lots) {
+        const sw = lot.w * this.zoom;
+        const sh = lot.h * this.zoom;
+        if (Math.max(sw, sh) < 6) continue;
+        ctx.strokeStyle = ZONE_OUTLINE[lot.zone];
+        ctx.strokeRect(left + lot.x * this.zoom, top + lot.y * this.zoom, sw, sh);
+      }
+      ctx.globalAlpha = 1;
+      if (this.zoom >= 10) this.interior.draw(ctx, region.lots, view);
     }
 
     if (!macroMode) {

@@ -21,7 +21,8 @@ npm test -w games/dead-grid           # Run Vitest simulation tests
 
 ## Features
 
-- **256k Agent WASM Kernel** (`assembly/sim.ts`): Zero-heap-allocation fixed linear memory (`30 MB` / `480` pages) supporting `512×512`, `768×768`, and `1024×1024` grids and `262,144` SoA agents.
+- **256k Agent WASM Kernel** (`assembly/sim.ts`): Zero-heap-allocation fixed linear memory (`32 MB` / `512` pages, set in `scripts/build-wasm.mjs`) supporting `512×512`, `768×768`, and `1024×1024` grids and `262,144` SoA agents.
+- **Open World mode** (`src/world/`, `worldMode: 'open'`): a seeded virtual world of up to `16×16` regions (`1024×1024` tiles each, 1 tile = 4 m). Settlements, a road graph (highway / arterial / street / lane), city blocks and lots, trees (new `TREE` tile), parks, buildings, herds of deer, wolves and boars, and 2D floor plans with rooms and doors. Only one region at a time is loaded into the kernel window; everything else is generated from the seed. Classic modes are unchanged.
 - **2D Shallow-Water, Terraforming & Farmland**: Water flows downhill based on `ELEVATION + WATER_DEPTH`, floods or drains into new land, and societies cultivate farmland, dig irrigation canals, or build polders/levees (while unmaintained farms/walls/roads revert to wild nature).
 - **Natural Disasters**: Organic and spawnable `Wildfire`, `Flash Flood`, `Earthquake`, `Plague`, and `Drought` brushes, plus a `Water` hydrological overlay.
 - **Nation-States, Republics & Road Infrastructure**: Societies organically expand territory borders, federate with friendly neighbors into **Republics** (pooling treasury aid and sharing borders), maintain claimed roads, invest late-game materials into new paved highways, and watch unmaintained roads decay back to nature.

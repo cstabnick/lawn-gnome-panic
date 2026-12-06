@@ -1,0 +1,32 @@
+// Open World: shared types for the macro world, regions, cities, flora, fauna and interiors.
+// Pure TypeScript, seed-driven, no DOM or WASM imports. Contract owned by the E0 foundation.
+
+export interface WorldSpec { seed: number; regions: number /*e.g. 16*/; regionSize: 1024; metersPerTile: 4; waterStyle: 0 | 1 | 2 | 3 }
+export type SettlementKind = 'hamlet' | 'town' | 'city' | 'military' | 'industrial';
+export interface SettlementNode { id: number; x: number; y: number; kind: SettlementKind; radius: number } // x,y,radius in WORLD tiles
+export type RoadClass = 'highway' | 'arterial' | 'street' | 'lane';
+export interface RoadEdge { a: number; b: number; cls: RoadClass; pts: Int32Array /* x0,y0,x1,y1... WORLD tiles */ }
+export interface MacroWorld { spec: WorldSpec; nodes: SettlementNode[]; roads: RoadEdge[]; regionBiome: Uint8Array /* regions*regions, index ry*regions+rx */ }
+export type Zone = 'res' | 'com' | 'ind' | 'mil' | 'park' | 'farm';
+export interface Lot { id: number; x: number; y: number; w: number; h: number; zone: Zone; door: 0 | 1 | 2 | 3 /*N E S W*/; seed: number }
+export interface CityLayout { nodeId: number; streets: RoadEdge[]; lots: Lot[] } // CityLayout coordinates are WORLD tiles
+export interface TreeInst { x: number; y: number; species: 0 | 1 | 2 | 3 }         // REGION-LOCAL tiles (0..1023)
+export interface HerdHint { x: number; y: number; species: 0 | 1 | 2 /*Deer,Wolf,Boar*/; count: number } // REGION-LOCAL tiles
+export interface RegionTiles {
+  size: number;
+  originX: number; // rx*1024 (world tiles)
+  originY: number; // ry*1024 (world tiles)
+  tile: Uint8Array; elevation: Uint8Array; water: Uint8Array; roadCond: Uint8Array; // each size*size, index y*size+x, region-local
+  lots: Lot[]; // REGION-LOCAL x,y; only lots lying wholly inside the region
+  trees: TreeInst[];
+  herds: HerdHint[];
+}
+export type RoomKind = 'hall' | 'living' | 'kitchen' | 'bed' | 'bath' | 'store' | 'office' | 'workshop' | 'barracks';
+export interface Room { id: number; kind: RoomKind; x: number; y: number; w: number; h: number } // in CELLS, plan-local
+
+/** Interior cell kinds. A plain const object (not a const enum) so isolatedModules / esbuild stay happy. */
+export const Cell = { Void: 0, Floor: 1, Wall: 2, Door: 3, Window: 4 } as const;
+export type CellKind = (typeof Cell)[keyof typeof Cell];
+
+export interface FloorPlan { lotId: number; w: number; h: number /* TILES */; cellsPerTile: 4; cells: Uint8Array /* (w*4)*(h*4), index cy*(w*4)+cx */; rooms: Room[] }
+export interface OpenWorldState { world: MacroWorld; rx: number; ry: number; region: RegionTiles }

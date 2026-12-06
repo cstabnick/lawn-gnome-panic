@@ -1,6 +1,6 @@
 // The saved list of owned vehicles per storage kind (the Lock-Up's 5 slots, later a hangar and a boathouse). Pure data +
 // localStorage; no three.js, no DOM. Loading never throws: garbage or bad records are dropped quietly.
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { LOCKUP } from './config';
 import { STORAGE_KINDS, type LockupStorage, type LockupStore, type StorageKind, type StoredVehicle, type VehicleSnapshot } from './types';
 

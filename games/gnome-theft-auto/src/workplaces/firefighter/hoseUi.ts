@@ -1,7 +1,7 @@
 // E25 firefighter: the hose controls while the player mans the hose: an aim pad, a Spray hold button, a Ladder hold
 // button (rescue calls), the tank gauge and "Back to the cab". Keys and pad too.
 import { firstPad } from '@lawn/gamepad';
-import { KEYS, isTyping } from '../../keys';
+import { KEYS, isTyping } from '../../engine/keys';
 import { ensureGlyphStyle } from '../../ui/glyphs';
 import { currentGlyphSet, onInputSourceChange, type GlyphSet } from '../../ui/inputSource';
 

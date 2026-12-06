@@ -1,6 +1,6 @@
 // Places: every land place dry, water stops deep, air pads flat and dry, drop zones dry, ids unique.
 import { describe, expect, it } from 'vitest';
-import { waterAt, slopeAt } from '../terrain';
+import { waterAt, slopeAt } from '../terrain/terrain';
 import { AIR_PADS, DROP_ZONES, FERRY_LOOP, LAND_PLACES, SKY_SIGHTS, WATER_STOPS, placeById } from './places';
 
 const dry = (x: number, z: number): boolean => waterAt(x, z) === null;

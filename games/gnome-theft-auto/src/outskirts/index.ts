@@ -12,8 +12,8 @@
 // Debug: ?pebblewick puts the player at the bus stop on the first frame; ?pebblewick=square on the market square;
 // ?pebblewick=combine by the Old Chrome Combine.
 import type * as THREE from 'three';
-import type { TimeLabel } from '../atmosphere';
-import type { Economy } from '../economy';
+import type { TimeLabel } from '../engine/atmosphere';
+import type { Economy } from '../save/economy';
 import type { Blip, Box, Hud, Player, Sfx, Vehicle, World } from '../types';
 import { buildTown } from './build';
 import { createTownBus } from './bus';

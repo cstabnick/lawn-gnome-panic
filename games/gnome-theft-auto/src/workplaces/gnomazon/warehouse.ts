@@ -3,10 +3,10 @@
 // index.ts imports this file once). Everything is a prefab; the stories are told with props and signs.
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
-import { anchorOf } from '../../sites';
+import { anchorOf } from '../../worldBuild/sites';
 import { coastSign } from '../../coast/sign';
-import { registerCull } from '../../cull';
-import { heightAt } from '../../terrain';
+import { registerCull } from '../../engine/cull';
+import { heightAt } from '../../terrain/terrain';
 import { defineInterior } from '../../interiors/registry';
 import type { InteriorKit, InteriorTheme } from '../../interiors/types';
 import type { World } from '../../types';

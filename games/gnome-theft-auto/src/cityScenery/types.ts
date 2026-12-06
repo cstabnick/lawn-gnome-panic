@@ -3,8 +3,8 @@
 // src/cityScenery/install.ts builds every plan (static prefab cells, ground patches, marks, cables) and adds the
 // colliders to world.boxes.
 import type { Swatch } from '@lawn/prefabs';
-import type { CullClass } from '../cull';
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { CullClass } from '../engine/cull';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 
 /** How far a placement is drawn (cull.ts classes): small furniture 'detail', props 'prop', trees 'tree', houses 'building'. */
 export type DressClass = Extract<CullClass, 'tiny' | 'detail' | 'prop' | 'tree' | 'building'>;

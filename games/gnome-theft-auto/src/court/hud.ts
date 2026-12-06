@@ -2,7 +2,7 @@
 // basketball action, the shootaround strip and the result card. DOM only, no game logic: the runtime calls the setters
 // every frame and reads touch(). courtControl() is the pure mapping from input and touch to the player's control.
 import type { InputState } from '../types';
-import { registerActivityPanel, setActivityOn, setTouchActivity } from '../activityMode';
+import { registerActivityPanel, setActivityOn, setTouchActivity } from '../engine/activityMode';
 import { currentGlyphSet, onInputSourceChange } from '../ui/inputSource';
 import type { CourtControl, CourtTouch, PickupView } from './types';
 

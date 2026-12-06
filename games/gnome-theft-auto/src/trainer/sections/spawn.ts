@@ -1,11 +1,11 @@
 // The Spawn tab of the Save Trainer: one button per spawnable in the registry, grouped, spawning at the crosshair.
 // The built-in spawnables (vehicles, boats, aircraft, critters, hunting quarry, gnomes, events) are registered here; other
 // systems plug in with registerTrainerSpawnable. Spawning is session-only, so nothing here calls markTrainerModified.
-import { FLEET } from '../../fleet';
+import { FLEET } from '../../services/fleet';
 import { VEHICLES } from '../../config';
 import type { VehicleKind } from '../../types';
 import { AIR_KINDS } from '../../craft/spawns';
-import { CRITTER_SPECS, type CritterKind } from '../../critters';
+import { CRITTER_SPECS, type CritterKind } from '../../npc/critters';
 import { SPECIES } from '../../hunting/species';
 import { activeWorldEvents, clearStreetEvents, listWorldEvents, triggerWorldEvent } from '../../events/api';
 import { registerTrainerSection, registerTrainerSpawnable, listTrainerSpawnables } from '../registry';

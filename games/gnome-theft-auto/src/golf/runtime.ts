@@ -5,12 +5,12 @@ import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { CAST_INTROS } from '../cutscene/castIntros';
 import { showCharacterIntro } from '../cutscene/introCard';
-import { PLACE_STYLE } from '../mapIcons';
+import { PLACE_STYLE } from '../map/mapIcons';
 import { playAt } from '../sound/bus';
-import { groundAt, heightAt } from '../terrain';
+import { groundAt, heightAt } from '../terrain/terrain';
 import type { JobsDeps } from '../jobs/types';
 import type { Blip, InputState, Vehicle } from '../types';
-import { createVehicle, removeVehicle } from '../vehicles';
+import { createVehicle, removeVehicle } from '../vehicle/vehicles';
 import { buildHedgeworthBuildings, defineClubhouseInterior, registerHedgeworthHomes } from './clubhouse';
 import { registerGolfApp } from './golfApp';
 import { buildCourseGround } from './greens';
@@ -27,7 +27,7 @@ import {
   type Golf, type GolfApi, type GolfStore, type HudAction, type RoundEvent, type RoundState,
 } from './types';
 import { createGolfView } from './view';
-import { setActivityOn } from '../activityMode';
+import { setActivityOn } from '../engine/activityMode';
 import { createSwingPose, nudgeOffMarkers, stanceSpot, teeMarkerSpots } from './swingPose';
 import { buildYard } from './yard';
 import { buildBottomGarden } from './bottomGarden';

@@ -2,7 +2,7 @@
 // Dew. Phone-friendly: every button is at least 44 px, nothing needs hover, Escape or the close button dismisses it.
 // Modelled on fishing/shopUi.ts. The rows come from the caller (shops.ts), so this file knows nothing about the economy.
 import { prefabIconElement } from '@lawn/prefabs';
-import { KEYS } from '../keys';
+import { KEYS } from '../engine/keys';
 import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';
 import { currentGlyphSet } from '../ui/inputSource';
 

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { collectOrigin, poolSkips } from './originCollect';
 
 vi.mock('@lawn/prefabs', async (orig) => (await import('../testing/auditWorld')).wrapPrefabs(await orig()));
-vi.mock('../cull', async (orig) => (await import('../testing/auditWorld')).wrapCull(await orig()));
+vi.mock('../engine/cull', async (orig) => (await import('../testing/auditWorld')).wrapCull(await orig()));
 
 describe('origin probe', () => {
   it('lists', async () => {

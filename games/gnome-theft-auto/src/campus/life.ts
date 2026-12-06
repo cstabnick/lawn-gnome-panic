@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { JobsDeps } from '../jobs/types';
-import { createAmbientGnomes, type AmbientGnomeDef } from '../ambientGnomes';
-import { registerCull } from '../cull';
-import { gnomeState, makeGnome } from '../gnomes';
+import { createAmbientGnomes, type AmbientGnomeDef } from '../npc/ambientGnomes';
+import { registerCull } from '../engine/cull';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { playAt } from '../sound/bus';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { CAMPUS, QUAD_SPOTS, type RootwellPart } from './types';
 
 const FAR_AWAY = 300;

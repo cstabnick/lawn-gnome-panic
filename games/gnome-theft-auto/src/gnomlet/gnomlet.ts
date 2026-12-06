@@ -13,7 +13,7 @@
 
 import { firstPad } from '@lawn/gamepad';
 import { ACTIONS, actionDef, isAvailable, isRegistered, onActionsChange, registerAction, runAction, type ActionId } from '../ui/actions';
-import { KEYS, MOVE_KEYS } from '../keys';
+import { KEYS, MOVE_KEYS } from '../engine/keys';
 import { ensureGlyphStyle, glyphText } from '../ui/glyphs';
 import { currentGlyphSet, onInputSourceChange, type GlyphSet } from '../ui/inputSource';
 import { visibleDockActions } from '../ui/dock';

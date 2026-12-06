@@ -1,9 +1,9 @@
 // The Save tab of the Save Trainer: cloud sync status, the trainer mark and backup, export / import / reset of the save
 // bundle (the same file and format as the old Options > Experimental buttons: gta-save.json, gta-save/v1), and a raw
 // editor for each save key.
-import { GTA_SAVE_KEYS, exportSaveBundle, importSaveBundle, resetSaveBundle } from '../../saveIO';
-import { cloudPaused, cloudStatus, cloudStatusText, onCloudStatus, setCloudPaused } from '../../cloudSave';
-import { notifySaveChanged } from '../../saveHook';
+import { GTA_SAVE_KEYS, exportSaveBundle, importSaveBundle, resetSaveBundle } from '../../save/saveIO';
+import { cloudPaused, cloudStatus, cloudStatusText, onCloudStatus, setCloudPaused } from '../../save/cloudSave';
+import { notifySaveChanged } from '../../save/saveHook';
 import { clearTrainerBackup, markTrainerModified, readTrainerBackup, readTrainerMark } from '../mark';
 import { registerTrainerSection } from '../registry';
 import {

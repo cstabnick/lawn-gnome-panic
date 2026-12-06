@@ -1,12 +1,12 @@
 // Drives one vehicle along a strip of the test terrain (slopeTerrain.ts) and records the numbers W4-4 cares about.
-// Imported by tests that mock '../terrain' with mockTerrain.
+// Imported by tests that mock '../terrain/terrain' with mockTerrain.
 import * as THREE from 'three';
-import { angleDiff } from '../collide';
+import { angleDiff } from '../vehicle/collide';
 import type { InputState, VehicleKind, World } from '../types';
 import { slopeWorld } from './slopeTerrain';
-import { createSuspension, stepSuspension } from '../suspension';
-import { createVehicle, stepVehicle } from '../vehicles';
-import { createSimDrive, stepSimDrive } from '../simdrive';
+import { createSuspension, stepSuspension } from '../vehicle/suspension';
+import { createVehicle, stepVehicle } from '../vehicle/vehicles';
+import { createSimDrive, stepSimDrive } from '../vehicle/simdrive';
 
 export interface Metrics {
   /** Peak-to-peak of the body height above the ground under it, after the settle time (m). */

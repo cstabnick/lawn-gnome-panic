@@ -2,7 +2,7 @@
 // per animation; picking a tile plays it on the player's gnome. It listens for 'gta:emote-menu' to open or close; the
 // 'gta:emote' event (with an anim id as detail) plays an emote and does not touch the menu.
 import { firstPad } from '@lawn/gamepad';
-import { KEYS, isTyping } from '../keys';
+import { KEYS, isTyping } from '../engine/keys';
 import { registerAction } from '../ui/actions';
 import { ANIM_TABS, listAnims } from './index';
 

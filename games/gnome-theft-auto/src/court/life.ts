@@ -4,11 +4,11 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { DEFAULT_LOOK } from '../config';
-import { gnomeState, makeGnome } from '../gnomes';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { buildPieces, prefabBox, textPlate, type HomePiece } from '../homes/pieces';
 import { SPORTS_CAST } from '../sports/types';
 import { playAt } from '../sound/bus';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { BALL_CAGE, COURT, COURT_PEOPLE, OLD_BENCH, SCOREBOARD } from './types';
 

@@ -1,7 +1,7 @@
 // Sim jobs: the on-duty HUD widget (meter, timer, comfort stars, next stop) and the 44 px job-action button
 // (also the I key, keys.ts KEYS.jobAction, and the gamepad's right-stick press, defs.ts JOB_PAD_BUTTON).
 import { firstPad } from '@lawn/gamepad';
-import { KEYS, isTyping } from '../keys';
+import { KEYS, isTyping } from '../engine/keys';
 import { glyphText } from '../ui/glyphs';
 import { currentGlyphSet, onInputSourceChange } from '../ui/inputSource';
 import { JOBS, JOB_PAD_BUTTON } from './defs';

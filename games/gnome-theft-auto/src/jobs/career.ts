@@ -1,6 +1,6 @@
 // Sim jobs: the career save (levels, XP, counters) under 'gta-jobs-v1', and the quest-facing stats. Pure parsing; the
 // store writes localStorage and calls notifySaveChanged() (saveHook.ts) like every save module.
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { LEVEL_XP, MAX_LEVEL } from './defs';
 import {
   JOB_IDS, WORK_JOB_IDS, type GigKind, type JobId, type JobRecord, type JobsSave, type JobStats, type PayResult, type WorkJobId,

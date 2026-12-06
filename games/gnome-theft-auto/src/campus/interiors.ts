@@ -6,8 +6,8 @@ import { getPrefab } from '@lawn/prefabs';
 import { defineInterior } from '../interiors/registry';
 import { addRooftop, enterInterior, rooftopById } from '../interiors';
 import type { InteriorKit, InteriorTheme } from '../interiors/types';
-import { addInteractSpot } from '../interactables';
-import { heightAt } from '../terrain';
+import { addInteractSpot } from '../services/interactables';
+import { heightAt } from '../terrain/terrain';
 import { CAMPUS_BUILDINGS, ROOTWELL_ROOMS } from './types';
 
 const PI = Math.PI;

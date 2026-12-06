@@ -3,17 +3,17 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { installFakeDom } from './testing/fakeDom';
 import { BODEGA, CULVERT_PORTALS, GNOMECINO, GREENHOUSE_STRIP, PATIO_HEIGHTS } from './config';
-import { GOLDEN_ACORN_SPOTS, HOA_SIGN_SPOTS } from './easterEggs';
-import { surfaceAt } from './surfaces';
-import { vibeSetPieceSpots } from './vibeNpcs';
+import { GOLDEN_ACORN_SPOTS, HOA_SIGN_SPOTS } from './services/easterEggs';
+import { surfaceAt } from './terrain/surfaces';
+import { vibeSetPieceSpots } from './npc/vibeNpcs';
 import type { World } from './types';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 
 describe('props stay off the road', () => {
   it('no HOA sign, vibe set piece or acorn pickup centre is on asphalt on the real map', async () => {
     installFakeDom();
-    const { buildWorld } = await import('./world');
+    const { buildWorld } = await import('./worldBuild/world');
     const world: World = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
     const onRoad = (x: number, z: number) => surfaceAt(x, z, world).kind === 'asphalt';
 

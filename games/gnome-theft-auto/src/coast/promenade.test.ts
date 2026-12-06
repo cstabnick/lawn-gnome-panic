@@ -2,7 +2,7 @@
 // deck clear of the colliders.
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { COAST } from './config';
 import { PROMENADE_FOLK, STAIRS, WALKWAY, buildPromenade } from './promenade';

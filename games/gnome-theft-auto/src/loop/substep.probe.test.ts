@@ -8,10 +8,10 @@ import { installFakeDom } from '../testing/fakeDom';
 import { BULK_SPLIT_DT, MAX_STEPS, STEP, forEachBulkStep, forEachStep, timingFor } from './frameClock';
 import type { Fx, Npc, Npcs, Vehicle, World } from '../types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
-const { createVehicle, stepVehicle } = await import('../vehicles');
-const { stepNpcCar } = await import('../npcChassis');
+const { createVehicle, stepVehicle } = await import('../vehicle/vehicles');
+const { stepNpcCar } = await import('../vehicle/npcChassis');
 
 /** Normal frame length, ms. */
 const FRAME_MS = 16.7;
@@ -31,13 +31,13 @@ interface Result { driven: Track; car: Track; gnome: Track; calls: number[] }
 const rawMsOf = (i: number): number => (i === HITCH_FRAME ? HITCH_MS : FRAME_MS);
 
 let world: World;
-let createNpcs: typeof import('../npcs').createNpcs;
+let createNpcs: typeof import('../npc/npcs').createNpcs;
 
 beforeAll(async () => {
   installFakeDom();
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   world = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
-  createNpcs = (await import('../npcs')).createNpcs;
+  createNpcs = (await import('../npc/npcs')).createNpcs;
 }, 120_000);
 
 function walkerOf(npcs: Npcs): Npc | undefined {

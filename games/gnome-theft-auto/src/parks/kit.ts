@@ -3,7 +3,7 @@
 // Every helper places through the Site (site.ts), so a piece that would land on a collider, a stage spot, a ramp run or
 // another piece is skipped, never forced.
 import { mulberry32 } from '@lawn/level';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { GnomeLook } from '@lawn/gnome';
 import type { AnimId } from '../anim/types';
 import type { Site, Rect } from '../cityScenery/site';

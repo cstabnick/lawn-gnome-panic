@@ -7,7 +7,7 @@ const browser = await puppeteer.launch({ executablePath: exe, headless: 'new', a
 const page = await browser.newPage();
 await page.goto(`${base}/?offline&no-intro`, { waitUntil: 'domcontentloaded' });
 const out = await page.evaluate(async () => {
-  const m = await import('/src/textures.ts');
+  const m = await import('/src/terrain/textures.ts');
   const res = {};
   for (const k of m.GROUND_LAYERS) {
     const cv = m.groundTexture(k).image;

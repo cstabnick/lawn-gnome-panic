@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import type { Economy } from '../economy';
+import type { Economy } from '../save/economy';
 import type { Hud } from '../types';
 import { installFakeDom } from '../testing/fakeDom';
 import { createTownSights, type SightsFrame } from './sights';

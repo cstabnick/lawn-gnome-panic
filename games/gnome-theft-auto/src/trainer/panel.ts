@@ -1,7 +1,7 @@
 // The Save Trainer pop-out panel: tabs from listTrainerSections(), a scrolling body that builds the chosen tab, the
 // "Trained save" badge, touch and gamepad control. The DOM is built on the first open only; no frame loop runs while closed.
 import { firstPad } from '@lawn/gamepad';
-import { KEYS } from '../keys';
+import { KEYS } from '../engine/keys';
 import { readTrainerMark } from './mark';
 import { listTrainerSections } from './registry';
 import { button, note, TRAINER_CSS } from './ui';

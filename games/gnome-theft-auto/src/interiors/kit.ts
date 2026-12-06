@@ -4,11 +4,11 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { flatLayer, LAYER } from '@lawn/depth';
-import { gnomeState, makeGnome } from '../gnomes';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { DEFAULT_LOOK } from '../config';
 import { enterInterior, leaveInterior } from './runtime';
 import { layoutPlate } from '../homes/pieces';
-import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../engine/canvasMemory';
 import { themeOf } from './registry';
 import type { PlacedInterior } from './registry';
 import type { InteriorBuild, InteriorKit, InteriorNpc, InteriorSpot, InteriorThemeId, InteriorTheme, PutOpts } from './types';

@@ -4,7 +4,7 @@ import { describe, it, vi } from 'vitest';
 import { installFakeDom } from '../testing/fakeDom';
 import { HAND_TREE_HEIGHTS } from './heights';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 installFakeDom();
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const before = !!env.HANDTREE_BEFORE;

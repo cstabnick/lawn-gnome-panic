@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { allPrefabs, type PrefabDef } from '@lawn/prefabs';
 import { buildGear, createGnomeModel, SLOT_USE, type EquipSlot, type GnomeModel } from '@lawn/gnome';
 import { DEFAULT_LOOK, GUNS } from '../config';
-import { poseGunArms } from '../gunHold';
+import { poseGunArms } from '../weapons/gunHold';
 
 /** Held as a gun in GTA (the gun pose): every GUNS prefab. Other games hold everything else in the plain hand placement. */
 const GUN_PREFABS = new Set(Object.values(GUNS).map((g) => g.prefab));

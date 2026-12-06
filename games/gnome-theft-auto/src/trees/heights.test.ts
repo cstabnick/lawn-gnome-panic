@@ -5,7 +5,7 @@ import { installFakeDom } from '../testing/fakeDom';
 import { TREE_HARD_CAP, TREE_HEIGHTS } from './heights';
 
 installFakeDom();
-const { buildBiomes } = await import('../biomes');
+const { buildBiomes } = await import('../worldBuild/biomes');
 const a = buildBiomes(new THREE.Scene());
 const b = buildBiomes(new THREE.Scene());
 

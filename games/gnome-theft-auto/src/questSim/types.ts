@@ -1,7 +1,7 @@
 // Quest sim contracts (docs/roadmaps/gta-quest-sim.md). Type-only except the cheat table. The same solvers run in both
 // layers: the headless layer (harness.ts, vitest) and the browser layer (browser.ts, tools/quest-sim.mjs), through SimCtx.
 import type { DriveControls, Npc, Npcs, Player, Vehicle, VehicleKind, Watch, World } from '../types';
-import type { Economy } from '../economy';
+import type { Economy } from '../save/economy';
 import type { Quests } from '../quests/quests';
 import type { ObjectiveDef } from '../quests/types';
 

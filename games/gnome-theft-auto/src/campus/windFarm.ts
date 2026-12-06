@@ -3,14 +3,14 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
-import { buildStaticCells, registerCull } from '../cull';
-import { gnomeState, makeGnome } from '../gnomes';
+import { buildStaticCells, registerCull } from '../engine/cull';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { homeOf, registerHome } from '../homes/data';
 import { buildPieces, prefabBox, signBoard, textPlate, type HomePiece, type SignBoardOpts } from '../homes/pieces';
 import type { JobsDeps } from '../jobs/types';
-import { trails } from '../levels';
+import { trails } from '../worldBuild/levels';
 import { playAt } from '../sound/bus';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { PINWHEEL_SIZE, ROOTWELL_SOUNDS, WIND_FARM, type RootwellPart } from './types';
 

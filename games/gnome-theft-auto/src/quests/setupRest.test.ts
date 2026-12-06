@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../audio', () => ({ play: vi.fn(), setEngine: vi.fn(), setSkid: vi.fn(), unlockAudio: vi.fn() }));
+vi.mock('../engine/audio', () => ({ play: vi.fn(), setEngine: vi.fn(), setSkid: vi.fn(), unlockAudio: vi.fn() }));
 import type { SceneScript } from '../cutscene/script';
 import { createSetupGate } from '../setup/prelude';
 import { createQuests, SAVE_KEY } from './quests';

@@ -2,7 +2,7 @@
 //   audio.ts master <- duck <- world  (other vehicles, gunfire, critters, footsteps, events)
 //                           <- ambience (region beds and their spot sounds)
 // Silent until audio.ts unlockAudio() has created the AudioContext.
-import { getAudioOutput } from '../audio';
+import { getAudioOutput } from '../engine/audio';
 import type { BiomeId } from '../types';
 import type { Recipe, SoundInfo, WorldSoundId } from './ids';
 import { RECIPES } from './recipes/index';

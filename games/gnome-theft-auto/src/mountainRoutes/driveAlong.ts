@@ -4,18 +4,18 @@
 // whether it sank into the ground or tipped over. No colliders (world.boxes is empty): it checks the road's shape.
 //
 // Tests that import this must mock the audio first and give node a location, before importing it:
-//   vi.mock('../audio', () => ({ play: () => undefined }));
+//   vi.mock('../engine/audio', () => ({ play: () => undefined }));
 //   (globalThis as { location?: { search: string } }).location ??= { search: '' };
 //   const { driveAlong } = await import('./driveAlong');
 import * as THREE from 'three';
 import { qRotate, v3 } from '@lawn/vehicle';
 import { AIRFIELD, WORLD_HALF } from '../config';
-import { angleDiff } from '../collide';
-import { createNpcChassis, npcChassisOf, stepNpcCar } from '../npcChassis';
+import { angleDiff } from '../vehicle/collide';
+import { createNpcChassis, npcChassisOf, stepNpcCar } from '../vehicle/npcChassis';
 import type { Track } from '../raceTrack/trackDef';
-import { groundAt } from '../terrain';
+import { groundAt } from '../terrain/terrain';
 import type { VehicleKind, World } from '../types';
-import { createVehicle } from '../vehicles';
+import { createVehicle } from '../vehicle/vehicles';
 
 export interface DriveOptions {
   /** Cruising speed on straights, m/s (default 12). */

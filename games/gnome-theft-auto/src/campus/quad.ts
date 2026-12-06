@@ -4,7 +4,7 @@
 import type * as THREE from 'three';
 import { getPrefab } from '@lawn/prefabs';
 import { buildPieces, type HomePiece } from '../homes/pieces';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { varyHandTree } from '../trees/handPlaced';
 import type { Box } from '../types';
 import { DEAN_ROUTE, MOW_ROUTE, STUDENT_ROUTES } from './life';

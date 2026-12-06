@@ -3,9 +3,9 @@
 import type { Blip } from '../types';
 import { HOMES } from './data';
 import { FLAT_ID } from '../home/types';
-import { ownsProperty } from '../ownership';
-import { PLACE_STYLE } from '../mapIcons';
-import { notifySaveChanged } from '../saveHook';
+import { ownsProperty } from '../save/ownership';
+import { PLACE_STYLE } from '../map/mapIcons';
+import { notifySaveChanged } from '../save/saveHook';
 
 export const VISITS_KEY = 'gta-homes-visited-v1';
 

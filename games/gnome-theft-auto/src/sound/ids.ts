@@ -1,6 +1,6 @@
 // World sound ids and the recipe contract. Every positional or world one-shot has an id here; a recipe in
 // src/sound/recipes/*.ts synthesizes it. Other modules call playAt(id, pos) from './sound'.
-import type { SurfaceKind } from '../surfaces';
+import type { SurfaceKind } from '../terrain/surfaces';
 
 /** Other vehicles (recipes/vehicles.ts). */
 export const VEHICLE_SOUNDS = [

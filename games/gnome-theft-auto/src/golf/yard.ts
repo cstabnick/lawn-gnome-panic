@@ -5,10 +5,10 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { mulberry32 } from '@lawn/level';
 import { buildPrefab, getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
-import { buildStaticCells, registerCull } from '../cull';
+import { buildStaticCells, registerCull } from '../engine/cull';
 import { addMowablePlants } from '../flora/harvest';
 import { prefabBox, textPlate } from '../homes/pieces';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import {
   ARCH_GAP, CART_SHELTER, CLUBHOUSE, FENCE_H, FENCE_INSET, HEDGES, HEDGE_ARCHES, HEDGE_H, HOLES, KICKED_BOARD,

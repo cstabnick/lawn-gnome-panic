@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trails } from '../../levels';
+import { trails } from '../../worldBuild/levels';
 import { districtAt, pathPoints, townLines, type Footprint } from '../layout';
 import { buildingFootprint } from '../plan';
 import { pardonlinPlans } from '../plans';

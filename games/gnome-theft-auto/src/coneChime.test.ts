@@ -1,6 +1,6 @@
 // The Cone Van chime. Run: npx vitest run games/gnome-theft-auto/src/coneChime.test.ts
 import { describe, expect, it } from 'vitest';
-import { CONE_CHIME } from './audio';
+import { CONE_CHIME } from './engine/audio';
 
 describe('CONE_CHIME', () => {
   it('is a short, quiet, slightly wrong tune', () => {

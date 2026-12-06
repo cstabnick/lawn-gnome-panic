@@ -3,15 +3,15 @@
 // snore, and a little loot to take with E that refills later.
 import * as THREE from 'three';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
-import { makeBubbleSprite } from '../ambientGnomes';
+import { makeBubbleSprite } from '../npc/ambientGnomes';
 import { createAnimator, type Animator } from '../anim/animator';
-import { gnomeState, makeGnome } from '../gnomes';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { buildPieces, type HomePiece } from '../homes/pieces';
 import { varyHandTree } from '../trees/handPlaced';
-import { addItem, itemDef } from '../inventory';
+import { addItem, itemDef } from '../save/inventory';
 import type { JobsDeps } from '../jobs/types';
 import { playAt } from '../sound/bus';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { speakAt } from '../voice/speech';
 import { voiceFor } from '../voice/voices';

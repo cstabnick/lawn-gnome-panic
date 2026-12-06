@@ -3,10 +3,10 @@
 // fortune, a splash of Glaze, or now and then five Acorns back). All local: nothing is sent online.
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
-import { createAmbientGnomes } from '../ambientGnomes';
-import { registerCull } from '../cull';
-import { addInteractSpot } from '../interactables';
-import { heightAt } from '../terrain';
+import { createAmbientGnomes } from '../npc/ambientGnomes';
+import { registerCull } from '../engine/cull';
+import { addInteractSpot } from '../services/interactables';
+import { heightAt } from '../terrain/terrain';
 import type { DressPlan, UseSpot } from '../cityScenery/types';
 
 export interface ParkLife { update(dt: number, px: number, pz: number): void }

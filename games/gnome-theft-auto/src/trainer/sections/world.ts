@@ -1,7 +1,7 @@
 // The World tab of the Save Trainer: time of day, heat and street events, and teleports. Nothing here is saved.
-import type { TimeMode } from '../../atmosphere';
+import type { TimeMode } from '../../engine/atmosphere';
 import { activeWorldEvents, clearStreetEvents } from '../../events/api';
-import { placeBlips } from '../../mapPois';
+import { placeBlips } from '../../map/mapPois';
 import { GIVERS } from '../../quests/defs';
 import { trainerSpot } from '../aim';
 import { forceWeather } from '../../weather';

@@ -1,7 +1,7 @@
 // E25 garbage: the lift-arm minigame's on-screen controls (one big hold button, a side-view gauge of the swing and the
 // tip zone). Owns a LiftState and steps it (lift.ts).
 import { firstPad } from '@lawn/gamepad';
-import { isTyping, KEYS } from '../../keys';
+import { isTyping, KEYS } from '../../engine/keys';
 import { createLift, liftResult, stepLift } from './lift';
 import { ARM, LIFT } from './types';
 import type { LiftEvent, LiftResult, LiftState } from './types';

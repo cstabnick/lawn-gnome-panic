@@ -2,7 +2,7 @@
 // end, and the staithe (jetty, hut, smoker) on the loch's south-west shore strip, joined by a lane. This file is the shared
 // contract: ids and the footprints. Layout lives in layout.ts, scenery in build.ts, the residents in residents.ts.
 // Pure: no three.js, no DOM.
-import { inSite } from '../sites';
+import { inSite } from '../worldBuild/sites';
 
 /** The green's slot (the meadow, x -735..-609, z -510..-396) and the staithe's slot (x -823..-739, z -559..-525). */
 export const GLEN_SLOT = 'loch-glen' as const;

@@ -1,18 +1,18 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
-import { groundAt, heightAt } from '../terrain';
+import { groundAt, heightAt } from '../terrain/terrain';
 import type { RoadNode, World } from '../types';
 import { deckContactsAt } from './deck';
 import { addSkywayRoads, footConnectors, nearestRoadNode, nodeY, roadY } from './roads';
-import { lanePose, simGraph } from '../trafficSim';
+import { lanePose, simGraph } from '../traffic/trafficSim';
 
 let world: World;
 let groundCount = 0;
 
 beforeAll(async () => {
   installFakeDom();
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   world = buildWorld(new THREE.Scene(), undefined as unknown as THREE.WebGLRenderer);
   groundCount = world.roads.nodes.length;
   addSkywayRoads(world.roads);

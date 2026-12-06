@@ -3,13 +3,13 @@
 // gap's clink of cups and gusts of wind.
 import type * as THREE from 'three';
 import { getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
-import { createAmbientGnomes } from '../ambientGnomes';
-import { buildStaticCells } from '../cull';
+import { createAmbientGnomes } from '../npc/ambientGnomes';
+import { buildStaticCells } from '../engine/cull';
 import { boundsOf } from '../pardonlin/layout';
 import { propFootprint } from '../pardonlin/plan';
 import { buildSignText } from '../pardonlin/town';
 import { playAt } from '../sound';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Blip, Box, World } from '../types';
 import { BRIM_GAP_SPOTS } from './defs/brimGapRoad';
 import { brimGapPlan } from './brimGapPlan';

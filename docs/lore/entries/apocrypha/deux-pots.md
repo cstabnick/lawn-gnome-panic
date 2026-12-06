@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Two Pots]
-sources: [games/gnome-theft-auto/src/config.ts, games/gnome-theft-auto/src/euroRides.ts]
+sources: [games/gnome-theft-auto/src/config.ts, games/gnome-theft-auto/src/vehicle/euroRides.ts]
 related: [burls-forecourt]
 ---
 

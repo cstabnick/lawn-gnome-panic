@@ -8,7 +8,7 @@ import type { InteriorKit, InteriorTheme } from '../types';
 import { FLAT_ID, FLOOR_COLOURS, WALL_COLOURS } from '../../home/types';
 import { clearPieceObjects, homeHooks, loadLayout, placedCount, registerPieceObject, stockOf } from '../../home/layout';
 import { SAUCER_COURT } from '../../homes/types';
-import { ownsProperty } from '../../ownership';
+import { ownsProperty } from '../../save/ownership';
 import { isChanged, choiceOf } from '../../worldChanges/defs';
 import type { QuestSave } from '../../quests/types';
 

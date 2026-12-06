@@ -1,11 +1,11 @@
 // The bag at runtime (E08, L33): the phone app and More-menu entry that open the bag sheet, the quick-use dock button
 // (key KEYS.snack) that eats the best snack, the effects of every item, and the Crumbs & Co. shop.
-import type { Economy } from '../economy';
-import { ECON_ACH } from '../econAchievements';
+import type { Economy } from '../save/economy';
+import { ECON_ACH } from '../save/econAchievements';
 import { toggleGnomletApp } from '../gnomlet/gnomlet';
 import { mountGnomletApp } from '../gnomlet/registry';
-import { type Inventory, ITEM_TUNING, STACK_MAX, itemDef, type ItemDef } from '../inventory';
-import { KEYS, isTyping } from '../keys';
+import { type Inventory, ITEM_TUNING, STACK_MAX, itemDef, type ItemDef } from '../save/inventory';
+import { KEYS, isTyping } from '../engine/keys';
 import type { Phone } from '../phone/phone';
 import type { Sfx, Vehicle } from '../types';
 import { registerAction } from '../ui/actions';

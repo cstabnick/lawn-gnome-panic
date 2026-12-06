@@ -2,12 +2,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from './testing/fakeDom';
-import { groundHeight } from './collide';
-import { heightAt, resetTerrainOptions, setTerrainOptions } from './terrain';
+import { groundHeight } from './vehicle/collide';
+import { heightAt, resetTerrainOptions, setTerrainOptions } from './terrain/terrain';
 import type { Box, InputState, Player, World } from './types';
 
 // Browser-only audio (it touches `window` on load); the walk does not play sound.
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 
 let restoreDom: (() => void) | undefined;
 let createPlayer: typeof import('./player').createPlayer;

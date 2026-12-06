@@ -1,10 +1,10 @@
 // The map's region colours match the ground the 3D world shows, stay apart from the map's markers, and are defined
 // only in src/map/palette.ts. (Replaces colourProbe: set MAP_PROBE=1 to print the table.)
 import { describe, expect, it } from 'vitest';
-import { REGION_IDS, REGIONS, regionAt, type RegionBiome } from '../levels';
+import { REGION_IDS, REGIONS, regionAt, type RegionBiome } from '../worldBuild/levels';
 import { WORLD_HALF } from '../config';
-import { paintedGroundAt } from '../terrainPaint';
-import { GROUND_KIND } from '../terrainMesh';
+import { paintedGroundAt } from '../terrain/terrainPaint';
+import { GROUND_KIND } from '../terrain/terrainMesh';
 import { GROUND_AVERAGE } from './groundAverages';
 import { colourDistance, REGION_MAP, SAMPLED_GROUND } from './palette';
 

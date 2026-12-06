@@ -2,7 +2,7 @@
 // tokens in hint text. Keyboard: key caps ('E', 'Tab', 'Click'). Pad: the family's glyph (@lawn/gamepad glyphs).
 // Touch: no glyph; tokens become the touch words ('Fire', '☰ › Phone').
 import { glyphLabel, glyphName, glyphSvg, type PadButtonName, type PadFamily } from '@lawn/gamepad';
-import { KEYS, MOVE_KEYS, keyLabel } from '../keys';
+import { KEYS, MOVE_KEYS, keyLabel } from '../engine/keys';
 import type { CameraMode } from '../types';
 import { ACTIONS, actionDef, padBinding, type ActionId } from './actions';
 import { currentGlyphSet, type GlyphSet } from './inputSource';

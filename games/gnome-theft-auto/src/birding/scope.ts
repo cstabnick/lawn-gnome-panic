@@ -1,6 +1,6 @@
 // Birding: the binocular scope. Hold or tap to raise, look, zoom, snap.
 import * as THREE from 'three';
-import { KEYS, isTyping } from '../keys';
+import { KEYS, isTyping } from '../engine/keys';
 import { BIRDING, type ScopeFrame } from './types';
 
 export interface Scope {

@@ -1,9 +1,9 @@
 // The Unmown checklist (E31): "Spot the Species", the preserve's own little activity. Twelve things to see in the
 // Unmown: birds (ticked when the birding journal has them), animals (ticked by standing near one inside the preserve)
 // and one plant (the Last Dandelion). Local to this browser, saved under CHECKLIST_KEY. Pure: no three.js, no DOM.
-import type { CritterKind } from '../critters';
+import type { CritterKind } from '../npc/critters';
 import { LAST_DANDELION } from '../living/config';
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 
 export type ChecklistKind = 'bird' | 'animal' | 'plant';
 

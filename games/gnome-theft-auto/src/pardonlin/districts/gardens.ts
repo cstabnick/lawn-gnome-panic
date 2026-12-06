@@ -1,8 +1,8 @@
 // Pardonlin district plan (E30): the Jardin, the Little Gardens and Basin Quay. Pure data (../plan.ts).
 // Fewer buildings, more gardening as a competitive sport. Coordinates are world metres (+x east, +z south).
-import type { AmbientGnomeDef } from '../../ambientGnomes';
+import type { AmbientGnomeDef } from '../../npc/ambientGnomes';
 import { planStreetRow, type EuroPlacement } from '../../eurokit/street';
-import { heightAt, waterAt } from '../../terrain';
+import { heightAt, waterAt } from '../../terrain/terrain';
 import { distToLine, townFootpaths, type GroundPatch } from '../groundPlan';
 import { districtById, footprintProblem, inRect, pathPoints, type Footprint } from '../layout';
 import { emptyPlan, keepClear, propFootprint, type DistrictPlan, type PlanProp, type PlanSign } from '../plan';

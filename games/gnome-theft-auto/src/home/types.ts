@@ -2,7 +2,7 @@
 // player. Shared types and tables only (no DOM, no three.js). Contract: docs/roadmaps/gta-batch-3/E10/contracts.md.
 // The layout model is home/layout.ts; the room is built by interiors/showcase/flat3b.ts; the decorate panel is
 // home/decorUi.ts; the runtime (property, bank counter, sleep, Gnomlet app, probes) is home/runtime.ts.
-import type { PropertyDef } from '../ownership';
+import type { PropertyDef } from '../save/ownership';
 
 /** Save key (saveIO.ts GTA_SAVE_KEYS, cloudSave.ts MERGES: newer side wins). */
 export const HOME_KEY = 'gta-home-v1';

@@ -1,7 +1,7 @@
 // Fishing: the pure line simulation (cast, wait, bite, hook, reel with tension, land or lose). Plain data, no THREE, no
 // DOM. Every phase change resets s.t to 0; stepFishing adds dt to s.t first. No allocation in stepFishing.
 import { FIGHT, FISH, type FishEvent, type FishSpecies, type FishingState, type SimEnv, type SimInput } from './types';
-import { waveSurfaceOffset } from '../waves';
+import { waveSurfaceOffset } from '../water/waves';
 
 export function createFishingState(): FishingState {
   return {

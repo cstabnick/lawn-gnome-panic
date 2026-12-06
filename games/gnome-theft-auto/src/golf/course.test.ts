@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLUBS, simulateShot } from '@lawn/golf';
 import { courseGroundY, golfEnv, golfStart, golfToWorld, lieAtWorld, holeYards, yardsBetween } from './course';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { HOLES, POTTING_SHED, YD, toGolf } from './types';
 
 describe('Hedgeworth lies', () => {

@@ -3,14 +3,14 @@
 // colliders, the register's interact spot and the wind and goats.
 import type * as THREE from 'three';
 import { getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
-import { createAmbientGnomes } from '../ambientGnomes';
-import { buildStaticCells } from '../cull';
-import { addInteractSpot } from '../interactables';
+import { createAmbientGnomes } from '../npc/ambientGnomes';
+import { buildStaticCells } from '../engine/cull';
+import { addInteractSpot } from '../services/interactables';
 import { buildSignText } from '../pardonlin/town';
 import { propFootprint } from '../pardonlin/plan';
 import { boundsOf } from '../pardonlin/layout';
 import { playAt } from '../sound';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Blip, Box, World } from '../types';
 import { HATBAND_SPOTS } from './defs/hatband';
 import { BRIM_WALK_SPOTS } from './defs/brimWalk';

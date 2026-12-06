@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { installFakeDom } from '../testing/fakeDom';
 import { HAND_TREE_HEIGHTS, TREE_HARD_CAP, type HandTreeArea } from './heights';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 installFakeDom();
 const { collectRestTrees } = await import('./handPlaced.rest.collect');
 const { pct } = await import('./handPlaced.collect');

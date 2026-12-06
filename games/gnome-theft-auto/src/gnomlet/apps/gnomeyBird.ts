@@ -1,10 +1,10 @@
 // Gnomey Bird (L94): a small flap-through-the-gaps game on the Gnomlet. Rules live in gnomeyBirdSim.ts.
 import { getMyGnome } from '@lawn/gnome';
-import { canvasDpr } from '../../canvasMemory';
+import { canvasDpr } from '../../engine/canvasMemory';
 import { playUiSound } from '../../sound/ui';
 import { registerGnomletApp } from '../registry';
-import { KEYS } from '../../keys';
-import { notifySaveChanged } from '../../saveHook';
+import { KEYS } from '../../engine/keys';
+import { notifySaveChanged } from '../../save/saveHook';
 import { GB, newGame, flap, step, type GbState } from './gnomeyBirdSim';
 
 export interface GnomeyBirdDeps {

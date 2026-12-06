@@ -7,7 +7,7 @@ setting: the-aether
 status: canon
 games: [aether-board]
 aliases: [the ethereal plane, the candy aether]
-sources: [games/aether-board/README.md, games/aether-board/src/world.ts, games/aether-board/src/view/world.ts, docs/lore/settings.md]
+sources: [games/aether-board/README.md, games/aether-board/src/worldBuild/world.ts, games/aether-board/src/view/world.ts, docs/lore/settings.md]
 related: [ley-lines, aether-spikes, aether-gate, spectator-gnomes, boss-hills]
 ---
 

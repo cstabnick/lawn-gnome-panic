@@ -3,9 +3,9 @@
 // banner), crashes them when shot down, releases one the player steals, and despawns them by distance.
 import * as THREE from 'three';
 import type { Box, Fx, Hud, Sfx, Vehicle, World } from '../types';
-import { createVehicle, explodeVehicle, removeVehicle } from '../vehicles';
+import { createVehicle, explodeVehicle, removeVehicle } from '../vehicle/vehicles';
 import { floorUnder } from '../craft/aircraft';
-import { insideBox } from '../collide';
+import { insideBox } from '../vehicle/collide';
 import { activeWorldEvents } from '../events/api';
 import { SKY } from './config';
 import { SKY_BEHAVIOURS, skyBehaviour } from './behaviours';

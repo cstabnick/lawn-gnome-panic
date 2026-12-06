@@ -2,14 +2,14 @@
 // their sheet. The goods live in shopItems.ts; the sheet is shopUi.ts; this file joins them to the economy, the
 // player's health, the save and the vehicles.
 import { play2d } from '../sound';
-import type { Economy } from '../economy';
-import { repairVehicle } from '../vehicles';
+import type { Economy } from '../save/economy';
+import { repairVehicle } from '../vehicle/vehicles';
 import type { Hud, Sfx, Vehicle } from '../types';
 import type { OutskirtsStore } from './save';
 import { SHOP_ITEMS, SHOP_REASON, shownPrice, type ShopItem } from './shopItems';
 import { createShopSheet, type SheetRow } from './shopUi';
 import { COUNTER_REACH, COUNTERS, WORKSHOP_BAY, type CounterDef, type CounterId } from './town';
-import { activePerks, priceScaleFor } from '../perks';
+import { activePerks, priceScaleFor } from '../save/perks';
 
 export interface ShopsDeps {
   ui: HTMLElement;

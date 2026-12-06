@@ -16,7 +16,7 @@ let roofAt: (x: number, z: number, maxY: number) => number | null;
 beforeAll(async () => {
   installFakeDom();
   const { buildBottomGarden } = await import('./bottomGarden');
-  heightAt = (await import('../terrain')).heightAt;
+  heightAt = (await import('../terrain/terrain')).heightAt;
   roofAt = (await import('../interiors/rooftops')).rooftopSurfaceBelow;
   scene = new THREE.Scene();
   garden = buildBottomGarden(scene);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetWaves, seaState, tickWaveClock, waveClockOffset, waveTime } from '../waves';
+import { resetWaves, seaState, tickWaveClock, waveClockOffset, waveTime } from '../water/waves';
 import type { MirrorEnt, OwnedEnt, SyncFrame, SyncLink } from './hub';
 import { parseWireMsg, SYS } from './protocol';
 import { clockCorrectionMs, createSeaSync, decodeSea, encodeSea } from './seaSync';

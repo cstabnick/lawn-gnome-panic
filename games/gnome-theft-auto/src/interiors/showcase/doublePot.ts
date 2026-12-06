@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { textPlate } from '../../homes/pieces';
 import { defineInterior } from '../registry';
-import { addInteractSpot } from '../../interactables';
+import { addInteractSpot } from '../../services/interactables';
 import { enterInterior } from '../runtime';
 
 export const DOUBLE_POT_INTERIOR = 'double-pot-sales';

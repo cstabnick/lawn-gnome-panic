@@ -3,11 +3,11 @@
 // All static prefabs go into one merged batch (a handful of draw calls); the gantry's start lamps are the only moving part.
 import * as THREE from 'three';
 import { buildPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
-import { buildStaticCells } from '../cull';
-import { glazeShopColliders } from '../glazeBay';
-import { heightAt } from '../terrain';
+import { buildStaticCells } from '../engine/cull';
+import { glazeShopColliders } from '../glaze/glazeBay';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
-import { tryInstantiate } from '../world';
+import { tryInstantiate } from '../worldBuild/world';
 import {
   BARRIER_GAPS, PODIUM, RACE_DESK, SPEEDWAY_GLAZE, TRACK, sampleAt, trackFrame, trackLength, type Deck,
 } from './track';

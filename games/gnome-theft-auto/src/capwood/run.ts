@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { flatLayer, LAYER } from '@lawn/depth';
 import type { StaticPrefabPlacement } from '@lawn/prefabs';
-import { createAmbientGnomes } from '../ambientGnomes';
-import { buildStaticCells } from '../cull';
+import { createAmbientGnomes } from '../npc/ambientGnomes';
+import { buildStaticCells } from '../engine/cull';
 import type { Area, AreaDeps } from '../dirtCountry/types';
 import { buildSignText } from '../pardonlin/town';
 import { propFootprint } from '../pardonlin/plan';
@@ -15,7 +15,7 @@ import type { Track, TrackFord } from '../raceTrack/trackDef';
 import { TRACKS } from '../raceTrack/tracks';
 import { playAt } from '../sound';
 import { softPointsMaterial } from '../weather/render';
-import { heightAt, normalAt, waterAt } from '../terrain';
+import { heightAt, normalAt, waterAt } from '../terrain/terrain';
 import type { Blip, Box, World } from '../types';
 import { runPlan } from './runPlan';
 

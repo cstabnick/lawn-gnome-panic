@@ -3,7 +3,7 @@
 import type * as THREE from 'three';
 import type { GnomeLook } from '@lawn/gnome';
 import type { Loadout } from '@lawn/glaze';
-import type { Economy } from '../economy';
+import type { Economy } from '../save/economy';
 import type { Blip, DisguiseWear, Fx, Hud, Npc, Npcs, Player, Sfx, Traffic, Vehicle, VehicleKind, Watch, World } from '../types';
 import type { ScenePlayOptions } from '../cutscene/director';
 import type { SceneScript } from '../cutscene/script';

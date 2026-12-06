@@ -6,7 +6,7 @@ tier: apocrypha
 setting: apocrypha
 status: canon
 games: [gnome-theft-auto]
-sources: [games/gnome-theft-auto/src/config.ts, games/gnome-theft-auto/src/world.ts]
+sources: [games/gnome-theft-auto/src/config.ts, games/gnome-theft-auto/src/worldBuild/world.ts]
 related: [spade-guard, the-whirligig, turfton, commander-diggs, diggs-bungalow, dust-flats-overlook, coalition-flag, coalition-of-all-hats, the-burrowfolk, lost-property-shed]
 ---
 

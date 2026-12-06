@@ -1,7 +1,7 @@
 // Sky-traffic achievements and the saved list of ads read (docs/roadmaps/gta-npc-planes.md). The saved list holds the
 // ad ids the player has read plus three flags ('#spotted', '#torn', '#downed'). Storage is localStorage when it works,
 // memory otherwise; every write tells the cloud save through notifySaveChanged().
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import type { AdDef } from './types';
 
 export const SKY_SAVE_KEY = 'gta-sky-v1';

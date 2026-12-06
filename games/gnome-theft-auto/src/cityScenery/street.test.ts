@@ -7,12 +7,12 @@ import type { World } from '../types';
 import type { DressPlan } from './types';
 import type { Site } from './site';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 
 interface Built { world: World; createSite: (w: World) => Site; planStreet: (s: Site) => DressPlan }
 
 async function build(): Promise<Built> {
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   const { installSkyways } = await import('../highways/install');
   const { createSite } = await import('./site');
   const { planStreet } = await import('./street');
@@ -38,7 +38,7 @@ describe('street scenery on the real map', () => {
   });
 
   it('downtown uses at least six different kinds of piece', async () => {
-    const { districtAt } = await import('../districts');
+    const { districtAt } = await import('../worldBuild/districts');
     const ids = new Set(
       plan.dress.filter((d) => districtAt(d.x, d.z) === 'downtown').map((d) => d.id),
     );
@@ -52,7 +52,7 @@ describe('street scenery on the real map', () => {
   });
 
   it('keeps every piece off the sidewalks', async () => {
-    const { onSidewalk } = await import('../parking');
+    const { onSidewalk } = await import('../vehicle/parking');
     const bad = plan.dress.filter((d) => onSidewalk(d.x, d.z));
     expect(bad.map((d) => `${d.id}@${d.x.toFixed(1)},${d.z.toFixed(1)}`)).toEqual([]);
   });

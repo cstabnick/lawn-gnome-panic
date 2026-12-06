@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heightAt, surfaceAt } from '../terrain';
+import { heightAt, surfaceAt } from '../terrain/terrain';
 import { SKATE_ORIGIN, SKATE_PIECES, SKATE_RAILS, SKATE_SITE } from './types';
 import { parkBoxes, parkHeight, parkRails, pieceHeight, skateGround } from './park';
 

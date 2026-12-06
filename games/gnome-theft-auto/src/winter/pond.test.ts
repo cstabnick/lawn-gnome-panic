@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { buildPailPond } from './pond';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { PAIL_POND, SHANTY, SNOWCAP_BEARS } from './types';
 
 const dist = (b: { minX: number; maxX: number; minZ: number; maxZ: number }, x: number, z: number): number => {

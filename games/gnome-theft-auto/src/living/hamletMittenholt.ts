@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Box } from '../types';
-import type { AmbientGnomeDef } from '../ambientGnomes';
-import { heightAt } from '../terrain';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
+import { heightAt } from '../terrain/terrain';
 import { textPlate } from '../homes/pieces';
 import { HAMLETS } from './config';
 import { placePieces, prefabBounds, roadDist, seeded, type Piece } from './place';

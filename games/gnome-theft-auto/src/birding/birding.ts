@@ -2,15 +2,15 @@
 // calls and keeps the heard list, runs the scope's spotting and photos, pays the rewards and achievements, and wires the
 // hide and the journal. Local to each browser, like the other wildlife: not relayed online.
 import type * as THREE from 'three';
-import type { Economy } from '../economy';
-import { REGIONS, REGION_IDS, regionAt } from '../levels';
+import type { Economy } from '../save/economy';
+import { REGIONS, REGION_IDS, regionAt } from '../worldBuild/levels';
 import { play2d, playAt } from '../sound';
-import { heightAt, waterAt } from '../terrain';
+import { heightAt, waterAt } from '../terrain/terrain';
 import { markTrainerModified } from '../trainer/mark';
 import { registerTrainerSection, registerTrainerSpawnable } from '../trainer/registry';
 import { button, grid, heading, note, status } from '../trainer/ui';
 import type { Blip, Box, Hud, Player, Sfx, World } from '../types';
-import { birdAlertSoundOn, getBirdAlerts, getBirdSounds } from '../birdPrefs';
+import { birdAlertSoundOn, getBirdAlerts, getBirdSounds } from '../save/birdPrefs';
 import { createBirdStore, type BirdStore } from './birdSave';
 import { createBirdView, type BirdView } from './birdView';
 import { circleFlock, createFlock, flushFlock, sendFlock, stepFlock } from './flock';

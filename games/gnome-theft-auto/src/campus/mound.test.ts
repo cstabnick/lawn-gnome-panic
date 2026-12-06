@@ -1,17 +1,17 @@
 // The Anthill (E13 A06): a flat summit for the observatory, painted earth, the dirt road up, and Dean's Leap's jump.
 import { describe, expect, it, vi } from 'vitest';
 import { WORLD_HALF } from '../config';
-import { trails } from '../levels';
-import { rampContactAt } from '../ramps';
-import { RAMP_LAUNCH, STUNT_RAMPS } from '../stunts';
-import { heightAt } from '../terrain';
-import { paintAt } from '../terrainPaint';
+import { trails } from '../worldBuild/levels';
+import { rampContactAt } from '../worldBuild/ramps';
+import { RAMP_LAUNCH, STUNT_RAMPS } from '../services/stunts';
+import { heightAt } from '../terrain/terrain';
+import { paintAt } from '../terrain/terrainPaint';
 import { OBSERVATORY } from './types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 // simdrive.ts (pulled in by vehicles.ts) reads location.search when it loads; the test runs in node.
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
-const { ARCADE_AIR } = await import('../vehicles');
+const { ARCADE_AIR } = await import('../vehicle/vehicles');
 
 const S = OBSERVATORY.summit;
 const ROAD = trails().find((t) => t.id === 'trail/anthill-road');

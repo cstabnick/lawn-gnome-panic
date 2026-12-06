@@ -2,10 +2,10 @@
 // Run: npx vitest run src/mapBadges.test.ts
 import { describe, expect, it } from 'vitest';
 import { installFakeDom } from './testing/fakeDom';
-import { BIG_BADGE_R, layoutMapLabels, RIM_PLACES, thinBadges, type BadgeSpot, type MapLabelWish, type PlaceKind } from './mapIcons';
-import { placeBlips } from './mapPois';
-import { fitScale, worldToScreen, type MapView, type MapViewport } from './bigMapView';
-import { REGIONS } from './levels';
+import { BIG_BADGE_R, layoutMapLabels, RIM_PLACES, thinBadges, type BadgeSpot, type MapLabelWish, type PlaceKind } from './map/mapIcons';
+import { placeBlips } from './map/mapPois';
+import { fitScale, worldToScreen, type MapView, type MapViewport } from './map/bigMapView';
+import { REGIONS } from './worldBuild/levels';
 import { WORLD_HALF } from './config';
 
 installFakeDom();

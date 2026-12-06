@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { VEHICLES } from '../config';
-import { exitLocal } from '../seats';
+import { exitLocal } from '../vehicle/seats';
 import { compile, eventsBetween, sampleFrame, scenePaths } from './timeline';
 import type { SceneScript, Step } from './script';
 

@@ -2,11 +2,11 @@
 // never count against the side-quest offer caps): each has its own giver spot in town and its own little state.
 // The state machines live in activityLogic.ts; this file places the spots and markers and reports the toasts.
 import * as THREE from 'three';
-import { addInteractSpot } from '../interactables';
-import { heightAt } from '../terrain';
+import { addInteractSpot } from '../services/interactables';
+import { heightAt } from '../terrain/terrain';
 import { districtAt, DISTRICTS } from './layout';
 import { createPlatzQueue } from './queueLine';
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import {
   QUEUE_POINTS, ROUND_DROPS, deliverAt, parseVisited, roundComplete, roundReward, startPortrait, startQueue, startRound,
   stepPortrait, stepQueue, tickRound, visitDistrict, type PortraitState, type QueueState, type RoundState,

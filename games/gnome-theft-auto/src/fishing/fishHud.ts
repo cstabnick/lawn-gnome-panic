@@ -3,7 +3,7 @@
 // value changed. Styled inline (no stylesheet of its own). The fishing toggle is a dock button; the catch journal is a
 // More menu action.
 import { prefabIconElement } from '@lawn/prefabs';
-import { setActivityOn, setTouchActivity } from '../activityMode';
+import { setActivityOn, setTouchActivity } from '../engine/activityMode';
 import { registerAction } from '../ui/actions';
 import { dockButton } from '../ui/dock';
 import { fillHint } from '../ui/glyphs';

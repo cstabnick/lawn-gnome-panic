@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Box } from '../types';
-import { heightAt } from '../terrain';
-import { bodyLevel } from '../water';
-import { addGroundToGeometry } from '../terrainMesh';
+import { heightAt } from '../terrain/terrain';
+import { bodyLevel } from '../water/water';
+import { addGroundToGeometry } from '../terrain/terrainMesh';
 import { ESTATES } from './config';
 import type { LocalRect } from './types';
 

@@ -8,7 +8,7 @@ era: now
 status: draft
 games: [gnome-theft-auto]
 aliases: [Turfton transport]
-sources: [docs/lore/rulings.md, docs/design/gnome-theft-auto/world-lore.md, games/gnome-theft-auto/src/taxi.ts]
+sources: [docs/lore/rulings.md, docs/design/gnome-theft-auto/world-lore.md, games/gnome-theft-auto/src/services/taxi.ts]
 related: [snail-coach, turfton-taxi, turfton-skyway, turfton-ring-road, snail-mail-express, pigeon-drop-couriers, side-valve-lock-up, turfton-gazetteer, turfton-council]
 ---
 
@@ -31,7 +31,7 @@ How a gnome gets from one part of Turfton to another, and what carries the post.
 
 ## In the games
 
-The taxi (`src/taxi.ts`) is the one part of this that a player calls directly. The rest is background and quest
+The taxi (`src/services/taxi.ts`) is the one part of this that a player calls directly. The rest is background and quest
 scenery.
 
 ## Loose threads

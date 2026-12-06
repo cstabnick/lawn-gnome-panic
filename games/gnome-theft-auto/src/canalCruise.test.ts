@@ -3,15 +3,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { VEHICLES, WORLD_HALF } from './config';
-import { stepBoat, BOAT_HIT_RADIUS_FRAC } from './boats';
-import { pushOutOfBoxes } from './collide';
-import { bridges, canalLocks, courseProfile } from './water';
-import { waterAt } from './terrain';
-import { steerToward } from './boatTraffic';
+import { stepBoat, BOAT_HIT_RADIUS_FRAC } from './vehicle/boats';
+import { pushOutOfBoxes } from './vehicle/collide';
+import { bridges, canalLocks, courseProfile } from './water/water';
+import { waterAt } from './terrain/terrain';
+import { steerToward } from './traffic/boatTraffic';
 import { installFakeDom } from './testing/fakeDom';
 import type { Box, Vehicle, World } from './types';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 
 // Steer like a player: aim at the canal ahead, shifted sideways to the first offset whose line to it is clear.
 function pickAim(v: Vehicle, a: { x: number; z: number }, b: { x: number; z: number }, boxes: Box[]): { x: number; z: number } {
@@ -60,7 +60,7 @@ function cruise(boxes: Box[]) {
 const blocker = (b: Box): boolean => b.minZ > 228 && b.maxZ < 239 && ((b.minX > 10 && b.maxX < 22) || (b.minX > 50 && b.maxX < 60));
 
 async function world(): Promise<World> {
-  const { buildWorld } = await import('./world');
+  const { buildWorld } = await import('./worldBuild/world');
   return buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
 }
 

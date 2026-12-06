@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { registerCull } from '../cull';
-import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
-import { heightAt } from '../terrain';
+import { registerCull } from '../engine/cull';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../engine/canvasMemory';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { LOCKUP } from './config';
 

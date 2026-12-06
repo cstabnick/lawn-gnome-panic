@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GTA_SAVE_KEYS, importSaveBundle, type StorageLike } from '../saveIO';
+import { GTA_SAVE_KEYS, importSaveBundle, type StorageLike } from '../save/saveIO';
 import { markTrainerModified, readTrainerBackup, readTrainerMark, TRAINER_BACKUP_KEY, TRAINER_KEY } from './mark';
 import { clearTrainerRegistryForTest, listTrainerSections, listTrainerSpawnables, registerTrainerSection, registerTrainerSpawnable } from './registry';
 

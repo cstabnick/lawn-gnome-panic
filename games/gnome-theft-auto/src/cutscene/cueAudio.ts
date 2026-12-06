@@ -3,7 +3,7 @@
 //
 // Importing this module touches nothing: audio.ts and @lawn/music are loaded (dynamically) the first time a cue audio
 // is created, and every call checks for the output context before it makes sound.
-import type * as AudioMod from '../audio';
+import type * as AudioMod from '../engine/audio';
 import type * as MusicMod from '@lawn/music';
 import type { Sfx } from '../types';
 import type { AmbienceBed, CueSfx, MusicTrack, Stinger } from './script';
@@ -649,7 +649,7 @@ export function createCueAudio(): CueAudio {
   // Loaded on the first call, not at import: audio.ts touches window when it loads.
   let audio: typeof AudioMod | null = null;
   let musicMod: typeof MusicMod | null = null;
-  void import('../audio').then((m) => {
+  void import('../engine/audio').then((m) => {
     audio = m;
   });
   void import('@lawn/music').then((m) => {

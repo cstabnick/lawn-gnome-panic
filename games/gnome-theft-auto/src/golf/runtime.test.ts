@@ -7,7 +7,7 @@ import { GOLF_SAVE_KEY } from './save';
 import { achievementsFor, golfApi, installGolf, type GolfDeps } from './runtime';
 import { CART_SPOTS, GOLF_ACH, HOLES, KICKED_BOARD, POTTING_SHED, type RoundState } from './types';
 import { stanceSpot } from './swingPose';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 
 /** An element that takes any call or property: enough for the HUD, the card and the intro cards. */
 function fakeEl(): unknown {

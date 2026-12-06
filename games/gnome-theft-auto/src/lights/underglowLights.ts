@@ -2,7 +2,7 @@
 // emissive glow drawn by @lawn/glaze (fittings.ts).
 import type * as THREE from 'three';
 import type { Vehicle } from '../types';
-import type { Tier } from '../quality';
+import type { Tier } from '../engine/quality';
 import { createLightPool, POOL_SIZE, type LightPool, type LightSource } from './pool';
 
 export interface UnderglowLights {

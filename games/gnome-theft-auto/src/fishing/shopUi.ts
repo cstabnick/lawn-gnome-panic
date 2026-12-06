@@ -2,7 +2,7 @@
 // a silhouette until landed). Phone-friendly. Opened at Wenna's counter (atCounter true) or anywhere from the fishing
 // HUD's journal button (atCounter false: buying and selling are greyed out).
 import { prefabIconElement } from '@lawn/prefabs';
-import { KEYS } from '../keys';
+import { KEYS } from '../engine/keys';
 import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';
 import { currentGlyphSet } from '../ui/inputSource';
 import type { Sfx } from '../types';

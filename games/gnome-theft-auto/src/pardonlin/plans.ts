@@ -1,7 +1,7 @@
 // Every Pardonlin district plan, made once (E30). Pure: the town builder, the residents and the tests read these.
 // FX09 adds two passes that span districts: the Thymes' quays (districts/thymes.ts, whose pieces go to the district
 // each one stands in) and the lanes cut through the blocks (districts/lanes.ts, after every row is placed).
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import { addShopRacks, applyFill, type FillPiece } from './fill';
 import { FILL_PIECES } from './fill.data';
 import { planGardens } from './districts/gardens';

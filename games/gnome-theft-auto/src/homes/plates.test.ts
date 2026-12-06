@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_FACES, layoutPlate, PLATE_MIN_PX, plateCanvasWidth, signBoard, textPlate } from './pieces';
 import { noticeLine } from './notices';
-import { undersideGlow, UNDERSIDE_GLOW } from '../undersides';
+import { undersideGlow, UNDERSIDE_GLOW } from '../vehicle/undersides';
 import { weatherOvercast, WEATHER_LOOK } from '../weather/config';
 
 /** A bold sans glyph is about 0.6 em wide on average (caps a little wider): a stand-in for canvas measureText. */

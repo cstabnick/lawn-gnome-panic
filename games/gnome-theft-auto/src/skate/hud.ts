@@ -4,7 +4,7 @@
 import type { ComboView } from '@lawn/trickboard';
 import type { InputState } from '../types';
 import type { SkateInput } from './types';
-import { registerActivityPanel, setActivityOn, setTouchActivity } from '../activityMode';
+import { registerActivityPanel, setActivityOn, setTouchActivity } from '../engine/activityMode';
 import { currentGlyphSet, onInputSourceChange, type GlyphSet } from '../ui/inputSource';
 import { glyphText } from '../ui/glyphs';
 

@@ -1,7 +1,7 @@
 // The Rutbottom Dirt Bowl: a bumpy dirt circuit with big banks, whoops and two jumps, inside the dirt-track site.
 import { describe, expect, it } from 'vitest';
-import { siteRect } from '../sites';
-import { heightAt } from '../terrain';
+import { siteRect } from '../worldBuild/sites';
+import { heightAt } from '../terrain/terrain';
 import { TRACKS } from './tracks';
 
 const T = TRACKS.rutbottom;

@@ -10,11 +10,11 @@
 //   edges: the coalition flag on the rise to the north, two gnomes arguing over a map between two tents, one asleep on a
 //   crate behind the tents, one feeding the fire, Granny's cook at her pie table.
 // New Puddle: the Queen's whole hull (3 m, prefab `bathtub-queen`) fits the marina, so she floats at scale 2 between the
-// two docks (x 600 and 640, z 770..782, src/waterworks.ts) south of the three moored boats, flying a crew-colour flag.
+// two docks (x 600 and 640, z 770..782, src/water/waterworks.ts) south of the three moored boats, flying a crew-colour flag.
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { createGnomeModel, GNORMAN_LOOK } from '@lawn/gnome';
-import { bodyLevel } from '../../water';
+import { bodyLevel } from '../../water/water';
 import { registerWorldChange, type WorldChangeCtx } from '../registry';
 
 type Put = (o: THREE.Object3D, x: number, z: number, yaw?: number, y?: number) => THREE.Object3D;

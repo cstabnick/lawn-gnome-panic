@@ -1,5 +1,5 @@
 // Birding: the save. localStorage key BIRD_KEY, in GTA_SAVE_KEYS (cloud save).
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { MILESTONES, OPTICS } from './types';
 import type { BirdSaveData, BirdSighting, Milestone } from './types';
 

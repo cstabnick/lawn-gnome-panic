@@ -16,7 +16,7 @@ beforeAll(async () => {
   installFakeDom();
   const { beginPlantHarvest, drainHarvest } = await import('./harvest');
   const { extractPlantBoxes } = await import('./extract');
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   beginPlantHarvest();
   const world = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
   seeds = drainHarvest();

@@ -1,6 +1,6 @@
 // Per-region traffic mix: each outer region gets its own character in the wide-area traffic (traffic.ts pickKind).
 // Only land vehicles: no boats, aircraft or sled/tow rides.
-import type { RegionId } from '../levels';
+import type { RegionId } from '../worldBuild/levels';
 import type { VehicleKind } from '../types';
 
 export interface RegionMix {

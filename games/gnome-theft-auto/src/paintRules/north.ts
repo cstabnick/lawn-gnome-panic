@@ -7,8 +7,8 @@
 import { landformInput, waterDistAt, type GroundFacts } from '../landforms';
 import { frostBandAt, frostWeight } from '../landforms/northHighlands';
 import { fbm, smoothstep } from '../landforms/noise';
-import { regionAt } from '../levels';
-import { inRockSite } from '../terrainPaint';
+import { regionAt } from '../worldBuild/levels';
+import { inRockSite } from '../terrain/terrainPaint';
 import { WIND_SITE } from './east';
 import { cellSlope, forCellsIn, paintCode, setOverlay, type PaintGrids } from './types';
 

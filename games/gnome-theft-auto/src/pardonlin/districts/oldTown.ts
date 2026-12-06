@@ -6,7 +6,7 @@
 import { getPrefab } from '@lawn/prefabs';
 import { euroBuilding } from '../../eurokit/catalog';
 import { planStreetRow, type EuroPlacement } from '../../eurokit/street';
-import type { AmbientGnomeDef } from '../../ambientGnomes';
+import type { AmbientGnomeDef } from '../../npc/ambientGnomes';
 import { districtById, footprintProblem, footprintsOverlap, frontage, pathPoints, roadClearance, type Footprint } from '../layout';
 import { nameDealer, PLAIN_NAMES } from './teacupQuays.data';
 import { addOldTownCourts } from './yards';

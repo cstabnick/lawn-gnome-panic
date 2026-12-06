@@ -4,7 +4,7 @@
 import type { JobsDeps } from '../jobs/types';
 import { deerWithin } from '../critters/countryside';
 import { onHarvest } from '../farm/events';
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { CAMPS } from './camps';
 import { COUNTRY_ACH, COUNTRY_SAVE_KEY, EVEN_ESTATES, MANOR } from './types';
 import type { CountryPart } from './types';

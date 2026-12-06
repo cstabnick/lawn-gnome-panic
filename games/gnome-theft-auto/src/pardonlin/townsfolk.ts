@@ -2,10 +2,10 @@
 // sweeper, placed from the district plans' buildings. plans.ts pardonlinResidents adds them. Pure: no three.js.
 // Buildings are picked at run time from the plans (seeded, nearest the busy spots first), never by coordinates, so the
 // townsfolk follow whatever the district rows put where.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import { euroBuilding } from '../eurokit/catalog';
 import type { EuroPlacement } from '../eurokit/street';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import {
   DISTRICTS, cornersOf, districtAt, footprintsOverlap, footprintProblem, pathPoints, roadClearance, type DistrictId, type Footprint,
 } from './layout';

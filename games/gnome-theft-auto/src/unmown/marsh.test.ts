@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Box } from '../types';
 import { rooftopById, rooftopSurfaceBelow } from '../interiors/rooftops';
 import { buildReedmere, distToBoardwalk, hideSpur, planHerons, planLilyPads, planReeds } from './marsh';
-import { waterAt } from '../terrain';
+import { waterAt } from '../terrain/terrain';
 
 describe('Reedmere', () => {
   it('builds without throwing and registers the walkable decks', () => {

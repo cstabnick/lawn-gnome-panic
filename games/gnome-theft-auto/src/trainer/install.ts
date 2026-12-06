@@ -2,7 +2,7 @@
 // lazy chunk loaded on first open, so a closed trainer costs nothing (no DOM, no per-frame work).
 // Open it: F9 or ` (keys.ts), Options > Save Trainer (window event 'gta:trainer'), the floating button under ?debug, or
 // ?trainer[=<tab id>] at start.
-import { isTyping, KEYS } from '../keys';
+import { isTyping, KEYS } from '../engine/keys';
 import type { TrainerCtx } from './types';
 
 type PanelModule = typeof import('./panel');

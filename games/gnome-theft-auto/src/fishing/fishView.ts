@@ -2,8 +2,8 @@
 // landed fish held up for a moment. One fish shown at most. Everything is built once and hidden until used.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { critterMesh } from '../critters';
-import { waveSurfaceOffset } from '../waves';
+import { critterMesh } from '../npc/critters';
+import { waveSurfaceOffset } from '../water/waves';
 import type { FishingState, FishPhase } from './types';
 
 export interface FishView {

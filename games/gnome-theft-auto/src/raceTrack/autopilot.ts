@@ -2,7 +2,7 @@
 // nerve. track.test.ts uses it to prove the minimum lap time; `?autopilot[=grip]` lets it drive the player's vehicle
 // round the track (demos, scripted checks, the lap GIF).
 import type { InputState, Vehicle } from '../types';
-import { angleDiff } from '../collide';
+import { angleDiff } from '../vehicle/collide';
 import { SPEEDWAY } from './track';
 import type { Track } from './trackDef';
 

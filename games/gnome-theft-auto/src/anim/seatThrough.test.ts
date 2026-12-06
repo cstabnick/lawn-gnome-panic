@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { GNORMAN_LOOK } from '@lawn/gnome';
 import { SEAT_LEAN_MAX, VEHICLES } from '../config';
-import { beginMount, stepMount } from '../mount';
+import { beginMount, stepMount } from '../vehicle/mount';
 import { createPlayer } from '../player';
 import type { Vehicle, VehicleKind } from '../types';
 

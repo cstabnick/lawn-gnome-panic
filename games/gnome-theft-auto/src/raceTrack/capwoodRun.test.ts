@@ -5,14 +5,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HIGHWAYS, VEHICLES } from '../config';
 import { CAP_COUNT_SPOTS, GREAT_RING, ROUTE_CLEARANCE, WARDEN_HUT } from '../capwood/spots';
 import { distToPolyline } from '../landforms/noise';
-import { SITES, siteRect } from '../sites';
-import { heightAt, naturalHeightAt, resetTerrainOptions, setTerrainOptions, waterAt } from '../terrain';
+import { SITES, siteRect } from '../worldBuild/sites';
+import { heightAt, naturalHeightAt, resetTerrainOptions, setTerrainOptions, waterAt } from '../terrain/terrain';
 import type { Vehicle } from '../types';
-import { WATERLOG, stepWaterlog } from '../waterlog';
-import { regionAt } from '../levels';
+import { WATERLOG, stepWaterlog } from '../vehicle/waterlog';
+import { regionAt } from '../worldBuild/levels';
 import { GROUND_TRACKS, nearTrack, TRACKS } from './tracks';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 
 const T = TRACKS['capwood-run'];
 

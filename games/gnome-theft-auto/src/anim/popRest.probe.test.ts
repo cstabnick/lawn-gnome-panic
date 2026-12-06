@@ -1,9 +1,9 @@
 // W5-6 probe: for pot-rod and snail-coach, the per-frame hips height and the box behind the worst one-frame step.
 // `PROBE_OUT=<file.md> npx vitest run src/anim/popRest.probe.test.ts`
 import { describe, expect, it } from 'vitest';
-import { beginMount, stepMount, toLocal } from '../mount';
-import { ANGLES, clipVehicle, DT } from '../mountClipProbe';
-import { bodyBoxes } from '../vehicleBody';
+import { beginMount, stepMount, toLocal } from '../vehicle/mount';
+import { ANGLES, clipVehicle, DT } from '../vehicle/mountClipProbe';
+import { bodyBoxes } from '../vehicle/vehicleBody';
 import { BODY } from './procedural/climb';
 import { popRun } from './hipPopProbe';
 import type { VehicleKind } from '../types';

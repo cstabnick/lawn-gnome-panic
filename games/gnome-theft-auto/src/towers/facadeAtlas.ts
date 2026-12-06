@@ -2,7 +2,7 @@
 // with the same layout (lit windows on black) for night.
 import * as THREE from 'three';
 import { seeded } from './kit';
-import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../engine/canvasMemory';
 
 /** Facade tile ids: tile i is painted at canvas x = (i % 4) * 256, y = floor(i / 4) * 256. */
 export const FACADE = {

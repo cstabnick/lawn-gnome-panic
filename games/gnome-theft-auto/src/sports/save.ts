@@ -1,7 +1,7 @@
 // Founders' Green sports save, gta-sports-v1 (E19 A17): pickup games and shootarounds (Drainpipe Court), the skateboard,
 // combo and line bests (the Gutter Bowls). Tolerant parse like golf/save.ts: anything broken falls back field by field.
 import { SKATE_LINES, type LineId } from '../skate/types';
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { SPORTS_SAVE_KEY, type SportsSave, type SportsStore } from './types';
 
 export { SPORTS_SAVE_KEY };

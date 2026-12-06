@@ -3,7 +3,7 @@
 // first frame. Kept out of buildWorld on purpose: the golden layout test snapshots buildWorld only.
 import type * as THREE from 'three';
 import type { World } from '../types';
-import { insideBox } from '../collide';
+import { insideBox } from '../vehicle/collide';
 import { createSite, type Site } from './site';
 import { buildDressPlan } from './build';
 import { planStreet } from './street';

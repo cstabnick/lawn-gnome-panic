@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { getPrefab } from '@lawn/prefabs';
 import { flatLayer, LAYER } from '@lawn/depth';
 import type { InteriorKit } from '../../interiors/types';
-import { undersideMat } from '../../undersides';
+import { undersideMat } from '../../vehicle/undersides';
 import { LAMP_TUNNELS, LOAMDEEP, type Rect, type TunnelId } from '../config';
 
 const EARTH_H_COLLIDER = 2;

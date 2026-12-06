@@ -1,7 +1,7 @@
-// The average RGB colour of each ground texture (src/textures.ts), measured in headless Edge by
+// The average RGB colour of each ground texture (src/terrain/textures.ts), measured in headless Edge by
 // `node tools/gta-ground-average.mjs <dev-server-url>` (the textures are canvas drawings, so node cannot sample them).
 // Re-run the tool and paste the result here when a texture changes. Not a region colour: the map palette is src/map/palette.ts.
-import type { GroundKind } from '../textures';
+import type { GroundKind } from '../terrain/textures';
 
 export const GROUND_AVERAGE: Readonly<Record<GroundKind, readonly [number, number, number]>> = {
   grass: [96, 171, 75], asphalt: [84, 84, 89], pavement: [197, 187, 164], sand: [215, 183, 122], forest: [66, 123, 62],

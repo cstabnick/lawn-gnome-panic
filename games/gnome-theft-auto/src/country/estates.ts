@@ -7,9 +7,9 @@
 import * as THREE from 'three';
 import { flatLayer, LAYER } from '@lawn/depth';
 import type { StaticPrefabPlacement } from '@lawn/prefabs';
-import { buildStaticCells } from '../cull';
+import { buildStaticCells } from '../engine/cull';
 import { buildPieces, litWindow, planPieces, textPlate, type HomePiece } from '../homes/pieces';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { E, EVEN_ESTATES, estateLocal, type EstateSite, type Footprint } from './types';
 

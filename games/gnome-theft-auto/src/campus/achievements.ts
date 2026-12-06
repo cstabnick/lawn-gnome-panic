@@ -1,9 +1,9 @@
 // Rootwell achievements (E13 issue A19): Dean's Leap, the campus tour (saved), the telescope at night, landing on Rootwell
 // Field, flying through Pinwheel Ridge. Everything is read from what the player already does; nothing here changes the world.
 import type { JobsDeps } from '../jobs/types';
-import { onStuntLanded } from '../stunts';
-import { aboveGround } from '../terrain';
-import { notifySaveChanged } from '../saveHook';
+import { onStuntLanded } from '../services/stunts';
+import { aboveGround } from '../terrain/terrain';
+import { notifySaveChanged } from '../save/saveHook';
 import { CAMPUS, CAMPUS_BUILDINGS, OBSERVATORY, PINWHEEL_SIZE, ROOTWELL_ACH, ROOTWELL_FIELD, ROOTWELL_SAVE_KEY, TELESCOPE_EVENT, WIND_FARM } from './types';
 import type { RootwellPart } from './types';
 

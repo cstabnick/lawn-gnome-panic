@@ -1,5 +1,5 @@
 // The deeds: which estates (Hangar Two 'air', the Mossbank Boathouse 'water') the player has bought. Pure data + localStorage.
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { ESTATES } from './config';
 import type { DeedStore, EstateKind, EstatesSave, LockupStorage, StorageKind } from './types';
 

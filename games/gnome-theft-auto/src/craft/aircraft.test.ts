@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VEHICLES } from '../config';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { DriveControls, Vehicle, World } from '../types';
 import { stepAircraft } from './aircraft';
 

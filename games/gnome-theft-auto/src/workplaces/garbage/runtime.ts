@@ -1,14 +1,14 @@
 // E25 garbage job runtime: start a round at the depot, drive the Bin Lorry to each bin, lift it, tip the load at the
 // heap, get paid.
 import { boxesBlocked } from '../../lockup/safeSpot';
-import { addInteractSpot } from '../../interactables';
+import { addInteractSpot } from '../../services/interactables';
 import { WORK_ACHIEVEMENTS, WORK_JOBS, SPILL_FINE } from '../../jobs/workDefs';
-import { setTouchActivity } from '../../activityMode';
+import { setTouchActivity } from '../../engine/activityMode';
 import { play2d } from '../../sound/bus';
-import { heightAt, waterAt } from '../../terrain';
+import { heightAt, waterAt } from '../../terrain/terrain';
 import type { Blip, Vehicle } from '../../types';
-import { createSimDrive } from '../../simdrive';
-import { createVehicle, removeVehicle } from '../../vehicles';
+import { createSimDrive } from '../../vehicle/simdrive';
+import { createVehicle, removeVehicle } from '../../vehicle/vehicles';
 import { finishShift, workLevel } from '../shift';
 import { createShiftHud } from '../shiftHud';
 import { registerJobs3Sounds } from '../sounds3';

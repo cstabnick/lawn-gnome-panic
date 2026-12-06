@@ -1,7 +1,7 @@
 // The Spine Cut's dressing as plain data (E33, issue D3): the Keyhole arch, signs, vignettes and residents, each placed
 // from the route's own frame so it follows the line. spine.ts turns it into meshes and colliders; spinePlan.test.ts
 // checks it (road clear under the arch, props near the road). No three.js.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import type { PlanProp, PlanSign, Vignette } from '../pardonlin/plan';
 import type { Track } from '../raceTrack/trackDef';
 import { ROUTES } from './routes';

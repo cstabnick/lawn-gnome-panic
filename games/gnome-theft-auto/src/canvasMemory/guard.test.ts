@@ -1,11 +1,11 @@
-// W4-25: the canvas memory guard (src/canvasMemory.ts) scales on phones only, and every canvas the game creates is either
+// W4-25: the canvas memory guard (src/engine/canvasMemory.ts) scales on phones only, and every canvas the game creates is either
 // guarded or small. iOS Safari kills a tab whose canvases exceed its pixel budget, so a new unguarded large canvas fails here.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-async function loadWith(coarse: boolean): Promise<typeof import('../canvasMemory')> {
+async function loadWith(coarse: boolean): Promise<typeof import('../engine/canvasMemory')> {
   vi.resetModules();
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: coarse && q.includes('coarse'), media: q }));
-  return import('../canvasMemory');
+  return import('../engine/canvasMemory');
 }
 
 afterEach(() => {
@@ -22,7 +22,7 @@ describe('canvas memory guard', () => {
     expect((await loadWith(false)).TEXT_CANVAS_SCALE).toBe(1);
     vi.resetModules();
     vi.stubGlobal('matchMedia', undefined);
-    expect((await import('../canvasMemory')).TEXT_CANVAS_SCALE).toBe(1);
+    expect((await import('../engine/canvasMemory')).TEXT_CANVAS_SCALE).toBe(1);
   });
 
   it('caps a visible canvas at 1 MP on phones only', async () => {
@@ -52,8 +52,8 @@ const rel = (p: string): string => p.replace(/^\.\.\//, '');
  * lazyCanvasTexture, releaseCanvasAfterUpload, canvasDpr), not adding a line here.
  */
 const SMALL: Record<string, string> = {
-  'atmosphere.ts': '128 x 128 mote atlas',
-  'biomes.ts': '256 x 64 van trim',
+  'engine/atmosphere.ts': '128 x 128 mote atlas',
+  'worldBuild/biomes.ts': '256 x 64 van trim',
   'briefing/portrait.ts': '128 x 128 portrait',
   'campus/field.ts': '64 x 64 blot',
   'capwood/run.ts': '128 x 128 ripple, 64 x 4 bed',
@@ -61,25 +61,25 @@ const SMALL: Record<string, string> = {
   'coast/nightLights.ts': '128 x 128 pool',
   'country/trellisLife.ts': '64 x 64 puff',
   'critters/snowcap.ts': '64 x 64 puffs',
-  'districts.ts': '512 x 128 welcome boards (65 k px)',
+  'worldBuild/districts.ts': '512 x 128 welcome boards (65 k px)',
   'fire/view.ts': '64 x 64 soft flame',
   'hud.ts': 'reads (pointer: coarse) itself: minimap picture capped at 2048 px, 512 px tiles, small shade grids',
   'pardonlin/nightGlow.ts': '128 x 128 pool, 64 x 128 pane',
   'quests/cutscene.ts': '128 x 168 poster',
   'quests/quests.ts': '64 x 64 letter badges',
-  'rampSkins.ts': '256 x 256 wheelchair symbol',
+  'worldBuild/rampSkins.ts': '256 x 256 wheelchair symbol',
   'remotes.ts': 'name pill, about 300 x 56',
   'testing/equipSheet.ts': 'dev tool page, never on a phone',
-  'textures.ts': '256 x 256 ground tiles',
-  'wake.ts': '64 x 64 foam',
-  'waterMesh.ts': '128 x 128 flow',
+  'terrain/textures.ts': '256 x 256 ground tiles',
+  'traffic/wake.ts': '64 x 64 foam',
+  'water/waterMesh.ts': '128 x 128 flow',
   'weather/render.ts': '32 x 32 and 128 x 128 flakes',
   'winter/slopeLife.ts': '64 x 64 puff',
-  'world.ts': '256 x 256 window grid',
+  'worldBuild/world.ts': '256 x 256 window grid',
 };
 
 describe('every canvas file is guarded or small', () => {
-  const files = sources().filter((p) => rel(p) !== 'canvasMemory.ts' && CREATES.test(readFileSync(p)));
+  const files = sources().filter((p) => rel(p) !== 'engine/canvasMemory.ts' && CREATES.test(readFileSync(p)));
 
   it('finds the canvas files', () => {
     expect(files.length).toBeGreaterThan(30);
@@ -88,19 +88,19 @@ describe('every canvas file is guarded or small', () => {
   it('imports canvasMemory, or is on the small list', () => {
     const bad = files.filter((p) => {
       const text = readFileSync(p);
-      return !/from '(\.\.?\/)+canvasMemory'/.test(text) && !(rel(p) in SMALL);
+      return !/from '(\.\.?\/)+(engine\/)?canvasMemory'/.test(text) && !(rel(p) in SMALL);
     });
     expect(bad.map(rel)).toEqual([]);
   });
 
   it('the large canvas files named in the audit use the guard', () => {
     for (const f of [
-      'brands/signTexture.ts', 'brands.ts', 'towers/signAtlas.ts', 'towers/facadeAtlas.ts', 'shops/fronts.ts',
-      'cityScenery/decals.ts', 'pardonlin/ground.ts', 'lockup/marking.ts', 'gunStore.ts', 'glazeStage.ts', 'skyTraffic/banner.ts',
+      'brands/signTexture.ts', 'worldBuild/brands.ts', 'towers/signAtlas.ts', 'towers/facadeAtlas.ts', 'shops/fronts.ts',
+      'cityScenery/decals.ts', 'pardonlin/ground.ts', 'lockup/marking.ts', 'weapons/gunStore.ts', 'glaze/glazeStage.ts', 'skyTraffic/banner.ts',
       'interiors/kit.ts', 'workplaces/comedy/runtime.ts', 'homes/pieces.ts', 'gnomlet/apps/gnomeyBird.ts', 'home/decorUi.ts',
     ]) {
       const text = readFileSync('../' + f);
-      expect(/from '(\.\.?\/)+canvasMemory'/.test(text), f).toBe(true);
+      expect(/from '(\.\.?\/)+(engine\/)?canvasMemory'/.test(text), f).toBe(true);
       expect(/TEXT_CANVAS_SCALE|lazyCanvasTexture|canvasDpr/.test(text), `${f} uses a guard`).toBe(true);
     }
   });

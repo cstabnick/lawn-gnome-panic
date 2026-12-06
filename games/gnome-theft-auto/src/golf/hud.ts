@@ -2,7 +2,7 @@
 // scorecard. DOM only, no game logic: the runtime calls set(view) every frame and listens to onAction.
 import { SWING } from '@lawn/golf';
 import { getPrefab, prefabIconElement } from '@lawn/prefabs';
-import { registerActivityPanel, setActivityOn, setTouchActivity } from '../activityMode';
+import { registerActivityPanel, setActivityOn, setTouchActivity } from '../engine/activityMode';
 import { CLUB_PREFAB, clubKind, type BallPointer, type CardView, type GolfHud, type HudAction, type HudView } from './types';
 
 // Meter layout, in percent of the bar width (the same numbers as Gnome Golf's meter).

@@ -2,13 +2,13 @@
 // tracks objectives on the HUD, awards Acorns/Kiln-Debt paydown, and triggers radio bulletins.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { catchUpHeld, isBeforeTheEvenCut, mergeQuestSaves, migrateFinaleSave, parseSavesJson } from './questSave';
 import type { GnomeLook } from '@lawn/gnome';
-import { randomTownLook } from '../gnomes';
-import { heightAt } from '../terrain';
-import { placeOnGround } from '../terrainMesh';
-import { trackBeam } from '../questMarkerPrefs';
+import { randomTownLook } from '../npc/gnomes';
+import { heightAt } from '../terrain/terrain';
+import { placeOnGround } from '../terrain/terrainMesh';
+import { trackBeam } from '../map/questMarkerPrefs';
 import type { Blip, Npc, World } from '../types';
 import { GIVERS, QUESTS } from './defs';
 import { SCENES } from '../cutscene/scenes';

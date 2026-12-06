@@ -3,7 +3,7 @@
 // LIVING_KEY so a counted hide, place or ride is never counted twice.
 import { BOARDWALK, HIDE_INSIDE_R, NEW_RIDES, OFF_BEATEN_PLACES, UNMOWN_HIDES } from './config';
 import type { VehicleKind } from '../types';
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 
 export const LIVING_KEY = 'gta-living-v1';
 

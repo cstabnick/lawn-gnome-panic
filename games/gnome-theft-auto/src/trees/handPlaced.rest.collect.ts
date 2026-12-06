@@ -18,16 +18,16 @@ export async function collectRestTrees(): Promise<RestTree[]> {
   for (const p of croftTreePieces()) out.push(tree('croft', p.prefab, p.x, p.z, p.scale));
   for (const p of manorTreePieces()) out.push(tree('manor', p.prefab, p.x, p.z, p.scale));
 
-  const { planScenery } = await import('../scenery');
+  const { planScenery } = await import('../worldBuild/scenery');
   for (const p of planScenery([]).placements) if (p.id === 'palm-tree') out.push(tree('desert', p.id, p.x, p.z, p.scale));
 
   // The fringe's palms in the desert (the roadside belt); building the world is the slow part.
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   const { installSkyways } = await import('../highways/install');
   const { createSite } = await import('../cityScenery/site');
   const { emptyPlan } = await import('../cityScenery/types');
   const { planTracks, planEdgeGreen } = await import('../fringe/ground');
-  const { themeAt, themeRegion } = await import('../regionThemes');
+  const { themeAt, themeRegion } = await import('../terrain/regionThemes');
   const world = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
   installSkyways(new THREE.Scene(), world);
   const site = createSite(world);

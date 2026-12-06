@@ -1,6 +1,6 @@
 // Tuft hunting: the save. License, game bag, journal of species taken, lifetime sales. localStorage key HUNT_KEY
 // (in GTA_SAVE_KEYS, so it rides the cloud save; newer side wins on merge).
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { HUNT, SPECIES, speciesById } from './species';
 import type { HuntSpecies, SpeciesId } from './species';
 

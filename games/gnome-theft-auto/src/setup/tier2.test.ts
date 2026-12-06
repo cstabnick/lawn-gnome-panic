@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCENES } from '../cutscene/scenes';
 import { BIOME_NAMES, biomeAt } from '../config';
-import { DISTRICT_NAMES, districtAt } from '../districts';
+import { DISTRICT_NAMES, districtAt } from '../worldBuild/districts';
 import { regionCardText } from '../hud';
 import { buildSetupScript } from './prelude';
 import { setupLinesFor } from './rule';

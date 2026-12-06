@@ -1,7 +1,7 @@
 // The societies save, gta-societies-v1 (E17): mole job shifts and bests, DJ Moleman's visit, Updraft rides, sermons
 // stood. Tolerant parse: anything broken falls back field by field to the empty save. Counts only grow (cloud merge
 // takes the larger of each).
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { MOLE_JOB_IDS, SOCIETY_SAVE_KEY, type MoleJobId, type SocietySave } from './config';
 
 export { SOCIETY_SAVE_KEY };

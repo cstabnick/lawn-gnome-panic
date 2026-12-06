@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getPrefab } from '@lawn/prefabs';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { registerCull, STATIC_CELL } from '../cull';
-import { heightAt } from '../terrain';
+import { registerCull, STATIC_CELL } from '../engine/cull';
+import { heightAt } from '../terrain/terrain';
 
 /** A placed building: what town.ts hands to the static cells (y is the ground under it). */
 export interface NightBuilding { id: string; x: number; z: number; yaw?: number; scale?: number; y?: number }

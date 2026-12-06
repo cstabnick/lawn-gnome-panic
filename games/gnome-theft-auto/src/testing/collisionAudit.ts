@@ -8,14 +8,14 @@
 // fails on anything uncovered that is not allowed through (solidProps.ts WALK_THROUGH, testing/collisionAllow.ts).
 import * as THREE from 'three';
 import type { StaticPrefabPlacement } from '@lawn/prefabs';
-import { groundAt, waterAt } from '../terrain';
-import { regionAt } from '../levels';
-import { INTERIOR_MIN_X } from '../sites';
+import { groundAt, waterAt } from '../terrain/terrain';
+import { regionAt } from '../worldBuild/levels';
+import { INTERIOR_MIN_X } from '../worldBuild/sites';
 import { mowableAt } from '../flora/kinds';
 import { seedOf } from '../flora/harvest';
 import {
   BoxIndex, footprintOfTriangles, footprintSamples, prefabFootprint, solidRects, SOLID, WALK_THROUGH, type FootRect,
-} from '../solidProps';
+} from '../worldBuild/solidProps';
 
 /** Thresholds (metres; a gnome is 1 tall, its body radius 0.4). */
 export const AUDIT = {

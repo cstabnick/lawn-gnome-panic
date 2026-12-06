@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Vehicle } from './types';
-import { HEADLIGHT_DUSK, headlightThreshold, setVehicleHeadlights } from './vehicles';
+import { HEADLIGHT_DUSK, headlightThreshold, setVehicleHeadlights } from './vehicle/vehicles';
 
 function fakeVehicle(id: number, exploded = false): Vehicle {
   return { id, headlights: new THREE.Group(), exploded } as unknown as Vehicle;

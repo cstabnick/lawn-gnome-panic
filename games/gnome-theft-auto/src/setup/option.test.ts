@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { getSceneSetup, setSceneSetup } from './option';
-import { getOption } from '../optionsRegistry';
-import { GTA_SAVE_KEYS } from '../saveIO';
+import { getOption } from '../engine/optionsRegistry';
+import { GTA_SAVE_KEYS } from '../save/saveIO';
 
 describe('scene setup option', () => {
   afterEach(() => setSceneSetup(true));

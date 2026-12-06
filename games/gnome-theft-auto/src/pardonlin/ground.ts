@@ -3,9 +3,9 @@
 // procedural stone textures (self-generated). Flat decals take @lawn/depth layers, never just a lift.
 import * as THREE from 'three';
 import { flatLayer } from '@lawn/depth';
-import { registerCull, STATIC_CELL } from '../cull';
-import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
-import { heightAt, normalAt } from '../terrain';
+import { registerCull, STATIC_CELL } from '../engine/cull';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../engine/canvasMemory';
+import { heightAt, normalAt } from '../terrain/terrain';
 import { footpathStrips, patchStrip, pavementStrips, type GroundPatch, type PavingKind, type Row, type Strip } from './groundPlan';
 
 /** Lifts grow with the layer (never a lower layer above a higher one); roads sit at 0.02 on 'road'. */

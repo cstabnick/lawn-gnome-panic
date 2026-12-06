@@ -2,7 +2,7 @@
 // prop, tree, path, road, river or water in it. Pure maths over the district plans; fill.ts uses the same field to
 // plant what is missing, and the regression test and the audit probe call findOpenAreas. A tree is a prop whose id
 // says so (euro-plane-tree, ...): it fills TREE_CROWN metres round its trunk.
-import { waterAt } from '../terrain';
+import { waterAt } from '../terrain/terrain';
 import { cornersOf, PARDONLIN_RECT, townLines, type Footprint } from './layout';
 import { buildingFootprint, propFootprint, type DistrictPlan, type PlanProp } from './plan';
 import type { EuroPlacement } from '../eurokit/street';

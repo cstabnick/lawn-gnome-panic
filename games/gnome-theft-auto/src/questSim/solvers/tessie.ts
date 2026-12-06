@@ -1,8 +1,8 @@
 // Quest sim solvers. The Tessie quest objectives: sightings, buoys, escort, ride.
 // Boat moves are teleports (instantTravel, recorded) except the escort ram, which is driven for real: the ram is the test.
 import type { Blip, Vehicle, World } from '../../types';
-import { angleDiff } from '../../collide';
-import { heightAt, waterAt } from '../../terrain';
+import { angleDiff } from '../../vehicle/collide';
+import { heightAt, waterAt } from '../../terrain/terrain';
 import type { Finding, SimCtx, Solver } from '../types';
 import { SimFail } from '../types';
 import { nearestVehicle, objectiveBlips, runUntil, travelTo, waitFor } from '../util';

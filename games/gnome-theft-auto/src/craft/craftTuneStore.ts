@@ -3,7 +3,7 @@
 import type { CraftTune } from './model';
 import type { VehicleKind } from '../types';
 import { VEHICLES } from '../config';
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { NO_TUNE, clampTune } from './tuning';
 
 export const CRAFT_TUNE_KEY = 'gta-craft-tune-v1';

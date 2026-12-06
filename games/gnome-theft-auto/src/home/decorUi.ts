@@ -1,8 +1,8 @@
 // The Decorate panel for the player's flat (E10-A2): a touch-first floor plan (tap, drag, rotate), a storage strip, a
 // furniture shop and wall / floor colours. Inside the flat the 3D room moves live; from the tablet it edits the plan only.
 import { prefabIconElement } from '@lawn/prefabs';
-import { canvasDpr } from '../canvasMemory';
-import type { Economy } from '../economy';
+import { canvasDpr } from '../engine/canvasMemory';
+import type { Economy } from '../save/economy';
 import { currentInterior, refreshInterior } from '../interiors/runtime';
 import {
   addStored, clampPose, commitLayout, fits, halfSize, loadLayout, movePiece, onHomeChange, pieceById, pieceObject,

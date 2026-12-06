@@ -3,11 +3,11 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from './testing/fakeDom';
-import { heightAt, resetTerrainOptions, setTerrainOptions } from './terrain';
+import { heightAt, resetTerrainOptions, setTerrainOptions } from './terrain/terrain';
 
 installFakeDom();
 setTerrainOptions({ amplitude: 1, testHill: true });
-const { buildBiomes } = await import('./biomes');
+const { buildBiomes } = await import('./worldBuild/biomes');
 const b = buildBiomes(new THREE.Scene());
 
 afterAll(resetTerrainOptions);

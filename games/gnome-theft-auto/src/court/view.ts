@@ -1,6 +1,6 @@
 // The broadcast camera for a pickup game: side-on from the south, following the ball along the court.
 import * as THREE from 'three';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { COURT, type PickupView } from './types';
 
 export interface CourtView {

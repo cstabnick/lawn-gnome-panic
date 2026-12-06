@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
 import type { Box } from '../types';
 import { BOARD_FACES, type HomePiece } from '../homes/pieces';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { buildRootwellField, installFieldLife, lastFieldBoards } from './field';
 import { ROOTWELL_FIELD as F } from './types';
 

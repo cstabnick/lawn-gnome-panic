@@ -1,7 +1,7 @@
 // Where the trainer spawns things: the ground point under the camera's aim (the crosshair), or a few metres ahead of the
 // player when the aim misses the ground (looking at the sky, or too far).
 import * as THREE from 'three';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { TrainerCtx, TrainerSpot } from './types';
 
 /** First point along the ray (origin o, unit direction d) that is at or below groundAt, within maxDist; else null. */

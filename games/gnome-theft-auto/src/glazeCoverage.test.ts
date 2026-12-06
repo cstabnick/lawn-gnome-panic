@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import { defaultLoadout, normalizeLoadout } from '@lawn/glaze';
 import { DEALERS } from './dealers/config';
 import { VEHICLES } from './config';
-import { GLAZE_KINDS, glazeStorageForTest, isGlazeKind, ownedLoadout, saveOwnedLoadout } from './glazeStore';
-import { glazePanelsFor } from './glazePanels';
-import { createVehicle, removeVehicle } from './vehicles';
+import { GLAZE_KINDS, glazeStorageForTest, isGlazeKind, ownedLoadout, saveOwnedLoadout } from './glaze/glazeStore';
+import { glazePanelsFor } from './glaze/glazePanels';
+import { createVehicle, removeVehicle } from './vehicle/vehicles';
 import type { VehicleKind } from './types';
 
 function fakeStorage() {

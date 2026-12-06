@@ -4,10 +4,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { registerCull } from '../cull';
-import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
-import { addGroundToGeometry, drapedRibbon } from '../terrainMesh';
-import { TILE, groundTexture, planarUv } from '../textures';
+import { registerCull } from '../engine/cull';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../engine/canvasMemory';
+import { addGroundToGeometry, drapedRibbon } from '../terrain/terrainMesh';
+import { TILE, groundTexture, planarUv } from '../terrain/textures';
 import type { Cable, GroundPatch, Mark, MarkTile, PatchKind } from './types';
 
 const PATCH_LIFT = 0.012;

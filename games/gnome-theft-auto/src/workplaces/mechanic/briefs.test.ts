@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultLoadout, loadoutCost, normalizeLoadout, type Loadout } from '@lawn/glaze';
 import { BRIEFS, briefsForLevel, hueFamily, pickBrief, scoreBrief, wantMet } from './briefs';
-import { GLAZE_KINDS } from '../../glazeStore';
+import { GLAZE_KINDS } from '../../glaze/glazeStore';
 import type { Brief, HueFamily } from './types';
 
 const HUE_PAINT: Record<HueFamily, number> = {

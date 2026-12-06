@@ -390,7 +390,7 @@ function nearestOnPts(ptsBase: usize, startPt: i32, ptCount: i32, x: f64, z: f64
   polyNearestLen = acc;
 }
 
-// ---- Exact regionAt (raster fast path + polygon fallback matching src/levels.ts) ------------------------------------
+// ---- Exact regionAt (raster fast path + polygon fallback matching src/worldBuild/levels.ts) ------------------------------------
 const EDGE_EPS: f64 = 1e-9;
 
 @inline function onSegment(px: f64, pz: f64, ax: f64, az: f64, bx: f64, bz: f64): bool {
@@ -1098,7 +1098,7 @@ export function buildBaseHeightGrid(amplitude: f64, useLandforms: i32): i32 {
   return total;
 }
 
-// ---- 3. Surface paint grid (900x900 u8, matching src/terrainPaint.ts) -----------------------------------------------
+// ---- 3. Surface paint grid (900x900 u8, matching src/terrain/terrainPaint.ts) -----------------------------------------------
 // Paint IDs (PAINT_KINDS index + 1):
 // 1=rock, 2=dirt, 3=gravel, 4=mud, 5=ice, 6=snow, 7=sand, 8=grass, 9=farm, 10=forest, 11=moss, 12=meadow
 function evalRegionPaint(reg: i32, x: f64, z: f64, slope: f64, height: f64, rDist: f64, wDist: f64): u8 {
@@ -1338,7 +1338,7 @@ export function buildPaintGrid(): i32 {
   return total;
 }
 
-// ---- 4. Chunk vertex positions & central-difference normals (matching src/terrainMesh.ts + bridgeDeckAt) ------------
+// ---- 4. Chunk vertex positions & central-difference normals (matching src/terrain/terrainMesh.ts + bridgeDeckAt) ------------
 @inline function vertexHeightWithBridge(gi: i32, gj: i32, x: f64, z: f64, checkBridges: bool): f64 {
   let h = <f64>load<f32>(HEIGHT_GRID_PTR + (<usize>(gj * gridN + gi) << 2));
   if (!checkBridges) return h;

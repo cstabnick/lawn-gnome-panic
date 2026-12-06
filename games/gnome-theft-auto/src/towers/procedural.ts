@@ -1,6 +1,6 @@
 // Styles for the towers that are not landmarks: seeded by position (the same tower always looks the same), and never
 // the same facade, silhouette, crown or awning as a tower already styled within 75 m.
-import { BILLBOARD_SPOTS } from '../brands';
+import { BILLBOARD_SPOTS } from '../worldBuild/brands';
 import { FACADE } from './facadeAtlas';
 import { SIGN } from './signAtlas';
 import { hash2, seeded } from './kit';

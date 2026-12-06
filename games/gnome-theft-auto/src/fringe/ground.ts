@@ -2,8 +2,8 @@
 // green creeping in (tree clumps, hedgerows and field fences, long grass and weeds), in each neighbouring region's look.
 import { mulberry32 } from '@lawn/level';
 import { HIGHWAYS } from '../config';
-import { heightAt } from '../terrain';
-import { themeAt, themeRegion } from '../regionThemes';
+import { heightAt } from '../terrain/terrain';
+import { themeAt, themeRegion } from '../terrain/regionThemes';
 import { prefabBox, prefabHeight, rectAround, type Site } from '../cityScenery/site';
 import type { Dress, DressPlan } from '../cityScenery/types';
 import { handTreeScale } from '../trees/heights';

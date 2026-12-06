@@ -7,7 +7,7 @@ import { buildPrefab } from '@lawn/prefabs';
 import { VEHICLES } from '../config';
 import { questDone, questStep } from '../campus/questFlags';
 import { textPlate } from '../homes/pieces';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box, World } from '../types';
 import { STARTER_TOWER } from './spots';
 

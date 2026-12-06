@@ -4,10 +4,10 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { textPlate } from '../homes/pieces';
-import { heightAt, waterAt } from '../terrain';
-import { regionAt, trails } from '../levels';
+import { heightAt, waterAt } from '../terrain/terrain';
+import { regionAt, trails } from '../worldBuild/levels';
 import { valueNoise } from '../landforms/noise';
-import { TILE, groundTexture, planarUv } from '../textures';
+import { TILE, groundTexture, planarUv } from '../terrain/textures';
 import { BOARDWALK, STATION, UNMOWN_HIDES } from '../living/config';
 import { clearOfBoxes, pieceBox, placePieces, seeded, type Piece } from '../living/place';
 import type { Box } from '../types';

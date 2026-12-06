@@ -1,7 +1,7 @@
 // The player's home layout (E10, L22): pure rules for placing, moving, rotating and storing furniture in Flat 3B, plus
 // load/save under HOME_KEY and a change event. No DOM, no three.js (tests run it headless). Every function that
 // changes a layout mutates it in place and returns whether it changed; callers then saveLayout() and emitHomeChange().
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import {
   FLAT_ROOM, FLOOR_COLOURS, FURNITURE_SHOP, HOME_KEY, STARTER_ITEMS, WALL_COLOURS,
   type FurnitureStock, type HomeLayout, type PlacedPiece,

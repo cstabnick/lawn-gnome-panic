@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { PARKS } from '../parks/blocks';
-import { itemDef } from '../inventory';
+import { itemDef } from '../save/inventory';
 
 export const PICKUP = {
   /** Walk within this many metres to pick it up. */

@@ -4,7 +4,7 @@
 // Street routes (E26, defs/streets.ts) have relief 'none': they are left out of the surface, ford and keep-out queries.
 // To add a track (a beach run...): write a TrackDef in defs/, add it to TRACK_IDS and TRACKS
 // below, keep tracks.test.ts green. Contract: docs/roadmaps/gta-batch-3/E14/contracts.md.
-import type { SurfaceKind } from '../surfaces';
+import type { SurfaceKind } from '../terrain/surfaces';
 import { CAPWOOD_RUN } from './defs/capwoodRun';
 import { RUTBOTTOM } from './defs/rutbottom';
 import { KERB_ROW_CIRCUIT, PARDONLIN_BOUCLE, RING_ROAD_RUN, SALTBUCKET_DASH, SKYWAY_SPRINT } from './defs/streets';

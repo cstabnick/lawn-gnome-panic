@@ -2,7 +2,7 @@
 // It moves a SkyBody along a SkyWaypoint route: speed and turn-rate limited, climbs and glides interpolated along each
 // leg, ground legs snap to the floor, holds, and scripted vertical loops. No allocations per step.
 import { VEHICLES } from '../config';
-import { angleDiff } from '../collide';
+import { angleDiff } from '../vehicle/collide';
 import type { VehicleKind } from '../types';
 import type { FollowSpec, FollowState, SkyBody, SkyWaypoint } from './types';
 

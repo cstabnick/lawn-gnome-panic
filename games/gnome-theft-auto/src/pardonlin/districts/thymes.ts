@@ -8,9 +8,9 @@
 // ramp and their coping lies 6 cm above the quay ground. Everything that stands on the quay or the coping is placed with
 // a `y` that is measured from the ground under it (the ramp, below the coping), so it is worked out here from the wall's
 // top. The quay surface is a 'quay' band patch along each bank, cut where the bridge roads cross.
-import type { AmbientGnomeDef } from '../../ambientGnomes';
-import { heightAt, waterAt } from '../../terrain';
-import { bridges } from '../../water';
+import type { AmbientGnomeDef } from '../../npc/ambientGnomes';
+import { heightAt, waterAt } from '../../terrain/terrain';
+import { bridges } from '../../water/water';
 import { districtAt, pathPoints } from '../layout';
 import { ribbonRows, runsOf, type GroundPatch } from '../groundPlan';
 import type { DistrictPlan, PlanProp, PlanSign, Vignette } from '../plan';

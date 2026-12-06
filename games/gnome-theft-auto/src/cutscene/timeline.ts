@@ -1,7 +1,7 @@
 // Compiles a SceneScript into timed steps and samples any moment of it, purely: no three.js, no DOM. The director
 // plays a scene with these; the collision checks (los.ts, check.ts) sample the same frames without a browser.
 import { VEHICLES } from '../config';
-import { exitLocal, exitSeconds, seatPos } from '../seats';
+import { exitLocal, exitSeconds, seatPos } from '../vehicle/seats';
 import type { VehicleKind } from '../types';
 import { castOf } from './cast';
 import type {

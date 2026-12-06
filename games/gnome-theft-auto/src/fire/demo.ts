@@ -4,7 +4,7 @@
 import type * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { Fx, Player } from '../types';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { createFireView } from './view';
 import { createFireField, douse, fuelPoint, ignite, stepFires } from './sim';
 

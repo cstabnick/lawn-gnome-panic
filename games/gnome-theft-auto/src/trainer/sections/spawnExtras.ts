@@ -2,8 +2,8 @@
 import type { Object3D } from 'three';
 import { allPrefabs, buildPrefab } from '@lawn/prefabs';
 import { GUNS } from '../../config';
-import { modsFor, normalizeGunLoadout, SLOT_NAMES, slotsFor } from '../../gunMods';
-import { heightAt } from '../../terrain';
+import { modsFor, normalizeGunLoadout, SLOT_NAMES, slotsFor } from '../../weapons/gunMods';
+import { heightAt } from '../../terrain/terrain';
 import type { GunKind } from '../../types';
 import { trainerSpot } from '../aim';
 import type { TrainerCtx } from '../types';

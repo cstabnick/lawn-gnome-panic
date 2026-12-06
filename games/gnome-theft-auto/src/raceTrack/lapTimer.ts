@@ -3,7 +3,7 @@
 import type { Vehicle, VehicleKind } from '../types';
 import { raceActive } from './state';
 import { GateTracker, TRACK, locate } from './track';
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 
 export const LAP_SAVE_KEY = 'gta-speedway-laps-v1';
 

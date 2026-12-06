@@ -2,7 +2,7 @@
 // balls found, molehills patted. `best` has one entry per HOLES index (nine). `bestNine` is the best nine-hole round
 // total; `bestRound` is the legacy four-hole best from E15 (kept, merged, no longer written). Tolerant parse like
 // winter/save.ts: anything broken falls back field by field to the empty save.
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { GOLF_SAVE_KEY, HOLES, LOST_BALLS, MOLEHILLS, type GolfSave, type GolfStore } from './types';
 
 export { GOLF_SAVE_KEY };

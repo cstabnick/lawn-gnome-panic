@@ -1,7 +1,7 @@
 // Capwood's plan (E14): every placement, sign, vignette and resident of the toadstool forest as plain, seeded data.
 // forest.ts turns it into meshes and colliders; forest.test.ts checks it (inside the site, clear of the Capwood Run,
 // the hut, the Great Ring and the six cap-count spots, no two stems overlapping). No three.js here.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import type { PlanProp, PlanSign, Vignette } from '../pardonlin/plan';
 import { nearTrack } from '../raceTrack/tracks';
 import { CAP_COUNT_SPOTS, GREAT_RING, WARDEN_HUT } from './spots';

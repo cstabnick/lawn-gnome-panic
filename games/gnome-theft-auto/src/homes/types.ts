@@ -43,7 +43,7 @@ export interface WorkDef {
 
 /**
  * The front-door spots of the homes E10 builds (world x, z, yaw facing out of the door). Fixed here so quests can
- * import them before the builders run. Sites from E01 (src/sites.ts); the door is outside the site rectangle, on the
+ * import them before the builders run. Sites from E01 (src/worldBuild/sites.ts); the door is outside the site rectangle, on the
  * pavement or path, never inside a collider.
  */
 export const HOME_DOORS = {

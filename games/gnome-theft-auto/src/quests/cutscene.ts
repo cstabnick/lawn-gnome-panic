@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { buildHeld } from '@lawn/prefabs';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
-import { gnomeState, makeGnome } from '../gnomes';
-import { placeInHand } from '../gunHold';
+import { gnomeState, makeGnome } from '../npc/gnomes';
+import { placeInHand } from '../weapons/gunHold';
 import type { CutsceneHandle, CutsceneRequest } from './types';
 import { createDirector, type DirectorHooks } from '../cutscene/director';
 import { legacyDialogueScript } from '../cutscene/legacy';

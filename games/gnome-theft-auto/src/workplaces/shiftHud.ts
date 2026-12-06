@@ -2,11 +2,11 @@
 // meter bar) and one 44 px action button (also the I key, keys.ts KEYS.jobAction, and the pad's right-stick press).
 // Plan: docs/roadmaps/gta-batch-3/E25/roadmap.md. Modelled on jobs/hud.ts; its own ids (gta-shift-hud, gta-sh-*).
 import { firstPad } from '@lawn/gamepad';
-import { KEYS, isTyping } from '../keys';
+import { KEYS, isTyping } from '../engine/keys';
 import { glyphText } from '../ui/glyphs';
 import { currentGlyphSet, onInputSourceChange } from '../ui/inputSource';
 import { JOB_PAD_BUTTON } from '../jobs/defs';
-import { quietRegionBanner, registerActivityPanel, setActivityOn } from '../activityMode';
+import { quietRegionBanner, registerActivityPanel, setActivityOn } from '../engine/activityMode';
 
 export interface ShiftHudView {
   icon: string;

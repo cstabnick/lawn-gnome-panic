@@ -1,7 +1,7 @@
 // Street events: Road incidents: fender benders, breakdowns, runaway mowers, races. (roadmap docs/roadmaps/gta-world-events-and-rewards.md)
 import type { Actor, Car, EventDef } from '../types';
 import { WATCH } from '../../config';
-import { stepVehicle, syncVehicleMesh } from '../../vehicles';
+import { stepVehicle, syncVehicleMesh } from '../../vehicle/vehicles';
 
 const FENDER_BLAME = [
   '"You braked like a wet sack of acorns."',

@@ -11,11 +11,11 @@ import { installFakeDom } from '../testing/fakeDom';
 import type { Box } from '../types';
 
 installFakeDom();
-const { buildWorld } = await import('../world');
-const { heightAt, slopeAt, waterAt } = await import('../terrain');
-const { bridgeDeckAt } = await import('../water');
-const { regionAt, highways, trails, LAYOUT } = await import('../levels');
-const { pushOutOfBoxes, insideBox } = await import('../collide');
+const { buildWorld } = await import('../worldBuild/world');
+const { heightAt, slopeAt, waterAt } = await import('../terrain/terrain');
+const { bridgeDeckAt } = await import('../water/water');
+const { regionAt, highways, trails, LAYOUT } = await import('../worldBuild/levels');
+const { pushOutOfBoxes, insideBox } = await import('../vehicle/collide');
 const { CITY_HALF, ROAD_LINES, ROAD_WIDTH } = await import('../config');
 const { GIVERS, QUESTS } = await import('./defs');
 const { CAST, STAGES, stageSetBoxes, vehicleMark } = await import('./stages');

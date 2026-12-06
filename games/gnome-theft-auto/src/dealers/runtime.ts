@@ -3,16 +3,16 @@
 // A bought vehicle goes into its garage (Lock-Up, Hangar Two, Mossbank Boathouse) and the Sling-Lift brings it at once.
 import type * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
-import type { Economy } from '../economy';
+import type { Economy } from '../save/economy';
 import type { Lockup } from '../lockup/runtime';
 import type { SpotProbe, StorageKind, VehicleSnapshot } from '../lockup/types';
 import { findSafeSpot } from '../lockup/safeSpot';
-import type { Ownership } from '../ownership';
+import type { Ownership } from '../save/ownership';
 import type { Blip, Sfx, Vehicle } from '../types';
 import { MOWER_TINTS, VEHICLES } from '../config';
-import { fleetEntry } from '../fleet';
-import { ECON_ACH } from '../econAchievements';
-import { PLACE_STYLE, type PlaceKind } from '../mapIcons';
+import { fleetEntry } from '../services/fleet';
+import { ECON_ACH } from '../save/econAchievements';
+import { PLACE_STYLE, type PlaceKind } from '../map/mapIcons';
 import { DEALERS, DEALER_IDS, DEALER_SITES, type DealerDef, type DealerId, type DealerStock } from './config';
 import { createDealerUi, type DealerCard, type DealerUi } from './ui';
 

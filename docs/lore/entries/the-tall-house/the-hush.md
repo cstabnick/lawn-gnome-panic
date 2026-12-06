@@ -6,7 +6,7 @@ tier: setting
 setting: the-tall-house
 status: canon
 games: [paragnormal]
-sources: [games/paragnormal/src/sim/profiles.ts, games/paragnormal/src/view/monsters.ts, games/paragnormal/src/audio.ts, games/paragnormal/src/chatter.ts, games/paragnormal/src/sim/engine.ts]
+sources: [games/paragnormal/src/sim/profiles.ts, games/paragnormal/src/view/monsters.ts, games/paragnormal/src/engine/audio.ts, games/paragnormal/src/chatter.ts, games/paragnormal/src/sim/engine.ts]
 related: [gnome-souls, the-tall-house, the-house-clock]
 ---
 

@@ -23,7 +23,7 @@ import { listInteriors } from './registry';
 import { createKit } from './kit';
 import { BoxIndex, collectSolids, coverageOf, describe as describeSolid, type Solid } from '../testing/collisionAudit';
 import { COVERED_AT, allowedThrough } from '../testing/collisionAllow';
-import { pushOutOfBoxes } from '../collide';
+import { pushOutOfBoxes } from '../vehicle/collide';
 
 /** Parts decided to be walk-through, per interior id: [regex on "<owner>/<path>/<id>", reason]. */
 const EXEMPT: Record<string, [RegExp | ((s: Solid) => boolean), string][]> = {

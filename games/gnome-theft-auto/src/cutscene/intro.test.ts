@@ -11,7 +11,7 @@ describe('intro flyover', () => {
     if (!g.window) g.window = { addEventListener() {}, removeEventListener() {} };
     // Loaded after the stand-ins are in place (the game's modules expect a browser at import time).
     const cfg = await import('../config');
-    const { buildWorld } = await import('../world');
+    const { buildWorld } = await import('../worldBuild/world');
     const { introScript } = await import('./intro');
     const { checkScript, formatIssues } = await import('./check');
     const world = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);

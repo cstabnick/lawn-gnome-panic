@@ -1,7 +1,7 @@
 // The beach scenes (FX11 B5): every prop is a real prefab on dry sand, the X and the daymark are where the quests send you.
 import { describe, expect, it } from 'vitest';
 import { getPrefab } from '@lawn/prefabs';
-import { courseProfile, waterDepthAt } from '../water';
+import { courseProfile, waterDepthAt } from '../water/water';
 import { BEACH_FOLK, CHART_X, SALTCUT_MOUTH, beachScenePlan } from './beachScenes';
 import { COAST_VIGNETTES } from './life';
 

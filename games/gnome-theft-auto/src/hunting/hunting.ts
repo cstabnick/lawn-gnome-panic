@@ -3,10 +3,10 @@
 // prompt at a knocked-over quarry and Hazel's counter at the lodge, and keeps the save, the HUD and the achievements.
 // Local to each browser, like the other wildlife (critters.ts): the animals are not relayed online.
 import type * as THREE from 'three';
-import { isOpen, openSpot } from '../critters';
-import type { Economy } from '../economy';
+import { isOpen, openSpot } from '../npc/critters';
+import type { Economy } from '../save/economy';
 import { playAt, play2d } from '../sound';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Blip, Box, Fx, Hud, Player, Sfx, World } from '../types';
 import { toggleGnomletApp } from '../gnomlet/gnomlet';
 import { mountGnomletApp } from '../gnomlet/registry';

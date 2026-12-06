@@ -1,7 +1,7 @@
 // The dealership showroom sheet (E08, L29): a bottom sheet of vehicle cards for one dealership, with a Kiln-Shield
 // cover toggle and a Buy button per card. DOM only; every action goes through deps.
 import { prefabIconElement } from '@lawn/prefabs';
-import { KEYS } from '../keys';
+import { KEYS } from '../engine/keys';
 import type { DealerDef } from './config';
 
 export interface DealerCard {

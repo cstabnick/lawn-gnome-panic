@@ -349,7 +349,7 @@ try {
 
   // 10. Sea: waves time agrees across the three pages.
   await step('10', async () => {
-    const times = await Promise.all([A, B, C].map((p) => p.ev(async () => { const w = await import('/src/waves.ts'); w.tickWaveClock(); return w.waveTime(); })));
+    const times = await Promise.all([A, B, C].map((p) => p.ev(async () => { const w = await import('/src/water/waves.ts'); w.tickWaveClock(); return w.waveTime(); })));
     const spread = Math.max(...times) - Math.min(...times);
     // The guest adopts the host clock as it arrives, so the spread is about one-way delivery time. Under headless
     // swiftshader a frame takes up to a second and a message waits for it; on real devices it is the network latency

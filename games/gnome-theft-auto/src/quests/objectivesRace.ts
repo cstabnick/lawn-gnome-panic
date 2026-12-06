@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Blip, Vehicle } from '../types';
-import { createVehicle, repairVehicle, syncVehicleMesh } from '../vehicles';
+import { createVehicle, repairVehicle, syncVehicleMesh } from '../vehicle/vehicles';
 import { buildPrefab } from '@lawn/prefabs';
-import { heightAt } from '../terrain';
-import { placeOnGround } from '../terrainMesh';
+import { heightAt } from '../terrain/terrain';
+import { placeOnGround } from '../terrain/terrainMesh';
 import type { Track } from '../raceTrack/trackDef';
 import { driveRival, removeRival, resetRival, spawnRival } from '../raceTrack/raceAi';
 import type { Rival } from '../raceTrack/raceAi';

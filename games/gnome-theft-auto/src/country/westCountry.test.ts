@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { HAMLET, GOLF, planWestCountry, planWestMargins } from './westCountry';
 import { CAMPS } from './camps';
-import { reservedRects } from '../sites';
+import { reservedRects } from '../worldBuild/sites';
 import { roadDist } from '../living/place';
 
 describe('west country plan', () => {

@@ -2,8 +2,8 @@
 // spot on a road or sidewalk a little way from the player, and lets the event's script run. Pure picking helpers are
 // exported for tests. Local to this browser (like critters): online guests each see their own street life.
 import type { Blip, Npcs, Player, World } from '../types';
-import { districtAt } from '../districts';
-import { perkActive } from '../perks';
+import { districtAt } from '../worldBuild/districts';
+import { perkActive } from '../save/perks';
 import { STREET_EVENTS } from './catalog';
 import { createKit, type KitDeps, type RunKit } from './kit';
 import { offRoad, pickAnchor } from './spots';

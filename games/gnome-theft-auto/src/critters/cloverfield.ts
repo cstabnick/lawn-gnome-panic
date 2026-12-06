@@ -1,8 +1,8 @@
 // Cloverfield Farms herds (cows, sheep, pigs, hens): issue 6C.
 // Herds scatter from mowers; the combine and the mulch spreader herd them instead; running into a cow on foot tips it.
 import { buildPrefab } from '@lawn/prefabs';
-import type { Critter, CritterCtx, CritterKind, CritterRuntime, HitCause, RegionLife } from '../critters';
-import { heightAt } from '../terrain';
+import type { Critter, CritterCtx, CritterKind, CritterRuntime, HitCause, RegionLife } from '../npc/critters';
+import { heightAt } from '../terrain/terrain';
 import type { Vehicle } from '../types';
 
 const HERDABLE: ReadonlySet<CritterKind> = new Set<CritterKind>(['cow', 'sheep', 'pig']);

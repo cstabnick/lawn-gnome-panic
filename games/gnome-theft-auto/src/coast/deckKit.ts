@@ -5,10 +5,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { Box } from '../types';
-import { propColliders } from '../solidProps';
-import { heightAt } from '../terrain';
-import { placeOnGround } from '../terrainMesh';
-import { waterBedAt } from '../water';
+import { propColliders } from '../worldBuild/solidProps';
+import { heightAt } from '../terrain/terrain';
+import { placeOnGround } from '../terrain/terrainMesh';
+import { waterBedAt } from '../water/water';
 import { coastSign, signPostBoxes, type CoastSignOpts } from './sign';
 
 export const CHUNK = 60;

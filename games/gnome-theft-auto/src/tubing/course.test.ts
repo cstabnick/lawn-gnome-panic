@@ -1,6 +1,6 @@
 // The Loch Moss buoy run: the gates sit in deep water, and the run counts gates in order.
 import { describe, expect, it } from 'vitest';
-import { waterAt } from '../terrain';
+import { waterAt } from '../terrain/terrain';
 import { BUOY_GATES, OCEAN_COURSE, OCEAN_GATES, RUN_TIMEOUT_S, buoysOf, courseNear, newRun, stepRun } from './course';
 import type { BuoyGate } from './course';
 

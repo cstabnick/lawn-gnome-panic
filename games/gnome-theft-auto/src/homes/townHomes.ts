@@ -4,8 +4,8 @@
 // Everything is a prefab (buildPieces) plus text plates, lit panes and static gnomes.
 import * as THREE from 'three';
 import { DEFAULT_LOOK } from '../config';
-import { makeGnome } from '../gnomes';
-import { heightAt } from '../terrain';
+import { makeGnome } from '../npc/gnomes';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { flatLayer, LAYER } from '@lawn/depth';
 import { buildPieces, litWindow, prefabBox, textPlate, type HomePiece } from './pieces';

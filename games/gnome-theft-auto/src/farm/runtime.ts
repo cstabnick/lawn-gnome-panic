@@ -6,11 +6,11 @@ import { LAYER, flatLayer } from '@lawn/depth';
 import type { JobsDeps } from '../jobs/types';
 import type { CountryPart } from '../country/types';
 import type { Blip } from '../types';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { playAt } from '../sound/bus';
 import { textPlate } from '../homes/pieces';
-import { activeInventory, addItem, count, registerItem } from '../inventory';
-import { buyProperty, onPropertyChange, ownsProperty, registerProperty } from '../ownership';
+import { activeInventory, addItem, count, registerItem } from '../save/inventory';
+import { buyProperty, onPropertyChange, ownsProperty, registerProperty } from '../save/ownership';
 import { setCroftOwned } from '../country/croft';
 import { emitHarvest } from './events';
 import { applyOffline, bedSecondsLeft, bedStatus, harvest, oakReady, oakSecondsLeft, parseFarm, plantCrop, plantOak, serializeFarm,

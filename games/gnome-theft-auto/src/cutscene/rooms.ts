@@ -4,7 +4,7 @@ import { buildPrefab } from '@lawn/prefabs';
 import type { GnomeModel } from '@lawn/gnome';
 import type { CutsceneRoom } from '../quests/types';
 import type { Box } from '../types';
-import { makeGnome } from '../gnomes';
+import { makeGnome } from '../npc/gnomes';
 import { BASE_SPEAKER_LOOK, CAST as CHARACTER_PRESETS } from './cast';
 
 /** The stage is built here, far outside the map. */

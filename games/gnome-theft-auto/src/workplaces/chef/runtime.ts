@@ -1,7 +1,7 @@
 // E24 chef job runtime: starts a shift when the kitchen's "Work a shift" spot fires, runs the kitchen, then pays, books
 // the career, takes good dishes home as snacks and unlocks the chef achievements. Plan: docs/roadmaps/gta-batch-3/E24/.
 import { play2d } from '../../sound/bus';
-import { addItem, registerItem } from '../../inventory';
+import { addItem, registerItem } from '../../save/inventory';
 import { currentInterior, interiorToWorld } from '../../interiors';
 import { enterInterior } from '../../interiors/runtime';
 import { sharedJobsStore } from '../../jobs/career';
@@ -12,7 +12,7 @@ import type { WorkDeps, WorkJobRuntime } from '../types';
 import { SAGE_LINES, DISHES, isRush, makeTickets } from './menu';
 import { openKitchen } from './kitchenUi';
 import { CHEF_KITCHEN_ID, CHEF_START_EVENT, DISH_IDS, dishItemId, type KitchenSession, type ShiftSummary } from './types';
-import { notifySaveChanged } from '../../saveHook';
+import { notifySaveChanged } from '../../save/saveHook';
 
 /** Localstorage key: the dish ids the player has ever served (The Whole Menu). */
 const MENU_KEY = 'gta-chef-menu-v1';

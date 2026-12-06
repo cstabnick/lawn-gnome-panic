@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Box } from '../types';
-import { propColliders } from '../solidProps';
-import { heightAt, waterAt } from '../terrain';
-import { reservedRects, type ReservedRect } from '../sites';
+import { propColliders } from '../worldBuild/solidProps';
+import { heightAt, waterAt } from '../terrain/terrain';
+import { reservedRects, type ReservedRect } from '../worldBuild/sites';
 import { clearOfBoxes, placePieces, roadDist, seeded, type Piece } from '../living/place';
 import { buildGrassField, type GrassClump } from '../unmown/tallGrass';
 import { CAMPS } from './camps';

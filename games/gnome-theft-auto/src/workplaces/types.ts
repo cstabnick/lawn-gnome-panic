@@ -1,9 +1,9 @@
 // E24 workplace jobs (chef, mechanic, comedy stage): what app.ts hands the workplace runtimes, and what each returns.
 // Plan: docs/roadmaps/gta-batch-3/E24/roadmap.md. Job data and pay: jobs/workDefs.ts; career save: jobs/career.ts.
 import type * as THREE from 'three';
-import type { TimeLabel } from '../atmosphere';
-import type { ShowroomTarget } from '../camera';
-import type { Economy } from '../economy';
+import type { TimeLabel } from '../engine/atmosphere';
+import type { ShowroomTarget } from '../engine/camera';
+import type { Economy } from '../save/economy';
 import type { Blip, Fx, Hud, Player, Sfx, Vehicle, World } from '../types';
 
 export interface WorkDeps {

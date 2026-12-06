@@ -1,7 +1,7 @@
 // R2-FX06 (D66): the top stake is capped at one race per meet per in-game day, so the big envelope stays a thrill and
 // stops being a job. In memory only (no save key: a reload resetting it is an acceptable leak). Online races never reach
 // it (no house money). Pure: the day number comes from the caller (streetRace/index.ts counts 360 s game cycles).
-import { CYCLE_SECONDS } from '../atmosphere';
+import { CYCLE_SECONDS } from '../engine/atmosphere';
 import { STAKE_FIELD } from './session';
 import type { MeetId } from './types';
 

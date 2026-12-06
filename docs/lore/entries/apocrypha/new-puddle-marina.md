@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [The Marina, New Puddle Marina Docks]
-sources: [games/gnome-theft-auto/src/waterworks.ts, games/gnome-theft-auto/src/boats.ts, games/gnome-theft-auto/src/radio/content.ts, docs/lore/rulings.md]
+sources: [games/gnome-theft-auto/src/water/waterworks.ts, games/gnome-theft-auto/src/vehicle/boats.ts, games/gnome-theft-auto/src/radio/content.ts, docs/lore/rulings.md]
 related: [the-puddle-sea, clog-cruiser, walnut-dinghy, gravy-boat, baroness-brenda]
 ---
 

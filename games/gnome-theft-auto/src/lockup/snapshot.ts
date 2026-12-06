@@ -2,9 +2,9 @@
 import type * as THREE from 'three';
 import { decodeLoadout, encodeLoadout } from '@lawn/glaze';
 import type { Vehicle } from '../types';
-import { isCraftKind } from '../glazeStore';
-import { applyVariant, fleetEntry } from '../fleet';
-import { createVehicle, damageVehicle, setVehicleLook } from '../vehicles';
+import { isCraftKind } from '../glaze/glazeStore';
+import { applyVariant, fleetEntry } from '../services/fleet';
+import { createVehicle, damageVehicle, setVehicleLook } from '../vehicle/vehicles';
 import type { StorageKind, StoredVehicle, VehicleSnapshot } from './types';
 
 /** Which garage kind a vehicle belongs in: flyers 'air', boats 'water', everything else 'ground'. */

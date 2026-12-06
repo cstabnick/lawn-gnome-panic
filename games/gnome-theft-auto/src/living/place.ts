@@ -2,10 +2,10 @@
 // prefabs on the ground in one culled static batch, their colliders, and keep-clear checks against roads and colliders.
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
-import { buildStaticCells } from '../cull';
+import { buildStaticCells } from '../engine/cull';
 import { plantKind } from '../flora/kinds';
 import { HIGHWAYS } from '../config';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 
 /** One piece to place. `y` defaults to the ground; `lift` is added on top. `solid` pushes a collider. */

@@ -6,9 +6,9 @@
 // olive root, green and straw tips, a few oat seed heads on the tall kind), one metre tall at scale 1, so an instance's
 // scale.y is its height. One InstancedMesh per kind per 64 m cell, no shadows cast, each cell culled as a 'prop'.
 import * as THREE from 'three';
-import { registerCull } from '../cull';
-import { heightAt, waterAt } from '../terrain';
-import { regionAt, trails } from '../levels';
+import { registerCull } from '../engine/cull';
+import { heightAt, waterAt } from '../terrain/terrain';
+import { regionAt, trails } from '../worldBuild/levels';
 import { roadDist, seeded } from '../living/place';
 import { BOARDWALK, BOARDWALK_WIDTH, PLATFORM, STATION, UNMOWN_HIDES } from '../living/config';
 import { CLEARINGS, LONG_MEADOW, MARSH_WATER, MOWER_STRIPE, MOWN_STRIP, OLDROOT, PRESERVE, inRect, type Rect } from './clearings';

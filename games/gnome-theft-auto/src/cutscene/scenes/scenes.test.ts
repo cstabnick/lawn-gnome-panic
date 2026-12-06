@@ -16,7 +16,7 @@ const { QUESTS } = await import('../../quests/defs');
 let worldBoxes: Box[] = [];
 
 beforeAll(async () => {
-  const { buildWorld } = await import('../../world');
+  const { buildWorld } = await import('../../worldBuild/world');
   const scene = new THREE.Scene();
   const world = buildWorld(scene, null as unknown as THREE.WebGLRenderer);
   // The walkable rooftops (app.ts buildRooftops: tower tops and the Double Pot slab, with their parapets): scenes staged

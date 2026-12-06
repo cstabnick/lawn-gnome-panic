@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { addRooftop, rooftopById } from '../interiors/rooftops';
 import { buildPieces, litWindow, textPlate, type HomePiece } from '../homes/pieces';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { MANOR, N } from './types';
 import { varyHandTree } from '../trees/handPlaced';
 import type { Box } from '../types';

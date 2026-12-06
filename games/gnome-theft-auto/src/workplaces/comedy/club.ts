@@ -5,9 +5,9 @@ import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { World, Box } from '../../types';
 import { defineInterior } from '../../interiors/registry';
 import type { InteriorKit, InteriorTheme } from '../../interiors/types';
-import { registerCull } from '../../cull';
-import { circleClearOfStreets } from '../../parking';
-import { heightAt, slopeAt, waterAt } from '../../terrain';
+import { registerCull } from '../../engine/cull';
+import { circleClearOfStreets } from '../../vehicle/parking';
+import { heightAt, slopeAt, waterAt } from '../../terrain/terrain';
 import { boxesBlocked, findSafeSpot } from '../../lockup/safeSpot';
 import { CLUB, COMEDY_CLUB_ID, COMEDY_START_EVENT } from './types';
 

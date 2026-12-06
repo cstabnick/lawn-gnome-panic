@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CritterKind } from '../critters';
-import type { SurfaceKind } from '../surfaces';
+import type { CritterKind } from '../npc/critters';
+import type { SurfaceKind } from '../terrain/surfaces';
 
 // watchLife imports bus.ts, which imports audio.ts; audio.ts touches `window` when it loads. Stub it for the node test run.
 vi.hoisted(() => {

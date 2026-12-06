@@ -1,7 +1,7 @@
 // The Wingwright's Slipway tabs: Paint and Tune, as Pay 'n' Glaze Panels (glazeUi.ts) registered through glazePanels.ts
 // registerGlazePanel with tags ('craft-paint', 'craft-tune' on the vehicle's `customize`), so the Glaze registry knows every tab.
-import { registerGlazePanel } from '../glazePanels';
-import { sectionLabel, swatchRow, type Panel, type PanelCtx } from '../glazeUi';
+import { registerGlazePanel } from '../glaze/glazePanels';
+import { sectionLabel, swatchRow, type Panel, type PanelCtx } from '../glaze/glazeUi';
 import { VEHICLES } from '../config';
 import type { VehicleKind } from '../types';
 import type { CraftTune } from './model';

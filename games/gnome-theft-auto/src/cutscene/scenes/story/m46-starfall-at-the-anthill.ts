@@ -18,7 +18,7 @@
 // Stages: quests/stages/story/s46-starfall-at-the-anthill.ts. Notes: direction/scenes/<scene id>.md.
 import type { ScriptActor, SceneScript, Step, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, exchangeLooks, insert, pushIn, reaction, shot } from '../../direct';
-import { heightAt } from '../../../terrain';
+import { heightAt } from '../../../terrain/terrain';
 import { markOf, spot, up } from './kit';
 
 type Look = NonNullable<ScriptActor['look']>;

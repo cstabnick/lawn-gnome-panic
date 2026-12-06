@@ -3,14 +3,14 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { buildStaticCells } from '../../cull';
+import { buildStaticCells } from '../../engine/cull';
 import { addRooftop, rooftopById } from '../../interiors';
 import { textPlate, prefabBox } from '../../homes/pieces';
 import { addNoticeSpot } from '../../homes/notices';
-import { undersideMat } from '../../undersides';
-import { placeRoundBox } from '../../collide';
-import { rectColliders } from '../../solidProps';
-import { heightAt } from '../../terrain';
+import { undersideMat } from '../../vehicle/undersides';
+import { placeRoundBox } from '../../vehicle/collide';
+import { rectColliders } from '../../worldBuild/solidProps';
+import { heightAt } from '../../terrain/terrain';
 import type { Box } from '../../types';
 import { UNDERSPAN, type Rect } from '../config';
 

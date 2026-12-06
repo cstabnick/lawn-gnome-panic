@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { ROAD_LINES, ROAD_WIDTH } from '../config';
-import type { Economy } from '../economy';
+import type { Economy } from '../save/economy';
 import { play2d } from '../sound';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Blip, Box, Hud, Sfx, World } from '../types';
 import { TOWN } from './town';
 

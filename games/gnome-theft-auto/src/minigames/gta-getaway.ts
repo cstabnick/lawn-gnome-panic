@@ -14,7 +14,7 @@ import {
   type SliceReport,
   type ViewCtx,
 } from '@lawn/party';
-import { angleDiff, clampToWorld, pushOutOfBoxes } from '../collide';
+import { angleDiff, clampToWorld, pushOutOfBoxes } from '../vehicle/collide';
 import {
   COLORS,
   DEFAULT_LOOK,
@@ -139,7 +139,7 @@ export interface GetawayInput {
 
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 
-// Bump constants matching games/gnome-theft-auto/src/vehicles.ts
+// Bump constants matching games/gnome-theft-auto/src/vehicle/vehicles.ts
 const BUMP_RESTITUTION = 0.4;
 const KNOCK_GRIP = 4.5;
 const SPIN_GRIP = 3;

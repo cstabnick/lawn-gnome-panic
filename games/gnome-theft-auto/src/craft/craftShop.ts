@@ -1,12 +1,12 @@
 // The Wingwright's Slipway: a bottom sheet that paints and tunes the boat or aircraft the player sits in, while it is stopped.
 // Opened by its own 44 px button, the L key (KEYS.craftShop) or the 'gta:craft-shop' window event (gamepad D-pad up).
 import { defaultLoadout, normalizeLoadout, type Loadout } from '@lawn/glaze';
-import { GLAZE_CSS, type Panel, type PanelCtx } from '../glazeUi';
-import { glazePanelsFor } from '../glazePanels';
+import { GLAZE_CSS, type Panel, type PanelCtx } from '../glaze/glazeUi';
+import { glazePanelsFor } from '../glaze/glazePanels';
 import { offers } from '../glaze/tags';
-import { ownedLoadout, saveOwnedLoadout } from '../glazeStore';
-import { isTyping, KEYS } from '../keys';
-import { aboveGround } from '../terrain';
+import { ownedLoadout, saveOwnedLoadout } from '../glaze/glazeStore';
+import { isTyping, KEYS } from '../engine/keys';
+import { aboveGround } from '../terrain/terrain';
 import { registerAction } from '../ui/actions';
 import { dockButton } from '../ui/dock';
 import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';

@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Ammu-Gnation Bolt-Ons, Gun Mods]
-sources: [games/gnome-theft-auto/src/gunMods.ts]
+sources: [games/gnome-theft-auto/src/weapons/gunMods.ts]
 related: [ammu-gnation, pay-n-glaze-trimmings, hat-watch]
 ---
 

@@ -1,6 +1,6 @@
 // Quest fuzzer: the things that go wrong mid-quest. Each one is applied once to a running session, through RunSession only.
 // The sim has no traffic.ts or app.ts, so traffic-sweep and crack-player mirror what those do, by hand.
-import { explodeVehicle } from '../../vehicles';
+import { explodeVehicle } from '../../vehicle/vehicles';
 import type { Vehicle } from '../../types';
 import type { RunSession } from '../types';
 import { pick } from './rng';

@@ -1,6 +1,6 @@
 // Scene setup pref, kept per browser: when you come back after a day or more, a short place-and-who intro plays before a
 // story scene. Changing it fires `gta:scene-setup`. The Options row is registered at import time.
-import { registerOption } from '../optionsRegistry';
+import { registerOption } from '../engine/optionsRegistry';
 
 const SETUP_KEY = 'gta.sceneSetup';
 

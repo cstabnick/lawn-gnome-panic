@@ -12,8 +12,8 @@
 // 'road', between area and edge). Two patches on the same layer must not overlap (use `accent` for a ring or border on
 // top of a square).
 import { HIGHWAYS } from '../config';
-import { trails } from '../levels';
-import { waterAt } from '../terrain';
+import { trails } from '../worldBuild/levels';
+import { waterAt } from '../terrain/terrain';
 import { footprintsOverlap, PARDONLIN_RECT, pathPoints, RIVER_KEEP, townLines, type Footprint } from './layout';
 
 /** What a paved surface is made of. */

@@ -2,12 +2,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { VehicleController, qRotate, qYaw, v3 } from '@lawn/vehicle';
-import { DEFAULT_MODE_ID, tuneById, vehicleConfig } from './handling';
+import { DEFAULT_MODE_ID, tuneById, vehicleConfig } from './vehicle/handling';
 import { VEHICLES } from './config';
 import type { Vehicle, VehicleKind, World } from './types';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
-const { collideVehicles, stepKnock, stepVehicle } = await import('./vehicles');
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
+const { collideVehicles, stepKnock, stepVehicle } = await import('./vehicle/vehicles');
 
 const world = { boxes: [], half: 600 } as unknown as World;
 const make = (id: number, kind: VehicleKind, x: number, z: number, yaw: number, speed: number): Vehicle => ({

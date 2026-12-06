@@ -8,9 +8,9 @@
 //   registerSound(id, recipe)     add a sound (e.g. gun-mod variants) that playAt / play2d can then play
 //   setWorldVolume / setAmbienceVolume (0..1, saved), soundStats()
 // app.ts creates one createWorldSound() and calls update() once a frame.
-import type { Critter } from '../critters';
+import type { Critter } from '../npc/critters';
 import type { BiomeId, Npc, Vehicle, World } from '../types';
-import type { RegionId } from '../levels';
+import type { RegionId } from '../worldBuild/levels';
 import type { WeatherState } from '../weather/types';
 import { createAmbience } from './ambience';
 import { duck, play2d, setListener, unduck } from './bus';

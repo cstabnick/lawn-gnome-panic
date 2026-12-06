@@ -1,8 +1,8 @@
 // Guard: every progress key literal in src/ is either in GTA_SAVE_KEYS (cloud synced, exported, imported) or in
 // DEVICE_ONLY_KEYS on purpose. A new `gta-...-vN` key that is in neither fails here, so it cannot be forgotten again.
 import { describe, expect, it } from 'vitest';
-import { mergeEntry } from './cloudSave';
-import { GTA_SAVE_KEYS } from './saveIO';
+import { mergeEntry } from './save/cloudSave';
+import { GTA_SAVE_KEYS } from './save/saveIO';
 
 /** Keys that stay on this device on purpose, each with the reason. */
 export const DEVICE_ONLY_KEYS: Record<string, string> = {

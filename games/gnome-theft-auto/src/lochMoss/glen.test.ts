@@ -1,10 +1,10 @@
 // The Loch Moss glen (W3-3): road reachability, house clearance, prop novelty, the glen's events and its residents.
-// Pure: no three.js scene. The road graph is a small one built from highways(), the same way src/world.ts does it
+// Pure: no three.js scene. The road graph is a small one built from highways(), the same way src/worldBuild/world.ts does it
 // (a node per vertex, keyed by rounded coordinates, consecutive vertices linked).
 import { describe, expect, it } from 'vitest';
 import { getPrefab } from '@lawn/prefabs';
-import { highways } from '../levels';
-import { siteRect } from '../sites';
+import { highways } from '../worldBuild/levels';
+import { siteRect } from '../worldBuild/sites';
 import { STREET_EVENTS } from '../events/catalog';
 import { LIFE_EVENTS } from '../events/catalog/life';
 import type { SpawnContext } from '../events/types';
@@ -22,7 +22,7 @@ function highwayNamed(id: string): { id: string; points: [number, number][]; wid
   return hw;
 }
 
-/** Adjacency over every highway vertex, keyed as src/world.ts keys its road nodes. */
+/** Adjacency over every highway vertex, keyed as src/worldBuild/world.ts keys its road nodes. */
 function roadGraph(): Map<string, Set<string>> {
   const adj = new Map<string, Set<string>>();
   const add = (a: string, b: string): void => {

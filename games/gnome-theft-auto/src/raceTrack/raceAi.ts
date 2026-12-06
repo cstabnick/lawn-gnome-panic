@@ -1,12 +1,12 @@
 // Rival drivers for the Speedway races: cars on the shared NPC driving model (npcChassis: pure-pursuit steer, throttleFor)
 // that follow the centre line at a racer's own pace, line and nerve. The exported signatures are the contract.
 import type * as THREE from 'three';
-import { gnomeState, makeGnome, randomTownLook } from '../gnomes';
+import { gnomeState, makeGnome, randomTownLook } from '../npc/gnomes';
 import type { RaceRival } from '../quests/types';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
 import type { Vehicle, VehicleKind, World } from '../types';
-import { createVehicle, removeVehicle, repairVehicle, syncVehicleMesh } from '../vehicles';
-import { pursuitCurvature, steerForCurvature, stepNpcCar, throttleFor } from '../npcChassis';
+import { createVehicle, removeVehicle, repairVehicle, syncVehicleMesh } from '../vehicle/vehicles';
+import { pursuitCurvature, steerForCurvature, stepNpcCar, throttleFor } from '../vehicle/npcChassis';
 import { SPEEDWAY } from './track';
 import { isStreetTrack } from './tracks';
 import type { Track } from './trackDef';

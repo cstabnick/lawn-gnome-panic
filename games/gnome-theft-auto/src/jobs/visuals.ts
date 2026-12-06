@@ -6,13 +6,13 @@ import { buildPrefab } from '@lawn/prefabs';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
 import type { World } from '../types';
 import { createAnimator, type Animator } from '../anim/animator';
-import { registerCull } from '../cull';
-import { circleClearOfStreets } from '../parking';
-import { heightAt, slopeAt, waterAt } from '../terrain';
+import { registerCull } from '../engine/cull';
+import { circleClearOfStreets } from '../vehicle/parking';
+import { heightAt, slopeAt, waterAt } from '../terrain/terrain';
 import { boxesBlocked, findSafeSpot } from '../lockup/safeSpot';
 import type { SpotProbe } from '../lockup/types';
-import { gnomeState, makeGnome } from '../gnomes';
-import { passengerCount, seatPos } from '../seats';
+import { gnomeState, makeGnome } from '../npc/gnomes';
+import { passengerCount, seatPos } from '../vehicle/seats';
 import { JOBS } from './defs';
 import type { Box, JobId, ParcelKind, Vehicle } from './types';
 

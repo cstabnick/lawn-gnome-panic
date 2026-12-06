@@ -11,7 +11,7 @@
 // or a car meant for the deck ends up on the street under it. A node with no `deck` is a ground node, so any road added
 // later (another region's roads) is ground level with no extra work.
 import { HIGHWAYS } from '../config';
-import { groundAt, heightAt } from '../terrain';
+import { groundAt, heightAt } from '../terrain/terrain';
 import type { RoadGraph, RoadNode } from '../types';
 import { deckContactsAt, deckSamples, skywayDefs, skywayLength } from './deck';
 import { kindOf, type SkywayDef } from './skyways';

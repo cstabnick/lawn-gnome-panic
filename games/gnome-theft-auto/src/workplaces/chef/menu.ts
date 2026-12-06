@@ -1,5 +1,5 @@
 // E24 chef: the diner menu, tickets and star rules. Pure: no DOM, no three.js.
-import type { TimeLabel } from '../../atmosphere';
+import type { TimeLabel } from '../../engine/atmosphere';
 import { starsForScore, type Stars } from '../../jobs/workDefs';
 import type { CookStep, Dish, DishId, Ticket } from './types';
 import { DISH_IDS } from './types';

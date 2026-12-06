@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Box } from '../types';
 import { rooftopById, rooftopSurfaceBelow } from '../interiors/rooftops';
-import { waterDepthAt } from '../water';
+import { waterDepthAt } from '../water/water';
 import { COAST } from './config';
 import { buildPirateShip } from './pirateShip';
 

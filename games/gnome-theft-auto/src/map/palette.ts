@@ -3,9 +3,9 @@
 // Each region's colour is the ground the 3D world shows there (SAMPLED_GROUND: the area-weighted average of the ground
 // textures over the region, painted ground included; printed by src/map/colourProbe.test.ts and checked against a fresh
 // sample by palette.test.ts), lifted a little for legibility (liftColour). Nothing else may define a region colour.
-import type { RegionBiome } from '../levels';
+import type { RegionBiome } from '../worldBuild/levels';
 import { GROUND_AVERAGE } from './groundAverages';
-import type { GroundKind } from '../textures';
+import type { GroundKind } from '../terrain/textures';
 
 /** Sampled ground colour per region (0xRRGGBB), keyed by the region's biome. Measured, not chosen: re-run the probe. */
 export const SAMPLED_GROUND: Readonly<Record<RegionBiome, number>> = {

@@ -885,7 +885,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     target: 4,
     reward: { slot: 'head', prefabId: 'sunday-driver-cap', label: "Sunday Driver's Cap" },
   },
-  // European rides (E29, games/gnome-theft-auto/src/euroRides.ts; rewards in packages/prefabs/src/catalog/gta-euro-gear.ts).
+  // European rides (E29, games/gnome-theft-auto/src/vehicle/euroRides.ts; rewards in packages/prefabs/src/catalog/gta-euro-gear.ts).
   {
     id: 'gta-grand-tour', game: 'gnome-theft-auto', gameTitle: 'Gnome Theft Auto', title: 'Grand Tour',
     description: 'Drive every European ride: the Petit Pois, Deux-Pots, Wespa, Baguette Trike and Crepe Van.', target: 5,

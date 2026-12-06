@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Park & Arts, The Arts]
-sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/districts.ts]
+sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/worldBuild/districts.ts]
 related: [turfton-amphitheater, the-velvet-toadstools, sir-reginald-clayfoot, turfton-gazetteer]
 ---
 
@@ -45,7 +45,7 @@ Loud when it is pretending to be quiet and quiet when it is being loud. Gnomes h
 
 ## In the games
 
-Park & Arts is the west side of Downtown: the Amphitheater's jury box and its stage are the scene of the city's courtroom beats, and the Red Caps' alleys run through it. Its district sign is `park-arts` in `src/districts.ts`, a block from x -135 to -5 and z -125 to 65.
+Park & Arts is the west side of Downtown: the Amphitheater's jury box and its stage are the scene of the city's courtroom beats, and the Red Caps' alleys run through it. Its district sign is `park-arts` in `src/worldBuild/districts.ts`, a block from x -135 to -5 and z -125 to 65.
 
 ## Loose threads
 

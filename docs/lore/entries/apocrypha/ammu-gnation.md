@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Ammu Gnation, Ammu-Gnation Gun Store]
-sources: [games/gnome-theft-auto/src/gunStore.ts, games/gnome-theft-auto/src/brands.ts]
+sources: [games/gnome-theft-auto/src/weapons/gunStore.ts, games/gnome-theft-auto/src/worldBuild/brands.ts]
 related: [ammu-gnation-mods, pay-n-glaze, fort-sandpit, corporal-hollis-pegg]
 ---
 

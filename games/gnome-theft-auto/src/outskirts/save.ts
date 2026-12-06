@@ -1,7 +1,7 @@
 // Pebblewick's save (key 'gta-outskirts-v1'): arrived yet, the counters bought from, souvenirs, wishes in the well,
 // the jackpot and the night knock. Tolerant parse like fishing/fishSave.ts: broken fields are dropped. Everything here
 // only grows, so the cloud merge (mergeOutskirtsSaves) is a union.
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import type { CounterId } from './town';
 
 export const OUTSKIRTS_KEY = 'gta-outskirts-v1';

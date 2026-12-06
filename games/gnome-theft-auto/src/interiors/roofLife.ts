@@ -1,7 +1,7 @@
 // Rooftop life (E05, L75): notices landings and roof visits and unlocks the rooftop achievements.
 import type { Hud, Player } from '../types';
 import { rooftopAt } from './rooftops';
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 
 export interface RoofLifeDeps {
   player: Player;

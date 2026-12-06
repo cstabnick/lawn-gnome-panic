@@ -1,5 +1,5 @@
 // Weather (E06, docs/roadmaps/gta-batch-3/E06/contracts.md): the shared types. Import-light: no three.js, no DOM.
-import type { RegionId } from '../levels';
+import type { RegionId } from '../worldBuild/levels';
 
 /** What the sky is doing. 'mist' is fog only (no particles); 'snow' on the Fells is frost glaze, as the locals insist. */
 export type WeatherKind = 'clear' | 'cloud' | 'mist' | 'rain' | 'snow';

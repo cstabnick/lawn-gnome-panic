@@ -2,9 +2,9 @@ import { describe, expect, it, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { ALL_PADS, padDistance } from './pads';
 import { ALL_ROUTES, ROUTES, routesOfKind } from './routes';

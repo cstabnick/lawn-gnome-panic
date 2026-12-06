@@ -5,11 +5,11 @@ import * as THREE from 'three';
 import { flatLayer, LAYER } from '@lawn/depth';
 import { getMyGnome } from '@lawn/gnome';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
-import { setActivityOn } from '../../activityMode';
-import { createAmbientGnomes } from '../../ambientGnomes';
+import { setActivityOn } from '../../engine/activityMode';
+import { createAmbientGnomes } from '../../npc/ambientGnomes';
 import { currentInterior, interiorById, interiorToWorld } from '../../interiors';
 import { TOMATO_HAZARD_PAY, WORK_ACHIEVEMENTS, WORK_JOBS } from '../../jobs/workDefs';
-import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../../canvasMemory';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../../engine/canvasMemory';
 import { play2d } from '../../sound/bus';
 import { finishShift, workLevel } from '../shift';
 import { registerWorkSounds } from '../sounds';
@@ -19,7 +19,7 @@ import { BOO_CROWD, BOO_LEVEL, BOO_TOMATO_CHANCE, DOUBLE_DOWN_LINES, HECKLERS, H
 import { createShow, type Show } from './show';
 import { openStageUi } from './stageUi';
 import { CLUB, COMEDY_CLUB_ID, COMEDY_START_EVENT, type CrowdReaction, type ShowEvent, type StageUi } from './types';
-import { notifySaveChanged } from '../../saveHook';
+import { notifySaveChanged } from '../../save/saveHook';
 
 const SAVE_KEY = 'gta-comedy-v1';
 const FLIGHT_S = 0.75;

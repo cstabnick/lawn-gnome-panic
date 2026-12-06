@@ -6,7 +6,7 @@ tier: apocrypha
 setting: apocrypha
 status: canon
 games: [gnome-theft-auto]
-sources: [games/gnome-theft-auto/src/config.ts, games/gnome-theft-auto/src/police.ts]
+sources: [games/gnome-theft-auto/src/config.ts, games/gnome-theft-auto/src/police/police.ts]
 related: [fort-sandpit, hat-watch, commander-diggs, coalition-of-all-hats, coalition-camp, diggs-bungalow, lost-property-shed]
 ---
 

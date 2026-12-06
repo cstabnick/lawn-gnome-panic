@@ -2,23 +2,23 @@
 // toasts, a biome label, a big banner and a minimap. Everything lives in one #gta-hud container appended to #ui.
 import { damagedDef, getPrefab, prefabIcon, prefabIconElement } from '@lawn/prefabs';
 import { CITY_HALF, GUNS, MAX_HEAT, ROAD_WIDTH, ROOTWELL_AIRFIELD, TERRAIN, WORLD_HALF } from './config';
-import { REGIONS, REGION_IDS, regionAt, waterBodies, waterPaths } from './levels';
-import { BODIES } from './water';
-import { GRID_N, normalAt, terrainFlat } from './terrain';
+import { REGIONS, REGION_IDS, regionAt, waterBodies, waterPaths } from './worldBuild/levels';
+import { BODIES } from './water/water';
+import { GRID_N, normalAt, terrainFlat } from './terrain/terrain';
 import type { Blip, GunKind, Hud, HudState, RoadNode, WatchSearch, World } from './types';
-import { isTyping, KEYS } from './keys';
+import { isTyping, KEYS } from './engine/keys';
 import {
   BIG_BADGE_R, type BadgeSpot, drawPlaceIcon, isPlace, labelCase, layoutMapLabels, LEGEND_GROUP_NAME, type MapLabelObstacle, thinBadges, PLACE_GROUP, PLACE_STYLE, RIM_PLACES,
   type LegendGroup, type MapLabelWish, type PlaceKind,
-} from './mapIcons';
+} from './map/mapIcons';
 import { Z } from './ui/layers';
-import { touchClusterTop } from './input';
-import { setToastRect } from './bubbleClamp';
-import { activityHidesGun, currentTouchActivity } from './activityMode';
+import { touchClusterTop } from './engine/input';
+import { setToastRect } from './npc/bubbleClamp';
+import { activityHidesGun, currentTouchActivity } from './engine/activityMode';
 import { currentInterior } from './interiors/runtime';
-import { paintGridBytes } from './terrainPaint';
+import { paintGridBytes } from './terrain/terrainPaint';
 import { groundMapColour, REGION_MAP } from './map/palette';
-import { GROUND_KIND } from './terrainMesh';
+import { GROUND_KIND } from './terrain/terrainMesh';
 import { PAINT_KINDS, type PaintKind } from './landforms';
 import { PIT_LANE, TRACK, trackSamples } from './raceTrack/track';
 import { ALL_TRACKS } from './raceTrack/tracks';
@@ -26,10 +26,10 @@ import { ROUTES, routesOfKind } from './mountainRoutes/routes';
 import type { Track } from './raceTrack/trackDef';
 import { drawSkywaysOnMap } from './highways/map';
 import { drawRoute } from './highways/routeDraw';
-import { filterBlips, legendKeyOf, PLAYER_KEY, ROUTE_KEY, toggleHidden, VEHICLE_KEY } from './mapLegend';
-import { searchBlips } from './mapSearch';
-import { extrudeBuildings, extrusionFaces, getMapBuildings, setMapBuildings, raisePx, RAISE_MIN_ZOOM } from './mapBuildings';
-import { clampView, fitScale, fitView, panBy, zoomAt, type MapView, type MapViewport } from './bigMapView';
+import { filterBlips, legendKeyOf, PLAYER_KEY, ROUTE_KEY, toggleHidden, VEHICLE_KEY } from './map/mapLegend';
+import { searchBlips } from './map/mapSearch';
+import { extrudeBuildings, extrusionFaces, getMapBuildings, setMapBuildings, raisePx, RAISE_MIN_ZOOM } from './map/mapBuildings';
+import { clampView, fitScale, fitView, panBy, zoomAt, type MapView, type MapViewport } from './map/bigMapView';
 import { registerAction } from './ui/actions';
 import { controlsFor, esc, fillHint, glyphHtml, glyphText } from './ui/glyphs';
 import { currentGlyphSet, onInputSourceChange } from './ui/inputSource';

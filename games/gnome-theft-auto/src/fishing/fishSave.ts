@@ -1,6 +1,6 @@
 // Fishing save (key 'gta-fishing-v1'): rods owned, bait, the journal of species landed, catch cards to sell, totals.
 // Tolerant parse like huntSave.ts: anything broken is dropped, a fully broken save is an empty one.
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { BAITS, DEFAULT_BAIT, RODS, baitById, rodById } from './tackle';
 import { catchValue, fishById } from './species';
 import { FISH } from './types';

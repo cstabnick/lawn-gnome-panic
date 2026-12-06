@@ -1,4 +1,4 @@
-// The seat cover's sitting surface (GlazeRig.seatCover) and the cushion heights it is built from. Run: npx vitest run packages/glaze/src/seatCover.test.ts
+// The seat cover's sitting surface (GlazeRig.seatCover) and the cushion heights it is built from. Run: npx vitest run packages/glaze/src/vehicle/seatCover.test.ts
 import { describe, expect, it } from 'vitest';
 import { attachLoadout, buildGlazeBody } from './attach';
 import { SEAT_CUSHION } from './seats';

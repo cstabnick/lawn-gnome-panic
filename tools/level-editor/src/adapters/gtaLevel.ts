@@ -31,7 +31,7 @@ const OUTSIDE_COLOUR = 0x2a2e36;
 const WATER_COLOUR = 0x3d8fd6;
 /** The colour of a dirt trail (a road path whose id starts with `trail/`). */
 export const TRAIL_COLOUR = 0xa07a4f;
-/** The colour of each terrain paint the game lays down (games/gnome-theft-auto/src/terrainPaint.ts). */
+/** The colour of each terrain paint the game lays down (games/gnome-theft-auto/src/terrain/terrainPaint.ts). */
 export const PAINT_COLOUR: Record<PaintKind, number> = {
   rock: 0x8a8580,
   dirt: 0xa07a4f,

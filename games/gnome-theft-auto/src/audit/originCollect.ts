@@ -1,7 +1,7 @@
 // W4-1: collects every placed object that sits within 1 m of the world origin (0, 0) after the game's load-time builds.
 // A mesh left at its default position is the classic bug ("a bunch of things spawn at 0,0"): a model made by a module
 // that only positions it in update(), which skips while the player is far away. Shared by origin.probe.test.ts (prints
-// the list) and origin.test.ts (asserts it is empty). Callers must mock '@lawn/prefabs' and '../cull' with
+// the list) and origin.test.ts (asserts it is empty). Callers must mock '@lawn/prefabs' and '../engine/cull' with
 // testing/auditWorld wrappers first (see origin.test.ts).
 import * as THREE from 'three';
 
@@ -69,10 +69,10 @@ export async function collectOrigin(): Promise<OriginHit[]> {
 
   // 2. Runtime spawns with the player far from the origin and from the module's own site (no update has run yet, then
   //    ~10 s at three player spots): anything at (0, 0) was left there by mistake.
-  const { createFx } = await import('../fx');
-  const { createNpcs } = await import('../npcs');
-  const { createTraffic } = await import('../traffic');
-  const { createAmbientGnomes } = await import('../ambientGnomes');
+  const { createFx } = await import('../engine/fx');
+  const { createNpcs } = await import('../npc/npcs');
+  const { createTraffic } = await import('../traffic/traffic');
+  const { createAmbientGnomes } = await import('../npc/ambientGnomes');
   const fx = createFx(scene);
   const npcs = createNpcs(scene, world, fx);
   const traffic = createTraffic(scene, world);
@@ -110,7 +110,7 @@ export async function collectOrigin(): Promise<OriginHit[]> {
   createJobVisuals(part).buildDepots(world);
   scanScene(part, 'scene:installers', add);
 
-  const { SITES } = await import('../sites');
+  const { SITES } = await import('../worldBuild/sites');
   for (const h of hits) h.inTurfton = SITES.some((s) => s.region === 'turfton' && Math.abs(h.x - s.x) <= s.hw && Math.abs(h.z - s.z) <= s.hd);
   return hits;
 }

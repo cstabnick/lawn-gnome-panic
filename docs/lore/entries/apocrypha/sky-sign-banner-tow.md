@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Banner Tow, The Banner]
-sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/skyTraffic/ads.ts, games/gnome-theft-auto/src/brands.ts]
+sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/skyTraffic/ads.ts, games/gnome-theft-auto/src/worldBuild/brands.ts]
 related: [crop-duster, turfton-sky-traffic, pigeon-drop-couriers]
 ---
 

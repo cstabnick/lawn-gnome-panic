@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createCritters, type CritterCtx, type CritterDeps, roadDistance } from '../critters';
-import { waterAt } from '../terrain';
+import { createCritters, type CritterCtx, type CritterDeps, roadDistance } from '../npc/critters';
+import { waterAt } from '../terrain/terrain';
 import type { Fx, World } from '../types';
 import { countrysideLife, deerWithin, HERDS } from './countryside';
 

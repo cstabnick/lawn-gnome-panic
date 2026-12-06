@@ -6,7 +6,7 @@
 //   - cut plants regrow after their wait, only while the player is 30 m or more away.
 // The per-frame path allocates nothing. Online: no messages; each client mows from every vehicle it sees.
 import type * as THREE from 'three';
-import { aboveGround } from '../terrain';
+import { aboveGround } from '../terrain/terrain';
 import { playAt } from '../sound/bus';
 import type { Player, Vehicle, World } from '../types';
 import { drainHarvest, setPlantSink } from './harvest';

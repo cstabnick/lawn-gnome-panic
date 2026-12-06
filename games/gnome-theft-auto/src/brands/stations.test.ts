@@ -1,6 +1,6 @@
 // W4-17: the fuel stations stand on real sites, beside real roads, under the brand-count rule.
 import { describe, expect, it } from 'vitest';
-import { SITES, SITE_IDS, siteById, type Site } from '../sites';
+import { SITES, SITE_IDS, siteById, type Site } from '../worldBuild/sites';
 import { FUEL_SIGN_WIDTH, STATIONS, fuelPlacements } from './stations';
 import { brandById } from './table';
 

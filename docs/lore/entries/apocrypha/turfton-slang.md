@@ -32,7 +32,7 @@ Quarter's shops, the Park's critics and the Industrial's bills.
 
 ## In the games
 
-Lore only. The slang is for writers and dialogue, and the district signs are in `src/districts.ts`.
+Lore only. The slang is for writers and dialogue, and the district signs are in `src/worldBuild/districts.ts`.
 
 ## Loose threads
 

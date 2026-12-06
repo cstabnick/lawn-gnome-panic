@@ -1,7 +1,7 @@
 // Mowing progress: the Mowed total (and per kind), Lawn Service on a mower, the two mowing achievements (fed in batches),
 // and the save (key 'gta-mowing-v1'). record() and update() run every mow / frame: no allocation there.
-import type { StorageLike } from '../saveIO';
-import { notifySaveChanged } from '../saveHook';
+import type { StorageLike } from '../save/saveIO';
+import { notifySaveChanged } from '../save/saveHook';
 import { FLORA } from './kinds';
 
 export const MOW_SAVE_KEY = 'gta-mowing-v1';

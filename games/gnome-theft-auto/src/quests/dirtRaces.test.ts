@@ -2,7 +2,7 @@
 // walks all six spots.
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../audio', () => ({ play: vi.fn(), setEngine: vi.fn(), setSkid: vi.fn(), unlockAudio: vi.fn() }));
+vi.mock('../engine/audio', () => ({ play: vi.fn(), setEngine: vi.fn(), setSkid: vi.fn(), unlockAudio: vi.fn() }));
 import { CAP_COUNT_SPOTS } from '../capwood/spots';
 import { TRACK_IDS } from '../raceTrack/tracks';
 import { VEHICLES } from '../config';

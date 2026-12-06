@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Pocket Kit, Order Card Roll]
-sources: [games/gnome-theft-auto/src/gunModKit.ts]
+sources: [games/gnome-theft-auto/src/weapons/gunModKit.ts]
 related: [ammu-gnation, ammu-gnation-mods, pigeon-drop-couriers, hat-watch]
 ---
 

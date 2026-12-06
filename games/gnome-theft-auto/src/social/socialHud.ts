@@ -1,6 +1,6 @@
 // Social: the lock-on marker and the Compliment / Taunt prompt and buttons. GTA-style ped-interaction prompt: a marker over the
 // locked townsgnome's hat, a key prompt on desktop, and two on-screen buttons that work by touch and by mouse (keys 2 / 3 too).
-import { KEYS, isTyping, keyLabel } from '../keys';
+import { KEYS, isTyping, keyLabel } from '../engine/keys';
 import type { SocialAction } from './types';
 
 export interface SocialMarker {

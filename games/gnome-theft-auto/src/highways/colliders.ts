@@ -12,7 +12,7 @@ import { CITY_HALF, HIGHWAYS, ROAD_LINES, ROAD_PITCH, ROAD_WIDTH } from '../conf
 import type { Box } from '../types';
 import { deckContactsAt, deckSamples, skywayDefs, type DeckSample } from './deck';
 import { SKYWAY } from './skyways';
-import { siteRect } from '../sites';
+import { siteRect } from '../worldBuild/sites';
 
 /**
  * R3-G1: the Double Pot's street plates ("DOUBLE POT · 2 FOR 1", 3.6 m wide, city/megaBlock.ts buildPotStreet) sit at the

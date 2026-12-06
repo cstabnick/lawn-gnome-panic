@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPieces, planPieces, textPlate, type HomePiece } from '../homes/pieces';
-import { buildStaticCells } from '../cull';
-import { heightAt } from '../terrain';
+import { buildStaticCells } from '../engine/cull';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { BEDS, CROFT } from '../farm/types';
 import { varyHandTree } from '../trees/handPlaced';

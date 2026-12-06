@@ -3,9 +3,9 @@
 // draw layer (docs/rendering.md); the greens sit on courseGroundY so the tilt is real.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { buildStaticCells, registerCull } from '../cull';
+import { buildStaticCells, registerCull } from '../engine/cull';
 import { addMowablePlants } from '../flora/harvest';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
 import { prefabBox } from '../homes/pieces';
 import type { Box } from '../types';

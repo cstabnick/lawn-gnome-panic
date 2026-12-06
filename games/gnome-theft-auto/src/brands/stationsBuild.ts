@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { flatLayer } from '@lawn/depth';
-import { registerCull } from '../cull';
-import { siteById } from '../sites';
-import { heightAt } from '../terrain';
+import { registerCull } from '../engine/cull';
+import { siteById } from '../worldBuild/sites';
+import { heightAt } from '../terrain/terrain';
 import { brandLogo } from './logo';
 import { signTexture } from './signTexture';
 import { FUEL_SIGN_HEIGHT, FUEL_SIGN_WIDTH, STATIONS, stationSign, type FuelStation } from './stations';

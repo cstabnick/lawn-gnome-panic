@@ -1,14 +1,14 @@
 // Watches living things each frame: the player's and nearby gnomes' footsteps by surface, splashes, critter calls,
 // world event stingers.
-import type { Critter, CritterKind, CritterMode } from '../critters';
-import { surfaceAt, type SurfaceKind } from '../surfaces';
-import { swimState, type SwimState } from '../swim';
+import type { Critter, CritterKind, CritterMode } from '../npc/critters';
+import { surfaceAt, type SurfaceKind } from '../terrain/surfaces';
+import { swimState, type SwimState } from '../vehicle/swim';
 import { COAST, type Rect } from '../coast/config';
 import { INTERIOR_MIN_X } from '../interiors/space';
 import { interiorAt } from '../interiors/registry';
-import { onSidewalk } from '../parking';
+import { onSidewalk } from '../vehicle/parking';
 import { footpathStrips, pavementStrips, type Row } from '../pardonlin/groundPlan';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Npc, World } from '../types';
 import { play2d, playAt } from './bus';
 import type { CritterSoundId, StepSoundId } from './ids';

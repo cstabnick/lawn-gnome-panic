@@ -1,9 +1,9 @@
 // Objective runner for 'passenger-shoot' (S1): the player rides in seat 1 of an NPC-driven car and shoots the chasers.
 import { CAST } from '../cutscene/cast';
-import { gnomeState, makeGnome, randomTownLook } from '../gnomes';
+import { gnomeState, makeGnome, randomTownLook } from '../npc/gnomes';
 import type { Blip, Vehicle } from '../types';
-import { collideVehicles, createVehicle, removeVehicle, syncVehicleMesh } from '../vehicles';
-import { driveToward } from '../npcChassis';
+import { collideVehicles, createVehicle, removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
+import { driveToward } from '../vehicle/npcChassis';
 import type { ObjectiveDef, QuestDeps, Run } from './types';
 import { banterDue } from './objectivesPassenger';
 import { clearVehicleSpawn, expandRoadWaypoints, steerToward } from './objectivesDrive';

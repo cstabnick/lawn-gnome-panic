@@ -3,19 +3,19 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { installFakeDom } from './testing/fakeDom';
-import { CROWD_CAP, CROWD_CELL } from './npcs';
+import { CROWD_CAP, CROWD_CELL } from './npc/npcs';
 import type { Fx, Npcs, World } from './types';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 
 let world: World;
-let createNpcs: typeof import('./npcs').createNpcs;
+let createNpcs: typeof import('./npc/npcs').createNpcs;
 
 beforeAll(async () => {
   installFakeDom();
-  const { buildWorld } = await import('./world');
+  const { buildWorld } = await import('./worldBuild/world');
   world = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
-  createNpcs = (await import('./npcs')).createNpcs;
+  createNpcs = (await import('./npc/npcs')).createNpcs;
 });
 
 function maxIdlePerCell(npcs: Npcs): number {

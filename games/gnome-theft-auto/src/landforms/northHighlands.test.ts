@@ -5,9 +5,9 @@ import { distToSeg } from '@lawn/level';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TERRAIN, WORLD_HALF } from '../config';
 import { PAINT_KINDS, regionPaintAt, riverDistAt, waterDistAt, type GroundFacts } from './index';
-import { regionAt, trails } from '../levels';
-import { GRID_N, heightGrid, resetTerrainOptions, setTerrainOptions } from '../terrain';
-import { paintAt, paintRawBytes } from '../terrainPaint';
+import { regionAt, trails } from '../worldBuild/levels';
+import { GRID_N, heightGrid, resetTerrainOptions, setTerrainOptions } from '../terrain/terrain';
+import { paintAt, paintRawBytes } from '../terrain/terrainPaint';
 import { initGtaWasm } from '../wasm/gtaWasm';
 
 const C = GRID_N - 1;

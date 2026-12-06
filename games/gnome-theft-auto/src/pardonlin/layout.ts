@@ -2,7 +2,7 @@
 // is checked against (layout.test.ts). Pure maths: no three.js, no DOM. World: +x east, +z south, metres.
 // Pardonlin's level document (src/data/levels/pardonlin.level.json) has its origin at world (-1600, 100).
 import { HIGHWAYS } from '../config';
-import { REGIONS, trails } from '../levels';
+import { REGIONS, trails } from '../worldBuild/levels';
 
 /** World position of a point given in Pardonlin's level-document coordinates. */
 export const PL_ORIGIN = { x: -1600, z: 100 } as const;

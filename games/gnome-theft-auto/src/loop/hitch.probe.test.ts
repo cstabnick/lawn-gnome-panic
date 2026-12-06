@@ -4,14 +4,14 @@
 // docs/roadmaps/gta-world-fill/wave4/w4-3/repro.md. Do not import from src/app.ts (top-level side effects).
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { createChaseCamera } from '../camera';
+import { createChaseCamera } from '../engine/camera';
 import { forEachStep, createLookGovernor, MAX_STEPS, timingFor } from './frameClock';
 import type { InputState, World } from '../types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 // vehicles.ts -> simdrive.ts reads location.search when it loads; the test runs in node.
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
-const { createVehicle, stepVehicle } = await import('../vehicles');
+const { createVehicle, stepVehicle } = await import('../vehicle/vehicles');
 
 // ---- Scenario ----
 /** Normal frame length, ms. */

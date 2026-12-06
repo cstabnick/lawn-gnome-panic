@@ -2,10 +2,10 @@
 // Follows country/trellisLife.ts. Lazy: GLEN_HOUSES may be empty until the layout lands, so spawn at the first update that has them.
 import type * as THREE from 'three';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
-import { makeBubbleSprite } from '../ambientGnomes';
-import { gnomeState, makeGnome } from '../gnomes';
+import { makeBubbleSprite } from '../npc/ambientGnomes';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import type { JobsDeps } from '../jobs/types';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Blip } from '../types';
 import { speakAt } from '../voice/speech';
 import { voiceFor } from '../voice/voices';

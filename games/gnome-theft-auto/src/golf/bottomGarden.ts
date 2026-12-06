@@ -8,7 +8,7 @@ import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { buildPieces, signBoard, textPlate, type HomePiece } from '../homes/pieces';
 import { addRooftop, rooftopById } from '../interiors/rooftops';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { BOTTOM_GARDEN, HOLES, inPlay, inYard, POTTING_SHED, TURN_GATE } from './types';
 

@@ -2,9 +2,9 @@
 // cheaply (one vertex array written in place), shows one ad as a large canvas texture readable from the ground on both
 // sides, takes bullet hits, and can be torn loose to fall and fade.
 import * as THREE from 'three';
-import { BRANDS } from '../brands';
-import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
-import { heightAt } from '../terrain';
+import { BRANDS } from '../worldBuild/brands';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../engine/canvasMemory';
+import { heightAt } from '../terrain/terrain';
 import { SKY } from './config';
 import type { AdDef } from './types';
 

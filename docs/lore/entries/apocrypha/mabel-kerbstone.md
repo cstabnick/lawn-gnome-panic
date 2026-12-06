@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Mabel]
-sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/taxi.ts, games/gnome-theft-auto/src/config.ts, docs/design/gnome-theft-auto/characters.md, docs/design/gnome-theft-auto/story-outline.md, games/gnome-theft-auto/src/cutscene/cast.ts, games/gnome-theft-auto/src/cutscene/castIntros.ts]
+sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/services/taxi.ts, games/gnome-theft-auto/src/config.ts, docs/design/gnome-theft-auto/characters.md, docs/design/gnome-theft-auto/story-outline.md, games/gnome-theft-auto/src/cutscene/cast.ts, games/gnome-theft-auto/src/cutscene/castIntros.ts]
 related: [kerbstone-cabs, turfton-taxi, turfton-bus-stop, snail-coach, newcomers-card, kerbside-exchange, juniper-vance, reginald-vance, dot-pennywort]
 ---
 

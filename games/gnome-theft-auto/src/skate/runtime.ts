@@ -1,18 +1,18 @@
 // The Gutter Bowls and the skateboard at runtime (batch 3 E19): builds the park and its life, the Board Library, riding
 // a board anywhere (skate/board.ts), tricks and combos (@lawn/trickboard), lines, the HUD, achievements, the save and
 // the SkateApi. app.ts installs it like winter (the board is a vehicle kind it steps itself).
-import { clampToWorld, sweepCircleBoxes, wallBounce } from '../collide';
+import { clampToWorld, sweepCircleBoxes, wallBounce } from '../vehicle/collide';
 import { WORLD_HALF } from '../config';
-import { addItem, count, itemDef, onItemUse, registerItem } from '../inventory';
+import { addItem, count, itemDef, onItemUse, registerItem } from '../save/inventory';
 import type { JobsDeps } from '../jobs/types';
-import { PLACE_STYLE } from '../mapIcons';
+import { PLACE_STYLE } from '../map/mapIcons';
 import { greenName } from '../parks/greenOpen';
 import { playAt } from '../sound/bus';
 import { sportsStore } from '../sports/save';
 import { registerSportsSounds } from '../sports/sounds';
-import { surfaceAt } from '../terrain';
+import { surfaceAt } from '../terrain/terrain';
 import type { Blip, InputState, Vehicle } from '../types';
-import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicles';
+import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
 import { boardSpeed, newBoard, stepBoard } from './board';
 import { buildGutterBowls } from './build';
 import { createSkateHud, createSkateInputReader } from './hud';

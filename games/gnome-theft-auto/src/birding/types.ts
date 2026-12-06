@@ -1,11 +1,11 @@
 // Birding (docs/roadmaps/gta-birding.md): every shared type, the tuning, the hide, the optics and the milestones.
 // Pure data: no three.js, no DOM. Birds are never harmed in Turfton (R-021, R-049): birding is watching, listening,
 // and now and then a photograph. Every other file in src/birding/ imports its contracts from here.
-import type { TimeLabel } from '../atmosphere';
-import type { RegionId } from '../levels';
+import type { TimeLabel } from '../engine/atmosphere';
+import type { RegionId } from '../worldBuild/levels';
 
-export type { TimeLabel } from '../atmosphere';
-export type { RegionId } from '../levels';
+export type { TimeLabel } from '../engine/atmosphere';
+export type { RegionId } from '../worldBuild/levels';
 
 /** How often a species turns up: the base spawn weight is RARITY_WEIGHT[rarity]. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'mythic';

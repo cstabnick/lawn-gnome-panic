@@ -1,6 +1,6 @@
 // Teacup Row and the Quays (E30): the words. Shop names, menus, posters, street names, vignettes and residents.
 // Where things stand is decided in teacupQuays.ts; this file only holds the text and the people.
-import type { AmbientGnomeDef } from '../../ambientGnomes';
+import type { AmbientGnomeDef } from '../../npc/ambientGnomes';
 import type { Vignette } from '../plan';
 
 /** The plain Continental lettering over a shopfront. Plain words may repeat; the jokes may not. */

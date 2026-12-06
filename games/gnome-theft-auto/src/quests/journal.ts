@@ -2,8 +2,8 @@
 // and Items, with Abandon and Restart Step recovery controls, and the perk (perks.ts) each side quest unlocks. Open quests
 // pin their giver as the map waypoint. Renders inside the Gnomlet with the kit (R1 FX20, D37).
 import { placeName } from '../city/places';
-import { KEYS } from '../keys';
-import { perkActive, perkForQuest } from '../perks';
+import { KEYS } from '../engine/keys';
+import { perkActive, perkForQuest } from '../save/perks';
 import { registerAction } from '../ui/actions';
 import { fillHint } from '../ui/glyphs';
 import { mountGnomletApp, type GnomletCtx } from '../gnomlet/registry';

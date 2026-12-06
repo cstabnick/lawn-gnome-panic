@@ -1,7 +1,7 @@
 // Fishing: which water a point is on (loch, river, canal, sea) and whether water is near. Pure reads of water.ts and
 // terrain.ts; no allocation per call.
-import { BODIES, COURSES, bodyRadius } from '../water';
-import { waterAt } from '../terrain';
+import { BODIES, COURSES, bodyRadius } from '../water/water';
+import { waterAt } from '../terrain/terrain';
 import type { FishWater } from './types';
 
 /** A hole drilled through pond ice (winter/iceFishing.ts): centre, the water level inside it (y) and its radius. */

@@ -4,11 +4,11 @@
 // save flag keeps it across reloads), and Hamster Hour counts seconds in a row inside the ball.
 import type { JobsDeps } from '../jobs/types';
 import type { Vehicle } from '../types';
-import { createVehicle, removeVehicle } from '../vehicles';
-import { addInteractSpot } from '../interactables';
+import { createVehicle, removeVehicle } from '../vehicle/vehicles';
+import { addInteractSpot } from '../services/interactables';
 import { UNDERSPAN } from '../societies/config';
 import { DEWDROP_ACH, DEWDROP_BAY, DEWDROP_KIND, DEWDROP_PRICE, HAMSTER_HOUR_SECONDS, bubbleUnlocked } from './config';
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 
 export interface Dewdrop {
   update(dt: number): void;

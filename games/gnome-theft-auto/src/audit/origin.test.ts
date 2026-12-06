@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { collectOrigin } from './originCollect';
 
 vi.mock('@lawn/prefabs', async (orig) => (await import('../testing/auditWorld')).wrapPrefabs(await orig()));
-vi.mock('../cull', async (orig) => (await import('../testing/auditWorld')).wrapCull(await orig()));
+vi.mock('../engine/cull', async (orig) => (await import('../testing/auditWorld')).wrapCull(await orig()));
 
 describe('origin audit', () => {
   it('nothing outside a Turfton site spawns within 1 m of (0, 0)', async () => {

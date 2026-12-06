@@ -25,8 +25,8 @@ vi.mock('@lawn/prefabs', async (importOriginal) => {
   };
 });
 // Scenery batches are split per cell for culling (cull.ts buildStaticCells): capture each batch whole, as before.
-vi.mock('./cull', async (importOriginal) => {
-  const mod = await importOriginal<typeof import('./cull')>();
+vi.mock('./engine/cull', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('./engine/cull')>();
   return {
     ...mod,
     buildStaticCells: (placements: readonly StaticPrefabPlacement[], opts?: Parameters<typeof mod.buildStaticCells>[1]) => {
@@ -48,7 +48,7 @@ async function capture(): Promise<unknown> {
   installFakeDom();
   const cfg = await import('./config');
   const { GIVERS } = await import('./quests/defs');
-  const { buildWorld } = await import('./world');
+  const { buildWorld } = await import('./worldBuild/world');
   cap.batches.length = 0;
   const scene = new THREE.Scene();
   const world = buildWorld(scene, null as unknown as THREE.WebGLRenderer);

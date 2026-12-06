@@ -2,7 +2,7 @@
 // Pure; used by climb.probe.test.ts (writes the baseline table) and climb.test.ts (asserts the pace and the contact points).
 // It only reads fields both the old and the new mount sequence have, plus the climb's own when they exist.
 import { VEHICLES } from '../config';
-import { beginMount, stepMount, type MountFrame, type MountPose } from '../mount';
+import { beginMount, stepMount, type MountFrame, type MountPose } from '../vehicle/mount';
 import type { Vehicle, VehicleKind } from '../types';
 import { armPenetration } from './armClear';
 import { limbTip, solveEnterSignals } from './procedural/enter';

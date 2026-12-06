@@ -3,8 +3,8 @@
 // player only. Deterministic: a seeded mulberry32 draws every random number, so a build always looks the same.
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
-import { placeOnGround } from '../terrainMesh';
-import { heightAt } from '../terrain';
+import { placeOnGround } from '../terrain/terrainMesh';
+import { heightAt } from '../terrain/terrain';
 import { playAt } from '../sound';
 import type { World } from '../types';
 import type { Track } from '../raceTrack/trackDef';

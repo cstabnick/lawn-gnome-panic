@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Fennel the sketcher]
 sources: [games/gnome-theft-auto/src/unmown/vignettes.ts]

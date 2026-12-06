@@ -1,13 +1,13 @@
 ---
 id: burdock-benchley
-name: Old Burdock Benchley
+name: Old Benchley
 kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
-aliases: [Old Burdock, Burdock Benchley]
+aliases: [Old Burdock Benchley, Benchley]
 sources: [docs/roadmaps/gta-batch-3/E19-courts-and-skate-park.md, games/gnome-theft-auto/src/court/types.ts, docs/lore/rulings.md]
 related: [drainpipe-court, cardoon-trowelly, pansy-rebound]
 ---
@@ -18,7 +18,7 @@ An old gnome who sits on the bench at Drainpipe Court, the bench that is older t
 
 "The bench was here first. The court came later and went round it."
 
-"Burdock has never played. He has an opinion on every shot."
+"Benchley has never played. He has an opinion on every shot."
 
 ## In the games
 

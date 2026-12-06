@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-world-fill/wave4/w4-17/audit.md]
 related: [downtown-turfton, hat-watch, acorn-cola]

@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [traffic-hat gnomes, the tall hats]
 sources: [docs/lore/rulings.md#r-173, docs/lore/rulings.md#r-174, games/gnome-theft-auto/src/data/levels/pardonlin.level.json]

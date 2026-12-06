@@ -160,7 +160,7 @@ const SCENES: BeachScene[] = [
       p('wellies', 662.5, 1163.8, 0.4, 2.4),
     ],
   },
-  // East of the Saltcut: nets drying on the headland, a boat waiting for a tide that has been late since Tuesday.
+  // East of the Saltcut: nets drying on the headland, a boat waiting for a tide that has been late since the last spring tide.
   {
     id: 'headland-nets',
     props: [

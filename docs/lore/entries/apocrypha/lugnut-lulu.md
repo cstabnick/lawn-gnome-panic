@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, games/gnome-theft-auto/src/quests/races.ts, docs/lore/rulings.md#r-167]
 related: [the-carburettors, fizz-cup, fizz-cup-field, lost-and-found-speedway]

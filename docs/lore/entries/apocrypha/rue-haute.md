@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Rue Haute, the High Street of Pardonlin, Pardonlin High Street]
 sources: [games/gnome-theft-auto/src/pardonlin/districts/oldTown.ts, games/gnome-theft-auto/src/pardonlin/districts/teacupQuays.data.ts, games/gnome-theft-auto/src/pardonlin/layout.ts, docs/lore/rulings.md#r-182]

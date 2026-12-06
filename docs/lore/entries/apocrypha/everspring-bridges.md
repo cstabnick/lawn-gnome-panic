@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Bridges, Fellsmelt Bridge, Ravine Bridge, Bracken Bridge, Culvert Bridge, Clover Bridge]
 sources: [games/gnome-theft-auto/src/waterworks.ts, games/gnome-theft-auto/src/water.ts, games/gnome-theft-auto/src/radio/content.ts, docs/lore/rulings.md]

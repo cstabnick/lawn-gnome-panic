@@ -105,7 +105,7 @@ export const WORLD_DETAILS: readonly WorldDetail[] = [
     id: 'gnomecino-lucky-duck',
     x: 78,
     z: -44,
-    toast: 'Gnomecino Alley: A lucky rubber duck left behind after Tuesday\'s half-price acorn-poker.',
+    toast: 'Gnomecino Alley: A lucky rubber duck left behind after Friday\'s half-price acorn-poker.',
     props: [
       { id: 'picnic-table', scale: 1.1, yaw: 0.3 },
       { id: 'rubber-duck', scale: 1.3, dy: 0.78, bob: 0.7 },

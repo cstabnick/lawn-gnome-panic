@@ -376,7 +376,7 @@ export const TALK_GARDENS: readonly TalkSpot[] = [
     z: 1017,
     yaw: 0,
     lines: [
-      "Boat inspection is on Tuesdays. Boats, please be present.",
+      "Boat inspection is on Mondays. Boats, please be present.",
       "All boats, please be present at the quay. It is only polite.",
     ],
   },

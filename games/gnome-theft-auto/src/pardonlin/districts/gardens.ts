@@ -721,7 +721,7 @@ export function planGardens(): DistrictPlan {
   sign({ kind: 'poster', text: 'Harbour closed for lunch.\nLunch closed for harbour.', x: -1466.4, z: 1026.4, yaw: 0 });
   sign({ kind: 'poster', text: 'BASIN QUAY\nNo wake. No wave. No opinions.', x: -1490, z: 1009.5, yaw: 0 });
   sign({ kind: 'street', text: 'BASIN QUAY\nAll boats please be present', x: -1411, z: 1008, yaw: -PI / 2 });
-  sign({ kind: 'poster', text: 'Boat inspection: Tuesdays. Boats: please be present.', x: -1425, z: 1015, yaw: 0 });
+  sign({ kind: 'poster', text: 'Boat inspection: Mondays. Boats: please be present.', x: -1425, z: 1015, yaw: 0 });
   sign({ kind: 'poster', text: 'Lost: one oar. Found: the other oar. Reward: the first oar.', x: -1460, z: 1010, yaw: 0 });
 
   // -- The vignette: the swan pedalo's retirement. It is tied up at the pontoon; its owner sits at the top of the gangway.

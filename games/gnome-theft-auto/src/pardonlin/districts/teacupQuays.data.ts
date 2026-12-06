@@ -100,8 +100,8 @@ export const POSTERS: readonly Placed[] = [
 
 export const VIGNETTES: readonly Vignette[] = [
   {
-    id: 'tq-tuesday-espresso', name: 'The espresso since Tuesday', x: -1523.5, z: 152.4,
-    story: 'One espresso, two chairs, a newspaper dated Tuesday, a stack of twelve saucers and a chess game on its move 3 of a longer discussion: nobody will clear the cup and nobody dares drink it.',
+    id: 'tq-tuesday-espresso', name: 'The espresso since breakfast', x: -1523.5, z: 152.4,
+    story: 'One espresso, two chairs, a newspaper dated last Thursday, a stack of twelve saucers and a chess game on its move 3 of a longer discussion: nobody will clear the cup and nobody dares drink it.',
   },
   {
     id: 'tq-bakery-queue', name: 'The bakery queue at dawn', x: -1520.5, z: 137,
@@ -149,7 +149,7 @@ export const RESIDENTS: readonly AmbientGnomeDef[] = [
   {
     id: 'pl-cafe-b', name: 'Sabine Sip', x: -1523.1, z: 151.5, yaw: -PI / 2, idle: 'think',
     look: { ...base, hat: 0x7b3f61, shirt: 0xe9d9a6, beard: null, hair: { color: 0x4a3a2a, style: 'long' }, dress: true },
-    bubble: 'Jean says life is a queue. I say it is a table. We have been at the table since Tuesday.',
+    bubble: 'Jean says life is a queue. I say it is a table. We have been at the table since the soup.',
   },
   {
     id: 'pl-waiter', name: 'Hector Disdain', x: -1527.3, z: 172.6, yaw: -PI / 2, idle: 'idle-pompous',

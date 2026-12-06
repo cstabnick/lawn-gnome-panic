@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Thymes, the Source]
 sources: [docs/lore/rulings.md#r-171, games/gnome-theft-auto/src/data/levels/pardonlin.level.json]

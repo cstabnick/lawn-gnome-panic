@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Pardonlin Opera Hall, the Opera]
 sources: [games/gnome-theft-auto/src/pardonlin/districts/leftBank.ts, games/gnome-theft-auto/src/pardonlin/interiors.ts, docs/lore/rulings.md#r-184]

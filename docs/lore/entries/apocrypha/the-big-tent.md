@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Saxifrage's tent, the Flock's tent]
 sources: [games/gnome-theft-auto/src/societies/config.ts, games/gnome-theft-auto/src/societies/flock/tent.ts, docs/lore/rulings.md#r-163, docs/lore/rulings.md#r-221, docs/lore/rulings.md#r-256]

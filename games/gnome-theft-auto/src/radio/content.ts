@@ -86,7 +86,7 @@ export const STATIONS: readonly Station[] = [
     ads: [
       { who: 'DOCK', text: 'Pip Potsworth has asked us to read this one slowly, so: Potsworth\'s Import-Export. Legitimate gigs. Some of them are legitimate. Ask for Pip. Pip is not available.' },
       { who: 'AD', text: 'Buck-Iron. Heavy green and gold. Tough enough to push a Combine out of the ditch. We\'d say so ourselves, but a Razor-Back is currently sitting on our bonnet.' },
-      { who: 'AD', text: 'Razor-Back. Safety orange and matte black. A Zero-Turn that does donuts around a stuck Combine. Still turning since Tuesday.' },
+      { who: 'AD', text: 'Razor-Back. Safety orange and matte black. A Zero-Turn that does donuts around a stuck Combine. Still turning since lunch.' },
     ],
     calls: [
       { who: 'ROOSTER (on the line)', text: 'THE BAROMETER IS DROPPING! VESPERS IN THE CLOUDS! — DOCK: We\'ll take that as a no, Rooster. — ROOSTER: IT IS A YES!' },
@@ -147,7 +147,7 @@ export const STATIONS: readonly Station[] = [
       { who: 'CRESS', text: 'I checked last Friday\'s 4:59 PM filing. Four hundred pages. All about dandelions. Juniper Vance calls it a hostile act. She is right, and I would like that on the record.' },
       { who: 'CRESS', text: 'A note from the Clerk\'s office: please do not call the number on the back of the bulletin. It is a lovely number. It rings in the Thorne tower and it never stops ringing.' },
       { who: 'CRESS', text: 'If you are in a Ride-On at three-Hat heat, please pull over, look ashamed, and wave at the camera. There isn\'t a camera. It is a tradition, and the Watch respects a tradition.' },
-      { who: 'CRESS', text: 'Traffic on the Greenhouse Strip: a pair of Code-Enforcement Vans have been parked outside Chirp & Crumb since lunch. One of them is the same van as last Tuesday. We do not know how.' },
+      { who: 'CRESS', text: 'Traffic on the Greenhouse Strip: a pair of Code-Enforcement Vans have been parked outside Chirp & Crumb since lunch. One of them is the same van as last week. We do not know how.' },
       { who: 'CRESS', text: 'I used to wear a beige vest. I still have the vest. I put it on Thursdays to remind myself what I stood for, and to see whether it still fits. It does not. I am not sure I\'m sorry.' },
       { who: 'CRESS', text: 'Reginald Vance has asked me to read out the grass heights for Pebble Lane. I have them. Pebble Lane is fine. Reginald has not asked about the other lanes, and I have decided not to mention it.' },
       { who: 'CRESS', text: 'You\'re listening to a station paid for by the HOA. The music is not. The music is by musicians who were not invited to the HOA. Enjoy.' },
@@ -219,7 +219,7 @@ export const STATIONS: readonly Station[] = [
 export const ADS: readonly Line[] = [
   { who: 'AD', text: 'Chipped? Cracked? Got your beard caught in a sprinkler? Come on down to the Glaze Clinic! We\'ll buff your brim and glue your arm back on, no questions asked. Now offering twenty-four-hour kiln-resin express!' },
   { who: 'AD', text: 'Is your mower smoking? Did the Hat Watch ask whose flowerpot you drove through? Bring it to Side-Valve Salvage. Fresh paint in three seconds flat. Is the VIN filed off? Great. We don\'t know what a VIN is.' },
-  { who: 'AD', text: 'Come lose your acorns in style at the Gnomecino! Now with one hundred per cent fewer chair-thrown brawls! Tuesdays are half-price acorn-poker night. Big Lou checks your hat at the door.' },
+  { who: 'AD', text: 'Come lose your acorns in style at the Gnomecino! Now with one hundred per cent fewer chair-thrown brawls! Fridays are half-price acorn-poker night. Big Lou checks your hat at the door.' },
   { who: 'AD', text: 'Hungry after a three-Hat chase? Swing by Gnoma\'s Food Truck outside the Glaze Clinic Hospital! Try our Triple-Acorn Waffle! If you ram the truck, don\'t worry. "Oops, a little wobbly! We learn from it!"' },
   { who: 'AD', text: 'Acorn-Cola. Crimson, crisp, and built to the same recipe since the founding of Thatchford. Same recipe, different pot. Acorn-Cola: now with a little more acorn. Please do not ask how much more.' },
   { who: 'AD', text: 'Dandelion Fizz! Electric yellow! Lightly rebellious! The fizz the Dust Flats can\'t stop talking about! (The Dust Flats are not responsible for any talking.)' },

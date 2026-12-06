@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the overlook camp, the all-hats camp, W16]
 sources: [games/gnome-theft-auto/src/worldChanges/rows/coalitionCamp.ts, docs/design/gnome-theft-auto/world-changes.md, docs/design/gnome-theft-auto/story-outline.md, docs/lore/rulings.md#r-234]

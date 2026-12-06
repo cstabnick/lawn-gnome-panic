@@ -51,7 +51,7 @@ export const BRANDS: Record<BrandId, BrandDef> = {
     primary: 0xf05a24,
     secondary: 0x1e1e22,
     slogan: 'Zero Turning Radius. Zero Regrets.',
-    finePrint: 'Still Turning Since Tuesday. (Buck-Iron Combine still stuck in neutral.)',
+    finePrint: 'Still Turning Since Lunch. (Buck-Iron Combine still stuck in neutral.)',
     rival: 'buck-iron',
     vehicleKinds: ['zero-turn'],
   },

@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the quad students]
 sources: [docs/lore/rulings.md#r-258, games/gnome-theft-auto/src/campus/life.ts, games/gnome-theft-auto/src/campus/quad.ts]

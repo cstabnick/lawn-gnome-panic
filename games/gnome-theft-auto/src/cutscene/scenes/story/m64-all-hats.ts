@@ -11,7 +11,7 @@
 //   tells Fennimore there is a scratch (there is not); "Nobody gets boxed in. My mother's rule." Up the rise, one fire. The
 //   Carburettors are early, which they never are. The headlights go out round the ring until only the fire is left.
 // - all-hats-p4-intro (final, night): the camp. Pip builds a table of fruit crates; Tansy at the heist board says where the
-//   story is in one breath; the Flock have been standing on one leg at the edge of the light since Tuesday; the Countess's
+//   story is in one breath; the Flock have been standing on one leg at the edge of the light since the last sermon; the Countess's
 //   card is pinned on its own ("Not tonight."); Pip asks what if the rest do not come, and Tansy turns round to say she asked
 //   them, herself, every one. Button: lanterns in the dark scrub to the west.
 // - all-hats-p4-roots (final, arrival at the west edge): the Unmowed walk out of the scrub; Bracken names the engines; the
@@ -389,7 +389,7 @@ export const P4_INTRO: SceneScript = {
     cut(shot('tansy', 'mcu', { toward: 'player', side: -25 })),
     { do: 'say', who: 'tansy', text: 'Tonight. By root.' },
     { do: 'face', who: 'tansy', at: BOARD, s: 0.4, async: true },
-    // 3. The first gag: who is first? The Flock, who have been standing there since Tuesday.
+    // 3. The first gag: who is first? The Flock, who have been standing there since the last sermon.
     { do: 'face', who: 'pip', at: 'tansy', s: 0.3 },
     cut(TP.single('pip', 'mcu')),
     { do: 'say', who: 'pip', text: 'So who gets here first?' },
@@ -404,7 +404,7 @@ export const P4_INTRO: SceneScript = {
     beat('tiny'),
     { do: 'say', who: 'pip', text: 'How long have you been there?' },
     cut(SP.single('saxifrage', 'mcu', { height: 'low' })),
-    { do: 'say', who: 'saxifrage', text: 'Since Tuesday. So it is stood.' },
+    { do: 'say', who: 'saxifrage', text: 'Since the last sermon. So it is stood.' },
     { do: 'face', who: 'pip', at: 'tansy', s: 0.3, async: true },
     { do: 'face', who: 'tansy', at: 'pip', s: 0.3 },
     cut(TP.single('tansy', 'mcu')),

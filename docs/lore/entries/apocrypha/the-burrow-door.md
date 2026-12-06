@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Round Door]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-164, docs/lore/rulings.md#r-257]

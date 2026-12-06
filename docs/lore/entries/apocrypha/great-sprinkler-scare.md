@@ -5,7 +5,7 @@ kind: event
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Sprinkler Scare]
 sources: [docs/design/gnome-theft-auto/world-lore.md, docs/design/gnome-theft-auto/society.md]

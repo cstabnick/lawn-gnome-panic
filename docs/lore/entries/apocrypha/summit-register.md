@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the register, the book on the Bobble]
 sources: [games/gnome-theft-auto/src/mountainRoutes/hatbrimPlan.ts, games/gnome-theft-auto/src/mountainRoutes/hatbrim.ts, docs/lore/rulings.md#r-231]

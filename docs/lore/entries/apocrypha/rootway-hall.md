@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Rootway]
 sources: [games/gnome-theft-auto/src/societies/config.ts, games/gnome-theft-auto/src/societies/loamdeep/hallsWest.ts, games/gnome-theft-auto/src/societies/loamdeep/folk.ts, docs/lore/rulings.md#r-164]

@@ -42,7 +42,7 @@ export const PROMENADE_FOLK: readonly AmbientGnomeDef[] = [
     'Two acorns to see the sea. I live next to it. I have never been this close.'),
   folk('scope-agatha', 'Agatha Dunmore', -53.4, 1129.4, 0.3, 'cross-arms',
     { hat: 0xd9a21b, shirt: 0x9b6bd1, beard: null, dress: true, hair: { color: 0x8a8a8a, style: 'pigtails' } },
-    'He has been looking at the same wave since Tuesday. It is not a good wave.'),
+    'He has been looking at the same wave since breakfast. It is not a good wave.'),
   folk('carousel-hob', 'Hob Pennywhistle', 27.4, 1121.6, 0, 'tap-foot',
     { hat: 0x2d7a5a, shirt: 0xc0623a, beard: 0x6b4a2a },
     'Eleven rides. I am the one holding the coat.'),

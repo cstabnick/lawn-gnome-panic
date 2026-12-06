@@ -521,7 +521,7 @@ export function planLeftBank(): DistrictPlan {
   const TRADE_ORDER: readonly Trade[] = ['beetles', 'cheese', 'bric', 'records', 'books', 'produce', 'hats', 'bread', 'prints', 'beetles', 'bric', 'cheese'];
   const TRADE_SIGN: Record<Trade, string> = {
     beetles: 'BEETLES\n(live, mostly)', cheese: 'CHEESE\n(aged by argument)', bric: 'BRIC-A-BRAC\n(the brac is extra)',
-    books: 'BOOKS\n(read once, gently)', records: 'RECORDS\n(all the same one)', bread: 'BREAD\n(Tuesday\'s opinion)',
+    books: 'BOOKS\n(read once, gently)', records: 'RECORDS\n(all the same one)', bread: 'BREAD\n(Thursday\'s opinion)',
     prints: 'PRINTS\n(of this market)', hats: 'OLD HATS\n(heads extra)', produce: 'PRODUCE\n(it was a marrow)', radio: 'STALL RADIO\n(Adagio. Always.)',
   };
   type Spot = { x: number; z: number; yaw: number; s: number; tint: number; trade: Trade };

@@ -1,7 +1,7 @@
 // Story row 61: Diggs's Medal. The sincere beat of act IV's dip. Intro (dusk): Commander Diggs at attention at his bungalow door,
 // four minutes after he said to come, with fifteen years of guard rosters pinned beside the door and one empty nail in the middle of
 // them; he says what hung on the nail, that the Association logged it as lost property, and that a commander at the lost-property
-// hatch is an incident while a stranger is a Tuesday. Mid (dusk): the HOA lost-property shed by the fort gate, wordless: the
+// hatch is an incident while a stranger is a Wednesday. Mid (dusk): the HOA lost-property shed by the fort gate, wordless: the
 // clerks have run, a rail of tagged hats stirs in the wind, and the player lifts a tin star on a faded green ribbon off its hook
 // with the beige tag still on it. Outro (dusk): the player holds the medal out; Diggs reads the tag, sits down for the first time
 // in fifteen years in the deck chair at the edge of his half-dug hole, says the sandpit was somebody's idea of a garden once and he
@@ -84,7 +84,7 @@ export const M61_INTRO: SceneScript = {
     cut(TALK.single('diggs', 'mcu')),
     { do: 'say', who: 'diggs', text: 'A shed outside the fort gate. A commander at that hatch is an incident.' },
     cut(TALK.two('fs')),
-    { do: 'say', who: 'diggs', text: 'You are a Tuesday.' },
+    { do: 'say', who: 'diggs', text: 'You are a Wednesday.' },
     { do: 'gesture', who: 'player', name: 'shrug', s: 1.0, async: true },
     { do: 'sfx', id: 'cloth', at: 'player', gain: 0.3, async: true },
     { do: 'wait', s: 1.0 },

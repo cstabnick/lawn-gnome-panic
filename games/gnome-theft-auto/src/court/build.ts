@@ -1,5 +1,5 @@
 // Drainpipe Court, built (batch 3 E19): the asphalt, the chalk lines GBA GJAM plays on (sim metres x COURT_SCALE), the
-// two drainpipe hoops (rims exactly on COURT.hoops), the scoreboard, ball cage, Old Burdock's bench, the rules sign, a
+// two drainpipe hoops (rims exactly on COURT.hoops), the scoreboard, ball cage, Old Benchley's bench, the rules sign, a
 // pointer to the laundrette, lamps and the park railing. Returns the colliders; the runtime pushes them into world.boxes.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';

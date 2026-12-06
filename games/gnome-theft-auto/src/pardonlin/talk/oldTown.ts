@@ -421,7 +421,7 @@ export const TALK_OLD_TOWN: readonly TalkSpot[] = [
     z: -300,
     yaw: 1.5707963267948966,
     lines: [
-      "The courtyard choir rehearses Tuesdays. Tuesdays are cancelled.",
+      "The courtyard choir rehearses Fridays. Fridays are cancelled.",
     ],
   },
   {

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Pardonlin Left Bank, the west bank]
 sources: [games/gnome-theft-auto/src/pardonlin/layout.ts, games/gnome-theft-auto/src/pardonlin/districts/leftBank.ts, docs/lore/rulings.md#r-182, docs/lore/rulings.md#r-184]

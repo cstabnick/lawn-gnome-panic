@@ -32,7 +32,7 @@ export const BRANDS: readonly Brand[] = [
   },
   {
     id: 'cafe-pardon', name: 'Café Pardon', kind: 'cafe', place: 'town',
-    tagline: 'Ready On Tuesday',
+    tagline: 'Ready On Thursday',
     palette: { primary: '#f3ead2', secondary: '#b3322c', ink: '#2a2420' }, seed: 1705,
     theme: { shape: 'plaque', palette: 'parchment', border: 'thin', font: 'serif' },
   },

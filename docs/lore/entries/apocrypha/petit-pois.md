@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Little Pea]
 sources: [games/gnome-theft-auto/src/config.ts, games/gnome-theft-auto/src/euroRides.ts]

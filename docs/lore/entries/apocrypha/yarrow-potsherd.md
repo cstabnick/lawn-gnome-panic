@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Reeve Yarrow, Yarrow Potsherd, The Reeve]
 sources: [games/gnome-theft-auto/src/outskirts/town.ts, docs/roadmaps/gta-outskirts-town.md, docs/lore/rulings.md#r-154, docs/design/gnome-theft-auto/characters.md, docs/design/gnome-theft-auto/story-outline.md, games/gnome-theft-auto/src/cutscene/cast.ts, games/gnome-theft-auto/src/cutscene/castIntros.ts]

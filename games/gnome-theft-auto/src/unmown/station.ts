@@ -12,7 +12,7 @@ export const RANGER_STATION_INTERIOR = 'unmown-ranger-station';
 
 const HUT = { x: -1560, z: -1148 };
 
-const RULES = 'UNMOWN PRESERVE RULES\n1. No mowing.\n2. No thinking about mowing.\n3. Hats off to the herons.\n4. The HOA may visit on Tuesdays,\nbut may not enjoy it.';
+const RULES = 'UNMOWN PRESERVE RULES\n1. No mowing.\n2. No thinking about mowing.\n3. Hats off to the herons.\n4. The HOA may visit on the first of never,\nbut may not enjoy it.';
 
 /** Rectangle collider from a centre and half sizes. */
 function rect(boxes: Box[], x: number, z: number, hw: number, hd: number, h: number): void {

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Rose Garden, the Maze]
 sources: [docs/roadmaps/gta-parks-and-fringe.md, games/gnome-theft-auto/src/parks/blocks.ts, games/gnome-theft-auto/src/parks/layoutB.ts]

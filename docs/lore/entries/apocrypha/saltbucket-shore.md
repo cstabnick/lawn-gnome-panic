@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-158, docs/lore/rulings.md#r-241, games/gnome-theft-auto/src/data/levels/south-shore.level.json, games/gnome-theft-auto/src/sites.ts]
 related: [old-skerrick, cockle-pennant, hessian-nap, the-saltwater, saltbucket-boardwalk, long-spoon-pier, the-spokewheel, the-bathtub-queen, the-puddle-sea, new-puddle-marina, driftwood-castaway, turfton]

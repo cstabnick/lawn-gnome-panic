@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Kerb Row Circuit, The Skyway Sprint, The Ring Road Run, The Saltbucket Dash]
 sources: [games/gnome-theft-auto/src/raceTrack/defs/streets.ts, games/gnome-theft-auto/src/streetRace/index.ts]

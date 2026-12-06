@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Odile]
 sources: [docs/lore/rulings.md#r-179, docs/lore/rulings.md#r-255, games/gnome-theft-auto/src/pardonlin/districts/oldTown.ts, games/gnome-theft-auto/src/pardonlin/activities.ts]

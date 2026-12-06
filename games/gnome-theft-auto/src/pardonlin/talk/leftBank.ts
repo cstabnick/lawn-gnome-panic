@@ -141,7 +141,7 @@ export const TALK_LEFT_BANK: readonly TalkSpot[] = [
     lines: [
       'Which is older? This one is forty years, that one forty-one. The matter is closed.',
       'It is not closed. Never say it is closed.',
-      'Cheese aged by argument, bread by Tuesday\'s opinion. Take either.',
+      'Cheese aged by argument, bread by Thursday\'s opinion. Take either.',
       'Prints of this very market. We sell it back to itself.',
       'Rue F, the cousin of Rue E. They do not speak.',
       'Bric-a-brac! The brac is extra.',
@@ -414,8 +414,8 @@ export const TALK_LEFT_BANK: readonly TalkSpot[] = [
     z: 189.9,
     yaw: -1.5768196944103132,
     lines: [
-      'Old hats, heads extra. Bread, Tuesday\'s opinion. Prints, of this market.',
-      'Prints of the market, bread for the stomach. Both have been here since Tuesday.',
+      'Old hats, heads extra. Bread, Thursday\'s opinion. Prints, of this market.',
+      'Prints of the market, bread for the stomach. Both have been here since the soup.',
     ],
   },
   {
@@ -685,7 +685,7 @@ export const TALK_LEFT_BANK: readonly TalkSpot[] = [
     z: 356.1,
     yaw: 1.4940244355251187,
     lines: [
-      'Noisy genius, third floor. We just call it Tuesday.',
+      'Noisy genius, third floor. We just call it Thursday.',
     ],
   },
   {

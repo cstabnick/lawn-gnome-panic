@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-165]
 related: [the-underspan, hogweed-sprocket, the-dewdrop, local-404-union-hall, big-wrench-grout, turfton-skyway]

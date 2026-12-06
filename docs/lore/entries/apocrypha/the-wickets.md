@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Wickets, Grand Wicket, North Wicket, Harbour Wicket]
 sources: [docs/lore/rulings.md#r-170, docs/lore/rulings.md#r-255, games/gnome-theft-auto/src/data/levels/pardonlin.level.json]

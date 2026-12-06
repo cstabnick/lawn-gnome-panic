@@ -5,7 +5,7 @@ kind: concept
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the guidance, the Combine's guidance, the meridian line]
 sources: [docs/lore/rulings.md#r-167, docs/lore/rulings.md#r-233, docs/lore/rulings.md#r-234, docs/design/gnome-theft-auto/story-outline.md]

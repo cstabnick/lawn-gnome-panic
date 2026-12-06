@@ -159,7 +159,7 @@ export function buildDunelow(scene: THREE.Scene, boxes: Box[]): void {
   // The full notices, one per press, from the approach side (the board faces +z).
   addNoticeSpot({ x: bx, z: bz + 1.3, y: heightAt(bx, bz + 1.3) }, [
     'GULLS ARE NOT TO BE FED. GULLS ARE AWARE OF THIS AND DISAGREE.',
-    'Ice cream van Tuesdays, and whenever it hears you.',
+    'Ice cream van Sundays, and whenever it hears you.',
     'Lost: one flip-flop. Left. Possibly at sea.',
   ]);
   // Bus shelter timetable, on the inside of the back glass.

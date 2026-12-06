@@ -5,7 +5,7 @@ kind: concept
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [3-Hat Heat, 4-Hat Heat]
 sources: [docs/design/gnome-theft-auto/story.md, games/gnome-theft-auto/src/police.ts]

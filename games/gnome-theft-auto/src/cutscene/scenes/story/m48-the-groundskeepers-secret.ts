@@ -54,6 +54,11 @@ const HILL_PROPS: SceneScript['props'] = [
  */
 export const M48_INTRO: SceneScript = {
   id: 'm48-the-groundskeepers-secret-intro',
+  setup: {
+    place: 'Trellisdown. The ninth green.',
+    shot: spot(NINTH, 'ninth-low'),
+    card: 'Thrift Hosepipe, groundskeeper.',
+  },
   stage: { kind: 'world' },
   sky: 'golden',
   music: 'warm',

@@ -3,7 +3,7 @@
 // Rewritten for E21 (row 53, "The Stopping Stone", retitled in FX23): Bracken lends the Stopping Stone, and Tansy's ridge
 // call points at the Dust Flats for air power. Registered through CH3_SCENES in ch3.ts.
 import type { SceneScript } from '../../script';
-import { beat, coverage, cut, reaction, shot } from '../../direct';
+import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, spot, up } from './kit';
 
 const BASIN = 'birdbath-basin';
@@ -24,6 +24,11 @@ const BP = coverage('bracken', 'pip', -1);
 
 export const TUNDRA_INTRO: SceneScript = {
   id: 'tundra-intro',
+  setup: {
+    place: 'Frostbite Fells. The frozen basin shrine.',
+    shot: pushIn('loam', 'ws', 3, { to: 'ms', toward: 'bracken' }),
+    card: 'Father Loam, excommunicated chaplain.',
+  },
   stage: { kind: 'world' },
   music: 'frost',
   ambience: 'wind',

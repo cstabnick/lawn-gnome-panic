@@ -38,6 +38,11 @@ const FACE_HEAP = (p: Vec2): number => Math.atan2(-232 - p[0], -42 - p[1]);
  */
 export const M69_INTRO: SceneScript = {
   id: 'm69-the-combine-wakes-intro',
+  setup: {
+    place: 'Mossy Wood. The Compost Heap.',
+    shot: pushIn('ernie', 'ws', 3, { to: 'ms', toward: 'player' }),
+    card: 'Ash-Shovel Ernie, stoker of the Compost Heap.',
+  },
   stage: { kind: 'world' },
   sky: 'golden',
   music: 'tension',

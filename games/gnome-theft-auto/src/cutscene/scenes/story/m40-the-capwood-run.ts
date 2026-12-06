@@ -32,6 +32,11 @@ const LP = coverage('lulu', 'player', 1);
  */
 export const M40_INTRO: SceneScript = {
   id: 'm40-the-capwood-run-intro',
+  setup: {
+    place: 'Frostbite Fells. The Capwood start line.',
+    shot: spot(LINE, 'wide'),
+    card: 'Lugnut Lulu, captain of the Carburettors.',
+  },
   stage: { kind: 'world' },
   sky: 'golden',
   music: 'turfton',

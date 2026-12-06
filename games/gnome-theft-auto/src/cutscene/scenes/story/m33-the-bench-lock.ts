@@ -24,6 +24,11 @@ const BENCH_TALK = coverage('tansy', 'player', 1);
 /** Day at the bay. Tansy turns the old lock over and does not look up; what sleeps under the bench needs a proper one. */
 export const M33_INTRO: SceneScript = {
   id: 'm33-the-bench-lock-intro',
+  setup: {
+    place: 'Old Brick Quarter. The bench lock.',
+    shot: spot(BENCH, 'bench-wide'),
+    card: 'Tansy Clayfoot, boss of Side-Valve Salvage.',
+  },
   stage: { kind: 'world' },
   sky: 'noon',
   music: 'turfton',

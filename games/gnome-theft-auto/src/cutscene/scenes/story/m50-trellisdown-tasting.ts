@@ -45,6 +45,11 @@ const W_V = coverage('wisteria', 'vesper', 1);
 /** Row 50 intro: a call at dusk. Juniper dials, answers the questions we cannot hear, and draws a ledger. Dusk. */
 const INTRO: SceneScript = {
   id: 'm50-trellisdown-tasting-intro',
+  setup: {
+    place: 'Trellisdown. Brassknock Manor terrace.',
+    shot: spot(TERRACE, 'step'),
+    card: 'Councilwoman Juniper Vance, City Council.',
+  },
   stage: { kind: 'world' },
   music: 'turfton-dusk',
   ambience: 'street',

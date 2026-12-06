@@ -109,7 +109,8 @@ defineInterior({
     kit.sign('PROPERTY OF THE FIRST KILN BANK.\nPLEASE DO NOT ENJOY THE WALLS.', -5.95, 1.6, 0, Math.PI / 2, {
       w: 2.2, h: 0.6, bg: 0xf5f0e1, fg: 0x263238,
     });
-    kit.sign('FLAT 3B: 1,500 ACORNS\n(PLUS FEELINGS)', 5.95, 1.5, -1, -Math.PI / 2, {
+    // Lowered from 1.5 m: on entry it sat under the HUD buttons on the right (G1#4).
+    kit.sign('FLAT 3B: 1,500 ACORNS\n(PLUS FEELINGS)', 5.95, 0.95, -1, -Math.PI / 2, {
       w: 1.0, h: 0.45, bg: 0xfff176, fg: 0x263238,
     });
     kit.sign('LOAN REPAYMENT DUE:\nEVERY DAY', 5.95, 1.9, 2.5, -Math.PI / 2, {

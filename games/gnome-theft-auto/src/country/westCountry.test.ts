@@ -32,4 +32,17 @@ describe('west country plan', () => {
       for (const c of CAMPS) expect(Math.hypot(p.x - c.x, p.z - c.z), `${p.id} ${c.id}`).toBeGreaterThanOrEqual(18);
     }
   });
+
+  it('puts one hay ring (six bales on a circle, no colliders) in the open fields', () => {
+    const bales = plan.filter((p) => p.id === 'hay-bale');
+    expect(bales.length).toBe(6);
+    const cx = bales.reduce((s, p) => s + p.x, 0) / 6, cz = bales.reduce((s, p) => s + p.z, 0) / 6;
+    for (const b of bales) expect(Math.hypot(b.x - cx, b.z - cz), 'bale on the ring').toBeCloseTo(2.6, 1);
+    expect(plan.some((p) => p.id === 'hay-bale' && p.solid)).toBe(false);
+  });
+
+  it('turns the walls a little off the run tangent (no two sections parallel)', () => {
+    const yaws = new Set(plan.filter((p) => p.id === 'dry-stone-wall').map((p) => (p.yaw ?? 0).toFixed(3)));
+    expect(yaws.size).toBeGreaterThan(20);
+  });
 });

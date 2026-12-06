@@ -189,7 +189,8 @@ export function buildRampMeshes(scene: THREE.Scene, ramps: readonly StuntRamp[])
     // Painted white lip line, 2 cm proud, and the three yellow chevrons (0.045 lift, as ever).
     add(mats.lipLine, toWorld(slopeBox(l, ramp.width * 0.92, 0.02, 0.32, 0, hl - 0.42, 0.03), ramp));
     for (const frac of [0.3, 0.58, 0.82]) {
-      add(mats.chevron, toWorld(slopeBox(l, ramp.width * 0.58, 0.05, 0.7, 0, -hl + frac * ramp.length, 0.045), ramp));
+      // Parks get white paint, not hazard yellow (the lip-line material; no extra draw call).
+      add(skin === 'park' ? mats.lipLine : mats.chevron, toWorld(slopeBox(l, ramp.width * 0.58, 0.05, 0.7, 0, -hl + frac * ramp.length, 0.045), ramp));
     }
 
     if (skin === 'park') {
@@ -207,6 +208,30 @@ export function buildRampMeshes(scene: THREE.Scene, ramps: readonly StuntRamp[])
         // Not under a chevron or the painted symbol: two flat layers in one place flicker.
         if (chevZ.some((c) => Math.abs(z - c) < 0.5) || Math.abs(z - SYMBOL_Z) < 1) continue;
         add(mats.seams, toWorld(slopeBox(l, ramp.width - 0.1, 0.02, 0.05, 0, z, 0.02), ramp));
+      }
+      // The open end: the lip face shows plank ends (2 cm proud of the face, not coplanar with it), and two timber
+      // trestles with cross-bracing stand under the lip overhang instead of a solid end. Visual only.
+      for (let x = -hw + 0.25; x < hw - 0.2; x += 0.5) {
+        add(mats.timber, toWorld(plain(new THREE.BoxGeometry(0.44, l.h - 0.1, 0.03).translate(x, (l.h - 0.1) / 2 + 0.05, hl + 0.02)), ramp));
+      }
+      const frameZ = hl + 0.4;
+      const top = l.h * 0.5;
+      for (const x0 of [-hw * 0.55, hw * 0.55]) {
+        const bar = (a: [number, number], b: [number, number], t: number): THREE.BufferGeometry => {
+          const dx = b[0] - a[0], dy = b[1] - a[1];
+          const len = Math.hypot(dx, dy);
+          const g = new THREE.BoxGeometry(t, len, t);
+          g.rotateZ(Math.atan2(-dx, dy));
+          g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, frameZ);
+          return plain(g);
+        };
+        // Two splayed legs meeting at the lip, a top rail, a cross-brace and an X-brace between them.
+        add(mats.timber, toWorld(bar([x0 - 0.45, 0], [x0, top], 0.1), ramp));
+        add(mats.timber, toWorld(bar([x0 + 0.45, 0], [x0, top], 0.1), ramp));
+        add(mats.timber, toWorld(bar([x0 - 0.35, top], [x0 + 0.35, top], 0.09), ramp));
+        add(mats.timber, toWorld(bar([x0 - 0.3, top * 0.35], [x0 + 0.3, top * 0.35], 0.07), ramp));
+        add(mats.timber, toWorld(bar([x0 - 0.3, top * 0.35], [x0 + 0.3, top * 0.9], 0.06), ramp));
+        add(mats.timber, toWorld(bar([x0 + 0.3, top * 0.35], [x0 - 0.3, top * 0.9], 0.06), ramp));
       }
     }
 

@@ -76,6 +76,8 @@ export interface StreamExports {
   memory: WebAssembly.Memory;
   getStatsPtr(): number;
   getAgUidPtr?(): number;
+  getAgTamePtr?(): number;
+  getAgSkillPtr?(): number;
   getStagingPtr?(): number;
   getStagingBytes?(): number;
   getUidCounter?(): number;
@@ -91,6 +93,10 @@ export interface StreamExports {
   importBases?(n: number, ox: number, oy: number): number;
   exportFaction?(slot: number, ox: number, oy: number): number;
   importFaction?(ox: number, oy: number): number;
+  getFacIndChemPtr?(): number;
+  getFacIndMetalPtr?(): number;
+  getFacGunpowderPtr?(): number;
+  getFacAmmoPtr?(): number;
 }
 
 type ExportName = Exclude<keyof StreamExports, 'memory'>;

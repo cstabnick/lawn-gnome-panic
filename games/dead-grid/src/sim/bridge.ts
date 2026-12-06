@@ -541,12 +541,18 @@ export interface FactionInfo {
   priceMats: number;
   indWater: number;
   indWorkshop: number;
+  indChem: number;
+  indMetal: number;
+  gunpowder: number;
+  ammo: number;
   indClinic: number;
   indPower: number;
   indTower: number;
   indRadio: number;
   indGreenhouse: number;
   warTarget: number;
+  tamed: number; // tamed animals owned by this faction
+  handlers: number; // handlers whose home base this faction owns
 }
 
 export interface RepublicInfo {
@@ -667,6 +673,10 @@ interface SimWasmExports extends WebAssembly.Exports {
   getFacPriceMatsPtr(): number;
   getFacIndWaterPtr(): number;
   getFacIndWorkshopPtr(): number;
+  getFacIndChemPtr(): number;
+  getFacIndMetalPtr(): number;
+  getFacGunpowderPtr(): number;
+  getFacAmmoPtr(): number;
   getFacIndClinicPtr(): number;
   getFacIndPowerPtr(): number;
   getFacIndTowerPtr(): number;
@@ -707,6 +717,8 @@ interface SimWasmExports extends WebAssembly.Exports {
   getBasePopPtr(): number;
   getBaseOwnerPtr(): number;
   getAgHomeBasePtr(): number;
+  getAgTamePtr(): number; // E5a: 0 = wild, else owner faction slot + 1 (absent before E5a: check at runtime)
+  getAgSkillPtr(): number; // E5a: bit 1 = handler
 
   generateWorld(seed: number, size: number, waterStyle: number): void;
   stepTicks(count: number): void;
@@ -818,6 +830,10 @@ export class DeadGridSim {
   private readonly facPriceMats: Float32Array;
   private readonly facIndWater: Uint8Array;
   private readonly facIndWorkshop: Uint8Array;
+  private readonly facIndChem: Uint8Array;
+  private readonly facIndMetal: Uint8Array;
+  private readonly facGunpowder: Float32Array;
+  private readonly facAmmo: Float32Array;
   private readonly facIndClinic: Uint8Array;
   private readonly facIndPower: Uint8Array;
   private readonly facIndTower: Uint8Array;
@@ -848,6 +864,8 @@ export class DeadGridSim {
   readonly agPdMem: Uint8Array;
   readonly agAdaptTrust: Int8Array;
   readonly agHomeBase: Int16Array;
+  readonly agTame: Uint8Array;
+  readonly agSkill: Uint8Array;
 
   private readonly baseKind: Uint8Array;
   private readonly baseHp: Uint8Array;
@@ -918,6 +936,10 @@ export class DeadGridSim {
     this.facPriceMats = new Float32Array(buf, ex.getFacPriceMatsPtr(), MAX_FACTIONS);
     this.facIndWater = new Uint8Array(buf, ex.getFacIndWaterPtr(), MAX_FACTIONS);
     this.facIndWorkshop = new Uint8Array(buf, ex.getFacIndWorkshopPtr(), MAX_FACTIONS);
+    this.facIndChem = new Uint8Array(buf, ex.getFacIndChemPtr(), MAX_FACTIONS);
+    this.facIndMetal = new Uint8Array(buf, ex.getFacIndMetalPtr(), MAX_FACTIONS);
+    this.facGunpowder = new Float32Array(buf, ex.getFacGunpowderPtr(), MAX_FACTIONS);
+    this.facAmmo = new Float32Array(buf, ex.getFacAmmoPtr(), MAX_FACTIONS);
     this.facIndClinic = new Uint8Array(buf, ex.getFacIndClinicPtr(), MAX_FACTIONS);
     this.facIndPower = new Uint8Array(buf, ex.getFacIndPowerPtr(), MAX_FACTIONS);
     this.facIndTower = new Uint8Array(buf, ex.getFacIndTowerPtr(), MAX_FACTIONS);
@@ -948,6 +970,10 @@ export class DeadGridSim {
     this.agPdMem = new Uint8Array(buf, ex.getAgPdMemPtr(), MAX_AGENTS);
     this.agAdaptTrust = new Int8Array(buf, ex.getAgAdaptTrustPtr(), MAX_AGENTS);
     this.agHomeBase = new Int16Array(buf, ex.getAgHomeBasePtr(), MAX_AGENTS);
+    const tamePtr = typeof ex.getAgTamePtr === 'function' ? ex.getAgTamePtr() : undefined;
+    this.agTame = tamePtr === undefined ? new Uint8Array(MAX_AGENTS) : new Uint8Array(buf, tamePtr, MAX_AGENTS);
+    const skillPtr = typeof ex.getAgSkillPtr === 'function' ? ex.getAgSkillPtr() : undefined;
+    this.agSkill = skillPtr === undefined ? new Uint8Array(MAX_AGENTS) : new Uint8Array(buf, skillPtr, MAX_AGENTS);
 
     this.baseKind = new Uint8Array(buf, ex.getBaseKindPtr(), MAX_BASES);
     this.baseHp = new Uint8Array(buf, ex.getBaseHpPtr(), MAX_BASES);
@@ -1240,6 +1266,22 @@ export class DeadGridSim {
 
   readFactions(): FactionInfo[] {
     const out: FactionInfo[] = [];
+    // One pass over the agents per snapshot, shared by every faction.
+    const tamed = new Uint32Array(MAX_FACTIONS);
+    const handlers = new Uint32Array(MAX_FACTIONS);
+    for (let i = 0; i < MAX_AGENTS; i++) {
+      const k = this.agKind[i];
+      if (k === 3) {
+        const t = this.agTame[i];
+        if (t > 0 && t <= MAX_FACTIONS) tamed[t - 1]++;
+      } else if (k === 1 && (this.agSkill[i] & 1) !== 0) {
+        const hb = this.agHomeBase[i];
+        if (hb >= 0 && hb < MAX_BASES) {
+          const o = this.baseOwner[hb];
+          if (o >= 0 && o < MAX_FACTIONS) handlers[o]++;
+        }
+      }
+    }
     for (let f = 0; f < MAX_FACTIONS; f++) {
       if (this.facActive[f] === 0) continue;
       const rep = this.facRepublic[f];
@@ -1267,12 +1309,18 @@ export class DeadGridSim {
         priceMats: Math.round(this.facPriceMats[f] * 100) / 100,
         indWater: this.facIndWater[f],
         indWorkshop: this.facIndWorkshop[f],
+        indChem: this.facIndChem[f],
+        indMetal: this.facIndMetal[f],
+        gunpowder: Math.round(this.facGunpowder[f]),
+        ammo: Math.round(this.facAmmo[f]),
         indClinic: this.facIndClinic[f],
         indPower: this.facIndPower[f],
         indTower: this.facIndTower[f],
         indRadio: this.facIndRadio[f],
         indGreenhouse: this.facIndGreenhouse[f],
         warTarget: this.facWarTarget[f] < MAX_FACTIONS ? this.facWarTarget[f] : -1,
+        tamed: tamed[f],
+        handlers: handlers[f],
       });
     }
     return out;

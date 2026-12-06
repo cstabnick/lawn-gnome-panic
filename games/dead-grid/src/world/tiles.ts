@@ -1,12 +1,28 @@
 // Tile ids. Must mirror games/dead-grid/assembly/sim.ts. Ids 0..13 are the classic set;
-// 14..17 are added by the Open World epic. Owned by the E0 foundation.
+// 14..18 are added by the Open World epic (18 = BRIDGE, a passable road tile over shallow water). Owned by the E0 foundation.
 import type { RoadClass } from './types';
 
 export const T = {
   WATER: 0, BEACH: 1, SWAMP: 2, GRASS: 3, FOREST: 4, HILL: 5, MOUNTAIN: 6, ROAD: 7, TOWN: 8, CITY: 9,
   MILITARY: 10, FARM: 11, INDUSTRIAL: 12, WALL: 13, TREE: 14, BUILDING: 15, STREET: 16, PARK: 17,
+  BRIDGE: 18,
 } as const;
-export const TILE_COUNT = 18;
+export const TILE_COUNT = 19;
+/** Road tile laid over shallow water (must match TILE_BRIDGE in assembly/sim.ts). */
+export const BRIDGE_TILE = T.BRIDGE;
+/** Road classes whose crossings over water become bridges. */
+const BRIDGED_CLASSES: ReadonlySet<RoadClass> = new Set<RoadClass>(['highway', 'arterial', 'street']);
+
+/**
+ * The tile a road stamps on `current`. Water becomes a BRIDGE for the bridged classes, and an
+ * existing bridge stays a bridge (road widths overlap, so a tile is stamped more than once).
+ * Every other tile takes the road's own `road` id.
+ */
+export function stampRoadTile(current: number, cls: RoadClass, road: number): number {
+  if (current === BRIDGE_TILE) return BRIDGE_TILE;
+  if (current === T.WATER && BRIDGED_CLASSES.has(cls)) return BRIDGE_TILE;
+  return road;
+}
 export const REGION_SIZE = 2048; // tiles per region side; 1 tile = 2 m (was 4 m)
 export const METERS_PER_TILE = 2;
 // Road widths in tiles: doubled with the tile size so roads keep their physical width (2 m tiles).

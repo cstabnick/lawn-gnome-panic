@@ -1656,3 +1656,17 @@ Mabel sends newcomers to them.
 **Ruling:** No. The Far Beds are a quiet corner of the Yard: the loud tone holds in town, but out here it is quiet and the mowers are far away. Gnomes still chip and never bleed, and the Tall Ones are never seen (the downspout and water butt are their traces).
 **Applies to:** the-yard, homeward-gnome.  **Date:** 2026-12-05.
 **Why:** Homeward Gnome is a slow walk with a heavy pack; a place-scoped departure from the Yard's tone, recorded so other games do not copy the quiet back into town.
+
+## R-284
+
+**Question:** Which factions can run a chemical works (gunpowder) or a metal works (ammo canisters) in Dead Grid?
+**Ruling:** Chemical works and metal works can be run only by a faction at level 3 or higher, or by a faction in a republic. Below that, the industry stays off the society table and its stock stays at zero.
+**Applies to:** dead-grid.  **Date:** 2026-12-06.
+**Why:** The E4 industry roadmap (docs/roadmaps/dead-grid-features.md) needs an industrial tier for gunpowder and ammo; the faction level is the tier the kernel already tracks, so the lore and the code name the same gate.
+
+## R-285
+
+**Question:** What does taming mean in Dead Grid, who can do it, and which faction does a handler belong to (E5b)?
+**Ruling:** Only an animal can be tamed, and only by a handler: a human with the handler skill. A wild animal does not follow anyone. A tamed animal belongs to the faction that tamed it and keeps to that faction's base. A handler belongs to the faction that owns their home base; if the base falls, the handler counts for no one. The society table shows each faction's tamed animals and handlers.
+**Applies to:** dead-grid.  **Date:** 2026-12-06.
+**Why:** The E5 taming roadmap (docs/roadmaps/dead-grid-features.md) needs a profession and an ownership rule before the kernel can count tamed animals; the home base is the owner the kernel already tracks, so handlers and their base share one faction.

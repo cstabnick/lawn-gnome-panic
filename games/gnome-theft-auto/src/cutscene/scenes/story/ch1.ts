@@ -273,6 +273,12 @@ const BOSS = coverage('don', 'player', -1);
  */
 export const FIRST_CONTRACT_INTRO: SceneScript = {
   id: 'first-contract-intro',
+  // W4-10e: a room scene has no world place to derive, so the Mulch Club's own place is written out.
+  setup: {
+    place: 'Downtown Turfton. The Mulch Club.',
+    shot: { kind: 'dolly', from: [0, 2.2, 6], to: [0, 1.9, 4.2], look: [0, 1.2, -4.2], s: 3.6 },
+    card: 'Don Compost, Boss of the Mulch Club.',
+  },
   stage: { kind: 'room', room: 'mulch-club' },
   music: 'heist',
   ambience: 'room',

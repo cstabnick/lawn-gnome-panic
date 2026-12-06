@@ -39,6 +39,12 @@ const B3 = coverage('samphire', 't3', 1);
  */
 export const M44_INTRO: SceneScript = {
   id: 'm44-the-bathtub-queen-intro',
+  // W4-10e: the deck coordinates are three-part (x, y, z), so the derived place read the height as z and said Dust Flats.
+  setup: {
+    place: "Saltbucket Shore. Captain Bilge's tour board.",
+    shot: { kind: 'dolly', from: [291, 5.5, 1278], to: [291, 3.5, 1274], look: [291, -0.8, 1265.2], s: 3.6 },
+    card: 'Captain Samphire Bilge, Captain of the Bathtub Queen.',
+  },
   stage: { kind: 'world' },
   sky: 'golden',
   music: 'turfton',

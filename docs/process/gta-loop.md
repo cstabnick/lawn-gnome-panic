@@ -32,5 +32,5 @@ Order each frame: clock -> input read (+ look governor) -> cutscene/UI gates -> 
 ## Known limits
 
 - Real-time input latency during the hitch itself is the hitch (the browser did not run our code); what the loop guarantees is that latency in frames and ms does not grow after it.
-- Systems other than the driven vehicle still integrate once per frame with `dt <= 1/30`.
+- Traffic (NPC cars), townsgnomes and the player on foot take `forEachBulkStep` slices: two of at most 1/60 s on a frame longer than 1.5/60 s, one otherwise (so a 60 Hz frame costs what it did). Everything else (weapons, quests, fx, world life) still integrates once per frame with `dt <= 1/30`. Numbers: `docs/roadmaps/gta-world-fill/wave4/w4-3-substep/baseline.md`.
 - `chase.update` measures the target's speed as distance / `camDt`, so for one frame after a hitch the speed-driven camera effects (fov kick) read up to 1.6x high.

@@ -28,6 +28,7 @@ import { drawSkywaysOnMap } from './highways/map';
 import { drawRoute } from './highways/routeDraw';
 import { filterBlips, legendKeyOf, PLAYER_KEY, ROUTE_KEY, toggleHidden, VEHICLE_KEY } from './mapLegend';
 import { searchBlips } from './mapSearch';
+import { extrudeBuildings, extrusionFaces, getMapBuildings, setMapBuildings, raisePx, RAISE_MIN_ZOOM } from './mapBuildings';
 import { clampView, fitScale, fitView, panBy, zoomAt, type MapView, type MapViewport } from './bigMapView';
 import { registerAction } from './ui/actions';
 import { controlsFor, esc, fillHint, glyphHtml, glyphText } from './ui/glyphs';
@@ -137,6 +138,8 @@ body.gta-bigmap-open #gta-more-pins{visibility:hidden;}
 #gta-hud .gta-bmin{right:6px;bottom:6px;}
 #gta-hud .gta-bmout{right:6px;bottom:56px;}
 #gta-hud .gta-bmhome{right:6px;bottom:106px;font-size:20px;}
+#gta-hud .gta-b3d{min-width:44px;min-height:44px;border-radius:22px;border:2px solid rgba(255,255,255,.8);background:rgba(20,20,20,.7);color:#fff;font:700 14px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;}
+#gta-hud .gta-b3d[aria-pressed=true]{background:rgba(255,210,63,.45);}
 #gta-hud .gta-bigbar{display:flex;align-items:center;gap:10px;max-width:100%;}
 #gta-hud .gta-big .gta-bighint{font-size:12px;opacity:.9;line-height:1.25;}
 /* A phone (G9#13): the map fills the safe area; the Legend button floats top-left, the legend is a sheet at the bottom. */
@@ -1374,7 +1377,18 @@ export function createHud(ui: HTMLElement): Hud {
     bigBtn('gta-bmout', 'Zoom out', '−', () => bigActs.zoomOut()),
     bigBtn('gta-bmin', 'Zoom in', '+', () => bigActs.zoomIn()),
   );
-  bigBar.append(legendBtn, bigHint);
+  const b3dBtn = el('button', 'gta-b3d', '3D');
+  b3dBtn.type = 'button';
+  b3dBtn.setAttribute('aria-label', '3D buildings');
+  const paint3d = () => b3dBtn.setAttribute('aria-pressed', String(getMapBuildings() === 'raised'));
+  paint3d();
+  window.addEventListener('gta:map-buildings', paint3d);
+  b3dBtn.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    setMapBuildings(getMapBuildings() === 'raised' ? 'flat' : 'raised');
+  });
+  bigBar.append(legendBtn, b3dBtn, bigHint);
   const searchRow = el('div', 'gta-bmsearch');
   const searchInput = el('input');
   searchInput.type = 'search';
@@ -1993,6 +2007,24 @@ export function createHud(ui: HTMLElement): Hud {
 
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.imageSmoothingEnabled = true;
+    // The bonus 3D view: buildings in view lifted into oblique extrusions over the flat picture, once zoomed in.
+    if (getMapBuildings() === 'raised' && sc / vp.minScale >= RAISE_MIN_ZOOM) {
+      const inV = bgWorld.boxes.filter((bx) =>
+        SX(bx.minX) > -60 && SX(bx.maxX) < pw + 60 && SY(bx.minZ) > -60 && SY(bx.maxZ) < ph + 60);
+      const shades = { roof: hexColor(MAP.building), light: '#9a9588', dark: '#6f6b62' };
+      g.strokeStyle = OUTLINE;
+      g.lineWidth = 1;
+      for (const ex of extrudeBuildings(inV)) {
+        for (const f of extrusionFaces(ex.box, SX, SY, raisePx(ex.h, sc / vp.minScale))) {
+          g.fillStyle = shades[f.shade];
+          g.beginPath();
+          f.pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
+          g.closePath();
+          g.fill();
+          g.stroke();
+        }
+      }
+    }
     const onScreen = (x: number, y: number, m: number) => x > -m && x < pw + m && y > -m && y < ph + m;
     if (s.search) {
       g.save();

@@ -5,7 +5,7 @@ import type { MacroWorld, Lot, RegionTiles } from '../world/types';
 import { materializeChunk } from '../world/materialize';
 import { mixSeed } from '../world/rng';
 import { applyDeltaLoot, applyDeltaTiles, encodeDelta } from '../world/stream/delta';
-import { awakeChunks, sweepSummaries } from '../world/stream/summary';
+import { awakeChunks, sweepDue, sweepSummaries } from '../world/stream/summary';
 import {
   CHUNK, WINDOW, SWEEP_TICKS, chunkIdOf,
   type ChunkDelta, type ChunkId, type ChunkPlanes, type ChunkSource, type ChunkStore,
@@ -146,7 +146,7 @@ export class WindowStreamer {
     if (tick % SWEEP_TICKS !== 0) return;
     const k = this.sim.stream;
     this.ledger.sync(k);
-    sweepSummaries(this.store, this.world, tick, awakeChunks(this.store, this.regions, this.win));
+    sweepSummaries(this.store, this.world, tick, sweepDue(this.regions, this.win, tick, this.warmIds));
     emigrate(k, this.store, this.regions, this.win, tick);
     immigrate(k, this.store, this.regions, this.win, tick, this.seed);
   }

@@ -68,6 +68,8 @@ export interface WindowView { originX: number; originY: number; worldSize: numbe
 export declare function baselineSummary(w: MacroWorld, id: ChunkId, density: PopulationDensity): ChunkSummary;
 export declare function sweepSummaries(s: ChunkStore, w: MacroWorld, tick: number, awake: ChunkId[], opts?: { births?: boolean }): void;
 export declare function awakeChunks(s: ChunkStore, regions: number, win: WindowState): ChunkId[];
+export declare function sweepDue(regions: number, win: WindowState, tick: number, warm: ReadonlySet<ChunkId>): ChunkId[]; // E7 tiered cadence
+export declare function sweepPeriod(dist: number): number;
 // delta.ts (E4b):
 export declare function rleEncode(a: Uint8Array): Uint8Array;
 export declare function rleDecode(a: Uint8Array, outLen: number): Uint8Array;

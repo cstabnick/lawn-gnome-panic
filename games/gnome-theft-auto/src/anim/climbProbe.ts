@@ -131,7 +131,8 @@ export function probeEnter(kind: VehicleKind, opt: Opt = {}): ProbeResult {
     if (sample && sample.stage !== 'grip' && gripEnd < 0) gripEnd = t - DT;
     if (p.seated && seatedAt < 0) seatedAt = t;
     const hipsY = p.y + BODY.hip - ground;
-    if (sample && (sample.stage === 'rise' || sample.stage === 'final') && i > 0 && !isBent(p)) { riseDy += Math.max(0, hipsY - prevY); riseDt += DT; }
+    // The frames the hips are rising: in the plan's rise and final stages, or earlier where the ramped lift (W5-5) raises them to a rim ahead.
+    if (sample && i > 0 && (p.posture ?? 'upright') === 'upright' && hipsY - prevY > 0.006) { riseDy += hipsY - prevY; riseDt += DT; }
     prevY = hipsY;
     let footErr: number | null = null, handErr: number | null = null, armPen = -1, footPen = -1;
     if (sample && p.signals.limbs) ({ footErr, handErr, armPen, footPen } = measureLimbs(p, sample));

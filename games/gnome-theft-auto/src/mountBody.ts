@@ -181,7 +181,7 @@ export const POSTURE_HOLD = 0.25;
  * taken, close to the last frame's so the body moves smoothly; if nothing is clear the hips snap to the nearest of
  * `fallback` (resolveContacts), in a crawl. Never returns a body that is inside a box, unless even the fallback is.
  */
-export function solveBody(spec: VehicleSpec, boxes: readonly Box[], hips: readonly number[], yaw: number, dirX: number, dirZ: number, st: BodyState, dt: number, seat: number, fallback: readonly V3[], remain = Infinity): { hips: V3; posture: PostureName } {
+export function solveBody(spec: VehicleSpec, boxes: readonly Box[], hips: readonly number[], yaw: number, dirX: number, dirZ: number, st: BodyState, dt: number, seat: number, fallback: readonly V3[], remain = Infinity, minUp = 0): { hips: V3; posture: PostureName } {
   st.hold += dt;
   const clearAt = (o: readonly number[], p: PostureDef): boolean => {
     const h = [hips[0] + o[0], hips[1] + o[1], hips[2] + o[2]];
@@ -194,7 +194,9 @@ export function solveBody(spec: VehicleSpec, boxes: readonly Box[], hips: readon
     for (let pi = 0; pi < ORDER.length; pi++) {
       if (!allowLower && locked && pi < prevIdx) continue;
       const def = POSTURE_BY_NAME[ORDER[pi]];
-      for (const dy of UP) for (const du of BACK) for (const lat of SIDE) {
+      for (const dy0 of UP) for (const du of BACK) for (const lat of SIDE) {
+        // `minUp` is the lift the climb's lookahead says is coming: the hips are already that high, so a sill is met on the way up.
+        const dy = Math.max(dy0, minUp);
         const o: V3 = [-dirX * du + dirZ * lat, dy, -dirZ * du - dirX * lat];
         // Backing off the route is stalling and a side step is a detour: both cost more than a lift over a sill or a duck.
         const cost = (dy < 0 ? -1.5 * dy : dy) + 2.5 * du + 1.5 * Math.abs(lat) + PENALTY[ORDER[pi]] + 0.3 * Math.hypot(o[0] - st.off[0], o[1] - st.off[1], o[2] - st.off[2]) + (pi !== prevIdx ? 0.1 : 0);
@@ -206,14 +208,19 @@ export function solveBody(spec: VehicleSpec, boxes: readonly Box[], hips: readon
   };
   const pick = best(false) ?? best(true);
   if (pick) {
-    // Come off an offset gently: a body drops back towards the plan at a body's pace (1.5 m/s), unless that spot is blocked, then the clear one is taken.
+    // The offset moves at a body's pace (1.5 m/s), not in a jump: from last frame's offset, the clear neighbour nearest the choice
+    // is taken. Only when no neighbour is clear (the way is shut) does the body snap to the clear choice.
     if (dt > 0) {
-      const d = [pick.o[0] - st.off[0], pick.o[1] - st.off[1], pick.o[2] - st.off[2]];
-      const len = Math.hypot(d[0], d[1], d[2]);
       const maxStep = 1.5 * dt;
-      if (len > maxStep) {
-        const o: V3 = [st.off[0] + (d[0] / len) * maxStep, st.off[1] + (d[1] / len) * maxStep, st.off[2] + (d[2] / len) * maxStep];
-        if (clearAt(o, POSTURE_BY_NAME[pick.p])) pick.o = o;
+      const dist = (o: readonly number[]): number => Math.hypot(o[0] - pick.o[0], o[1] - pick.o[1], o[2] - pick.o[2]);
+      if (dist(st.off) > maxStep * 1.01) {
+        let near: V3 | null = null, nd = Infinity;
+        for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) for (const c of [-1, 0, 1]) {
+          const o: V3 = [st.off[0] + a * maxStep, st.off[1] + b * maxStep, st.off[2] + c * maxStep];
+          const d = dist(o);
+          if (d < nd && clearAt(o, POSTURE_BY_NAME[pick.p])) { near = o; nd = d; }
+        }
+        if (near) pick.o = near;
       }
     }
     // The body is back on the plan by the time it is over the seat: the offset closes to nothing in the last moments.

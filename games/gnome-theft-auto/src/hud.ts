@@ -8,7 +8,7 @@ import { GRID_N, normalAt, terrainFlat } from './terrain';
 import type { Blip, GunKind, Hud, HudState, RoadNode, WatchSearch, World } from './types';
 import { isTyping, KEYS } from './keys';
 import {
-  drawPlaceIcon, isPlace, labelCase, layoutMapLabels, LEGEND_GROUP_NAME, type MapLabelObstacle, PLACE_GROUP, PLACE_STYLE, RIM_PLACES,
+  BIG_BADGE_R, type BadgeSpot, drawPlaceIcon, isPlace, labelCase, layoutMapLabels, LEGEND_GROUP_NAME, type MapLabelObstacle, thinBadges, PLACE_GROUP, PLACE_STYLE, RIM_PLACES,
   type LegendGroup, type MapLabelWish, type PlaceKind,
 } from './mapIcons';
 import { Z } from './ui/layers';
@@ -28,6 +28,7 @@ import { drawSkywaysOnMap } from './highways/map';
 import { drawRoute } from './highways/routeDraw';
 import { filterBlips, legendKeyOf, PLAYER_KEY, ROUTE_KEY, toggleHidden, VEHICLE_KEY } from './mapLegend';
 import { searchBlips } from './mapSearch';
+import { extrudeBuildings, extrusionFaces, getMapBuildings, setMapBuildings, raisePx, RAISE_MIN_ZOOM } from './mapBuildings';
 import { clampView, fitScale, fitView, panBy, zoomAt, type MapView, type MapViewport } from './bigMapView';
 import { registerAction } from './ui/actions';
 import { controlsFor, esc, fillHint, glyphHtml, glyphText } from './ui/glyphs';
@@ -137,6 +138,8 @@ body.gta-bigmap-open #gta-more-pins{visibility:hidden;}
 #gta-hud .gta-bmin{right:6px;bottom:6px;}
 #gta-hud .gta-bmout{right:6px;bottom:56px;}
 #gta-hud .gta-bmhome{right:6px;bottom:106px;font-size:20px;}
+#gta-hud .gta-b3d{min-width:44px;min-height:44px;border-radius:22px;border:2px solid rgba(255,255,255,.8);background:rgba(20,20,20,.7);color:#fff;font:700 14px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;}
+#gta-hud .gta-b3d[aria-pressed=true]{background:rgba(255,210,63,.45);}
 #gta-hud .gta-bigbar{display:flex;align-items:center;gap:10px;max-width:100%;}
 #gta-hud .gta-big .gta-bighint{font-size:12px;opacity:.9;line-height:1.25;}
 /* A phone (G9#13): the map fills the safe area; the Legend button floats top-left, the legend is a sheet at the bottom. */
@@ -145,6 +148,9 @@ body.gta-bigmap-open #gta-more-pins{visibility:hidden;}
 #gta-hud .gta-big.full .gta-bighint{display:none;}
 #gta-hud .gta-legendpanel{display:none;overflow:auto;box-sizing:border-box;touch-action:pan-y;overscroll-behavior:contain;}
 #gta-hud .gta-legendpanel.on{display:block;}
+/* G9 N8: a scroll cue (a fade stuck to the bottom edge) and a close mark of the panel's own. */
+#gta-hud .gta-legendpanel.over::after{content:'';display:block;position:sticky;bottom:-6px;height:18px;margin:-18px -8px -6px;background:linear-gradient(transparent,rgba(10,12,16,.92));pointer-events:none;}
+#gta-hud .gta-legendclose{display:none;}#gta-hud .gta-legendpanel.over .gta-legendclose{display:block;position:sticky;top:0;float:right;z-index:1;min-width:44px;min-height:44px;margin:-6px -8px 0 0;border:0;border-radius:10px;background:transparent;color:#fff;font:700 18px system-ui,sans-serif;cursor:pointer;touch-action:manipulation;}
 #gta-hud .gta-legendpanel.side{align-self:center;}
 #gta-hud .gta-legendpanel.over{position:absolute;left:6px;right:60px;bottom:6px;max-height:40%;padding:6px 8px;border-radius:12px;
   background:rgba(10,12,16,.86);}
@@ -1374,7 +1380,18 @@ export function createHud(ui: HTMLElement): Hud {
     bigBtn('gta-bmout', 'Zoom out', '−', () => bigActs.zoomOut()),
     bigBtn('gta-bmin', 'Zoom in', '+', () => bigActs.zoomIn()),
   );
-  bigBar.append(legendBtn, bigHint);
+  const b3dBtn = el('button', 'gta-b3d', '3D');
+  b3dBtn.type = 'button';
+  b3dBtn.setAttribute('aria-label', '3D buildings');
+  const paint3d = () => b3dBtn.setAttribute('aria-pressed', String(getMapBuildings() === 'raised'));
+  paint3d();
+  window.addEventListener('gta:map-buildings', paint3d);
+  b3dBtn.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    setMapBuildings(getMapBuildings() === 'raised' ? 'flat' : 'raised');
+  });
+  bigBar.append(legendBtn, b3dBtn, bigHint);
   const searchRow = el('div', 'gta-bmsearch');
   const searchInput = el('input');
   searchInput.type = 'search';
@@ -1731,7 +1748,11 @@ export function createHud(ui: HTMLElement): Hud {
       }
       kids.push(box);
     }
-    legendPanel.replaceChildren(...kids);
+    const closeMark = el('button', 'gta-legendclose', '✕');
+    closeMark.type = 'button';
+    closeMark.setAttribute('aria-label', 'Close legend');
+    closeMark.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); bigActs.legend(); });
+    legendPanel.replaceChildren(closeMark, ...kids);
     if (legendSpot === 'side') {
       // A chip is about 44 px tall and a heading about 20: two columns when one would not fit, if there is room for them.
       const tall = rows.length * 48 + groups.length * 26;
@@ -1993,6 +2014,24 @@ export function createHud(ui: HTMLElement): Hud {
 
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.imageSmoothingEnabled = true;
+    // The bonus 3D view: buildings in view lifted into oblique extrusions over the flat picture, once zoomed in.
+    if (getMapBuildings() === 'raised' && sc / vp.minScale >= RAISE_MIN_ZOOM) {
+      const inV = bgWorld.boxes.filter((bx) =>
+        SX(bx.minX) > -60 && SX(bx.maxX) < pw + 60 && SY(bx.minZ) > -60 && SY(bx.maxZ) < ph + 60);
+      const shades = { roof: hexColor(MAP.building), light: '#9a9588', dark: '#6f6b62' };
+      g.strokeStyle = OUTLINE;
+      g.lineWidth = 1;
+      for (const ex of extrudeBuildings(inV)) {
+        for (const f of extrusionFaces(ex.box, SX, SY, raisePx(ex.h, sc / vp.minScale))) {
+          g.fillStyle = shades[f.shade];
+          g.beginPath();
+          f.pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
+          g.closePath();
+          g.fill();
+          g.stroke();
+        }
+      }
+    }
     const onScreen = (x: number, y: number, m: number) => x > -m && x < pw + m && y > -m && y < ph + m;
     if (s.search) {
       g.save();
@@ -2018,6 +2057,15 @@ export function createHud(ui: HTMLElement): Hud {
     const players: { text: string; x: number; y: number }[] = [];
     // The legend lists what is in view before the hidden kinds are taken out, so a hidden kind keeps its chip to turn back on.
     const inViewAll: Blip[] = hiddenKinds.size === 0 ? inView : orig.blips.filter((b) => onScreen(SX(b.x), SY(b.z), 0));
+    // Badges that would overlap another are left out, services first (G9 N5); the legend still lists them.
+    const badgeSpots: BadgeSpot[] = [];
+    s.blips.forEach((b, i) => {
+      if (!isPlace(b) || (b.kind === 'tower' && !allNames)) return;
+      const bx = SX(b.x);
+      const by = SY(b.z);
+      if (onScreen(bx, by, 40)) badgeSpots.push({ i, x: bx, y: by, prio: RIM_PLACES.has(b.kind) ? 0 : 1 });
+    });
+    const keptBadges = thinBadges(badgeSpots);
     s.blips.forEach((b, i) => {
       const bx = SX(b.x);
       const by = SY(b.z);
@@ -2025,8 +2073,9 @@ export function createHud(ui: HTMLElement): Hud {
       if (onScreen(bx, by, 0)) inView.push(b);
       if (isPlace(b)) {
         if (b.kind === 'tower' && !allNames) return; // downtown's skyline waits for the zoom
-        drawPlaceIcon(g, bx, by, 9, b.kind);
-        badgeRects.push({ x: bx - 9, y: by - 9, w: 18, h: 18 });
+        if (!keptBadges.has(i)) return;
+        drawPlaceIcon(g, bx, by, BIG_BADGE_R, b.kind);
+        badgeRects.push({ x: bx - BIG_BADGE_R, y: by - BIG_BADGE_R, w: 2 * BIG_BADGE_R, h: 2 * BIG_BADGE_R });
         const label = b.label ?? (b.kind === 'shop' ? PLACE_STYLE.shop.name : undefined);
         const service = RIM_PLACES.has(b.kind);
         if (label && (service || allNames)) {

@@ -248,6 +248,8 @@ export interface VehicleSpec {
   stallSpeed?: number;
   /** Highest altitude; FLY.ceiling when absent. */
   ceiling?: number;
+  /** First person: hide this vehicle's own body while the player sits in it (a closed cabin whose bonnet would fill the lower third). firstPerson.ts. */
+  fpHideBody?: boolean;
   /** Open to the sky (a mower, plane or float): a gnome climbs in over the rim from any side. Default true. */
   openTop?: boolean;
   /** Closed vehicles (openTop false): the doors a gnome gets in and out through. Each door's `at` is its centre in root space (scaled). */
@@ -481,6 +483,9 @@ export interface ChaseCamera {
   setHoldLook(on: boolean): void;
 }
 
+/** A disguise: prefab ids (@lawn/prefabs) worn by the player's gnome in each equipment slot. */
+export type DisguiseWear = { head?: string; back?: string; neck?: string; hand?: string };
+
 export interface Player {
   x: number; y: number; z: number;
   yaw: number;
@@ -494,6 +499,11 @@ export interface Player {
   /** The seat in `vehicle`: 0 = driver, 1.. = a passenger seat (see seats.ts). */
   seat: number;
   model: GnomeModel;
+  /**
+   * Wear a disguise on the gnome's own model (the look's item in each slot is hidden while worn), replacing any earlier
+   * one. null takes it all off (the look's own items come back, except a hand the game has overridden: the water gun's).
+   */
+  setDisguise?(wear: DisguiseWear | null): void;
   /** Walk relative to camYaw, jump, collide with world.boxes and bounds, animate the model. */
   updateFoot(input: InputState, camYaw: number, dt: number, world: World): void;
   /** Keep the model seated on this.vehicle (sitting pose). `lean` is the weight-shift roll in radians, + = towards the rider's right. */

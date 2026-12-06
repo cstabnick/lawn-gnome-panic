@@ -2,7 +2,7 @@
 // can be yanked out first, and the vehicle is only seated (and so drivable) once the sequence has finished.
 import { describe, expect, it } from 'vitest';
 import { MOUNT, VEHICLES } from './config';
-import { beginMount, climbSeconds, doorsOf, mountStyleOf, seatWorld, stepMount, toWorld, type MountFrame, type MountSeq } from './mount';
+import { beginMount, climbSeconds, doorsOf, mountKindOf, mountStyleOf, seatWorld, stepMount, toWorld, type MountFrame, type MountSeq } from './mount';
 import { exitLocal } from './seats';
 import { nearArm, solveEnter } from './anim/procedural/enter';
 import type { Vehicle, VehicleKind } from './types';
@@ -287,5 +287,13 @@ describe('reactive entry pose', () => {
       expect(frames[frames.length - 1].pose.last).toBe(true);
       expect(frames.slice(0, -1).some((f) => f.pose.last)).toBe(false);
     }
+  });
+});
+
+describe("?mount dev hook kind", () => {
+  it("keeps a real kind and falls back to the ride-on for a display name or junk", () => {
+    expect(mountKindOf("euro-hatch")).toBe("euro-hatch");
+    expect(mountKindOf("petit-pois")).toBe("ride-on");
+    expect(mountKindOf("toString")).toBe("ride-on");
   });
 });

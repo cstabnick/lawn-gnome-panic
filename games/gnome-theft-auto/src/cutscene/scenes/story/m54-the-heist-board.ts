@@ -55,7 +55,7 @@ const INTRO: SceneScript = {
     // Hook: the crane over the Dust Flats onto Fort Sandpit's walls, and the act's title (runway-intro no longer carries it).
     { do: 'cam', shot: { kind: 'dolly', from: up(214, -70, 64), to: up(246, -14, 44), look: up(330, -6, 6), lookTo: up(366, 4, 10), s: 5, fov: 54 } },
     { do: 'stinger', id: 'chapter' },
-    { do: 'title', text: 'CHAPTER 4 — SANDPIT PROTOCOL' },
+    { do: 'title', text: 'ACT IV — SANDPIT PROTOCOL' },
     { do: 'wait', s: 3 },
     { do: 'title', text: null },
     // The camp: a tack tapped in with the heel of a wrench, and Pip bouncing two steps behind.

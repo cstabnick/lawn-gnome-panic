@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Crumbs and Co]
 sources: [docs/design/gnome-theft-auto/brands.md, docs/lore/rulings.md#r-168]

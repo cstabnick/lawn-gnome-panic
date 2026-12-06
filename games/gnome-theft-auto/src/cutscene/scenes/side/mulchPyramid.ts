@@ -58,6 +58,7 @@ export const MULCH_PYRAMID_INTRO: SceneScript = {
     { do: 'say', who: 'burt', text: 'I have a lawn.' },
     cut(shot('john', 'ms', { toward: 'burt', side: 20 })),
     { do: 'say', who: 'john', text: "Don't sell him anything." },
+    { do: 'face', who: 'burt', at: 'cedric', s: 0.3 },
     cut(MARKS.single('burt', 'mcu')),
     { do: 'say', who: 'burt', text: 'I also have a citation book. Old habits. Pitch carefully.' },
     // Cedric's pitch, on his own single; the ad copy is a pill, not narration.

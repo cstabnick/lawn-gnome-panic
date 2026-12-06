@@ -34,7 +34,7 @@ describe('Drainpipe Court life', () => {
     expect(n).toBeGreaterThanOrEqual(3);
   });
 
-  it('hides the three players in a game and keeps Burdock', () => {
+  it('hides the three players in a game and keeps Benchley', () => {
     const { scene, life } = build();
     life.update(0.016, 1, COURT.x, COURT.z, false);
     expect(named(scene, 'court-cardoon')?.visible).toBe(true);

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
 import { SHOP_IDS, type ShopFront, type ShopId } from './types';
 
 export const SHOP_FRONTS: Record<ShopId, ShopFront> = {
@@ -48,8 +49,9 @@ const WINDOW_SIDE = -1.2;
 function makeCanvas(w: number, h: number): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  // paint() sizes everything from the canvas, so a phone's half-scale canvas (canvasMemory.ts) paints the same picture.
+  c.width = Math.max(1, Math.round(w * TEXT_CANVAS_SCALE));
+  c.height = Math.max(1, Math.round(h * TEXT_CANVAS_SCALE));
   return c;
 }
 
@@ -144,7 +146,7 @@ export function buildShopFronts(scene: THREE.Scene, sites: ShopFrontSites): Shop
     const signCanvas = makeCanvas(1024, 280);
     paint(signCanvas, lines(front.signText));
     const signTex = signCanvas ? new THREE.CanvasTexture(signCanvas) : null;
-    if (signTex) signTex.colorSpace = THREE.SRGBColorSpace;
+    if (signTex) { signTex.colorSpace = THREE.SRGBColorSpace; releaseCanvasAfterUpload(signTex); } // painted once; the window cards are repainted, so they keep theirs
     const signMat = flatLayer(
       new THREE.MeshBasicMaterial(signTex ? { map: signTex, transparent: true, depthWrite: false } : { color: 0x1a1008 }),
       LAYER.decal,

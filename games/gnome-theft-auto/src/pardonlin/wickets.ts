@@ -83,16 +83,53 @@ function fenceRuns(): [number, number][] {
   return runs;
 }
 
-/** Posts and planks for one run: one bay per PLANK_STEP, a post at each bay start and at the run's end. */
+/** R3-G2: one plank panel is at most this long; between panels stands a thin post and the plank height changes. */
+export const PANEL_MAX = 5;
+const PANEL_HEIGHTS = [FENCE_H, FENCE_H - 1.1, FENCE_H - 0.5];
+/** The visible plank gap between two panels (a thin post stands in it). */
+const PANEL_GAP = 0.3;
+
+export interface FencePanel { z0: number; z1: number; h: number }
+
+/** The plank panels of one run [a, b]: every PLANK_STEP bay split into panels of at most PANEL_MAX, heights alternating. */
+export function fencePanels(a: number, b: number): FencePanel[] {
+  const out: FencePanel[] = [];
+  let n = 0;
+  for (let t = a; t < b - 1e-6; t += PLANK_STEP) {
+    const L = Math.min(PLANK_STEP, b - t);
+    const k = Math.max(1, Math.ceil(L / PANEL_MAX - 1e-6));
+    for (let i = 0; i < k; i++, n++) {
+      out.push({ z0: t + (L * i) / k + (i === 0 ? 0.65 : PANEL_GAP / 2), z1: t + (L * (i + 1)) / k - (i === k - 1 ? 0.65 : PANEL_GAP / 2), h: PANEL_HEIGHTS[n % PANEL_HEIGHTS.length] });
+    }
+  }
+  return out;
+}
+
+/** R3-G2: a clipped topiary on the town (west) side at the middle of every bay, so the fence foot is planted, not bare. */
+export function fenceTopiary(a: number, b: number): { x: number; z: number }[] {
+  const out: { x: number; z: number }[] = [];
+  for (let t = a; t < b - 1e-6; t += PLANK_STEP) {
+    const L = Math.min(PLANK_STEP, b - t);
+    if (L >= PLANK_STEP * 0.6) out.push({ x: FENCE_X - 2.4, z: t + L / 2 });
+  }
+  return out;
+}
+
+/** Posts and planks for one run: panels with a thin post between each, a full post at each bay start and at the run's end. */
 function fenceGeometry(a: number, b: number, posts: THREE.BufferGeometry[], rails: THREE.BufferGeometry[], planks: THREE.BufferGeometry[]): void {
   for (let t = a; t < b - 1e-6; t += PLANK_STEP) {
     const L = Math.min(PLANK_STEP, b - t);
     const mid = t + L / 2;
     posts.push(boxGeo(1.3, POST_H, 1.3, FENCE_X, POST_H / 2, t));
-    planks.push(boxGeo(0.45, FENCE_H, L - 1.3, FENCE_X, FENCE_H / 2, mid));
     rails.push(boxGeo(0.85, 0.55, L, FENCE_X, 2.6, mid), boxGeo(0.85, 0.55, L, FENCE_X, 7.6, mid));
   }
   posts.push(boxGeo(1.3, POST_H, 1.3, FENCE_X, POST_H / 2, b));
+  const ps = fencePanels(a, b);
+  ps.forEach((p, i) => {
+    planks.push(boxGeo(0.45, p.h, p.z1 - p.z0, FENCE_X, p.h / 2, (p.z0 + p.z1) / 2));
+    const next = ps[i + 1];
+    if (next && next.z0 - p.z1 < 1) posts.push(boxGeo(0.6, Math.min(p.h, next.h) + 0.7, 0.6, FENCE_X, (Math.min(p.h, next.h) + 0.7) / 2, (p.z1 + next.z0) / 2));
+  });
 }
 
 /** Build the Pardonlin boundary fence, its three Wicket gates and customs huts; push their colliders into boxes. */
@@ -154,10 +191,10 @@ export function buildWickets(scene: THREE.Scene, boxes: Box[]): void {
     { id: 'pl-warden-kepi', x: hx + 0.33, y: ledgeY + 0.16, z: ledgeZ, yaw: Math.PI - 0.5, scale: 0.8 },
   ];
 
-  // ---- The welcome board on the town side: PARDONLIN. Pardon? Its face to the east, to a gnome driving in -------------
-  const bx = -1406, bz = -21.4, byaw = Math.PI / 2;
+  // ---- The welcome board on the town side: PARDONLIN. Pardon? Its face north, to the road -------------
+  const bx = -1410, bz = -21.4, byaw = Math.PI; // faces the road (north): its old east face stood against the town fence and could not be read
   still.push({ id: 'pl-welcome-board', x: bx, y: heightAt(bx, bz), z: bz, yaw: byaw });
-  boxes.push({ minX: bx - 0.25, maxX: bx + 0.25, minZ: bz - 1.55, maxZ: bz + 1.55, h: heightAt(bx, bz) + 3.1 });
+  boxes.push({ minX: bx - 1.55, maxX: bx + 1.55, minZ: bz - 0.25, maxZ: bz + 0.25, h: heightAt(bx, bz) + 3.1 });
 
   // ---- The queue at the boom, Trellisdown side: two small cars on the verge, suitcases, travellers ------------------------
   for (const c of WICKET_CARS) {
@@ -179,6 +216,19 @@ export function buildWickets(scene: THREE.Scene, boxes: Box[]): void {
     { kind: 'banner', text: 'Leaving already?\nPardon.', x: bx, z: bz, yaw: byaw + Math.PI, y: 2.25, w: 2.5, h: 1.0 },
   ];
   scene.add(buildSignText(plates));
+
+  // R3-G2: topiary at the foot of the town side, one per bay (no signs; the planting is the break in the planks).
+  if (getPrefab('euro-topiary-lollipop')) {
+    const topiary: StaticPrefabPlacement[] = [];
+    for (const [a, b] of fenceRuns()) {
+      for (const t of fenceTopiary(a, b)) {
+        const p = { id: 'euro-topiary-lollipop', x: t.x, y: heightAt(t.x, t.z), z: t.z, yaw: 0 };
+        topiary.push(p);
+        boxes.push(...propColliders(p));
+      }
+    }
+    scene.add(buildStaticPrefabs(topiary, { lights: false, name: 'wicket-fence-topiary' }));
+  }
 
   // The baked travellers stand still in the queue: a round collider each, gnome height.
   for (const t of WICKET_QUEUE) placeRoundBox(boxes, t.x, t.z, 0.3, heightAt(t.x, t.z) + 1.5);

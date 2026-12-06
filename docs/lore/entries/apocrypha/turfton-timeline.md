@@ -5,7 +5,7 @@ kind: era
 tier: apocrypha
 setting: apocrypha
 era: now
-status: canon
+status: draft
 games: [gnome-theft-auto]
 aliases: [Turfton history]
 sources: [docs/lore/rulings.md, docs/design/gnome-theft-auto/world-lore.md, docs/lore/entries/apocrypha/turfton-skyway.md]

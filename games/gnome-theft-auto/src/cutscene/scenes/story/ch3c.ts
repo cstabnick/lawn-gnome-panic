@@ -181,7 +181,7 @@ export const TUNDRA_OUTRO: SceneScript = {
     // 7. Button: the lamp, the Stone beneath it, and the title. The next act's breath, not the threat.
     cut({ kind: 'cut', pos: up(266.5, 45.5, 1.0), look: up(TABLE[0], TABLE[1], 0.9), fov: 38 }),
     { do: 'sfx', id: 'creak', at: 'lamp', gain: 0.3, async: true },
-    { do: 'title', text: 'END OF CHAPTER 3' },
+    { do: 'title', text: 'END OF ACT III' },
     { do: 'wait', s: 3 },
     { do: 'title', text: null },
     { do: 'wait', s: 1.2 },

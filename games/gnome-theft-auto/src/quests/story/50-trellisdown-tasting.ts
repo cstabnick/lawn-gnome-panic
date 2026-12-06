@@ -7,7 +7,7 @@
 // at a guarded side table under the terrace awning, where the open ledger waits to be photographed (inspect), with Vesper in
 // the same frame (he has met the player before: at the diner and the penthouse). Then the player slips out past Chicory at the
 // gate. The ledger room was never built, so the tasting spills onto the terrace and the forecourt (the outline's fallback): the
-// hall is walked, the ledger is read outside. The waiter's black and white is worn in the scenes only. Scenes:
+// hall is walked, the ledger is read outside. The tray is carried in play too (each objective's `wear`: hand). Scenes:
 // cutscene/scenes/story/m50-trellisdown-tasting.ts.
 import { brief, call, type StoryFile } from './kit';
 
@@ -31,6 +31,7 @@ export const STORY: StoryFile = {
       objectives: [
         {
           kind: 'visit',
+          wear: { hand: 'tasting-tray' },
           text: "Drive west to Trellisdown and pull up at Brassknock Manor's gate",
           at: [-1150, -24],
           radius: 7,
@@ -38,6 +39,7 @@ export const STORY: StoryFile = {
         },
         {
           kind: 'visit',
+          wear: { hand: 'tasting-tray' },
           text: "Go in by the waiters' side door and carry a tray through the tasting hall",
           at: [1.6, 3.2],
           radius: 2.6,
@@ -47,6 +49,7 @@ export const STORY: StoryFile = {
         },
         {
           kind: 'checkpoints',
+          wear: { hand: 'tasting-tray' },
           text: "Slip along the forecourt behind Chicory's lantern to the side table under the awning, before he comes round again",
           points: [
             { at: [-1176, 12], radius: 4, label: "The west path's end: Chicory's lantern is crossing the forecourt" },
@@ -59,6 +62,7 @@ export const STORY: StoryFile = {
         },
         {
           kind: 'inspect',
+          wear: { hand: 'tasting-tray' },
           text: "Photograph the Countess's ledger, open on the guarded side table under the terrace awning",
           verb: 'Photograph',
           points: [
@@ -75,6 +79,7 @@ export const STORY: StoryFile = {
         },
         {
           kind: 'visit',
+          wear: { hand: 'tasting-tray' },
           text: 'Slip out of the gate past Chicory Snips',
           at: [-1150, -12.5],
           radius: 3.5,

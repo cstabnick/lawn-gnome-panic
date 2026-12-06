@@ -1,5 +1,5 @@
 // Pardonlin's walk-in rooms (E30), defined at import time with defineInterior (interiors/). app.ts imports this once.
-// Two small stories: Cafe Pardon on Teacup Row (nobody has been served since Tuesday) and the Radio Adagio foyer and
+// Two small stories: Cafe Pardon on Teacup Row (nobody has been served since the soup) and the Radio Adagio foyer and
 // studio in the Opera Hall (the broadcast is live, just slowly). Lore: docs/roadmaps/gta-batch-3/E30-pardonlin-town.md.
 import * as THREE from 'three';
 import { getPrefab } from '@lawn/prefabs';
@@ -155,7 +155,7 @@ defineInterior({
     kit.sign('THIS QUEUE FORMED BY HABIT.\nPLEASE JOIN IT.', -6.95, 1.9, -1.6, Math.PI / 2, { w: 1.5, h: 0.6, bg: 0xf5f0e1, fg: 0x263238 });
     kit.window(-6.95, 1.8, Math.PI / 2, 1.4, 1.0, 1.2);
 
-    // --- The back corner: two regulars, one espresso, since Tuesday -----------------------------------------------------------
+    // --- The back corner: two regulars, one espresso, since breakfast -----------------------------------------------------------
     const corner = kit.put('euro-cafe-table', -5.4, 3.6, 0);
     const stackTop = saucerTower(kit, -5.4, 3.6, topOf(corner), 12);
     putIf(kit, 'pl-espresso-cup', -5.4, 3.6, 0, { y: stackTop, solid: false });

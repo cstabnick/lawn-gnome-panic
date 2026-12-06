@@ -2,8 +2,8 @@
 // act IV. Coming in: the Flock, the moles and Dame Peony are all at Hedgeworth for the test, and the crew holds the
 // other three parts (power, guidance, money). Tonight the fourth part, the Grand Combine's cutting deck, is tested on
 // Peony's course, and nothing the crew has can stop it.
-// - p1 Tee Time (day, then dusk): Peony hands the player a caddy bib in the scene (worn there only, G11#6: the
-//   objectives promise no disguise) for Vesper's backers' gala; caddy the
+// - p1 Tee Time (day, then dusk): Peony hands the player a caddy bib in the scene, and the player wears the caddie towel
+//   on the neck in play too (the objectives' `wear`) for Vesper's backers' gala; caddy the
 //   Countess's bag down to the first tee, then overhear Vesper and the Countess at the terrace rail ("a straight line
 //   through the ninth"; the Countess flinches at "vines").
 // - p2 Mow Line (dusk): the deck wakes behind the hedge in the middle of the course; moles first (Tumblesoil's family
@@ -54,6 +54,7 @@ const QUESTS: readonly QuestDef[] = [
     objectives: [
       {
         kind: 'visit',
+        wear: { neck: 'caddie-towel' },
         text: "Caddy the Countess's bag across the terrace and down to the first tee",
         at: [-1078, 481],
         radius: 4,
@@ -62,6 +63,7 @@ const QUESTS: readonly QuestDef[] = [
       },
       {
         kind: 'inspect',
+        wear: { neck: 'caddie-towel' },
         text: 'Stand by the terrace rail with the bag and overhear Vesper and the Countess',
         verb: 'Overhear',
         holdSeconds: 3,

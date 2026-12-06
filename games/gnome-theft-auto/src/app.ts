@@ -15,6 +15,7 @@ import { createLookGovernor, forEachBulkStep, forEachStep, timingFor } from './l
 import { createCasings } from './casings';
 import { KEYS, isTyping } from './keys';
 import { registerAction } from './ui/actions';
+import { fpHiddenBody, syncFpBody } from './firstPerson';
 import { getFirstPersonPref, setFirstPersonPref } from './viewPrefs';
 import {
   BAIL_MIN_ALTITUDE, BIOME_NAMES, CULVERT_PORTALS, DEFAULT_LOOK, GUNS, GUN_ORDER, HEAT, MOWER_TINTS, PAY_N_GLAZE, VEHICLE_SHOT_DAMAGE, PLAYER, CRACK_LINES, RUNOVER_LINES, SIDE_VALVE, STEAL_LINES, VIEW, CRACKED_TEXT, TESSIE, TAXI,
@@ -118,7 +119,7 @@ import { markLoaded, reportCrash } from './crashReport';
 import { speedFraction } from './sound/engineModel';
 import { createTraffic } from './traffic';
 import type { BiomeId, Blip, CameraMode, Driver, HudRoute, Npc, Vehicle, VehicleKind } from './types';
-import { beginMount, doorsOf, stepMount, type MountSeq } from './mount';
+import { beginMount, doorsOf, mountKindOf, stepMount, type MountSeq } from './mount';
 import {
   collideVehicles, createVehicle, damageVehicle, dropMulchSlick, explodeVehicle, hopLowrider, repaintVehicle,
   repairVehicle, setDamageHook, setDoorOpen, setVehicleHeadlights, stepKnock, stepVehicle, syncVehicleMesh, updateMulchSlicks, beginVehicleFrame,
@@ -514,7 +515,7 @@ function weatherFrame(dt: number, x: number, z: number, exposed: boolean): void 
   const on = isWeatherEnabled();
   const look = WEATHER_LOOK[w.kind];
   const onMap = Math.abs(camera.position.x) < WORLD_HALF + 200 && Math.abs(camera.position.z) < WORLD_HALF + 200;
-  atmosphere?.setWeatherLook(on && onMap ? weatherOvercast(w.kind, w.intensity) : 0, on && onMap ? look.mist * w.intensity : 0);
+  atmosphere?.setWeatherLook(on && onMap ? weatherOvercast(w.kind, w.intensity) : 0, on && onMap ? look.mist * w.intensity : 0, on && onMap ? w.kind : 'clear', w.intensity);
   weatherView.update(dt, camera, w, { night: atmosphere?.nightFactor() ?? 0, tier: quality.tier, visible: on && onMap });
   weatherAch.update({ dt, weather: w, enabled: on, exposed: exposed && onMap });
 }
@@ -878,6 +879,8 @@ const quests = createQuests({
   },
   unlock(id) { void achievements.unlock(id); },
   play(sfx) { play(sfx); },
+  // A quest objective's disguise (its `wear`) goes on the player's own gnome while the objective is active.
+  wear(wear) { player.setDisguise?.(wear); },
   player,
   vehicles,
   watch,
@@ -1955,6 +1958,7 @@ const EYE_FOOT = gnomeHeight > 0 ? FP_EYE.foot * gnomeHeight : FP_EYE.footFallba
 const EYE_SEATED = gnomeHeight > 0 ? FP_EYE.seated * gnomeHeight : FP_EYE.seatedFallback;
 const eyePos = new THREE.Vector3();
 let fpHid = false;
+let fpBodyHid: Vehicle | null = null;
 let scopeWasUp = false;
 function firstPersonAllowed(): boolean {
   return !cutscene.active && !chase.showroomActive && !mount && deathT <= 0 && !player.airborne && !player.ragdolling
@@ -2883,6 +2887,7 @@ function frameBody(now: number): void {
   // Hide our own gnome while first person is on, and restore only what we hid.
   if (fp && !fpHid && player.model.object.visible) { player.model.object.visible = false; fpHid = true; }
   else if (!fp && fpHid) { if (deathT <= 0) player.model.object.visible = true; fpHid = false; }
+  fpBodyHid = syncFpBody(fpBodyHid, fpHiddenBody(fp, v));
   chase.update(timing.camDt, target, v ? v.yaw : player.yaw, mode, inp, world, { boost: !!v?.boostActive, airborne: stuntRes.airborne, eye: fp ? eyePos : undefined, size: v ? vehicleFrame(v.object, v.spec.radius) : undefined });
   // The birding scope takes the camera to the gnome's eye; the chase camera follows its aim so the view stays when it comes down.
   const scopeAim = birding.applyCamera(dt);
@@ -3056,14 +3061,16 @@ const aimHold = startParams.has('aimhold');
   }
 }
 if (startParams.has('mount')) {
-  const kind = startParams.get('mount') || 'ride-on';
+  const asked = startParams.get('mount') || 'ride-on';
+  const kind = mountKindOf(asked);
+  if (kind !== asked) console.warn(`[gta] ?mount=${asked} is not a vehicle kind; using ride-on`);
   const at = startParams.get('mountat')?.split(',').map(Number).filter(Number.isFinite);
   const spot = at && at.length >= 2 ? { x: at[0], z: at[1], yaw: at[2] ?? 0 } : null;
   let m: Vehicle | undefined = spot
     ? vehicles.find((x) => x.kind === kind && x.driver === 'none')
     : vehicles.find((x) => x.kind === kind) ?? vehicles.find((x) => x.kind === 'ride-on');
   if (spot && !m) {
-    m = createVehicle(scene, kind as VehicleKind, spot.x, spot.z, spot.yaw);
+    m = createVehicle(scene, kind, spot.x, spot.z, spot.yaw);
     vehicles.push(m);
   }
   if (spot && m) {

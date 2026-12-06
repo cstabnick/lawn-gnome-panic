@@ -1,6 +1,8 @@
 // Downtown Turfton's named towers: who owns each one and how it looks. One row per landmark; the tower is found by the
 // block it stands in and its slot there (world.ts placeTowers), never by build order. Each id has a lore entry at
 // docs/lore/entries/apocrypha/<id>.md. Thorne Tower is built by world.ts (buildThorneTower) and is not listed here.
+// A row only shows up if its block gets towers: the park blocks (parks/blocks.ts) and the special sites build none, so the
+// Tattler Building stands in the Kiln-Shield block (a built Park & Arts block) and tattler.test.ts checks it is built.
 import { FACADE } from './facadeAtlas';
 import { SIGN } from './signAtlas';
 import type { LandmarkTower, TowerSpec } from './types';
@@ -15,7 +17,7 @@ export const LANDMARKS: readonly LandmarkTower[] = [
     },
   },
   {
-    id: 'snail-mail-sorting-tower', name: 'Snail-Mail Sorting Tower', owner: 'Snail-Mail Express', blockX: -90, blockZ: -30, slot: 1, poi: false,
+    id: 'snail-mail-sorting-tower', name: 'Snail-Mail Sorting Tower', owner: 'Snail-Mail Express', blockX: -90, blockZ: 30, slot: 0, poi: false,
     style: {
       silhouette: 'setback', facade: FACADE.BRICK, facadeTint: 0xffffff, trim: 0xf2e4c6, band: 0x2c5e7a, ribs: false,
       balconies: false, crown: 'clock', accent: 0x2c5e7a, lobby: 'shops', awning: 0x2c5e7a, weathering: 'none',
@@ -23,7 +25,7 @@ export const LANDMARKS: readonly LandmarkTower[] = [
     },
   },
   {
-    id: 'tattler-building', name: 'The Tattler Building', owner: 'The Turfton Tattler', blockX: -90, blockZ: 30, slot: 0, poi: true,
+    id: 'tattler-building', name: 'The Tattler Building', owner: 'The Turfton Tattler', blockX: -90, blockZ: -30, slot: 1, poi: true,
     style: {
       silhouette: 'box', facade: FACADE.BRICK_WEATHERED, facadeTint: 0xffffff, trim: 0xd8cbb0, band: 0, ribs: false,
       balconies: false, crown: 'water-tank', accent: 0x6b4a2e, lobby: 'shops', awning: 0x2f5d3a, weathering: 'stains',

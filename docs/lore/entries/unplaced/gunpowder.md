@@ -17,7 +17,7 @@ Coarse black powder, ground from charcoal, sulphur and saltpetre by a society th
 Dead Grid has no gnomes, so this section is empty: the people of the grid say it themselves.
 
 ## The truth
-Made only at a chemical works, which needs chemistry known: learned by chemists at work, or found by luck (R-286). Level and republic do not gate it. Powder is stock, counted per faction like food and water, and it is spent on ammo canisters. It is kept dry and away from fire; a damp keg is a loss, not a delay.
+Made only at a chemical works, which needs chemistry known: learned by chemists at work, or found by luck (R-291). Level and republic do not gate it. Powder is stock, counted per faction like food and water, and it is spent on ammo canisters. It is kept dry and away from fire; a damp keg is a loss, not a delay.
 
 ## In the games
 - Dead Grid: a faction's gunpowder stock, shown in the society table's Stock column as "Powder". It is made by the chemical works in the Industry column ("Chem").

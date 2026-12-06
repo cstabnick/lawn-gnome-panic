@@ -5,7 +5,7 @@ kind: concept
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Code 404-B, Section 12-C]
 sources: [docs/design/gnome-theft-auto/story.md, docs/lore/entries/apocrypha/cress-caliper.md]

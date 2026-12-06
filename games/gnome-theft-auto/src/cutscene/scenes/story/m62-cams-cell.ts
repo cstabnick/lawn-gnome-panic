@@ -9,6 +9,7 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, spot, up } from './kit';
+import { CAM_VEST_LOOK } from '../../cast';
 
 const LOCK = 'cams-lockup';
 
@@ -56,7 +57,7 @@ export const CAMS_CELL_INTRO: SceneScript = {
     waive: [{ code: 'speaker-run', match: 'juniper', why: 'a one-sided phone call: the other end of the line is the player, who is the camera and is never heard' }],
   },
   actors: [
-    { id: 'cam', preset: 'turncoat cam', name: 'Turncoat Cam', held: null, at: up(CAM_SIT.at[0], CAM_SIT.at[1], BUNK_LIFT), yaw: CAM_SIT.yaw },
+    { id: 'cam', preset: 'turncoat cam', name: 'Turncoat Cam', look: CAM_VEST_LOOK, held: null, at: up(CAM_SIT.at[0], CAM_SIT.at[1], BUNK_LIFT), yaw: CAM_SIT.yaw },
     { id: 'juniper', preset: 'juniper', held: null, at: JUNIPER.at, yaw: JUNIPER.yaw },
   ],
   props: [{ id: 'broom-lean', prefab: 'broom', at: up(BROOM_AT[0], BROOM_AT[1], 0), size: 1.2, by: 'h' }],
@@ -122,7 +123,7 @@ export const CAMS_CELL_MID: SceneScript = {
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/cams-cell-mid.md', kind: 'arrival' },
   actors: [
     { id: 'player', player: true, held: null, at: P_GAP.at, yaw: P_GAP.yaw },
-    { id: 'cam', preset: 'turncoat cam', name: 'Turncoat Cam', held: 'folded-map', at: CAM_STAND.at, yaw: CAM_STAND.yaw },
+    { id: 'cam', preset: 'turncoat cam', name: 'Turncoat Cam', look: CAM_VEST_LOOK, held: 'folded-map', at: CAM_STAND.at, yaw: CAM_STAND.yaw },
   ],
   props: [{ id: 'broom-lean', prefab: 'broom', at: up(BROOM_AT[0], BROOM_AT[1], 0), size: 1.2, by: 'h' }],
   steps: [
@@ -190,7 +191,7 @@ export const CAMS_CELL_OUTRO: SceneScript = {
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/cams-cell-outro.md', kind: 'outro' },
   actors: [
     { id: 'player', player: true, held: null, at: P_OUT.at, yaw: P_OUT.yaw },
-    { id: 'cam', preset: 'turncoat cam', name: 'Turncoat Cam', held: null, at: CAM_STAND.at, yaw: CAM_STAND.yaw },
+    { id: 'cam', preset: 'turncoat cam', name: 'Turncoat Cam', look: CAM_VEST_LOOK, held: null, at: CAM_STAND.at, yaw: CAM_STAND.yaw },
   ],
   vehicles: [{ id: 'ride', kind: 'ride-on', from: 'player', at: RIDE.at, yaw: RIDE.yaw }],
   props: [{ id: 'broom-lean', prefab: 'broom', at: up(BROOM_AT[0], BROOM_AT[1], 0), size: 1.2, by: 'h' }],
@@ -251,7 +252,7 @@ export const CAMS_CELL_OUTRO_LEFT: SceneScript = {
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/cams-cell-outro-left.md', kind: 'outro' },
   actors: [
     { id: 'player', player: true, held: null, at: P_OUT.at, yaw: towards(P_OUT.at, [120.6, -90]) },
-    { id: 'cam', preset: 'turncoat cam', name: 'Turncoat Cam', held: 'broom', at: CAM_STAND.at, yaw: CAM_STAND.yaw },
+    { id: 'cam', preset: 'turncoat cam', name: 'Turncoat Cam', look: CAM_VEST_LOOK, held: 'broom', at: CAM_STAND.at, yaw: CAM_STAND.yaw },
     { id: 'watch-a', name: 'Lockup Watch', look: WATCH_LOOK, held: 'hoa-clipboard', hz: 90, hidden: true, at: [120.4, -84], yaw: 0 },
     { id: 'watch-b', name: 'Lockup Watch', look: WATCH_LOOK, held: null, hz: 88, hidden: true, at: [121.6, -83], yaw: 0 },
   ],

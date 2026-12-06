@@ -1628,7 +1628,7 @@ Mabel sends newcomers to them.
 ## R-280
 
 **Question:** What does Turncoat Cam wear, and when does he wear the HOA's colours (G10#11)?
-**Ruling:** Cam wears the bible's look: a drab olive cap, no beard and a rust-brown Side-Valve work apron over his shirt, broom in hand. The HOA's beige valet vest is worn only at the Patio Gate in #21 and in every scene from #35 on. This replaces the earlier note that his preset was a pale cap and a tan shirt.
+**Ruling:** Cam wears the bible's look: a drab olive cap, no beard and a rust-brown Side-Valve work apron over his shirt, broom in hand. The HOA's beige valet vest is worn only at the Patio Gate in #21 and in every scene from #35 on. In the epilogue he wears the apron again. This replaces the earlier note that his preset was a pale cap and a tan shirt.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
 **Why:** R1 editorial review FX22 (G10#11): porcelain white and HOA beige from the prologue gave the act II betrayal away by costume, and made the vest at the Patio Gate no change at all.
 
@@ -1659,21 +1659,56 @@ Mabel sends newcomers to them.
 
 ## R-284
 
+**Question:** What does the Thymes look like through the Jardin (D62, G2#4, G2#9): a mossy bank, or something more formal?
+**Ruling:** The Jardin's stretch (from the Source to the first town quay, about z -540) is a formal canal: a stone coping at lawn level, a dark wall face down to the water (1.8 m below), clipped turf to the coping, no railings, and a low balustrade only either side of the landing where the parterre's cross axis (z -720) meets the water. A line of stepping stones crosses the channel there, each just proud of the water, and the sign at the landing says THE STONES ARE FOR THE JARDIN (a gnome says it, Sylvie Pierrepont). The river avenue is open at the cross axis, so the stones look straight up the lime walk to the parterre. This replaces the "low mossy bank" of the Thymes entry for the Jardin; the stretch after the town keeps the mossy bank.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D62): from the river the Jardin read as lawn and tree rows, and the water as a flat strip with a few rocks.
+
+## R-285
+
+**Question:** What fills the Old Town blocks that no lane cuts (D60, G2#2), and who quarrels in the laundry court?
+**Ruling:** Each is a shared courtyard laid in gravel or worn setts, shut from the street by a bone-stone garden wall with one gate left ajar: the washing court behind the Rue A (a pump, benches, bikes against the walls, pots on the steps), the bicycle court (every bike locked to another bike, a bird bath) and the draughts court off the Rue Haute (a table, two cups and a game nobody won). In the washing court two neighbours, Clothilde Peglin and Ysolde Hemming, have strung two lines across each other and each claims the one sock that hangs on both; each has pinned a notice (since March; since before March). It is a quarrel in the same key as Greta Clothespeg's on the Left Bank, and neither is winning.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D60): the Old Town blocks the lanes miss were bare lawn with generated trees; the lore already promised shared courtyards and a laundry quarrel nobody is winning.
+
+## R-286
+
+**Question:** What fills the Left Bank blocks between the Rue Ouest and the Boulevard (D60, G2#2): lawn with a bench, or something owned?
+**Ruling:** Walled backyards, three to five to a block, each a different neighbour's own corner: a vegetable plot in rows with a scarecrow; an espaliered pear against the dividing wall with a shed and its water butt; a table laid for one under a vine (the second chair turned to the wall); a painter's easel facing the chair of a sitter who left; a hammock; a boules court with a disputed score; a compost heap with a notice (do not feed after noon); a bird bath that three neighbours pretend is theirs; a bicycle for sale (wheels extra). The street edge is a bone-stone garden wall with coping, and in each block one gate is left ajar so a passer-by on the pavement can glimpse a yard. Low stone walls divide the yards, each with a gap for the gravel path.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D60): the blocks no lane cuts read as lawn with a bench; the Left Bank is the arty, poorer, louder bank, so its blocks are a patchwork of private little worlds.
+
+## R-287
+
+**Question:** How does the giant bucket read as a bucket (D63, G3#5), and what happens to the second Winkle on the strand (G3 N8)?
+**Ruling:** The bucket's rim is a continuous galvanised tin wall about 3-4 m proud of the sand in two 144-degree arcs either side of the coast spur, with a rolled pale lip, rib bands and two lug ears with rings on the lip at the middle where the handle's feet hook in; the 12 m gaps north and south are the road cuts. The Tall One's spade shows a broad blade and a D-grip. The rock-pool naturalist is renamed **Cockle Pennant** (entry `cockle-pennant`), so the strand has one Winkle (Winkle Dunmore, R-249). Dunelow's village deckchair board now reads "DECKCHAIRS: ON THE BEACH / Falling over included" and points at the beach stand. Marram rings the Spokewheel bell three times at the top of the turn while m43 is active, as her habit says (the barges). The pier tour step is reworded "Wave off the Hat Watch nosing about Bilge's gangplank" (no patrol boat is added). Bilge's outro: "At the foot of my own bed, the whole time."
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX07 (D63, G3 N8, N9, N11, G3#17 b, G3#31): the bucket read as a hoop over two kerbs; two Winkles shared one beach; the bell habit and the m43 step disagreed.
+
+## R-288
+
+**Question:** Which names and statuses does the round-2 hygiene pass fix (G10 N1, G5 N2, G6 N2, G10#27, G12#16)?
+**Ruling:** (1) The #62 lockup guard is **Shim** (Grommet stays the act I HOA enforcer). (2) The hunters' camps in the north highlands and on the south shore are **Mugwort's Shack** (260, -1440) and **Sneezewort's Tent** (1210, 1060); Eyebright and Knapweed are the quad students only (amends R-272). (3) **Old Burdock Benchley** is **Old Benchley** (alias kept); Burdock is the Head Ranger Burdock Haybright and the speedway's Burdock. (4) "Tuesday" is kept for the Flock, Cam's code, the prologue, the folly and Teacup Quays' chemist; the other uses moved to other days or times, about three per region (D25). (5) Status pass: an entry that lists `gnome-theft-auto` is `canon` when its name, id or an alias appears in the game's source (`npm run lore` now fails on a draft that does); seven entries that FX24 flipped with no such evidence (grape-dew, reeves-minutes, turfton-gazetteer, turfton-parks, turfton-timeline, turfton-transit, watch-house) go back to `draft`.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX09 (GR1, D25): two characters shared a name three times, the Tuesday gag had become a tic, and 346 entries the game uses still said draft.
+
+## R-289
+
 **Question:** Which factions can run a chemical works (gunpowder) or a metal works (ammo canisters) in Dead Grid?
-**Ruling:** Chemical works and metal works can be run only by a faction at level 3 or higher, or by a faction in a republic. Below that, the industry stays off the society table and its stock stays at zero. *Superseded by R-286.*
+**Ruling:** Chemical works and metal works can be run only by a faction at level 3 or higher, or by a faction in a republic. Below that, the industry stays off the society table and its stock stays at zero. *Superseded by R-291.*
 **Applies to:** dead-grid.  **Date:** 2026-12-06.
 **Why:** The E4 industry roadmap (docs/roadmaps/dead-grid-features.md) needs an industrial tier for gunpowder and ammo; the faction level is the tier the kernel already tracks, so the lore and the code name the same gate.
 
-## R-285
+## R-290
 
 **Question:** What does taming mean in Dead Grid, who can do it, and which faction does a handler belong to (E5b)?
 **Ruling:** Only an animal can be tamed, and only by a handler: a human with the handler skill. A wild animal does not follow anyone. A tamed animal belongs to the faction that tamed it and keeps to that faction's base. A handler belongs to the faction that owns their home base; if the base falls, the handler counts for no one. The society table shows each faction's tamed animals and handlers.
 **Applies to:** dead-grid.  **Date:** 2026-12-06.
 **Why:** The E5 taming roadmap (docs/roadmaps/dead-grid-features.md) needs a profession and an ownership rule before the kernel can count tamed animals; the home base is the owner the kernel already tracks, so handlers and their base share one faction.
 
-## R-286
+## R-291
 
-**Question:** What gates a chemical works or a metal works in Dead Grid, and how does a faction learn chemistry or metallurgy (replacing R-284)?
+**Question:** What gates a chemical works or a metal works in Dead Grid, and how does a faction learn chemistry or metallurgy (replacing R-289)?
 **Ruling:** Chemical and metal works need a known process: research by dedicated chemists or engineers, or a rare lucky find. Level and republic no longer gate them. Research runs 0 to 100 per process, and a process is known once its research is full. Superseded R-284.
 **Applies to:** dead-grid.  **Date:** 2026-12-06.
 **Why:** The kernel research and specialist epics track the process and the people behind it, so the lore names the same gate the code uses instead of the faction level.

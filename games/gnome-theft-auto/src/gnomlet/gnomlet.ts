@@ -110,7 +110,9 @@ border-radius:9px;background:#e8453c;font:800 11px/18px system-ui,sans-serif;tex
 #gta-gnomlet .gnl-ring{outline:3px solid #7cf0ff;outline-offset:1px;border-radius:10px;}
 #gta-gnomlet .gnl-tip{font-size:11px;font-weight:400;opacity:.6;text-align:center;margin-top:14px;}
 @media (max-height:500px){#gta-gnomlet .gnl-tab{height:100%;width:min(100%,960px);border-width:6px;border-radius:20px;}
-#gta-gnomlet .gnl-bar{min-height:44px;}#gta-gnomlet .gnl-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));}#gta-gnomlet .gnl-app{min-height:76px;}#gta-gnomlet .gnl-ic{width:44px;height:44px;font-size:24px;}}
+#gta-gnomlet .gnl-bar{min-height:44px;}#gta-gnomlet .gnl-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));}#gta-gnomlet .gnl-app{min-height:76px;}#gta-gnomlet .gnl-ic{width:44px;height:44px;font-size:24px;}
+/* G9 N9: the short landscape screen cuts the groups off; a fade sticks to its bottom edge as the scroll cue (it rests on the padding at the end). */
+#gta-gnomlet .gnl-screen::after{content:'';display:block;position:sticky;bottom:-14px;height:16px;margin-top:-16px;background:linear-gradient(transparent,rgba(18,33,38,.92));pointer-events:none;}}
 ${KIT_CSS}${TABLET_CSS}`;
 
 let instance: Gnomlet | null = null;

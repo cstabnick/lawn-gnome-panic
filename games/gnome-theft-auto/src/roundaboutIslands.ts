@@ -230,8 +230,8 @@ function potMonument(scene: THREE.Scene, rb: Roundabout, R: number, boxes: Box[]
   const scale = 1.8;
   const yaw = Math.PI; // faces north, toward the Teacup Row approach
   monument(scene, 'pl-empty-plinth', rb, yaw, scale, boxes);
-  const [px, pz] = ahead(rb.x, rb.z, yaw, (0.85 + 0.07) * scale - 0.04);
-  scene.add(buildSignText([{ kind: 'plaque', text: 'PLACE DU POT\n(Pot Not Included)', x: px, z: pz, yaw, y: 0.78 * scale, w: 1.6, h: 0.62 }]));
+  const [px, pz] = ahead(rb.x, rb.z, yaw, (0.85 + 0.07) * scale - 0.03); // the plate (+0.06) sits 0.03 proud of the brass
+  scene.add(buildSignText([{ kind: 'plaque', text: 'PLACE DU POT\n(Pot Not Included)', x: px, z: pz, yaw, y: 0.78 * scale, w: 2.7, h: 1.1 }]));
   for (const deg of [45, 135, 225, 315]) {
     const r = (deg * Math.PI) / 180;
     place(scene, 'boxwood-ball', rb.x + Math.cos(r) * R * 0.58, rb.z + Math.sin(r) * R * 0.58, 0, boxes);

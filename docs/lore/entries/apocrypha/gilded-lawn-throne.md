@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Lawn-Throne, Vesper's throne]
 sources: [docs/design/gnome-theft-auto/story.md, docs/design/gnome-theft-auto/story-outline.md, docs/lore/rulings.md#r-167]

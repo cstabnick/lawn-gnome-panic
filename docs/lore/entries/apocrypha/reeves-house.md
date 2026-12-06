@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Yarrow's house, the reeve's house, the reeve's house on the square]
 sources: [games/gnome-theft-auto/src/homes/data.ts, games/gnome-theft-auto/src/outskirts/town.ts, docs/lore/rulings.md#r-154, docs/lore/rulings.md#r-180]

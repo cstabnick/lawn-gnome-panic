@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-165]
 related: [turfton-skyway, the-underspanners, local-404-union-hall, hogweed-sprocket, hogweeds-workshop, the-chute, underspan-manifesto-wall, underspan-scrap-heap, the-roost, the-updraft]

@@ -129,7 +129,7 @@ export function installCourt(deps: CourtDeps, opts?: CourtOpts): Court {
       deps.economy.earn(swish ? PICKUP.swishAcorns : PICKUP.winAcorns, 'Drainpipe Court');
       text = swish
         ? `You beat Swish ${h}-${a}. He gives the stake back. He asked properly.`
-        : `You and Pansy win ${h}-${a}. Old Burdock chalks it up.`;
+        : `You and Pansy win ${h}-${a}. Old Benchley chalks it up.`;
     } else {
       text = swish
         ? 'Swish keeps the court. Bring a spare.'

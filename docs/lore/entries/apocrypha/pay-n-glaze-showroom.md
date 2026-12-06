@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [packages/prefabs/src/catalog/gta-glaze-stage.ts]
 related: [pay-n-glaze, pay-n-glaze-sprays, pay-n-glaze-wheel-shop, pay-n-glaze-trimmings]

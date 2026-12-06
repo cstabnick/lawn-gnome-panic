@@ -17,7 +17,7 @@ Taming is the slow work of getting a wild animal to stay. A handler with a base 
 Dead Grid has no gnomes, so this section is empty: the people of the grid say it themselves.
 
 ## The truth
-Only animals can be tamed, and only by a handler (R-285). A wild animal does not follow anyone; a tamed one stays near its owner's base and does not wander off. The tamed count is kept per faction.
+Only animals can be tamed, and only by a handler (R-290). A wild animal does not follow anyone; a tamed one stays near its owner's base and does not wander off. The tamed count is kept per faction.
 
 ## In the games
 - Dead Grid: the society table's Industry column shows each faction's "Tamed" count, the animals that belong to it, next to its "Handlers" count (`tamed` and `handlers` on the faction snapshot in `games/dead-grid/src/sim/bridge.ts`).

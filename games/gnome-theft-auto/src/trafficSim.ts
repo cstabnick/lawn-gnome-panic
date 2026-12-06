@@ -1,7 +1,7 @@
 // Wide-area traffic: cars off-screen are "ghosts" that drive the road graph cheaply (no three.js, no DOM). A ghost follows
 // the same errands as a live driver (errands.ts), slows behind the car ahead, parks for a visit, and is only ever placed
 // where no viewer can see it (spots). traffic.ts wires these in; this file is pure maths, unit-tested headless.
-import { TRAFFIC } from './config';
+import { TRAFFIC, VEHICLES } from './config';
 import { freshErrand, nextLeg, placeNodes, type Errand, type ErrandWorld } from './errands';
 import type { RoadNode, VehicleKind } from './types';
 import { canDrive } from './roundabouts';
@@ -85,6 +85,14 @@ export function laneT(g: SimGraph, from: number, to: number, x: number, z: numbe
   const d = segDir(g, from, to);
   return clamp((x - a.x) * d.x + (z - a.z) * d.z, 0, d.len);
 }
+
+/** A real vehicle a ghost must not drive through: the player's car, or any stopped or abandoned one (not an NPC driver: those have a live ghost). */
+export interface Obstacle { x: number; z: number; radius: number }
+
+/** How far ahead (metres) a ghost looks for an obstacle. */
+const OBSTACLE_LOOK = 45;
+/** Comfortable braking (m/s^2) a ghost plans with when it sees an obstacle. */
+const OBSTACLE_BRAKE = 6;
 
 export interface Ghost {
   id: number;
@@ -171,7 +179,7 @@ function setPose(g: SimGraph, gh: Ghost): void {
 /** One non-live ghost's step: parking, speed, movement along the road, then its pose. `snap` holds the start-of-frame t and speed. */
 function advanceGhost(
   gh: Ghost, dt: number, g: SimGraph, groups: ReadonlyMap<string, Ghost[]>,
-  snap: ReadonlyMap<Ghost, { t: number; speed: number }>, rand: () => number,
+  snap: ReadonlyMap<Ghost, { t: number; speed: number }>, rand: () => number, obstacles: readonly Obstacle[] = [],
 ): void {
   if (gh.dwellT > 0) {
     gh.dwellT -= dt;
@@ -218,12 +226,29 @@ function advanceGhost(
     if (gap < TRAFFIC.ghostGap) target = 0;
     else if (gap < TRAFFIC.ghostGap + 10) target = Math.min(target, lead.speed);
   }
+  // A real car dead ahead in the lane (the player's, or one left standing): slow to stop short of it, never reach it.
+  let room = Infinity;
+  if (obstacles.length > 0) {
+    const gr = VEHICLES[gh.kind].radius;
+    const sinY = Math.sin(gh.yaw);
+    const cosY = Math.cos(gh.yaw);
+    for (const o of obstacles) {
+      const dx = o.x - gh.x;
+      const dz = o.z - gh.z;
+      const fwd = dx * sinY + dz * cosY;
+      if (fwd <= 0 || fwd > OBSTACLE_LOOK) continue;
+      if (Math.abs(-dx * cosY + dz * sinY) >= gr + o.radius * 0.65 + 0.3) continue;
+      room = Math.min(room, Math.max(0, fwd - (gr + o.radius + 1)));
+    }
+    if (room < Infinity) target = Math.min(target, Math.sqrt(2 * OBSTACLE_BRAKE * room));
+  }
   gh.speed = gh.speed < target
     ? Math.min(target, gh.speed + 3 * dt)
     : Math.max(target, gh.speed - 8 * dt);
 
   let t = gh.t + gh.speed * dt;
   if (lead !== null) t = Math.max(me.t, Math.min(t, me.t + lead.gap - TRAFFIC.ghostGap * 0.5));
+  if (room < Infinity) t = Math.max(me.t, Math.min(t, me.t + room));
   let segLen = len;
   for (let i = 0; i < 4 && t >= segLen; i++) {
     t -= segLen;
@@ -244,7 +269,7 @@ function advanceGhost(
 }
 
 /** Advance every non-live ghost by dt (see the algorithm). */
-export function stepGhosts(ghosts: Ghost[], dt: number, g: SimGraph, rand: () => number = Math.random): void {
+export function stepGhosts(ghosts: Ghost[], dt: number, g: SimGraph, rand: () => number = Math.random, obstacles: readonly Obstacle[] = []): void {
   // Off-screen ghosts ignore the traffic-hat wardens (only live cars near the player stop for them), but their step is the
   // one per-frame tick traffic always makes, so it keeps the wardens' clock (trafficDirectors.ts).
   advanceDirectorClock(dt);
@@ -258,7 +283,7 @@ export function stepGhosts(ghosts: Ghost[], dt: number, g: SimGraph, rand: () =>
     else groups.set(key, [gh]);
   }
   for (const gh of ghosts) {
-    if (!gh.live) advanceGhost(gh, dt, g, groups, snap, rand);
+    if (!gh.live) advanceGhost(gh, dt, g, groups, snap, rand, obstacles);
   }
   const k = 1 - Math.exp(-6 * dt);
   for (const gh of ghosts) {

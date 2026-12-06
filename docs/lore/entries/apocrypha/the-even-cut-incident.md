@@ -5,7 +5,7 @@ kind: event
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Even Cut]
 sources: [docs/design/gnome-theft-auto/story.md]

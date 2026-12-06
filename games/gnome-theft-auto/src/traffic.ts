@@ -31,7 +31,7 @@ import { canDrive, onRing, ringById, type Roundabout } from './roundabouts';
 import { directorAt, directorSpeedCap, nowSeconds } from './trafficDirectors';
 import {
   createGhost, hiddenFromAll, lanePose, laneT, pickSpot, placeGhost, simGraph, stepGhosts, targetPopulation,
-  type Ghost, type Spot, type Viewer,
+  type Ghost, type Obstacle, type Spot, type Viewer,
 } from './trafficSim';
 import { createTrafficImpostors, type ImpostorPose } from './trafficImpostors';
 import type { RoadNode, Traffic, TrafficView, Vehicle, VehicleKind, World } from './types';
@@ -1011,13 +1011,22 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
       if (d) { g.from = d.from; g.to = d.to; g.t = laneT(graph, d.from, d.to, v.x, v.z); }
       g.x = v.x; g.z = v.z; g.yaw = v.yaw; g.speed = Math.max(0, v.speed);
     }
-    stepGhosts(ghosts, dt, graph);
+    // Real cars with no NPC driver (the player's, parked or abandoned ones) are solid to the off-screen cars: they queue behind them.
+    const obstacles: Obstacle[] = [];
+    for (const v of vehicles) {
+      if (v.driver === 'npc' || v.spec.flies || v.spec.boat || v.exploded) continue;
+      obstacles.push({ x: v.x, z: v.z, radius: v.spec.radius });
+    }
+    stepGhosts(ghosts, dt, graph, Math.random, obstacles);
 
     // Live <-> ghost: far live cars go back to ghosts; the nearest ghosts in the ring come to life (up to maxLive).
     for (const g of ghosts) {
       if (!g.live) continue;
       const v = vehicleOf.get(g.id)!;
-      if (Math.hypot(v.x - px, v.z - pz) > TRAFFIC.liveRadiusOut) dematerialize(g, v, vehicles);
+      if (Math.hypot(v.x - px, v.z - pz) <= TRAFFIC.liveRadiusOut) continue;
+      // Not while it touches another car (the player's parked one): as a ghost it would sit inside it.
+      if (vehicles.some((o) => o !== v && Math.hypot(o.x - v.x, o.z - v.z) < v.spec.radius + o.spec.radius)) continue;
+      dematerialize(g, v, vehicles);
     }
     let live = 0;
     for (const g of ghosts) if (g.live) live++;

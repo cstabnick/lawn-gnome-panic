@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the manifesto, the board of posters]
 sources: [games/gnome-theft-auto/src/societies/config.ts, games/gnome-theft-auto/src/societies/underspan/build.ts, docs/lore/rulings.md#r-165]

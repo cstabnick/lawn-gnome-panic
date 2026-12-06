@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Capwood's Ring, the fairy ring]
 sources: [games/gnome-theft-auto/src/capwood/spots.ts, games/gnome-theft-auto/src/capwood/forestPlan.ts, docs/lore/rulings.md#r-192]

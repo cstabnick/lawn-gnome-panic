@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the snow-plough markers, the plough poles]
 sources: [games/gnome-theft-auto/src/mountainRoutes/brimGapPlan.ts, docs/lore/rulings.md#r-231]

@@ -24,10 +24,10 @@ export const PATH_WIDTH = 46;
 export const TOWER_RADIUS = 20;
 
 export const ECONOMY = {
-  startAcorns: 650,
+  startAcorns: 500,
   startLives: 100,          // Seed Packets
   acornsPerPop: 1,          // per layer popped
-  waveBonusBase: 100,       // acorns at the end of wave n: waveBonusBase + n
+  waveBonusBase: 50,       // acorns at the end of wave n: waveBonusBase + n
   sellRefund: 0.7,          // fraction of everything spent on the tower
 } as const;
 
@@ -56,13 +56,13 @@ export interface DrifterDef {
 }
 
 export const DRIFTERS: Record<DrifterTier, DrifterDef> = {
-  0: { tier: 0, name: 'Red Drifter', color: 0xe53935, speed: 70, hp: 1, radius: 13, children: null, slowable: 1 },
-  1: { tier: 1, name: 'Blue Drifter', color: 0x1e88e5, speed: 90, hp: 1, radius: 14, children: { tier: 0, count: 1 }, slowable: 1 },
-  2: { tier: 2, name: 'Green Drifter', color: 0x43a047, speed: 110, hp: 1, radius: 15, children: { tier: 1, count: 1 }, slowable: 1 },
-  3: { tier: 3, name: 'Yellow Drifter', color: 0xfdd835, speed: 150, hp: 1, radius: 15, children: { tier: 2, count: 1 }, slowable: 1 },
-  4: { tier: 4, name: 'Pink Drifter', color: 0xf06292, speed: 170, hp: 1, radius: 16, children: { tier: 3, count: 1 }, slowable: 1 },
-  5: { tier: 5, name: 'Drifter Bunch', color: 0xab47bc, speed: 60, hp: 6, radius: 24, children: { tier: 4, count: 4 }, slowable: 0.6 },
-  6: { tier: 6, name: 'The Big Float', color: 0xb0bec5, speed: 30, hp: 200, radius: 42, children: { tier: 5, count: 4 }, slowable: 0.25 },
+  0: { tier: 0, name: 'Red Drifter', color: 0xe53935, speed: 85, hp: 1, radius: 13, children: null, slowable: 1 },
+  1: { tier: 1, name: 'Blue Drifter', color: 0x1e88e5, speed: 115, hp: 1, radius: 14, children: { tier: 0, count: 1 }, slowable: 1 },
+  2: { tier: 2, name: 'Green Drifter', color: 0x43a047, speed: 145, hp: 1, radius: 15, children: { tier: 1, count: 1 }, slowable: 1 },
+  3: { tier: 3, name: 'Yellow Drifter', color: 0xfdd835, speed: 190, hp: 1, radius: 15, children: { tier: 2, count: 1 }, slowable: 1 },
+  4: { tier: 4, name: 'Pink Drifter', color: 0xf06292, speed: 220, hp: 1, radius: 16, children: { tier: 3, count: 1 }, slowable: 1 },
+  5: { tier: 5, name: 'Drifter Bunch', color: 0xab47bc, speed: 70, hp: 10, radius: 24, children: { tier: 4, count: 4 }, slowable: 0.6 },
+  6: { tier: 6, name: 'The Big Float', color: 0xb0bec5, speed: 35, hp: 250, radius: 42, children: { tier: 5, count: 4 }, slowable: 0.25 },
 };
 
 /** Total hits needed to clear a drifter and everything inside it; also the Seed Packets lost when it leaks. */

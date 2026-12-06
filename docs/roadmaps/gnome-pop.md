@@ -289,3 +289,11 @@ export function createGameAchievements(ui: HTMLElement | null): GameAchievements
 ## Out of scope
 Every other file in games/gnome-pop; other games' achievements.
 ~~~~
+
+## After epic 1 (planner)
+
+- Balance pass with a headless greedy bot (places 12 gnomes in a fixed order, then upgrades): the first tuning was won with
+  no leaks by a bot that never upgraded past level 1. Now: start 500 acorns, wave bonus 50 + wave, faster Drifters,
+  Bunch hp 10, Big Float hp 250. A bot that upgrades to level 2 wins with 99 lives; one that stops at level 1 loses
+  to The Big Float in wave 20.
+- Landscape phones: the HUD puts the wave controls first and drops the shop blurbs under 520 px height, so nothing needs scrolling.

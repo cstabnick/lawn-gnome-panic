@@ -108,6 +108,20 @@ const CSS = `
   .gp-hud .gp-sel-actions { flex-direction: row; }
   .gp-hud .gp-sel-actions button { flex: 1 1 0; }
 }
+
+/* Landscape phone (short screen): wave controls first, 2-column shop without blurbs, so nothing needs scrolling */
+@media (orientation: landscape) and (max-height: 520px) {
+  .gp-hud { gap: 6px; padding: 6px; }
+  .gp-hud .gp-controls { order: -1; }
+  .gp-hud .gp-stats { order: -2; }
+  .gp-hud .gp-shop { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .gp-hud .gp-tower { padding: 4px 6px; gap: 6px; }
+  .gp-hud .gp-tower-name { font-size: 13px; }
+  .gp-hud .gp-tower-blurb { display: none; }
+  .gp-hud .gp-btn-primary { min-height: 44px; font-size: 16px; }
+  .gp-hud .gp-sel-actions { flex-direction: row; flex-wrap: wrap; }
+  .gp-hud .gp-sel-actions button { flex: 1 1 0; }
+}
 `;
 
 function ensureStyle(): void {

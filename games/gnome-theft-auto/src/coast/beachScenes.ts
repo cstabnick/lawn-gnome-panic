@@ -34,7 +34,7 @@ export const BEACH_FOLK: readonly AmbientGnomeDef[] = [
     bubble: 'The boat comes up when it comes up. I only push the winch.',
   },
   {
-    id: 'coast-beach-winkle', name: 'Winkle Pennant',
+    id: 'coast-beach-winkle', name: 'Cockle Pennant',
     x: -852, z: 1165.2, yaw: 1.2,
     look: { hat: 0xf0c030, shirt: 0xd05a7a, pants: 0x2f5d8a },
     bubble: 'I have named all the crabs. They have not agreed to the names.',

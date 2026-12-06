@@ -688,6 +688,7 @@
 | [Chief Hydra Pumpwell](entries/apocrypha/hydra-pumpwell.md) | apocrypha (draft) |  | Chief of the Turfton Volunteer Fire Brigade. She wears a brass helmet and believes no fire should be allowed to finish. She keeps a saucer out for Asphalt. |
 | [Chrome-Knuckle Cass](entries/apocrypha/chrome-knuckle-cass.md) | apocrypha |  | Foreman of the Pay 'n' Glaze custom shop in Turfton. Her knuckles are chrome-plated, or very well polished; nobody has asked which. She hands out client... |
 | [Clara](entries/apocrypha/clara-porcelain.md) | apocrypha (draft) | Clara of Mossy Wood | A finely cracked porcelain gnome hiding inside a hollow log near Mossy Wood's boarded-up porch, organizing midnight escapes for fellow Tall House refugees. |
+| [Cockle Pennant](entries/apocrypha/cockle-pennant.md) | apocrypha (draft) |  | The child-sized naturalist at the rock pool on the western strand: yellow hat, pink shirt, who has named every crab and been refused by every crab. |
 | [Commandant Sodwell](entries/apocrypha/commandant-sodwell.md) | apocrypha (draft) | Sodwell, Briar Sodwell | Commandant of the Neatline: black hat, red coat, a voice like gravel in a bucket. He built the Metal Gnome to walk over every fence on the street at dawn... |
 | [Commander Diggs](entries/apocrypha/commander-diggs.md) | apocrypha (draft) | Diggs, Commander | Olive-capped hardliner commanding Fort Sandpit's Spade Guard, who has spent fifteen sun-baked years guarding a flying mower nobody is legally cleared to... |
 | [Commissaire Aurelie Fonce](entries/apocrypha/aurelie-fonce.md) | apocrypha (draft) |  | The Commissaire who licenses and runs La Boucle de Pardonlin: navy hat, white blouse, spectacles. She authorises races in triplicate and stamps handshakes. |
@@ -879,7 +880,6 @@
 | [Wilmot Dunlin](entries/apocrypha/wilmot-dunlin.md) | apocrypha | Wilmot | A bothy-dweller at Eelwick who is quite certain the stone heron lying in the reeds is only resting. |
 | [Wind-Sock Wally](entries/apocrypha/wind-sock-wally.md) | apocrypha (draft) | Wally | Ancient, sun-bleached gnome in a leather aviator cap sitting in a folding lawn chair at the end of the Desert Airfield runway with binoculars and a clipboard. |
 | [Winkle and Agatha Dunmore](entries/apocrypha/winkle-and-agatha-dunmore.md) | apocrypha (draft) | Winkle Dunmore, Agatha Dunmore | The couple at the coin telescope: he in a blue hat and glasses who has never been this close to the sea he lives next to, she in a gold hat who has counted... |
-| [Winkle Pennant](entries/apocrypha/winkle-pennant.md) | apocrypha (draft) |  | The child-sized naturalist at the rock pool on the western strand: yellow hat, pink shirt, who has named every crab and been refused by every crab. |
 
 ### faction
 

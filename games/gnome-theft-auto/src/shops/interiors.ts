@@ -19,6 +19,10 @@ export const SHOP_DOORS = {
 let gunCounter: () => void = () => {};
 export function setGunCounter(fn: () => void): void { gunCounter = fn; }
 
+/** What the counter does at Pay 'n' Glaze: app.ts binds it to the same coat/finish sheet the bay opens. */
+let glazeCounter: (() => void) | null = null;
+export function setGlazeCounter(fn: () => void): void { glazeCounter = fn; }
+
 /** Say a line through the interior toast channel. */
 function say(name: string, line: string): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('gta:interior-say', { detail: { name, line } }));
@@ -94,8 +98,11 @@ defineInterior({
 
     staffAt(kit, 'pay-n-glaze', 0.8, -2.7, -1.0);
     kit.spot({
-      id: 'glaze-bay-note', x: -1.6, z: -0.8, prompt: 'Ask about a coat',
-      run: () => say(staffOf('pay-n-glaze').name, 'Drive into the bay for a coat, hon. I do not paint what I cannot see.'),
+      id: 'glaze-counter', x: -1.6, z: -0.8, prompt: 'Order a coat or finish at the counter',
+      run: () => {
+        if (glazeCounter) glazeCounter();
+        else say(staffOf('pay-n-glaze').name, 'Drive into the bay for a coat, hon. I do not paint what I cannot see.');
+      },
     });
   },
 });

@@ -17,7 +17,7 @@ export interface RegionTiles {
   originX: number; // rx*1024 (world tiles)
   originY: number; // ry*1024 (world tiles)
   tile: Uint8Array; elevation: Uint8Array; water: Uint8Array; roadCond: Uint8Array; // each size*size, index y*size+x, region-local
-  lots: Lot[]; // REGION-LOCAL x,y; only lots lying wholly inside the region
+  lots: Lot[]; // LOCAL x,y. A lot is listed by the chunk/region holding its TOP-LEFT tile; it may extend past the edge (x+w > size).
   trees: TreeInst[];
   herds: HerdHint[];
 }
@@ -29,4 +29,4 @@ export const Cell = { Void: 0, Floor: 1, Wall: 2, Door: 3, Window: 4 } as const;
 export type CellKind = (typeof Cell)[keyof typeof Cell];
 
 export interface FloorPlan { lotId: number; w: number; h: number /* TILES */; cellsPerTile: 4; cells: Uint8Array /* (w*4)*(h*4), index cy*(w*4)+cx */; rooms: Room[] }
-export interface OpenWorldState { world: MacroWorld; rx: number; ry: number; region: RegionTiles }
+export interface OpenWorldState { world: MacroWorld; rx: number; ry: number; region: RegionTiles; window: { originX: number; originY: number } }

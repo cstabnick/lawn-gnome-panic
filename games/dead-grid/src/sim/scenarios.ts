@@ -90,7 +90,7 @@ function normaliseOpenWorldFields(p: SimParams): void {
   }
   if (p.worldRegions !== undefined) {
     if (typeof p.worldRegions === 'number' && Number.isFinite(p.worldRegions)) {
-      p.worldRegions = Math.min(16, Math.max(2, Math.round(p.worldRegions)));
+      p.worldRegions = Math.min(64, Math.max(2, Math.round(p.worldRegions)));
     } else {
       delete p.worldRegions;
     }

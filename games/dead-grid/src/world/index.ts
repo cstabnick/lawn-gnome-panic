@@ -11,4 +11,6 @@ export { sampleTerrain } from './terrain';
 export { placeTrees } from './flora';
 export { placeHerds } from './fauna';
 export { planBuilding } from './interiors/planner';
-export { materializeRegion, pickStartRegion, regionOfWorldTile } from './materialize';
+export { materializeRegion, materializeChunk, pickStartRegion, regionOfWorldTile } from './materialize';
+export * from './spatial';
+export * from './stream';

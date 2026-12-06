@@ -4,9 +4,9 @@ import { makeRng, mixSeed, type Rng } from './rng';
 import { terrainField } from './noise';
 import { buildRoadGraph } from './roads';
 import { Biome } from './tiles';
+import { buildNodeGrid, gridAdd, nodesNearPoint, type NodeGrid } from './spatial';
 import type { MacroWorld, SettlementKind, SettlementNode, WorldSpec } from './types';
 
-const MAX_NODES = 400;
 const EDGE_MARGIN = 80;
 const ATTEMPTS = 60;
 
@@ -21,7 +21,7 @@ const RADIUS: Record<SettlementKind, [number, number]> = {
 function placeNode(
   spec: WorldSpec,
   size: number,
-  nodes: SettlementNode[],
+  grid: NodeGrid,
   radius: number,
   rng: Rng,
 ): { x: number; y: number } | null {
@@ -31,7 +31,10 @@ function placeNode(
     const f = terrainField(spec, x, y);
     if (f.elev < f.waterLevel + 0.06) continue;
     let ok = true;
-    for (const n of nodes) {
+    // Any node that could conflict lies within this centre distance; the exact test below decides.
+    const reach = Math.ceil((grid.maxRadius + radius) * 1.6 + 24);
+    for (const id of nodesNearPoint(grid, x, y, reach)) {
+      const n = grid.nodes[id];
       const need = (n.radius + radius) * 1.6 + 24;
       const dx = n.x - x;
       const dy = n.y - y;
@@ -45,19 +48,10 @@ function placeNode(
   return null;
 }
 
-function classifyBiome(elev: number, moisture: number, waterLevel: number): number {
-  if (elev < waterLevel) return Biome.WATER;
-  if (elev > 0.79) return Biome.MOUNTAIN;
-  if (elev > 0.65) return Biome.HILLS;
-  if (moisture > 0.58 && elev < waterLevel + 0.1) return Biome.SWAMP;
-  if (moisture > 0.54) return Biome.FOREST;
-  return Biome.GRASS;
-}
-
-export function buildMacroWorld(spec: WorldSpec): MacroWorld {
+/** Settlement node placement (Poisson-disk style). Draws only from `rng`. */
+export function placeSettlementNodes(spec: WorldSpec, rng: Rng): SettlementNode[] {
   const R = spec.regions;
   const size = R * 1024;
-  const rng = makeRng(mixSeed(spec.seed, 0xa11ce));
 
   // Largest kinds first, so they get room before the small ones fill in.
   const counts: Array<[SettlementKind, number]> = [
@@ -69,14 +63,31 @@ export function buildMacroWorld(spec: WorldSpec): MacroWorld {
   ];
 
   const nodes: SettlementNode[] = [];
+  const grid = buildNodeGrid(nodes);
   for (const [kind, count] of counts) {
     const [lo, hi] = RADIUS[kind];
-    for (let i = 0; i < count && nodes.length < MAX_NODES; i++) {
+    for (let i = 0; i < count; i++) {
       const radius = Math.round(rng.range(lo, hi));
-      const p = placeNode(spec, size, nodes, radius, rng);
-      if (p) nodes.push({ id: nodes.length, x: p.x, y: p.y, kind, radius });
+      const p = placeNode(spec, size, grid, radius, rng);
+      if (p) gridAdd(grid, { id: nodes.length, x: p.x, y: p.y, kind, radius });
     }
   }
+  return nodes;
+}
+
+function classifyBiome(elev: number, moisture: number, waterLevel: number): number {
+  if (elev < waterLevel) return Biome.WATER;
+  if (elev > 0.79) return Biome.MOUNTAIN;
+  if (elev > 0.65) return Biome.HILLS;
+  if (moisture > 0.58 && elev < waterLevel + 0.1) return Biome.SWAMP;
+  if (moisture > 0.54) return Biome.FOREST;
+  return Biome.GRASS;
+}
+
+export function buildMacroWorld(spec: WorldSpec): MacroWorld {
+  const R = spec.regions;
+  const rng = makeRng(mixSeed(spec.seed, 0xa11ce));
+  const nodes = placeSettlementNodes(spec, rng);
 
   const regionBiome = new Uint8Array(R * R);
   const offsets: Array<[number, number]> = [

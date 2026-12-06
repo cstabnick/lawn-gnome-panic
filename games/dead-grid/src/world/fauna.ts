@@ -5,7 +5,8 @@ import { T } from './tiles';
 import { hash2, makeRng, mixSeed } from './rng';
 
 const CELL = 16;
-const MAX_HERDS = 64;
+/** Herd cap and quotas are for a 1024-tile region; they scale with the chunk's area. */
+const REF_AREA = 1024 * 1024;
 const MIN_GAP = 3; // cells that must lie between two chosen herds
 
 const SPECIES_DEER = 0;
@@ -55,7 +56,20 @@ export function placeHerds(w: MacroWorld, out: RegionTiles): void {
   // Stable pseudo-random order: by score, ties broken by position and species.
   candidates.sort((a, b) => a.score - b.score || a.cy - b.cy || a.cx - b.cx || a.species - b.species);
 
-  const quota: Record<0 | 1 | 2, number> = { 0: QUOTA[0], 1: QUOTA[1], 2: QUOTA[2] };
+  const scale = (size * size) / REF_AREA;
+  const maxHerds = Math.max(1, Math.round(64 * scale));
+  const quota: Record<0 | 1 | 2, number> = {
+    0: Math.max(1, Math.round(QUOTA[0] * scale)),
+    1: Math.max(1, Math.round(QUOTA[1] * scale)),
+    2: Math.max(1, Math.round(QUOTA[2] * scale)),
+  };
+  // Rounding can push the quota sum above the cap: trim the largest quota until it fits.
+  while (quota[0] + quota[1] + quota[2] > maxHerds) {
+    let big: 0 | 1 | 2 = 0;
+    if (quota[1] > quota[big]) big = 1;
+    if (quota[2] > quota[big]) big = 2;
+    quota[big]--;
+  }
   const chosen: Candidate[] = [];
   const gapOk = (c: Candidate): boolean => {
     for (const o of chosen) {
@@ -67,7 +81,7 @@ export function placeHerds(w: MacroWorld, out: RegionTiles): void {
   // Pass 1 honours the species quotas; pass 2 fills any remaining slots with any allowed species.
   for (const enforceQuota of [true, false]) {
     for (const c of candidates) {
-      if (chosen.length >= MAX_HERDS) break;
+      if (chosen.length >= maxHerds) break;
       if (chosen.includes(c)) continue;
       if (enforceQuota && quota[c.species] <= 0) continue;
       if (!gapOk(c)) continue;

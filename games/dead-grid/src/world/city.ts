@@ -35,7 +35,7 @@ export function layoutCity(w: MacroWorld, nodeId: number): CityLayout {
     const ny = towardA ? p[3] : p[m - 3];
     const dx = nx - cx;
     const dy = ny - cy;
-    const len = Math.hypot(dx, dy);
+    const len = Math.sqrt(dx * dx + dy * dy);
     if (len === 0) continue;
     const ex = clamp(Math.round(cx + (dx / len) * r), sq.x0, sq.x1 - 1);
     const ey = clamp(Math.round(cy + (dy / len) * r), sq.y0, sq.y1 - 1);
@@ -137,7 +137,7 @@ export function layoutCity(w: MacroWorld, nodeId: number): CityLayout {
     if (!clear(p)) continue;
     const lotCx = p.x + p.w / 2;
     const lotCy = p.y + p.h / 2;
-    const d = r > 0 ? Math.hypot(lotCx - cx, lotCy - cy) / r : 0;
+    const d = r > 0 ? Math.sqrt((lotCx - cx) * (lotCx - cx) + (lotCy - cy) * (lotCy - cy)) / r : 0;
     lots.push({
       id: nodeId * 100000 + k,
       x: p.x,

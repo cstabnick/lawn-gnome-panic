@@ -4,7 +4,9 @@ import type { MacroWorld, RegionTiles, TreeInst } from './types';
 import { T } from './tiles';
 import { hash2, mixSeed } from './rng';
 
-const MAX_TREES = 90000;
+/** Tree cap for a 1024-tile region; scaled by the chunk's area. */
+const REF_TREES = 90000;
+const REF_AREA = 1024 * 1024;
 const ELEV_PINE = 120;
 
 /** One pass per biome: the tile id it targets, its jitter cell size, and the acceptance probability. */
@@ -36,6 +38,7 @@ export function placeTrees(w: MacroWorld, out: RegionTiles): void {
   const trees: TreeInst[] = [];
   out.trees = trees;
   const base = mixSeed(w.spec.seed, out.originX, out.originY, 7);
+  const maxTrees = Math.round(REF_TREES * (size * size) / REF_AREA);
 
   for (const pass of PASSES) {
     const c = pass.cell;
@@ -46,7 +49,7 @@ export function placeTrees(w: MacroWorld, out: RegionTiles): void {
     const cells = Math.ceil(size / c);
     for (let cy = 0; cy < cells; cy++) {
       for (let cx = 0; cx < cells; cx++) {
-        if (trees.length >= MAX_TREES) return;
+        if (trees.length >= maxTrees) return;
         const x = cx * c + Math.floor(hash2(cx, cy, sx) * c);
         const y = cy * c + Math.floor(hash2(cx, cy, sy) * c);
         if (x >= size || y >= size) continue;

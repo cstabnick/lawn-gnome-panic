@@ -27,6 +27,20 @@ describe('visibleLots', () => {
   });
 });
 
+describe('visibleLots past the window edge', () => {
+  it('keeps a lot that sticks out past x=1024 when the view covers its inside', () => {
+    const edge = lot(5, 1000, 100, 60, 20);
+    expect(visibleLots([edge], 900, 0, 1024, 300).map((l) => l.id)).toEqual([5]);
+  });
+
+  it('skips lots entirely outside the view and never throws on them', () => {
+    const outside = lot(6, 1100, 100, 40, 40);
+    const inside = lot(7, 10, 10, 20, 20);
+    expect(() => visibleLots([outside, inside], 0, 0, 1024, 1024)).not.toThrow();
+    expect(visibleLots([outside, inside], 0, 0, 1024, 1024).map((l) => l.id)).toEqual([7]);
+  });
+});
+
 describe('lotCacheKey', () => {
   it('is stable for the same lot', () => {
     expect(lotCacheKey(lot(7, 0, 0, 2, 2, 99))).toBe(lotCacheKey(lot(7, 5, 5, 3, 3, 99)));

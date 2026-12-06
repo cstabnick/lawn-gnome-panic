@@ -1,10 +1,11 @@
 // Road graph between settlement nodes: relative-neighbourhood edges plus a Kruskal spanning
 // tree, classed by endpoint kinds. Pure and deterministic (seeded rng only).
 import type { Rng } from './rng';
+import { buildNodeGrid, nearestK, nodesNearPoint } from './spatial';
 import type { MacroWorld, RoadClass, RoadEdge, SettlementNode, WorldSpec } from './types';
 
 const NEAR_K = 8;
-const WIDE_K = 16;
+const BUCKET = 1024; // world tiles per road bucket
 
 function isBig(kind: SettlementNode['kind']): boolean {
   return kind === 'city' || kind === 'military' || kind === 'industrial';
@@ -26,7 +27,7 @@ function makeEdge(nodes: SettlementNode[], a: number, b: number, rng: Rng): Road
   const B = nodes[b];
   const dx = B.x - A.x;
   const dy = B.y - A.y;
-  const len = Math.hypot(dx, dy);
+  const len = Math.sqrt(dx * dx + dy * dy);
   const px = -dy / len;
   const py = dx / len;
   const pts = new Int32Array(10);
@@ -43,29 +44,34 @@ function makeEdge(nodes: SettlementNode[], a: number, b: number, rng: Rng): Road
   return { a, b, cls: classOf(A, B), pts };
 }
 
-export function buildRoadGraph(nodes: SettlementNode[], _spec: WorldSpec, rng: Rng): RoadEdge[] {
+/**
+ * Where the neighbour lists and the lune test come from. The naive and the indexed builders
+ * differ only here; the candidate ordering, Kruskal widening and rng use are shared, so both
+ * return the same edges.
+ */
+interface GraphSource {
+  /** The min(k, n-1) nearest other nodes of every node, nearest first (ties by id). */
+  near(k: number): number[][];
+  /** True when no third node c is closer to both a and b than a and b are to each other. */
+  lune(a: number, b: number): boolean;
+}
+
+function buildFromSource(
+  nodes: SettlementNode[],
+  rng: Rng,
+  src: GraphSource,
+  d2: (i: number, j: number) => number,
+): RoadEdge[] {
   const n = nodes.length;
   if (n < 2) return [];
 
-  const dist = (i: number, j: number): number => Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
-
-  // Each node's neighbours, nearest first (ties broken by id).
-  const near: number[][] = [];
-  for (let i = 0; i < n; i++) {
-    const order: number[] = [];
-    for (let j = 0; j < n; j++) if (j !== i) order.push(j);
-    order.sort((p, q) => dist(i, p) - dist(i, q) || p - q);
-    near.push(order);
-  }
-
-  // Candidate pairs (a<b) from the k nearest of every node, sorted by length.
+  // Candidate pairs (a<b) from the lists of every node, sorted by squared length.
   const candidates = (k: number): Array<[number, number]> => {
+    const lists = src.near(k);
     const seen = new Set<number>();
     const list: Array<[number, number]> = [];
     for (let i = 0; i < n; i++) {
-      const take = k >= n - 1 ? near[i].length : Math.min(k, near[i].length);
-      for (let t = 0; t < take; t++) {
-        const j = near[i][t];
+      for (const j of lists[i]) {
         const lo = Math.min(i, j);
         const hi = Math.max(i, j);
         const key = lo * n + hi;
@@ -75,7 +81,7 @@ export function buildRoadGraph(nodes: SettlementNode[], _spec: WorldSpec, rng: R
         }
       }
     }
-    list.sort((p, q) => dist(p[0], p[1]) - dist(q[0], q[1]) || p[0] - q[0] || p[1] - q[1]);
+    list.sort((p, q) => d2(p[0], p[1]) - d2(q[0], q[1]) || p[0] - q[0] || p[1] - q[1]);
     return list;
   };
 
@@ -99,34 +105,106 @@ export function buildRoadGraph(nodes: SettlementNode[], _spec: WorldSpec, rng: R
 
   const chosen: Array<[number, number]> = [];
 
-  // Relative-neighbourhood graph over the nearest-8 candidates: keep a-b only if no node c
-  // is closer to both ends than they are to each other.
+  // Relative-neighbourhood graph over the nearest-8 candidates.
   for (const [a, b] of candidates(NEAR_K)) {
-    const dab = dist(a, b);
-    let keep = true;
-    for (let c = 0; c < n && keep; c++) {
-      if (c === a || c === b) continue;
-      if (Math.max(dist(a, c), dist(b, c)) < dab) keep = false;
-    }
-    if (keep) {
+    if (src.lune(a, b)) {
       chosen.push([a, b]);
       union(a, b);
     }
   }
 
-  // Kruskal: join the remaining components, widening the candidate set when needed.
-  for (const k of [NEAR_K, WIDE_K, n - 1]) {
+  // Kruskal: join the remaining components, widening k 8, 16, 32, ... until the last stage uses n-1.
+  for (let k = NEAR_K; ; k *= 2) {
+    const kk = Math.min(k, n - 1);
     if (components <= 1) break;
-    for (const [a, b] of candidates(k)) {
+    for (const [a, b] of candidates(kk)) {
       if (components <= 1) break;
       if (find(a) !== find(b)) {
         union(a, b);
         chosen.push([a, b]);
       }
     }
+    if (kk === n - 1) break;
   }
 
   return chosen.map(([a, b]) => makeEdge(nodes, a, b, rng));
+}
+
+/** Reference builder: O(N^2) neighbour lists and a full lune loop. Used by tests. */
+export function buildRoadGraphNaive(nodes: SettlementNode[], _spec: WorldSpec, rng: Rng): RoadEdge[] {
+  const n = nodes.length;
+  const d2 = (i: number, j: number): number => {
+    const dx = nodes[i].x - nodes[j].x;
+    const dy = nodes[i].y - nodes[j].y;
+    return dx * dx + dy * dy;
+  };
+
+  let full: number[][] | undefined;
+  const src: GraphSource = {
+    near(k: number): number[][] {
+      if (!full) {
+        full = [];
+        for (let i = 0; i < n; i++) {
+          const order: number[] = [];
+          for (let j = 0; j < n; j++) if (j !== i) order.push(j);
+          order.sort((p, q) => d2(i, p) - d2(i, q) || p - q);
+          full.push(order);
+        }
+      }
+      const take = Math.min(k, n - 1);
+      return full.map((l) => l.slice(0, take));
+    },
+    lune(a: number, b: number): boolean {
+      const dab = d2(a, b);
+      for (let c = 0; c < n; c++) {
+        if (c === a || c === b) continue;
+        if (Math.max(d2(a, c), d2(b, c)) < dab) return false;
+      }
+      return true;
+    },
+  };
+  return buildFromSource(nodes, rng, src, d2);
+}
+
+/** Same edges, same order, same rng draws as buildRoadGraphNaive, using the settlement grid. */
+export function buildRoadGraph(nodes: SettlementNode[], spec: WorldSpec, rng: Rng): RoadEdge[] {
+  const n = nodes.length;
+  if (n < 2) return [];
+  // The grid returns ids; with ids equal to indices (the world contract) they are array indices.
+  if (nodes.some((nd, i) => nd.id !== i)) return buildRoadGraphNaive(nodes, spec, rng);
+
+  const g = buildNodeGrid(nodes);
+  const d2 = (i: number, j: number): number => {
+    const dx = nodes[i].x - nodes[j].x;
+    const dy = nodes[i].y - nodes[j].y;
+    return dx * dx + dy * dy;
+  };
+
+  const cache = new Map<number, number[][]>();
+  const src: GraphSource = {
+    near(k: number): number[][] {
+      const kk = Math.min(k, n - 1);
+      let lists = cache.get(kk);
+      if (!lists) {
+        lists = [];
+        for (let i = 0; i < n; i++) lists.push(nearestK(g, i, kk));
+        cache.set(kk, lists);
+      }
+      return lists;
+    },
+    lune(a: number, b: number): boolean {
+      // A node closer to a than |ab| lies in the square of half-width ceil(|ab|) around a.
+      const A = nodes[a];
+      const dab = d2(a, b);
+      const r = Math.ceil(Math.sqrt(dab));
+      for (const c of nodesNearPoint(g, A.x, A.y, r)) {
+        if (c === a || c === b) continue;
+        if (Math.max(d2(a, c), d2(b, c)) < dab) return false;
+      }
+      return true;
+    },
+  };
+  return buildFromSource(nodes, rng, src, d2);
 }
 
 /** Visits every tile on a Bresenham line from (x0,y0) to (x1,y1). */
@@ -173,22 +251,88 @@ export function traceRoad(edge: RoadEdge, visit: (x: number, y: number) => void)
   if (count === 1) visit(p[0], p[1]);
 }
 
-/** Edges whose bounding box touches the inclusive world-tile rect. */
-export function roadsInRect(w: MacroWorld, x0: number, y0: number, x1: number, y1: number): RoadEdge[] {
+interface Bounds { minx: number; miny: number; maxx: number; maxy: number }
+
+function boundsOf(e: RoadEdge): Bounds {
+  const p = e.pts;
+  let minx = Infinity;
+  let miny = Infinity;
+  let maxx = -Infinity;
+  let maxy = -Infinity;
+  for (let i = 0; i < p.length; i += 2) {
+    if (p[i] < minx) minx = p[i];
+    if (p[i] > maxx) maxx = p[i];
+    if (p[i + 1] < miny) miny = p[i + 1];
+    if (p[i + 1] > maxy) maxy = p[i + 1];
+  }
+  return { minx, miny, maxx, maxy };
+}
+
+function overlaps(b: Bounds, x0: number, y0: number, x1: number, y1: number): boolean {
+  return b.maxx >= x0 && b.minx <= x1 && b.maxy >= y0 && b.miny <= y1;
+}
+
+/** Reference query: loops every road. */
+export function roadsInRectNaive(w: MacroWorld, x0: number, y0: number, x1: number, y1: number): RoadEdge[] {
   const out: RoadEdge[] = [];
   for (const e of w.roads) {
-    const p = e.pts;
-    let minx = Infinity;
-    let miny = Infinity;
-    let maxx = -Infinity;
-    let maxy = -Infinity;
-    for (let i = 0; i < p.length; i += 2) {
-      if (p[i] < minx) minx = p[i];
-      if (p[i] > maxx) maxx = p[i];
-      if (p[i + 1] < miny) miny = p[i + 1];
-      if (p[i + 1] > maxy) maxy = p[i + 1];
+    if (overlaps(boundsOf(e), x0, y0, x1, y1)) out.push(e);
+  }
+  return out;
+}
+
+interface RoadIndex {
+  bounds: Bounds[];
+  buckets: Map<string, number[]>; // "bx,by" -> edge indices, ascending
+}
+
+const roadIndexCache = new WeakMap<MacroWorld, RoadIndex>();
+
+function roadIndex(w: MacroWorld): RoadIndex {
+  let idx = roadIndexCache.get(w);
+  if (idx) return idx;
+  const bounds: Bounds[] = [];
+  const buckets = new Map<string, number[]>();
+  w.roads.forEach((e, i) => {
+    const b = boundsOf(e);
+    bounds.push(b);
+    if (!Number.isFinite(b.minx) || !Number.isFinite(b.miny)) return; // empty polyline: never matches
+    for (let bx = Math.floor(b.minx / BUCKET); bx <= Math.floor(b.maxx / BUCKET); bx++) {
+      for (let by = Math.floor(b.miny / BUCKET); by <= Math.floor(b.maxy / BUCKET); by++) {
+        const key = `${bx},${by}`;
+        let list = buckets.get(key);
+        if (!list) {
+          list = [];
+          buckets.set(key, list);
+        }
+        list.push(i);
+      }
     }
-    if (maxx >= x0 && minx <= x1 && maxy >= y0 && miny <= y1) out.push(e);
+  });
+  idx = { bounds, buckets };
+  roadIndexCache.set(w, idx);
+  return idx;
+}
+
+/** Edges whose bounding box touches the inclusive world-tile rect, in edge order. */
+export function roadsInRect(w: MacroWorld, x0: number, y0: number, x1: number, y1: number): RoadEdge[] {
+  if (![x0, y0, x1, y1].every(Number.isFinite)) return roadsInRectNaive(w, x0, y0, x1, y1);
+  const idx = roadIndex(w);
+  // Any edge overlapping the rect has a bucket range that meets the rect's bucket range.
+  const loX = Math.min(x0, x1);
+  const hiX = Math.max(x0, x1);
+  const loY = Math.min(y0, y1);
+  const hiY = Math.max(y0, y1);
+  const hits = new Set<number>();
+  for (let bx = Math.floor(loX / BUCKET); bx <= Math.floor(hiX / BUCKET); bx++) {
+    for (let by = Math.floor(loY / BUCKET); by <= Math.floor(hiY / BUCKET); by++) {
+      const list = idx.buckets.get(`${bx},${by}`);
+      if (list) for (const i of list) hits.add(i);
+    }
+  }
+  const out: RoadEdge[] = [];
+  for (const i of [...hits].sort((a, b) => a - b)) {
+    if (overlaps(idx.bounds[i], x0, y0, x1, y1)) out.push(w.roads[i]);
   }
   return out;
 }

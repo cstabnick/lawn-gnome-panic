@@ -1,3 +1,4 @@
+
 import {
   CHILD_MATURITY_AGE,
   ETHOS_NAMES,
@@ -25,6 +26,8 @@ import {
   saveScenario,
   type SavedScenario,
 } from '../sim/scenarios';
+import type { StreamStats } from '../world/stream/types';
+import { StreamPanel } from './streamPanel';
 
 export interface HistorySample {
   tick: number;
@@ -98,6 +101,15 @@ const SPEED_OPTIONS = [
 type GraphTab = 'populations' | 'social' | 'pd' | 'genetics' | 'resources' | 'nations';
 
 export class Hud {
+  /** Open World streaming stats card. `null` hides it (classic mode). */
+  setStreamStats(stats: StreamStats | null): void {
+    this.streamPanel.update(stats);
+  }
+  /** Status line under the stream card, e.g. 'Building world...'. An empty string clears it. */
+  setStatus(text: string): void {
+    this.streamPanel.setStatus(text);
+  }
+  private readonly streamPanel: StreamPanel;
   private readonly root: HTMLDivElement;
   private readonly statsEl: HTMLDivElement;
   private readonly speedBtns: HTMLButtonElement[] = [];
@@ -150,6 +162,7 @@ export class Hud {
     this.root = document.createElement('div');
     this.root.className = 'dg-root';
     uiParent.appendChild(this.root);
+    this.streamPanel = new StreamPanel(uiParent);
 
     // ---- Top Bar ----
     const topBar = document.createElement('div');
@@ -544,7 +557,7 @@ export class Hud {
     this.regionsSelect = document.createElement('select');
     this.regionsSelect.className = 'dg-select';
     this.regionsSelect.ariaLabel = 'Open World regions';
-    for (const n of [4, 8, 16]) {
+    for (const n of [4, 8, 16, 32, 64]) {
       const opt = document.createElement('option');
       opt.value = String(n);
       opt.textContent = `${n}×${n} Regions`;

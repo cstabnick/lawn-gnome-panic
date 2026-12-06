@@ -3,6 +3,7 @@ import type { MacroWorld, RegionTiles } from './types';
 import { T } from './tiles';
 import { placeTrees } from './flora';
 import { placeHerds } from './fauna';
+import { sampleTerrain } from './terrain';
 
 const SIZE = 1024;
 const ELIGIBLE = new Set<number>([T.GRASS, T.FOREST, T.HILL, T.SWAMP]);
@@ -172,5 +173,80 @@ describe('placeHerds', () => {
     placeTrees(w, r);
     placeHerds(w, r);
     expect(performance.now() - t0).toBeLessThan(400);
+  });
+});
+
+describe('chunk-sized nature (512 tiles)', () => {
+  const CHUNK = 512;
+  const cw: MacroWorld = {
+    spec: { seed: 77, regions: 4, regionSize: 1024, metersPerTile: 4, waterStyle: 0 },
+    nodes: [],
+    roads: [],
+    regionBiome: new Uint8Array(16),
+  };
+
+  function makeChunk(originX: number, originY: number): RegionTiles {
+    const r: RegionTiles = {
+      size: CHUNK,
+      originX,
+      originY,
+      tile: new Uint8Array(CHUNK * CHUNK),
+      elevation: new Uint8Array(CHUNK * CHUNK),
+      water: new Uint8Array(CHUNK * CHUNK),
+      roadCond: new Uint8Array(CHUNK * CHUNK),
+      lots: [],
+      trees: [],
+      herds: [],
+    };
+    sampleTerrain(cw, r);
+    return r;
+  }
+
+  it('places at most 16 herds on a 512 chunk', () => {
+    const r = makeChunk(512, 0);
+    placeTrees(cw, r);
+    placeHerds(cw, r);
+    expect(r.herds.length).toBeLessThanOrEqual(16);
+  });
+
+  it('is deterministic: two runs give deep-equal trees and herds', () => {
+    const a = makeChunk(512, 0);
+    const b = makeChunk(512, 0);
+    placeTrees(cw, a);
+    placeTrees(cw, b);
+    placeHerds(cw, a);
+    placeHerds(cw, b);
+    expect(b.trees).toEqual(a.trees);
+    expect(b.herds).toEqual(a.herds);
+  });
+
+  it('keeps every tree and herd inside [0,512)', () => {
+    const r = makeChunk(512, 0);
+    placeTrees(cw, r);
+    placeHerds(cw, r);
+    expect(r.trees.length).toBeGreaterThan(0);
+    for (const t of r.trees) {
+      expect(t.x).toBeGreaterThanOrEqual(0);
+      expect(t.x).toBeLessThan(CHUNK);
+      expect(t.y).toBeGreaterThanOrEqual(0);
+      expect(t.y).toBeLessThan(CHUNK);
+    }
+    for (const h of r.herds) {
+      expect(h.x).toBeGreaterThanOrEqual(0);
+      expect(h.x).toBeLessThan(CHUNK);
+      expect(h.y).toBeGreaterThanOrEqual(0);
+      expect(h.y).toBeLessThan(CHUNK);
+    }
+  });
+
+  it('different origins give different trees on the same tile pattern', () => {
+    const a = makeChunk(0, 0);
+    const b = makeChunk(512, 0);
+    a.tile.fill(T.FOREST);
+    b.tile.fill(T.FOREST);
+    placeTrees(cw, a);
+    placeTrees(cw, b);
+    expect(a.trees.length).toBeGreaterThan(0);
+    expect(b.trees).not.toEqual(a.trees);
   });
 });

@@ -59,7 +59,7 @@ describe('open world: scenario import compatibility', () => {
     });
     const { params } = importScenarioJson(json);
     expect(params.worldMode).toBe('open');
-    expect(params.worldRegions).toBe(16);
+    expect(params.worldRegions).toBe(64);
     expect(params.regionX).toBe(0);
     expect(params.regionY).toBe(2);
     expect(params.gridSize).toBe(1024);
@@ -141,4 +141,47 @@ describe('open world: loading a region', () => {
     expect(sim.openWorld!.rx).toBe(1);
     expect(sim.openWorld!.ry).toBe(1);
   });
+});
+
+describe('open world: streaming hooks', () => {
+  it('a worldRegions 8 reset records the window origin of the loaded region', async () => {
+    const sim = await createSim(2024, { ...OPEN_PARAMS, worldRegions: 8, regionX: 3, regionY: 5 });
+    expect(sim.openWorld!.window).toEqual({ originX: 3 * 1024, originY: 5 * 1024 });
+  });
+
+  it('every brush and disaster method fires onCommand once with its name and numbers', async () => {
+    const sim = await createSim(2024, OPEN_PARAMS);
+    const calls: Array<{ kind: string; args: number[] }> = [];
+    sim.onCommand = (kind, args) => calls.push({ kind, args });
+    const expected: Array<[string, () => void, number[]]> = [
+      ['brushSpawnZombies', () => sim.brushSpawnZombies(10, 11, 12, 13), [10, 11, 12, 13]],
+      ['brushSpawnHumans', () => sim.brushSpawnHumans(20, 21, 22, 23), [20, 21, 22, 23]],
+      ['brushSpawnAnimals', () => sim.brushSpawnAnimals(30, 31, 32, 33), [30, 31, 32, 33]],
+      ['brushAirdrop', () => sim.brushAirdrop(40, 41, 42), [40, 41, 42]],
+      ['brushClear', () => sim.brushClear(50, 51, 52), [50, 51, 52]],
+      ['disasterWildfire', () => sim.disasterWildfire(60, 61, 62), [60, 61, 62]],
+      ['brushExtinguish', () => sim.brushExtinguish(70, 71, 72), [70, 71, 72]],
+      ['disasterFlood', () => sim.disasterFlood(80, 81, 82), [80, 81, 82]],
+      ['disasterQuake', () => sim.disasterQuake(90, 91, 92), [90, 91, 92]],
+      ['disasterPlague', () => sim.disasterPlague(100, 101, 102), [100, 101, 102]],
+      ['disasterDrought', () => sim.disasterDrought(110, 111, 112), [110, 111, 112]],
+      ['brushPaintZone', () => sim.brushPaintZone(120, 121, 122, 9), [120, 121, 122, 9]],
+    ];
+    for (const [, call] of expected) call();
+    expect(calls.length).toBe(expected.length);
+    expected.forEach(([kind, , args], i) => {
+      expect(calls[i]).toEqual({ kind, args });
+    });
+  });
+
+  it('density reports the initial counts of the applied params', async () => {
+    const sim = await createSim(2024, OPEN_PARAMS);
+    expect(sim.density).toEqual({ humans: 600, zombies: 1500, animals: 300 });
+  });
+
+  it('a worldRegions 64 reset completes with a populated macro world', async () => {
+    const sim = await createSim(2024, { ...OPEN_PARAMS, worldRegions: 64, regionX: 0, regionY: 0 });
+    expect(sim.openWorld).not.toBeNull();
+    expect(sim.openWorld!.world.nodes.length).toBeGreaterThan(400);
+  }, 90000);
 });

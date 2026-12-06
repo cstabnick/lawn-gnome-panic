@@ -11,6 +11,13 @@ import { EconomyModal, type PriceSample } from './ui/economyModal';
 import { Hud, type HistorySample } from './ui/hud';
 import { OptimizerModal } from './ui/optimizerModal';
 import { WorldMap } from './ui/worldMap';
+import { WindowStreamer } from './sim/streamer';
+import { createChunkSource } from './world/stream/chunkSource';
+import { createChunkStore } from './world/stream/store';
+import type { ChunkSource, ChunkStore } from './world/stream/types';
+
+/** Open World regions from which a reset is slow enough to show a status line first. */
+const BUILD_STATUS_REGIONS = 16;
 
 declare global {
   interface Window {
@@ -96,12 +103,47 @@ async function main(): Promise<void> {
     },
   });
 
-  // Sizes the viewport to the sim and hands it the loaded Open World region (null in classic).
+  // Streaming state for the loaded Open World (null in classic).
+  let source: ChunkSource | null = null;
+  let store: ChunkStore | null = null;
+  let streamer: WindowStreamer | null = null;
+
+  // Sizes the viewport to the sim, hands it the loaded Open World region (null in classic) and
+  // rebuilds the chunk source, store and window streamer for the new world.
   const afterReset = (): void => {
     viewport.syncWorldSize(sim.gridW, sim.gridH);
     viewport.setOpenRegion(sim.openWorld ? sim.openWorld.region : null);
+    source?.dispose();
+    source = null;
+    store = null;
+    streamer = null;
+    if (sim.openWorld) {
+      const world = sim.openWorld.world;
+      source = createChunkSource(world.spec);
+      store = createChunkStore(world, sim.density);
+      streamer = new WindowStreamer({ sim, world, source, store, density: sim.density });
+      viewport.setWindowView(streamer.windowView());
+      worldMap.setWindow(streamer.window);
+    } else {
+      viewport.setWindowView(null);
+    }
   };
-  afterReset();
+
+  // Runs a sim reset followed by afterReset. Big Open World builds show 'Building world...' and
+  // wait one frame first so the message paints before the work starts.
+  const rebuild = async (): Promise<void> => {
+    const big = params.worldMode === 'open' && (params.worldRegions ?? BUILD_STATUS_REGIONS) >= BUILD_STATUS_REGIONS;
+    if (big) {
+      hud.setStatus('Building world...');
+      await new Promise<null>((resolve) => requestAnimationFrame(() => resolve(null)));
+    }
+    try {
+      sim.reset(seed, params);
+      afterReset();
+    } finally {
+      if (big) hud.setStatus('');
+    }
+  };
 
   const hud = new Hud(ui, params, seed, {
     onSpeedChange(newSpeed, isPaused) {
@@ -119,8 +161,7 @@ async function main(): Promise<void> {
       history.length = 0;
       lastHistoryTick = -100;
       tickAccum = 0;
-      sim.reset(seed, params);
-      afterReset();
+      void rebuild();
     },
     onResetWorld(newSeed, nextParams) {
       seed = newSeed;
@@ -131,8 +172,7 @@ async function main(): Promise<void> {
       viewport.selectedAgent = -1;
       viewport.selectedTile = null;
       hud.showInspection(null, null, [], []);
-      sim.reset(seed, params);
-      afterReset();
+      void rebuild();
     },
     onOpenWorldMap() {
       if (sim.openWorld) worldMap.open(sim.openWorld.world, { rx: sim.openWorld.rx, ry: sim.openWorld.ry });
@@ -168,8 +208,7 @@ async function main(): Promise<void> {
       history.length = 0;
       priceHistory.length = 0;
       lastHistoryTick = -100;
-      sim.reset(seed, params);
-      afterReset();
+      void rebuild();
     },
     onSelectZoneBrush(brush) {
       hud.setBrushTool(brush);
@@ -185,8 +224,7 @@ async function main(): Promise<void> {
       history.length = 0;
       lastHistoryTick = -100;
       tickAccum = 0;
-      sim.reset(seed, params);
-      afterReset();
+      void rebuild();
     },
   });
 
@@ -199,11 +237,12 @@ async function main(): Promise<void> {
       tickAccum = 0;
       viewport.selectedAgent = -1;
       viewport.selectedTile = null;
-      sim.reset(seed, params);
-      afterReset();
+      void rebuild();
     },
     onClose() {},
   });
+
+  afterReset();
 
   window.__deadGrid = { sim, viewport, hud };
 
@@ -230,12 +269,36 @@ async function main(): Promise<void> {
     }
   });
 
+  let frameNo = 0;
   let lastTime = performance.now();
   function frame(now: number): void {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
 
     viewport.stepKeyboardPan(dt);
+
+    // Open World: slide the kernel window toward the camera before stepping the sim.
+    if (streamer) {
+      const cam = viewport.cameraWorld();
+      const r = streamer.update(cam.x, cam.y);
+      if (r === 'shifted') {
+        viewport.setWindowView(streamer.windowView());
+        worldMap.setWindow(streamer.window);
+      } else if (r === 'waiting') {
+        // Hold the camera at the trigger line until the next chunk is ready (window-local tiles).
+        const win = streamer.window;
+        const lx = cam.x - win.originX;
+        const ly = cam.y - win.originY;
+        const box = { x0: 0, y0: 0, x1: 1024, y1: 1024 };
+        if (lx >= 768) box.x1 = 768;
+        else if (lx < 256) box.x0 = 256;
+        if (ly >= 768) box.y1 = 768;
+        else if (ly < 256) box.y0 = 256;
+        viewport.setCameraBox(box);
+      } else {
+        viewport.setCameraBox(null);
+      }
+    }
 
     if (!paused && speed > 0) {
       tickAccum += speed;
@@ -254,6 +317,10 @@ async function main(): Promise<void> {
     }
 
     const stats = sim.readStats();
+    streamer?.onTicks(stats.tick);
+    frameNo++;
+    if (frameNo % 30 === 0) hud.setStreamStats(streamer ? streamer.stats() : null);
+
     if (stats.tick - lastHistoryTick >= 15) {
       lastHistoryTick = stats.tick;
       history.push({

@@ -12,6 +12,7 @@ import { trackBeam } from '../questMarkerPrefs';
 import type { Blip, Npc, World } from '../types';
 import { GIVERS, QUESTS } from './defs';
 import { SCENES } from '../cutscene/scenes';
+import { previouslyLine } from './story/previously';
 import { interiorById, interiorToWorld } from '../interiors/registry';
 import { currentInterior } from '../interiors/runtime';
 import { airDropRun, bossCombineRun, choiceRun, surviveDerbyRun } from './objectivesAction';
@@ -700,6 +701,7 @@ export function createQuests(
     notifySaveChanged();
     tessieCheck();
     noticeUnlocks();
+    deps.onQuestFinished?.(q);
     payOut(q, ending ? { kind: 'script', script: ending } : q.outro, chosen?.doneText);
   }
 
@@ -985,13 +987,17 @@ export function createQuests(
         return true;
       }
       const req = requestFor(next);
-      deps.cutscene.play(req, () => {
+      const playIntro = (): void => deps.cutscene.play(req, () => {
         // A real-world scene leaves the player where its player actor ended; a room scene puts them at the door.
         if (!(req.kind === 'script' && req.script.stage.kind === 'world')) deps.placePlayer(g.exit.x, g.exit.z, g.exit.yaw);
         activate(next);
         deps.hud.banner('NEW CONTRACT', 3000);
         deps.play('whistle');
       }, { onTrigger: triggerFor(next) });
+      // W4-10b: a returning player gets a short place-and-who setup first (never twice a session, skippable).
+      if (req.kind === 'script' && deps.setupGate && !deps.cutscene.active) {
+        deps.setupGate.before({ script: req.script, lastTime: previouslyLine(next, saves) }, (s, done) => deps.cutscene.play({ kind: 'script', script: s }, done), playIntro);
+      } else playIntro();
       return true;
     },
 

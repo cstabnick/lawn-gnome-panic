@@ -29,7 +29,7 @@ import { createEncounters } from './encounters';
 import { createFx } from './fx';
 import { createGarages } from './garages';
 import { clearHandsUp } from './gnomes';
-import { createHud } from './hud';
+import { createHud, regionCardText } from './hud';
 import { landmarkBlips, placeBlips } from './mapPois';
 import { createInteractables } from './interactables';
 import { createGnomecinoDoor } from './portal/gnomecinoDoor';
@@ -220,6 +220,8 @@ import { enterLabelFor } from './ui/enterLabel';
 import { buildEstates } from './lockup/estates';
 import { waterDepthAt } from './water';
 import { ROOTWELL_AIRFIELD, SPAWN as FLEET_NEAR, WORLD_HALF } from './config';
+import { createSetupGate, gapHoursSince } from './setup/prelude';
+import { getSceneSetup } from './setup/option';
 import { readPosition, validatePosition, writePosition, type SavedPosition } from './positionSave';
 import { interiorById } from './interiors/registry';
 import { SHOP_DOORS, setGunCounter } from './shops/interiors';
@@ -830,8 +832,19 @@ const briefing = createBriefing(ui, { onActiveChange: (on) => radio.setCallDuck(
 setRadioVoiceBusy(() => cutscene.active || introTour.active || briefing.active);
 /** E10: the home runtime (installed after the interiors); the move-in quest signs the flat's loan through it. */
 let homeRuntime: HomeRuntime | null = null;
+// W4-10c: hours since the last play, read from gta-position-v1 in the position block below (before the first write).
+let setupGapHours: number | null = null;
+let questFinishedThisSession = false;
+const setupPlaceAt = (x: number, z: number): string => { const d = districtAt(x, z); return regionCardText(BIOME_NAMES[world.biomeAt(x, z)], d ? DISTRICT_NAMES[d] : null); };
+const setupGate = createSetupGate({
+  gapHours: () => setupGapHours,
+  optionOn: getSceneSetup,
+  finishedQuestThisSession: () => questFinishedThisSession,
+  placeAt: setupPlaceAt,
+});
 const quests = createQuests({
-  scene, world, npcs, hud, cutscene,
+  scene, world, npcs, hud, cutscene, setupGate,
+  onQuestFinished: () => { questFinishedThisSession = true; },
   placePlayer(x, z, yaw) {
     player.respawn(x, z, yaw);
     chase.yaw = yaw;
@@ -3081,7 +3094,10 @@ if (startParams.has('herd')) {
     .some((k) => startParams.has(k));
   let introSeen = false;
   try { const v = localStorage.getItem('gta-intro-seen-v1'); introSeen = v === '1' || v === '2'; } catch { introSeen = false; }
-  const saved = !devStart && introSeen ? validatePosition(readPosition(), {
+  // Read once, before the first writePosition below overwrites `t`: the gap since the last play (null: fresh save or dev start).
+  const prior = readPosition();
+  setupGapHours = !devStart && introSeen ? gapHoursSince(prior?.t) : null;
+  const saved = !devStart && introSeen ? validatePosition(prior, {
     half: WORLD_HALF,
     isWater: (x, z) => !!terrain.waterAt(x, z),
     interiorExists: (id) => !!interiorById(id),
@@ -3186,9 +3202,15 @@ const sceneId = startParams.get('cutscene');
 if (sceneId) {
   const script = SCENES[sceneId];
   if (script) {
-    setTimeout(() => cutscene.play({ kind: 'script', script }, () => hud.toast(`Scene "${sceneId}" done`, 3000), {
+    const playIt = (): void => cutscene.play({ kind: 'script', script }, () => hud.toast(`Scene "${sceneId}" done`, 3000), {
       onTrigger: (n, a) => { window.dispatchEvent(new CustomEvent('gta:cutscene-trigger', { detail: { name: n, arg: a, quest: null } })); },
-    }), 1500);
+    });
+    // Dev: &setup=<hours> pretends the last play was that many hours ago, so the returning-player setup shows first.
+    const fakeGap = Number(startParams.get('setup'));
+    if (startParams.has('setup') && Number.isFinite(fakeGap)) {
+      const demoGate = createSetupGate({ gapHours: () => fakeGap, optionOn: () => true, finishedQuestThisSession: () => false, placeAt: setupPlaceAt });
+      setTimeout(() => demoGate.before({ script, lastTime: 'Pip found the key.' }, (s, done) => cutscene.play({ kind: 'script', script: s }, done), playIt), 1500);
+    } else setTimeout(playIt, 1500);
   } else {
     hud.toast(`No scene "${sceneId}". Scenes: ${Object.keys(SCENES).join(', ') || 'none yet'}`, 8000);
   }

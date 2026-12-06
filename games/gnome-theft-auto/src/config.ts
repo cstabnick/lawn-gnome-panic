@@ -294,17 +294,17 @@ export const DEFAULT_LOOK: GnomeLook = {
 // Ground vehicle top speeds and pickup are 25% above the first tuning pass (it felt slow in Casual). One place: arcade, the physics model, traffic, HUD and engine sound all read these.
 export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
   'push-bike': {
-    kind: 'push-bike', customize: TAGS_TWO_WHEEL, mountStyle: 'hop', name: 'Push-Mower Bike', prefab: 'push-mower-bike', scale: 1.6,
+    kind: 'push-bike', seatBack: 0.12, customize: TAGS_TWO_WHEEL, mountStyle: 'hop', name: 'Push-Mower Bike', prefab: 'push-mower-bike', scale: 1.6,
     maxSpeed: 20, accel: 17.5, turnRate: 2.8, radius: 0.9, halfWidth: 0.6, seat: [0, 0.3, -0.6], flies: false, mass: 1,
     passengerSeats: [[0, 0.3, -1.25]],
   },
   'ride-on': {
-    kind: 'ride-on', customize: TAGS_WORKHORSE, mountStyle: 'vault', name: 'Ride-On Mower', prefab: 'ride-on-mower', scale: 1.5,
+    kind: 'ride-on', seatBack: 0.21, customize: TAGS_WORKHORSE, mountStyle: 'vault', name: 'Ride-On Mower', prefab: 'ride-on-mower', scale: 1.5,
     maxSpeed: 25, accel: 12.5, turnRate: 2.0, radius: 1.4, halfWidth: 1.05, seat: [0, 0.42, -0.52], flies: false, mass: 2,
     passengerSeats: [[0.55, 0.42, -0.52]],
   },
   'zero-turn': {
-    kind: 'zero-turn', customize: TAGS_WORKHORSE, mountStyle: 'vault', name: 'Zero-Turn Racer', prefab: 'zero-turn-mower', scale: 1.5,
+    kind: 'zero-turn', seatBack: 0.26, customize: TAGS_WORKHORSE, mountStyle: 'vault', name: 'Zero-Turn Racer', prefab: 'zero-turn-mower', scale: 1.5,
     maxSpeed: 34, accel: 20, turnRate: 3.4, radius: 1.4, halfWidth: 0.95, seat: [0, 0.45, -0.45], flies: false, mass: 2,
     passengerSeats: [[-0.55, 0.45, -0.45]],
   },
@@ -325,12 +325,12 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
     passengerSeats: [[0, 0.45, -1.0]],
   },
   'lowrider': {
-    kind: 'lowrider', customize: TAGS_WORKHORSE, mountStyle: 'hop', name: 'Ride-On Lowrider', prefab: 'ride-on-mower', scale: 1.55,
+    kind: 'lowrider', seatBack: 0.25, customize: TAGS_WORKHORSE, mountStyle: 'hop', name: 'Ride-On Lowrider', prefab: 'ride-on-mower', scale: 1.55,
     maxSpeed: 26, accel: 14, turnRate: 2.3, radius: 1.4, halfWidth: 1.1, seat: [0, 0.44, -0.52], flies: false, mass: 2.2,
     passengerSeats: [[-0.6, 0.44, -0.52], [0.6, 0.44, -1.1], [-0.6, 0.44, -1.1]],
   },
   'boot-float': {
-    kind: 'boot-float', customize: TAGS_WORKHORSE, mountStyle: 'clamber', name: "Gnorwin's Boot Float", prefab: 'boot-parade-float', scale: 3.2,
+    kind: 'boot-float', seatBack: 0.12, customize: TAGS_WORKHORSE, mountStyle: 'clamber', name: "Gnorwin's Boot Float", prefab: 'boot-parade-float', scale: 3.2,
     maxSpeed: 13, accel: 5.5, turnRate: 1.0, radius: 3.8, halfWidth: 1.9, seat: [0, 1.48, 2.64], flies: false, mass: 10,
     passengerSeats: [[-1.6, 1.48, 2.64], [1.6, 1.48, 2.64], [0, 1.48, 0.9], [0, 1.48, 4.2]],
   },
@@ -342,7 +342,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
     // No passenger seats yet: the coach is a closed box, so riders inside it cannot be seen.
   },
   'mulch-spreader': {
-    kind: 'mulch-spreader', customize: TAGS_WORKHORSE, mountStyle: 'vault', name: 'Mulch-Spreader Mower', prefab: 'mulch-spreader-mower', scale: 1.6,
+    kind: 'mulch-spreader', seatBack: 0.12, customize: TAGS_WORKHORSE, mountStyle: 'vault', name: 'Mulch-Spreader Mower', prefab: 'mulch-spreader-mower', scale: 1.6,
     maxSpeed: 23, accel: 12, turnRate: 2.0, radius: 1.6, halfWidth: 0.95, seat: [0, 0.9, 0.08], flies: false, mass: 2.6,
     passengerSeats: [[0, 0.9, -0.6]],
   },
@@ -411,7 +411,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
   },
   // ---- The Dewdrop (E18, dewdrop/): Hogweed's clear hamster ball. Slow to turn, gentle top speed, bouncy. ----
   'bubble-mobile': {
-    kind: 'bubble-mobile', customize: TAGS_REPAIR_ONLY, mountStyle: 'hop', name: 'The Dewdrop', prefab: 'gta-dewdrop', scale: 1.5,
+    kind: 'bubble-mobile', seatBack: 0.12, customize: TAGS_REPAIR_ONLY, mountStyle: 'hop', name: 'The Dewdrop', prefab: 'gta-dewdrop', scale: 1.5,
     maxSpeed: 10, accel: 4, turnRate: 1.2, radius: 1.2, halfWidth: 1.11, seat: [0, 0.3, 0], flies: false, mass: 1.2,
   },
   // ---- The Putting-Green Cart (fleet.ts; lore: the Country Club's silent carts): the golf-cart prefab is 1.3 wide, 2.1 long,
@@ -464,7 +464,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
   },
   // E11 the Spokewheel (coast/spokewheel.ts): a teacup gondola the coast runtime moves round the wheel; never driven.
   'spoke-gondola': {
-    kind: 'spoke-gondola', customize: TAGS_REPAIR_ONLY, mountStyle: 'hop', name: 'Spokewheel Gondola', prefab: 'spokewheel-gondola', scale: 2.2,
+    kind: 'spoke-gondola', seatBack: 0.12, customize: TAGS_REPAIR_ONLY, mountStyle: 'hop', name: 'Spokewheel Gondola', prefab: 'spokewheel-gondola', scale: 2.2,
     maxSpeed: 0, accel: 0, turnRate: 0, radius: 1.4, halfWidth: 1.17, seat: [0, 0.18, 0], flies: false, mass: 1,
   },
   // Winter sports (E12, winter/runtime.ts steps them with winter/slideRider.ts): a Tall-One tea tray for a sled and a
@@ -486,7 +486,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
   // ---- European rides (E29; prefabs in packages/prefabs/src/catalog/gta-euro-fleet.ts and gta-euro-fleet-b.ts, nose +z,
   // contract in docs/roadmaps/gta-batch-3/E29/contracts.md). Seats and doors are the prefab's numbers times `scale`. ----
   'euro-hatch': {
-    kind: 'euro-hatch', customize: TAGS_CAR, mountStyle: 'door', openTop: false, doors: [
+    kind: 'euro-hatch', seatBack: 0.12, customize: TAGS_CAR, mountStyle: 'door', openTop: false, doors: [
       { side: 'left', pivot: 'door-left', at: [0.64, 0.58, 0] },
       { side: 'right', pivot: 'door-right', at: [-0.64, 0.58, 0] },
     ], name: 'Petit Pois', prefab: 'gta-euro-hatch', scale: 1.8,
@@ -494,7 +494,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
     passengerSeats: [[-0.27, 0.4, -0.14]],
   },
   'deux-pots': {
-    kind: 'deux-pots', customize: TAGS_CAR, mountStyle: 'hop', name: 'Deux-Pots', prefab: 'gta-deux-pots', scale: 1.7,
+    kind: 'deux-pots', seatBack: 0.12, customize: TAGS_CAR, mountStyle: 'hop', name: 'Deux-Pots', prefab: 'gta-deux-pots', scale: 1.7,
     maxSpeed: 20, accel: 9, turnRate: 2.0, radius: 1.2, halfWidth: 0.65, seat: [0.27, 0.41, -0.2], flies: false, mass: 2,
     passengerSeats: [[-0.27, 0.41, -0.2], [0, 0.41, -0.75]],
   },
@@ -515,7 +515,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
     passengerSeats: [[0, 0.45, -0.52]],
   },
   'crepe-van': {
-    kind: 'crepe-van', customize: TAGS_CAR, mountStyle: 'door', openTop: false, doors: [
+    kind: 'crepe-van', seatBack: 0.12, customize: TAGS_CAR, mountStyle: 'door', openTop: false, doors: [
       { side: 'left', pivot: 'door-left', at: [0.8, 0.76, 0.81] },
       { side: 'right', pivot: 'door-right', at: [-0.8, 0.76, 0.81] },
     ], name: 'Crepe Van', prefab: 'gta-crepe-van', scale: 1.8,
@@ -525,12 +525,12 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
   // E31 living world (prefabs: packages/prefabs gta-living-rides.ts; life-size metres, front +z, then scaled here).
   // Seats and doors are in prefab units times `scale`; the prefab issue checks them against its own parts.
   'ranger-buggy': {
-    kind: 'ranger-buggy', customize: TAGS_CAR, mountStyle: 'hop', name: 'Unmown Ranger Buggy', prefab: 'gta-ranger-buggy', scale: 1.6,
+    kind: 'ranger-buggy', seatBack: 0.12, customize: TAGS_CAR, mountStyle: 'hop', name: 'Unmown Ranger Buggy', prefab: 'gta-ranger-buggy', scale: 1.6,
     maxSpeed: 21, accel: 12, turnRate: 2.3, radius: 1.1, halfWidth: 0.66, seat: [0.256, 0.496, -0.096], flies: false, mass: 1.6,
     passengerSeats: [[-0.256, 0.496, -0.096]],
   },
   'shell-camper': {
-    kind: 'shell-camper', customize: TAGS_CAR, mountStyle: 'door', openTop: false, doors: [
+    kind: 'shell-camper', seatBack: 0.12, customize: TAGS_CAR, mountStyle: 'door', openTop: false, doors: [
       { side: 'left', pivot: 'door-left', at: [0.78, 0.76, 0.86] },
       { side: 'right', pivot: 'door-right', at: [-0.78, 0.76, 0.86] },
     ], name: 'Snail-Shell Camper', prefab: 'gta-shell-camper', scale: 1.8,
@@ -538,7 +538,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
     passengerSeats: [[-0.324, 0.558, 0.846]],
   },
   'cone-van': {
-    kind: 'cone-van', customize: TAGS_CAR, mountStyle: 'door', openTop: false, doors: [
+    kind: 'cone-van', seatBack: 0.12, customize: TAGS_CAR, mountStyle: 'door', openTop: false, doors: [
       { side: 'left', pivot: 'door-left', at: [0.8, 0.76, 0.81] },
       { side: 'right', pivot: 'door-right', at: [-0.8, 0.76, 0.81] },
     ], name: 'Ninety-Nine Cone Van', prefab: 'gta-cone-van', scale: 1.8,
@@ -548,7 +548,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
   // ---- E25 work vehicles (prefabs in packages/prefabs/src/catalog/gta-jobs3-fleet.ts, nose +z). Seats and doors are
   // the prefab's numbers times `scale`. Heavy and slow on purpose; the jobs spawn them at the depot / the station. ----
   'bin-lorry': {
-    kind: 'bin-lorry', customize: TAGS_REPAIR_ONLY, mountStyle: 'door', openTop: false, doors: [
+    kind: 'bin-lorry', seatBack: 0.12, customize: TAGS_REPAIR_ONLY, mountStyle: 'door', openTop: false, doors: [
       { side: 'left', pivot: 'door-left', at: [0.9, 0.95, 1.1] },
       { side: 'right', pivot: 'door-right', at: [-0.9, 0.95, 1.1] },
     ], name: 'Bin Lorry', prefab: 'gta-bin-lorry', scale: 1.8,
@@ -556,7 +556,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
     // No passenger seats: the second seat is full of bin bags that did not fit.
   },
   'fire-engine': {
-    kind: 'fire-engine', customize: TAGS_REPAIR_ONLY, mountStyle: 'door', openTop: false, doors: [
+    kind: 'fire-engine', seatBack: 0.12, customize: TAGS_REPAIR_ONLY, mountStyle: 'door', openTop: false, doors: [
       { side: 'left', pivot: 'door-left', at: [0.9, 0.95, 1.1] },
       { side: 'right', pivot: 'door-right', at: [-0.9, 0.95, 1.1] },
     ], name: 'Watering-Can Pumper', prefab: 'gta-fire-engine', scale: 1.8,

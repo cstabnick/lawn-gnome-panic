@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E26-street-racing.md]
 related: [saltbucket-lay-by, saltbucket-shore, turfton-street-racing]

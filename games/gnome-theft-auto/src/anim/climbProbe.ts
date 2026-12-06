@@ -11,6 +11,12 @@ import { BODY, type ClimbSample } from './procedural/climb';
 
 export const DT = 1 / 60;
 
+/** The body solver had the body off the plan this frame (a lift over a sill, a back-off, a duck or a crawl): more than 1 cm or not upright. */
+export function isBent(p: MountPose): boolean {
+  const o = p.bodyOffset;
+  return (p.posture !== undefined && p.posture !== 'upright') || (o !== undefined && Math.hypot(o[0], o[1], o[2]) > 0.01);
+}
+
 /** The three vehicle heights the pace is checked at: a golf cart (open top, seat 0.72), a hatchback (seat 0.4) and a van (seat 0.94, two steps). */
 export const PROBE_KINDS = ['golf-cart', 'euro-hatch', 'hoa-van'] as const satisfies readonly VehicleKind[];
 
@@ -35,6 +41,10 @@ export interface ProbeFrame {
   /** The worst arm penetration into the torso (m, <= 0 is clear) and how far the worse foot end is inside the torso (m, <= 0 is clear). */
   armPen: number;
   footPen: number;
+  /** The body solver (mountBody.ts) had the body off the plan this frame: lifted over a sill, backed off, or not upright. The "never sink" check is waived on these frames only. */
+  bent: boolean;
+  /** In a crawl this frame. */
+  crawl: boolean;
 }
 
 export interface ProbeResult {
@@ -121,11 +131,12 @@ export function probeEnter(kind: VehicleKind, opt: Opt = {}): ProbeResult {
     if (sample && sample.stage !== 'grip' && gripEnd < 0) gripEnd = t - DT;
     if (p.seated && seatedAt < 0) seatedAt = t;
     const hipsY = p.y + BODY.hip - ground;
-    if (sample && (sample.stage === 'rise' || sample.stage === 'final') && i > 0) { riseDy += Math.max(0, hipsY - prevY); riseDt += DT; }
+    // The frames the hips are rising: in the plan's rise and final stages, or earlier where the ramped lift (W5-5) raises them to a rim ahead.
+    if (sample && i > 0 && (p.posture ?? 'upright') === 'upright' && hipsY - prevY > 0.006) { riseDy += hipsY - prevY; riseDt += DT; }
     prevY = hipsY;
     let footErr: number | null = null, handErr: number | null = null, armPen = -1, footPen = -1;
     if (sample && p.signals.limbs) ({ footErr, handErr, armPen, footPen } = measureLimbs(p, sample));
-    frames.push({ t, hipsY, climbing, stage: sample?.stage ?? (climbing ? 'lerp' : '-'), footErr, handErr, armPen, footPen });
+    frames.push({ t, hipsY, climbing, stage: sample?.stage ?? (climbing ? 'lerp' : '-'), footErr, handErr, armPen, footPen, bent: isBent(p), crawl: p.posture === 'crawl' });
     if (f.event === 'seated') break;
   }
   if (climbEnd < 0) climbEnd = seatedAt;

@@ -7,6 +7,7 @@ import { makeBubbleSprite } from '../ambientGnomes';
 import { createAnimator, type Animator } from '../anim/animator';
 import { gnomeState, makeGnome } from '../gnomes';
 import { buildPieces, type HomePiece } from '../homes/pieces';
+import { varyHandTree } from '../trees/handPlaced';
 import { addItem, itemDef } from '../inventory';
 import type { JobsDeps } from '../jobs/types';
 import { playAt } from '../sound/bus';
@@ -72,16 +73,21 @@ function settingOf(c: CampDef): { pieces: Local[]; trunks: { x: number; z: numbe
     COPSE.forEach((t, i) => {
       const a = (t.a * Math.PI) / 180;
       const x = Math.sin(a) * t.r, z = -Math.cos(a) * t.r;
-      pieces.push({ prefab: t.prefab, x, z, yaw: i * 1.7, scale: t.s * 1.4, solid: false });
-      if (t.prefab !== 'round-bush') trunks.push({ x, z, half: TRUNK_HALF * t.s * 1.4 });
+      const w = worldOf(c, x, z);
+      // W4-21b: trees vary in height by world position (the same copse differs from camp to camp); bushes stay as they are.
+      const piece = varyHandTree('camp', { prefab: t.prefab, x: w.x, z: w.z, yaw: i * 1.7, scale: t.s * 1.4, solid: false });
+      pieces.push({ ...piece, x, z });
+      if (t.prefab !== 'round-bush') trunks.push({ x, z, half: TRUNK_HALF * (piece.scale ?? 1) });
     });
     pieces.push({ prefab: 'fallen-log', x: -6.2, z: -3.6, yaw: 0.5, solid: false });
   } else if (kind === 'hedge-corner') {
     // Back run along x at z -6, side run along z at x -8, meeting at the corner (-8, -6) where a tree stands.
     for (const x of [-6, -2, 2]) pieces.push({ prefab: 'hedgerow', x, z: -6 });
     for (const z of [-4, 0]) pieces.push({ prefab: 'hedgerow', x: -8, z, yaw: Math.PI / 2 });
-    pieces.push({ prefab: 'giant-oak', x: -8.6, z: -6.6, yaw: 0.8, scale: 0.9, solid: false });
-    trunks.push({ x: -8.6, z: -6.6, half: TRUNK_HALF });
+    const w = worldOf(c, -8.6, -6.6);
+    const oak = varyHandTree('camp', { prefab: 'giant-oak', x: w.x, z: w.z, yaw: 0.8, scale: 0.9, solid: false });
+    pieces.push({ ...oak, x: -8.6, z: -6.6 });
+    trunks.push({ x: -8.6, z: -6.6, half: TRUNK_HALF * (oak.scale ?? 1) / 0.9 });
     pieces.push({ prefab: 'round-bush', x: 4.8, z: -5.6, scale: 1.1, solid: false });
   }
   return { pieces, trunks };
@@ -157,9 +163,10 @@ function toPiece(c: CampDef, l: Local): HomePiece {
   };
 }
 
-/** Every camp's pieces, in one batch. Pushes the colliders into `boxes`. */
-export function buildCamps(scene: THREE.Scene, boxes: Box[]): void {
+/** Every camp's pieces (world coordinates) and trunk colliders. */
+export function planCamps(): { pieces: HomePiece[]; boxes: Box[] } {
   const pieces: HomePiece[] = [];
+  const boxes: Box[] = [];
   for (const c of CAMPS) {
     for (const l of layout(c)) pieces.push(toPiece(c, l));
     const set = settingOf(c);
@@ -169,7 +176,14 @@ export function buildCamps(scene: THREE.Scene, boxes: Box[]): void {
       boxes.push({ minX: p.x - t.half, maxX: p.x + t.half, minZ: p.z - t.half, maxZ: p.z + t.half, h: heightAt(p.x, p.z) + TRUNK_H });
     }
   }
-  for (const b of buildPieces(scene, pieces, 'hunter-camps')) boxes.push(b);
+  return { pieces, boxes };
+}
+
+/** Every camp's pieces, in one batch. Pushes the colliders into `boxes`. */
+export function buildCamps(scene: THREE.Scene, boxes: Box[]): void {
+  const plan = planCamps();
+  for (const b of plan.boxes) boxes.push(b);
+  for (const b of buildPieces(scene, plan.pieces, 'hunter-camps')) boxes.push(b);
 }
 
 function hasFire(c: CampDef): boolean {

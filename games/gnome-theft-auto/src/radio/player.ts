@@ -15,10 +15,11 @@ import { playBulletinIntro } from './bulletinAudio';
 import { EVENT_BULLETINS, STATIONS, type StationId } from './content';
 import { buildRadioSong } from './music/build';
 import { RADIO_SONGS } from './music/songs';
-import { CHARS_PER_SECOND, getTextSpeed, holdSeconds, typeSeconds } from '../cutscene/textSpeed';
+import { CHARS_PER_SECOND, getTextSpeed } from '../cutscene/textSpeed';
 import { getRadioText } from './prefs';
 import { getMusicVolume, onMusicVolume } from '../sound/bus';
 import { speakRadio, stopRadio } from './radioVoice';
+import { radioTextHold } from './textHold';
 import { createProgram, type Segment } from './schedule';
 import { computeSpeakerAcoustics } from './spatial';
 
@@ -293,8 +294,7 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
     if (inVehicle || lastSpatialGain > AUDIBLE_GAIN) {
       spoken = speakRadio(seg, host, { gain: inVehicle ? 1 : lastSpatialGain, pan: inVehicle ? 0 : lastSpatialPan });
     }
-    const cap = remainingSec + 1.5;
-    return Math.min(cap, Math.max(remainingSec + 1.5, spoken + 1.0, typeSeconds(seg.text) + holdSeconds(seg.text)));
+    return radioTextHold(seg.text, remainingSec, spoken, getTextSpeed(), spoken > 0);
   }
 
   /** Count the text timers down; repaint only when one of them runs out. */

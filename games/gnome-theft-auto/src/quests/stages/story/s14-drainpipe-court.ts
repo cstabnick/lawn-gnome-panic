@@ -6,7 +6,7 @@ import { cam, mark, type Stage } from '../kit';
 export const STAGES: readonly Stage[] = [
   {
     id: 'drainpipe-bench',
-    name: "Drainpipe Court, Old Burdock's bench",
+    name: "Drainpipe Court, Old Benchley's bench",
     region: 'turfton',
     center: [-92, 25],
     radius: 12,
@@ -16,7 +16,7 @@ export const STAGES: readonly Stage[] = [
     givers: ['drainpipe-pip'],
     usedBy: ['m14-drainpipe-court'],
     look: 'A long weathered bench on the north side of a chalked court, a red toolbox on its east end with a feather duster laid across the lid, a mushroom lamp over the railing, the east hoop on its drainpipe beyond.',
-    sounds: 'A ball bouncing off the drainpipe, the clang of a rim, chalk on the board, Old Burdock keeping score out loud.',
+    sounds: 'A ball bouncing off the drainpipe, the clang of a rim, chalk on the board, Old Benchley keeping score out loud.',
     marks: [
       // Pip sits at the west end of the bench; the toolbox is on the east end. `lift` skips the collider check (the bench is solid).
       mark('pip', [-95.9, 21.6], 0, 'sit', 'on the bench with his elbows on his knees, a hat pulled low, not looking at the toolbox', 0.45),

@@ -17,6 +17,7 @@ import { buildingFootprint, propFootprint, type PlanSign } from './plan';
 import { pardonlinPlans } from './plans';
 import { quayColliders } from './quay';
 import { buildPardonlinGround } from './ground';
+import { townGroundPatches } from './frontFill';
 import { buildPardonlinNight } from './nightGlow';
 import { plateCanvasWidth } from '../homes/pieces';
 import { lazyCanvasTexture, TEXT_CANVAS_SCALE } from '../canvasMemory';
@@ -75,7 +76,7 @@ export function buildPardonlinTown(scene: THREE.Scene, boxes: Box[]): void {
   }
   scene.add(buildStaticCells(out, { lights: false, name: 'pardonlin-town' }));
   scene.add(buildPardonlinNight(placed, lamps, terraceGlows(tables)));
-  scene.add(buildPardonlinGround(pardonlinPlans().flatMap((p) => p.ground)));
+  scene.add(buildPardonlinGround(townGroundPatches(pardonlinPlans())));
 }
 
 /** One warm glow per café terrace (tables within 7 m of each other share one), plus the bandstand. */
@@ -85,7 +86,14 @@ function terraceGlows(tables: readonly { x: number; z: number }[]): { x: number;
     const g = groups.find((q) => Math.hypot(q.x - t.x, q.z - t.z) < 7);
     if (g) { g.x = (g.x * g.n + t.x) / (g.n + 1); g.z = (g.z * g.n + t.z) / (g.n + 1); g.n++; } else groups.push({ x: t.x, z: t.z, n: 1 });
   }
-  return [...groups.map((g) => ({ x: g.x, z: g.z, r: 4 + Math.min(2, g.n * 0.5) })), { x: -1500, z: -235, r: 6 }];
+  return [
+    ...groups.map((g) => ({ x: g.x, z: g.z, r: 4 + Math.min(2, g.n * 0.5) })),
+    // The bandstand and its audience, the fountain, the boules court (the Grand Platz was the darkest view at night, G2#19).
+    { x: -1500, z: -235, r: 6 }, { x: -1500, z: -235, r: 9.5 }, { x: -1528, z: -236, r: 5.5 }, { x: -1553, z: -222, r: 4.5 }, { x: -1545, z: -240, r: 4 },
+    // Warm spill in front of the facades round the square (north, south, east, west).
+    { x: -1530, z: -280.5, r: 5 }, { x: -1508, z: -280.5, r: 5 }, { x: -1530, z: -190, r: 5 }, { x: -1508, z: -190, r: 5 },
+    { x: -1481, z: -262, r: 5 }, { x: -1481, z: -228, r: 5 }, { x: -1559.5, z: -262, r: 5 }, { x: -1559.5, z: -240, r: 5 },
+  ];
 }
 
 /** A building's body collider (footprint without the apron), height from the catalog. */

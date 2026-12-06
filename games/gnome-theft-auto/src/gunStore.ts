@@ -11,6 +11,7 @@ import { moddedGun, type GunLoadout } from './gunMods';
 import { createGunShop, type GunFit, type GunShop } from './gunShop';
 import { playGunShot } from './gunSounds';
 import { heightAt } from './terrain';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from './canvasMemory';
 import type { Blip, Box, GunKind, Hud, Player, Sfx } from './types';
 
 /** Where the store stands: centre (x, z), its open front faces -x (toward the road at x = 180), drawn at `scale`. */
@@ -89,10 +90,11 @@ function storefrontBoxes(y0: number): Box[] {
 function nameplate(): THREE.Mesh | null {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 128;
+  c.width = Math.round(1024 * TEXT_CANVAS_SCALE); // laid out in 1024 x 128 px; phones paint half scale (canvasMemory.ts)
+  c.height = Math.round(128 * TEXT_CANVAS_SCALE);
   const ctx = c.getContext('2d');
   if (!ctx) return null;
+  ctx.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
   ctx.font = 'bold 96px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -103,6 +105,7 @@ function nameplate(): THREE.Mesh | null {
   ctx.fillText('AMMU-GNATION', 512, 66);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  releaseCanvasAfterUpload(tex);
   const mat = flatLayer(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }), LAYER.decal);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.36), mat);
   m.position.set(0.25, 2.45, 1.99);

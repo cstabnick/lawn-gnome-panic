@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the hairpins, the seven hairpins, the Crease, the Cowlick, the Dent, the Glare, the Flip, the Scrunch, the Brim Kink]
 sources: [games/gnome-theft-auto/src/mountainRoutes/brimGapPlan.ts, docs/lore/rulings.md#r-231, docs/lore/rulings.md#r-232]

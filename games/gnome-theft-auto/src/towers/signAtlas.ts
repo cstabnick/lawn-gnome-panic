@@ -1,6 +1,7 @@
 // The sign atlas: 12 company signs and 4 murals painted on one 1024 x 1024 canvas.
 import * as THREE from 'three';
 import { BRANDS } from '../brands';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
 
 /** Sign ids 0-11 (512 x 128 cells, 4:1) and mural ids 12-15 (256 x 256 cells, 1:1). */
 export const SIGN = {
@@ -417,14 +418,17 @@ function paintMural(c: Ctx, id: number): void {
 /** Builds the sign atlas texture. */
 export function buildSignAtlas(): THREE.Texture {
   const canvas = document.createElement('canvas');
-  canvas.width = ATLAS;
-  canvas.height = ATLAS;
+  // Laid out in ATLAS px; phones paint it at half scale (canvasMemory.ts), UVs are unchanged.
+  canvas.width = Math.round(ATLAS * TEXT_CANVAS_SCALE);
+  canvas.height = Math.round(ATLAS * TEXT_CANVAS_SCALE);
   const c = canvas.getContext('2d');
   if (c) {
+    c.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
     for (const def of SIGN_DEFS) paintSign(c, def);
     for (let id = 12; id < 16; id++) paintMural(c, id);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  releaseCanvasAfterUpload(tex);
   return tex;
 }

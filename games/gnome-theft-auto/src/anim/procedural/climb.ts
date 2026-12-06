@@ -72,14 +72,15 @@ export function stepHeightsOf(spec: VehicleSpec, seatY: number): number[] {
  * The route for climbing into `seatLocal` (vehicle-local feet position in the seat) from the ground spot `stand` (vehicle-local,
  * y = the ground under the gnome). `planeX` is the side plane the steps sit on: the door's x for a closed vehicle, else the body's side.
  */
-export function routeOf(spec: VehicleSpec, seatLocal: readonly [number, number, number], stand: { x: number; y: number; z: number }, planeX: number): ClimbRoute {
+export function routeOf(spec: VehicleSpec, seatLocal: readonly [number, number, number], stand: { x: number; y: number; z: number }, planeX: number, bodyEdge = 0): ClimbRoute {
   const dx = stand.x - seatLocal[0], dz = stand.z - seatLocal[2];
   const dist = Math.hypot(dx, dz) || 1;
   const ux = -dx / dist, uz = -dz / dist; // from the stand spot towards the seat
   // Where the ray from the seat out to the stand spot leaves the body: the side plane, or the nose or tail.
   const sideT = Math.abs(dx) > 0.05 ? Math.abs(Math.abs(planeX) - Math.abs(seatLocal[0])) / (Math.abs(dx) / dist) : Infinity;
   const endT = Math.abs(dz) > 0.05 ? Math.max(0, spec.radius - Math.abs(seatLocal[2])) / (Math.abs(dz) / dist) : Infinity;
-  const edge = clamp(Math.min(sideT, endT), 0.35, Math.max(0.35, dist - 0.3));
+  // `bodyEdge` is where the real body (its boxes, W5-3) ends along that ray: the steps sit outside it, not inside the sill.
+  const edge = clamp(Math.max(Math.min(sideT, endT), bodyEdge), 0.35, Math.max(0.35, dist - 0.3));
   // The foot of the climb is a stride outside that edge, unless the gnome already stands closer.
   const reachOut = 0.3;
   const p0Dist = Math.min(dist, edge + reachOut);

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Pardonlin Left Bank, the west bank]
 sources: [games/gnome-theft-auto/src/pardonlin/layout.ts, games/gnome-theft-auto/src/pardonlin/districts/leftBank.ts, docs/lore/rulings.md#r-182, docs/lore/rulings.md#r-184]
@@ -26,7 +26,7 @@ The district is the strip x -1795 to -1626, z -460 to 400, with an arm south to 
 
 ## In the games
 
-Gnome Theft Auto (E30): the Left Bank plan (`districts/leftBank.ts`). Radio Adagio's studio and the Opera Hall; the Beetle Market; the artists' terraces; Odile's portrait stand; the backyards. People: Odile Easelby, Roquette Fromage, Sartorius Gloom, Greta Clothespeg.
+Gnome Theft Auto (E30): the Left Bank plan (`districts/leftBank.ts`). Radio Adagio's studio and the Opera Hall; the Beetle Market; the artists' terraces; Odile's portrait stand; the backyards. People: Odile Easelby, Roquette Fromage, Sartorius Gloom, Greta Clothespeg. Behind the Boulevard and the Rue Ouest the blocks are not lawn but walled backyards (R-286, `districts/yards.ts`): each block is split by low stone walls into a few yards of different owners (a vegetable plot in rows, an espaliered pear and a shed, a table laid for one, an easel, a hammock, a compost heap with a notice, a bird bath, a bicycle for sale), shut from the street by a bone-stone garden wall with one gate left ajar.
 
 ## Loose threads
 

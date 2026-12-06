@@ -9,6 +9,7 @@ import { planStreetRow, type EuroPlacement } from '../../eurokit/street';
 import type { AmbientGnomeDef } from '../../ambientGnomes';
 import { districtById, footprintProblem, footprintsOverlap, frontage, pathPoints, roadClearance, type Footprint } from '../layout';
 import { nameDealer, PLAIN_NAMES } from './teacupQuays.data';
+import { addOldTownCourts } from './yards';
 import { emptyPlan, keepClear, local, type DistrictPlan, type PlanProp, type PlanSign } from '../plan';
 
 const PI = Math.PI;
@@ -59,7 +60,7 @@ const ROWS: RowSpec[] = [
 /** Joke names over doors, by building id (FX10: dealt by nameDealer; a joke never repeats within 150 m). */
 export const SHOP_NAMES: Record<string, string[]> = {
   'euro-shopfront-cheese': [
-    'FROMAGERIE DU MOMENT\n(the moment was Tuesday)', 'CHEESE, ALREADY\nAsk about the smell. Then leave.', 'LE GRAND FROMAGE\n(the small one is next door)',
+    'FROMAGERIE DU MOMENT\n(the moment was Thursday)', 'CHEESE, ALREADY\nAsk about the smell. Then leave.', 'LE GRAND FROMAGE\n(the small one is next door)',
     'HOLES & WHOLES\nSwiss on request. Request denied.', 'RIND OF THE TOWN\nRipe since the last mayor', 'CHEESE ON ACCOUNT\nThe accounts have gone off',
     'THE CURDS OF PARDONLIN\nAged by queueing', 'CHEESE FOR PEOPLE WHO MEAN IT', 'THE MATURE ARGUMENT\nCheddar, mostly',
   ],
@@ -296,6 +297,8 @@ export function planOldTown(): DistrictPlan {
     { kind: 'cobble', accent: true, circle: { x: CAX, z: CAZ, r: 4.4 } },
     // The cellar door's doorstep, in the corner by the south-west cafe (Le Petit Groan, workplaces/comedy/club.ts).
     { kind: 'cobble', rect: box(-1555.5, -1548.5, PLATZ.z1, -180.4) },
+    // R2-FX04 (N1): the alley behind the south row, in setts from the doorstep along the backs to the Rue Haute's west row.
+    { kind: 'setts', rect: box(-1548.5, -1479.5, PLATZ.z1, -179.9) },
   );
   put('euro-fountain', FX, FZ, { solid: { r: 2, h: 1.1 } });
   put('bandstand', BX, BZ, { yaw: 0, solid: { r: 3.7, h: 1.0 } });
@@ -346,7 +349,7 @@ export function planOldTown(): DistrictPlan {
   put('sandwich-board', -1545.6, -197.4, { yaw: -PI / 2 + 0.2 });
   put('sandwich-board', -1478.4, -279.8, { yaw: -PI / 2 + 0.25 });
   for (const [x, z] of [[-1562, -202], [-1545.8, -202.4], [-1494.2, -271.4]] as const) put('euro-flower-trough', x, z, { yaw: PI / 2 });
-  // The Tuesday crossword quarrel: a knocked chair, two papers, two cups, a table turned away.
+  // The Sunday crossword quarrel: a knocked chair, two papers, two cups, a table turned away.
   cafeSet(-1546, -283.3, 0, { knocked: true, paper: true, cup: true });
   put('pl-newspaper', -1546.9, -281.5, { yaw: 2, y: 0.02 });
   put('pl-espresso-cup', -1545.3, -282.0, { y: 0.02 });
@@ -533,6 +536,10 @@ export function planOldTown(): DistrictPlan {
       if (r === 1 && k === 3) return;
       put('chair', x, z, { yaw: PI + (k - 2) * 0.04 });
     }));
+    // Night (G2#19): lamps round the bandstand's, the fountain's and the boules court's rings, so the court is not one pool.
+    for (const [x, z] of [[-1506, -229.5], [-1494.5, -241], [-1506, -241], [-1522, -241.5], [-1534, -230.5], [-1543, -231], [-1537, -216]] as const) {
+      if (open(x, z, 1)) put('euro-lamp-post', x, z, {});
+    }
     put('pl-newspaper', -1500.8, -224.2, { yaw: 2.2, y: 0.02 });
     put('pl-espresso-cup', -1498.6, -224.0, { y: 0.02 });
 
@@ -652,7 +659,7 @@ export function planOldTown(): DistrictPlan {
       default: putFree('euro-bike-rack', x, z, { yaw: PI / 2 }, 0.8); putFree('wheelbarrow', x + 2, z + 1, { yaw: 1 }, 0.6); break;
     }
   }
-  sign('poster', 'COURTYARD CHOIR rehearses Tuesdays.\nTuesdays are cancelled.', -1428, -300, PI / 2);
+  sign('poster', 'COURTYARD CHOIR rehearses Fridays.\nFridays are cancelled.', -1428, -300, PI / 2);
   sign('poster', 'LOST: one sock. Reward: its other sock.', -1428, -180, PI / 2);
 
   // The ordinary block (between rue-b, the avenue and the Rue Haute): a shared garden with a laundry vignette.
@@ -687,7 +694,7 @@ export function planOldTown(): DistrictPlan {
       story: 'Six pigeons sit in a ring on the plinth of the Unknown Pigeon, one on the breadcrumb box, facing inward. The minutes are not taken. The motion is bread.' },
     { id: 'ot-tower-queue', name: 'The head of the Bean Tower queue', x: -1514, z: -345,
       story: 'Switchbacks of rope posts, a dozen suitcases, a folding stool someone has sat on since breakfast, a dropped croissant and Fifi Haricot\'s flag at the very front. Nobody has gone up yet.' },
-    { id: 'ot-crossword-quarrel', name: 'The Tuesday crossword quarrel', x: -1546, z: -282,
+    { id: 'ot-crossword-quarrel', name: 'The Sunday crossword quarrel', x: -1546, z: -282,
       story: 'A knocked-over chair, two newspapers folded to the same page, two cups and a table left by two gnomes who still disagree on seven across.' },
     { id: 'ot-carousel', name: 'The carousel and its queue', x: CAX, z: CAZ,
       story: 'Six painted horses go round under a striped roof. Four rope posts, a stool and a suitcase make the queue, and the sign says: ONE RIDE one acorn, TWO RIDES you will be dizzy.' },
@@ -720,6 +727,9 @@ export function planOldTown(): DistrictPlan {
       bubble: 'Welcome to the Bean Tower! It is tall. This concludes the tour. Admission: one acorn.', idle: 'idle-pompous' },
   ];
   plan.residents.push(...res);
+
+  // R2-FX04 (D60): shared courtyards in the blocks no lane cuts.
+  addOldTownCourts(plan);
 
   return plan;
 }

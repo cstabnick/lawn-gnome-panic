@@ -267,7 +267,7 @@ function build(scene: THREE.Scene, boxes: Box[]): void {
     addNoticeSpot({ x: sx, z: sz, y: heightAt(sx, sz) }, [
       'TOPIARY CONTEST: entries must not resemble the judges.',
       'LOST: one pear. Answers to nothing.',
-      'The hedge between No. 3 and No. 4 is 1.2 m. It is ALSO 1.4 m. Mediation Tuesday.',
+      'The hedge between No. 3 and No. 4 is 1.2 m. It is ALSO 1.4 m. Mediation is ongoing.',
     ]);
   }
 }

@@ -181,7 +181,7 @@ const MID: SceneScript = {
     cut(HEC_MAY.single('hector', 'mcu')),
     { do: 'spawn', id: 'coffee' },
     { do: 'sfx', id: 'clink', at: 'hector', gain: 0.5, async: true },
-    { do: 'say', who: 'hector', text: 'His coffee. It was ready on Tuesday.' },
+    { do: 'say', who: 'hector', text: 'His coffee. It was ready on Thursday.' },
     cut(HEC_MAY.single('mayor', 'mcu')),
     { do: 'say', who: 'mayor', text: 'It is Friday!' },
     cut(HEC_MAY.single('hector', 'mcu')),

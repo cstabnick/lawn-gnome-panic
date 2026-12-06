@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Tansy's board, the plan board]
 sources: [docs/design/gnome-theft-auto/story-outline.md, packages/prefabs/src/catalog/gta-story-act4.ts, games/gnome-theft-auto/src/quests/stages/east.ts]

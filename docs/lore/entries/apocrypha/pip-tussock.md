@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/unmown/vignettes.ts, docs/lore/rulings.md#r-203]
 related: [unmown-rangers, burdock-haybright, reedmere, the-unmown]

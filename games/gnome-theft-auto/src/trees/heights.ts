@@ -60,7 +60,7 @@ export function variedTreeScale(region: RegionId, x: number, z: number, scale: n
 // size. They get the same treatment as the scatter: a position hash picks a factor from the area's range, no random draws,
 // no tree moves. `handTreeScale` is `variedTreeScale` with an area instead of a region.
 
-export type HandTreeArea = 'campus' | 'pardonlin' | 'west-country';
+export type HandTreeArea = 'campus' | 'pardonlin' | 'west-country' | 'camp' | 'croft' | 'manor' | 'desert';
 
 export const HAND_TREE_HEIGHTS: Record<HandTreeArea, TreeHeightRule> = {
   // Planes and oaks of every age along the drive and round the halls.
@@ -69,6 +69,14 @@ export const HAND_TREE_HEIGHTS: Record<HandTreeArea, TreeHeightRule> = {
   pardonlin: { lo: 0.45, hi: 1.7, cap: 20 },
   // Copse trees and the lone oak: saplings to veterans.
   'west-country': { lo: 0.4, hi: 1.7, cap: 24 },
+  // W4-21b: the rest. Hunter-camp copses and hedge-corner oaks: a young stand round a camp to old shelter trees.
+  camp: { lo: 0.4, hi: 1.5, cap: 20 },
+  // Windfall Croft's five orchard apple trees: young grafts to old leaning veterans.
+  croft: { lo: 0.4, hi: 1.7, cap: 9 },
+  // Brassknock Manor's four garden planes: a replanted sapling beside a century-old giant.
+  manor: { lo: 0.35, hi: 1.8, cap: 22 },
+  // Desert roadside palms: stunted young palms to tall old ones.
+  desert: { lo: 0.45, hi: 1.8, cap: 14 },
 };
 
 /** The scale a hand-placed tree is built at: its authored `scale` times the area's factor, never taller than the cap. */

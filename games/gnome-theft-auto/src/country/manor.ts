@@ -6,6 +6,7 @@ import { addRooftop, rooftopById } from '../interiors/rooftops';
 import { buildPieces, litWindow, textPlate, type HomePiece } from '../homes/pieces';
 import { heightAt } from '../terrain';
 import { MANOR, N } from './types';
+import { varyHandTree } from '../trees/handPlaced';
 import type { Box } from '../types';
 
 const S = MANOR.site;
@@ -64,6 +65,16 @@ function rectDecal(
   decal(scene, geo, (minX + maxX) / 2, (minZ + maxZ) / 2, color, layer, lift, name);
 }
 
+/** The four garden planes behind the house (W4-21b: each varied in height by its position). */
+export function manorTreePieces(): HomePiece[] {
+  const gardenWest = -1176, gardenEast = -1124;
+  const out: HomePiece[] = [];
+  for (const [x, z] of [[gardenWest - 22, 52], [gardenWest - 22, 80], [gardenEast + 22, 52], [gardenEast + 22, 80]] as const) {
+    if (gardenClear(x, z, 0.45)) out.push(varyHandTree('manor', { prefab: 'euro-plane-tree', x, z, yaw: 0 }));
+  }
+  return out;
+}
+
 export function buildManor(scene: THREE.Scene, boxes: Box[]): void {
   const pieces: HomePiece[] = [];
   const ext = { minX: S.minX + 1, maxX: S.maxX - 1, minZ: S.minZ + 1, maxZ: S.maxZ - 1 };
@@ -117,9 +128,7 @@ export function buildManor(scene: THREE.Scene, boxes: Box[]): void {
     }
   }
   if (gardenClear(gardenWest, 66, 0.4)) pieces.push({ prefab: 'manor-sundial', x: gardenWest, z: 66, yaw: 0 });
-  for (const [x, z] of [[gardenWest - 22, 52], [gardenWest - 22, 80], [gardenEast + 22, 52], [gardenEast + 22, 80]] as const) {
-    if (gardenClear(x, z, 0.45)) pieces.push({ prefab: 'euro-plane-tree', x, z, yaw: 0 });
-  }
+  pieces.push(...manorTreePieces());
 
   // The working side: a lean-to shed at the east end of the back with a cold frame, pots, a watering can and empties.
   // All 17 m or more from the back door, off the garden walk, and clear of the parterres (which start at z 52).

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Turn]
 sources: [docs/lore/rulings.md#r-218, games/gnome-theft-auto/src/golf/types.ts]

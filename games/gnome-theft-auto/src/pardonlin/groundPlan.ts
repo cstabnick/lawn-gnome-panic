@@ -13,7 +13,8 @@
 // top of a square).
 import { HIGHWAYS } from '../config';
 import { trails } from '../levels';
-import { PARDONLIN_RECT, pathPoints, RIVER_KEEP } from './layout';
+import { waterAt } from '../terrain';
+import { footprintsOverlap, PARDONLIN_RECT, pathPoints, RIVER_KEEP, townLines, type Footprint } from './layout';
 
 /** What a paved surface is made of. */
 export type PavingKind = 'flags' | 'setts' | 'cobble' | 'gravel' | 'kerb' | 'quay';
@@ -219,4 +220,201 @@ export function patchStrip(p: GroundPatch): Strip | null {
   if ('line' in p) return { kind: p.kind, rows: ribbonRows(p.line, 1.5), from: -p.width / 2, to: p.width / 2, layer };
   if ('band' in p) return { kind: p.kind, rows: ribbonRows(p.band, 1.5), from: p.from, to: p.to, layer };
   return null;
+}
+
+// ---- Fill to the fronts (R2-FX04, N1) ----------------------------------------------------------------------------------
+// Where a building front looks onto bare lawn (a square's setts that stop short, a quay, a lane mouth), a flagstone band is
+// laid from the front out to whatever is already laid, or FRONT_REACH metres at most. Pure geometry over the buildings and the
+// patches: ground.ts lays the result, groundPlan.test.ts asserts it. Bands go on the patch layer ('tint') and never overlap
+// another patch, footpath or band on it; they may run underneath a pavement or an accent (a higher layer) so no sliver of lawn
+// is left at the seam.
+
+/** How far in front of a building a flagstone band reaches at most (m): lawn within this distance of a front is covered. */
+export const FRONT_REACH = 6;
+/** How far beside a building's end a band reaches at most (m): a lane mouth's wedge, the strip beside a row's end. */
+export const SIDE_REACH = 3;
+/** The band's slices are about this wide (m). */
+const SLICE = 1.2;
+/** How many slices a front of this width is cut into. */
+export const sliceCount = (width: number): number => Math.max(1, Math.round(width / SLICE));
+
+/** A building as the fill sees it: its body front (centre, turn, body width and depth) and its whole footprint. */
+export interface FrontBuilding { x: number; z: number; yaw: number; width: number; depth: number; fp: Footprint }
+
+/** What covers a point: nothing, the patch layer ('tint'), a higher layer, or it is blocked (a building, the river, off the town). */
+export type Cover = 0 | 1 | 2 | 3;
+
+export function inPatch(p: GroundPatch, x: number, z: number): boolean {
+  if ('rect' in p) {
+    const { x: cx, z: cz, w, d } = p.rect;
+    const yaw = p.rect.yaw ?? 0;
+    const dx = x - cx, dz = z - cz, c = Math.cos(yaw), s = Math.sin(yaw);
+    return Math.abs(dx * c - dz * s) <= w / 2 && Math.abs(dx * s + dz * c) <= d / 2;
+  }
+  if ('circle' in p) {
+    const d = Math.hypot(x - p.circle.x, z - p.circle.z);
+    return d <= p.circle.r && d >= (p.circle.r0 ?? 0);
+  }
+  const pts = 'line' in p ? p.line : p.band;
+  let best = Infinity, side = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+    const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+    const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+    if (d < best) { best = d; side = dz * (x - ax) - dx * (z - az) > 0 ? -1 : 1; }
+  }
+  if ('line' in p) return best <= p.width / 2;
+  // band: positive offsets are the line's left, the side (dz, -dx) points to.
+  const off = side * best;
+  return off >= Math.min(p.from, p.to) && off <= Math.max(p.from, p.to);
+}
+
+/** A query for what is laid at a point (roads' pavements, footpaths, patches, buildings), built once per call. */
+export function coverQuery(buildings: readonly FrontBuilding[], patches: GroundPatch[]): { at: (x: number, z: number, own: number) => Cover; add: (p: GroundPatch) => void } {
+  const { roads, paths } = townLines();
+  const HASH = 16;
+  const keyOf = (x: number, z: number): string => `${Math.floor(x / HASH)},${Math.floor(z / HASH)}`;
+  const hashed = new Map<string, number[]>();
+  const add = (i: number, x0: number, x1: number, z0: number, z1: number): void => {
+    for (let gx = Math.floor(x0 / HASH); gx <= Math.floor(x1 / HASH); gx++) {
+      for (let gz = Math.floor(z0 / HASH); gz <= Math.floor(z1 / HASH); gz++) {
+        const k = `${gx},${gz}`;
+        const list = hashed.get(k);
+        if (list) list.push(i); else hashed.set(k, [i]);
+      }
+    }
+  };
+  const boxOf = (p: GroundPatch): [number, number, number, number] => {
+    if ('rect' in p) { const r = Math.hypot(p.rect.w, p.rect.d) / 2; return [p.rect.x - r, p.rect.x + r, p.rect.z - r, p.rect.z + r]; }
+    if ('circle' in p) return [p.circle.x - p.circle.r, p.circle.x + p.circle.r, p.circle.z - p.circle.r, p.circle.z + p.circle.r];
+    const pts = 'line' in p ? p.line : p.band;
+    const m = 'line' in p ? p.width / 2 : Math.max(Math.abs(p.from), Math.abs(p.to));
+    return [Math.min(...pts.map((q) => q[0])) - m, Math.max(...pts.map((q) => q[0])) + m, Math.min(...pts.map((q) => q[1])) - m, Math.max(...pts.map((q) => q[1])) + m];
+  };
+  patches.forEach((p, i) => add(i, ...boxOf(p)));
+  const bldHash = new Map<string, number[]>();
+  buildings.forEach((b, i) => {
+    const r = Math.hypot(b.fp.w, b.fp.d) / 2;
+    for (let gx = Math.floor((b.fp.x - r) / HASH); gx <= Math.floor((b.fp.x + r) / HASH); gx++) {
+      for (let gz = Math.floor((b.fp.z - r) / HASH); gz <= Math.floor((b.fp.z + r) / HASH); gz++) {
+        const k = `${gx},${gz}`;
+        const l = bldHash.get(k);
+        if (l) l.push(i); else bldHash.set(k, [i]);
+      }
+    }
+  });
+  const roadHash = new Map<string, { x: number; z: number; half: number }[]>();
+  roads.forEach((s, i) => { if (i % 2 === 0) { const k = keyOf(s.x, s.z); const l = roadHash.get(k); if (l) l.push(s); else roadHash.set(k, [s]); } });
+  const pathHash = new Map<string, { x: number; z: number; half: number }[]>();
+  for (const s of paths) { const k = keyOf(s.x, s.z); const l = pathHash.get(k); if (l) l.push(s); else pathHash.set(k, [s]); }
+  const near = (h: Map<string, { x: number; z: number; half: number }[]>, x: number, z: number, r: (half: number) => number): boolean => {
+    const gx = Math.floor(x / HASH), gz = Math.floor(z / HASH);
+    for (let a = gx - 1; a <= gx + 1; a++) for (let b = gz - 1; b <= gz + 1; b++) {
+      const l = h.get(`${a},${b}`);
+      if (l) for (const s of l) if (Math.hypot(s.x - x, s.z - z) <= r(s.half)) return true;
+    }
+    return false;
+  };
+  const at = (x: number, z: number, own: number): Cover => {
+    if (!inTown(x, z) || thymesDist(x, z) < BRIDGE_KEEP || waterAt(x, z)) return 3;
+    for (const i of bldHash.get(keyOf(x, z)) ?? []) {
+      if (i !== own && footprintsOverlap(buildings[i].fp, { x, z, w: 0.02, d: 0.02, yaw: 0 })) return 3;
+    }
+    let hit: Cover = 0;
+    if (near(roadHash, x, z, () => PAVE_OUTER)) hit = 2;
+    for (const i of hashed.get(keyOf(x, z)) ?? []) {
+      if (!inPatch(patches[i], x, z)) continue;
+      if (patches[i].accent) hit = 2; else return 1;
+    }
+    if (near(pathHash, x, z, (half) => half + FOOTPATH_SKIRT)) return 1;
+    return hit;
+  };
+  const addPatch = (p: GroundPatch): void => { patches.push(p); add(patches.length - 1, ...boxOf(p)); };
+  return { at, add: addPatch };
+}
+
+/**
+ * The flagstone bands that fill the lawn between building fronts and what is already laid. `patches` are the plans' ground
+ * patches (not changed). Deterministic; each band is a plain `flags` rectangle patch, one per slice of a front.
+ */
+export function frontFillPatches(buildings: readonly FrontBuilding[], patches: readonly GroundPatch[]): GroundPatch[] {
+  const all: GroundPatch[] = [...patches];
+  const { at: cover, add: addPatch } = coverQuery(buildings, all);
+  const out: GroundPatch[] = [];
+  // The plain rectangles already on the patch layer (the plans' and the bands laid so far).
+  const solids: { x: number; z: number; w: number; d: number; yaw: number }[] = [];
+  for (const p of patches) if ('rect' in p && !p.accent) solids.push({ x: p.rect.x, z: p.rect.z, w: p.rect.w, d: p.rect.d, yaw: p.rect.yaw ?? 0 });
+  /**
+   * Bands along one face of a building: the face's centre (ox, oz), the way out (nx, nz; unit), the face's length `span` and how
+   * far the bands may reach. The face is cut into slices; runs of slices of nearly the same reach become one band.
+   */
+  const face = (bi: number, ox: number, oz: number, nx: number, nz: number, span: number, maxReach: number): void => {
+    const ax = nz, az = -nx; // along the face
+    const yaw = Math.atan2(nx, nz);
+    const n = sliceCount(span);
+    const sw = span / n;
+    const depths: number[] = [];
+    for (let j = 0; j < n; j++) {
+      const lx = -span / 2 + sw * (j + 0.5);
+      // The shortest reach over the slice's two edges and its middle.
+      let depth = maxReach;
+      for (const off of [-sw / 2 + 0.05, 0, sw / 2 - 0.05]) {
+        const at = (t: number): [number, number] => [ox + ax * (lx + off) + nx * t, oz + az * (lx + off) + nz * t];
+        let prev = 0;
+        let reach = maxReach;
+        for (let t = 0.2; t <= maxReach + 1e-6; t += 0.4) {
+          const [px, pz] = at(t);
+          let c = cover(px, pz, bi);
+          // At a slice's edges a neighbouring building only clips the band's corner (it lies under that building).
+          if (c === 3 && off !== 0 && inTown(px, pz) && thymesDist(px, pz) >= BRIDGE_KEEP) c = 0;
+          if (c === 0) { prev = t; continue; }
+          // Refine the seam between the last bare sample and this covered one.
+          let lo = prev, hi = t;
+          for (let k = 0; k < 5; k++) { const mid = (lo + hi) / 2; const [mx, mz] = at(mid); if (cover(mx, mz, bi) === 0) lo = mid; else hi = mid; }
+          reach = c === 2 ? (lo < 0.15 ? 0 : hi + 0.4) : Math.max(0, lo - 0.02);
+          if (c === 2) { const [qx, qz] = at(reach); const q = cover(qx, qz, bi); if (q === 1 || q === 3) reach = Math.max(0, lo - 0.02); }
+          break;
+        }
+        depth = Math.min(depth, reach);
+      }
+      depths.push(depth);
+    }
+    for (let j = 0; j < n;) {
+      if (depths[j] < 0.2) { j++; continue; }
+      let k = j + 1, lo = depths[j];
+      while (k < n && depths[k] >= 0.2 && Math.abs(depths[k] - depths[j]) <= 0.3) { lo = Math.min(lo, depths[k]); k++; }
+      const w = (k - j) * sw;
+      const lx = -span / 2 + sw * j + w / 2;
+      // A band never overlaps another plain rectangle on its layer: where it would, it is cut back to the corner.
+      let d = lo;
+      const make = (dd: number): Extract<GroundPatch, { rect: unknown }> => ({
+        kind: 'flags',
+        rect: { x: ox + ax * lx + nx * dd / 2, z: oz + az * lx + nz * dd / 2, w: w - 0.02, d: dd, yaw },
+      });
+      const clashes = (dd: number): boolean => {
+        const r = make(dd).rect;
+        const f: Footprint = { x: r.x, z: r.z, w: r.w - 0.1, d: r.d - 0.1, yaw };
+        return solids.some((o) => Math.abs(o.x - r.x) < 12 && Math.abs(o.z - r.z) < 12 && footprintsOverlap(f, { x: o.x, z: o.z, w: o.w - 0.1, d: o.d - 0.1, yaw: o.yaw }));
+      };
+      while (d >= 0.2 && clashes(d)) d -= 0.4;
+      if (d >= 0.2) {
+        const patch = make(d);
+        out.push(patch);
+        addPatch(patch);
+        const r = patch.rect;
+        solids.push({ x: r.x, z: r.z, w: r.w, d: r.d, yaw: yaw });
+      }
+      j = k;
+    }
+  };
+  buildings.forEach((b, bi) => {
+    const ex: [number, number] = [Math.cos(b.yaw), -Math.sin(b.yaw)];
+    const ez: [number, number] = [Math.sin(b.yaw), Math.cos(b.yaw)];
+    face(bi, b.x + ez[0] * b.depth / 2, b.z + ez[1] * b.depth / 2, ez[0], ez[1], b.width, FRONT_REACH);
+    // The two sides (a lane mouth's wedge, the strip beside a row's end): a shorter reach.
+    face(bi, b.x + ex[0] * b.width / 2, b.z + ex[1] * b.width / 2, ex[0], ex[1], b.depth, SIDE_REACH);
+    face(bi, b.x - ex[0] * b.width / 2, b.z - ex[1] * b.width / 2, -ex[0], -ex[1], b.depth, SIDE_REACH);
+  });
+  return out;
 }

@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Two-Ton Teasel Mudguard, Teasel Mudguard]
 sources: [games/gnome-theft-auto/src/rutbottom/plan.ts, docs/lore/rulings.md#r-190, games/gnome-theft-auto/src/quests/dirtRaces.ts]

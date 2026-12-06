@@ -81,7 +81,7 @@ export const STORY: StoryFile = {
   bulletins: {
     'm14-drainpipe-court': [
       "Drainpipe Court reports a game to seven ended with the loser dusting the prize. Witnesses call it the politest upset on the condemned blocks.",
-      "Court notice: a red toolbox has changed benches. Old Burdock kept the score, out loud, twice.",
+      "Court notice: a red toolbox has changed benches. Old Benchley kept the score, out loud, twice.",
     ],
   },
 };

@@ -16,7 +16,8 @@ interface Frame { x: number; z: number; yaw: number }
 
 interface Plate { text: string; lx: number; y: number; lz: number; w: number; h: number; bg?: number; fg?: number; back?: boolean }
 interface Pane { lx: number; y: number; lz: number; w: number; h: number }
-interface Resident { look: GnomeLook; lx: number; lz: number; y?: number; yaw: number; scale?: number; /** Lean forward (radians) with the arms reaching down: a crouch over work. */ lean?: number }
+interface Resident { look: GnomeLook; lx: number; lz: number; y?: number; yaw: number; scale?: number; /** Lean forward (radians) with the arms reaching down: a crouch over work. */ lean?: number;
+  /** Kneeling: torso upright, the back leg folded down behind, the right arm out forward (radians). */ kneel?: number }
 /** A flat strip laid on the ground (a fresh kerb stripe): local centre, length along x, width along z. */
 interface Stripe { lx: number; lz: number; len: number; w: number; colour: number }
 /** A loop of string between pegs (local x, z) at a height. */
@@ -124,8 +125,8 @@ function juniper(): Home {
   const residents: Resident[] = [
     // Juniper on her front step, reading the rezoning file.
     { look: { ...DEFAULT_LOOK, hat: 0x2e7d32, shirt: 0xf5f0e1, glasses: true }, lx: 0.45, lz: 3.3 * S, y: 0.26, yaw: f.yaw },
-    // The kerb painter, on all fours at the wet end of the stripe, facing along the kerb.
-    { look: { ...DEFAULT_LOOK, hat: 0xf5f0e1, shirt: 0x2e7d32, pants: 0x2c3e50, beard: 0xdddddd }, lx: KP_X, lz: KP_Z, y: 0.12, yaw: f.yaw + Math.PI / 2, lean: 0.8 },
+    // The kerb painter, kneeling at the wet end of the stripe, facing along the kerb, brush arm out.
+    { look: { ...DEFAULT_LOOK, hat: 0xf5f0e1, shirt: 0x2e7d32, pants: 0x2c3e50, beard: 0xdddddd }, lx: KP_X, lz: KP_Z, y: 0.12, yaw: f.yaw + Math.PI / 2, kneel: 1.3 },
   ];
   // The fresh white stripe on the kerb, from the far end to the painter's brush (kerbs: yes, row: ongoing).
   const stripes: Stripe[] = [{ lx: (KP_X - 0.45 + 7.5) / 2, lz: KP_Z + 0.45, len: 7.5 - (KP_X - 0.45), w: 0.3, colour: 0xf5f5f0 }];
@@ -297,6 +298,11 @@ export function buildTownHomes(scene: THREE.Scene): Box[] {
       if (r.lean) {
         model.rig.rotation.x = r.lean;
         model.arms.left.rotation.x = model.arms.right.rotation.x = -r.lean * 0.9;
+      }
+      if (r.kneel) {
+        // One knee down: the torso stays upright; the right leg folds back, the left stands; the brush arm reaches out.
+        if (model.legs) model.legs.right.rotation.x = 1.35;
+        model.arms.right.rotation.x = -r.kneel;
       }
     }
     for (const t of h.stripes ?? []) {

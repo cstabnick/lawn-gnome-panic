@@ -36,8 +36,51 @@ export const solveEnter = (w: WorldSignals): AnimPose => solveEnterSignals(toSig
 
 const num = (v: number | number[] | undefined): number => (typeof v === 'number' ? v : 0);
 
-/** The entry pose for plain signals (`target` is [x, y, z], `seated` is 0 or 1). The layer calls it every frame. */
+/** The crawl: the body pitched this far (rad) about the feet when fully down, lowered this much (m), and the stride of a hand or knee (m of travel per cycle). */
+export const CRAWL = { pitch: 1.25, lift: 0.13, stride: 0.56, swing: 0.35, knee: -0.45, kneeSwing: 0.3 } as const;
+
+/**
+ * The pose on hands and knees (W5-5), `c` in 0..1 how far down the body is: the body pitched forward about the feet, the arms
+ * pointing straight down to the surface and the legs trailing with the knees on it, the hands and knees stepping across each
+ * other as `gait` (radians, one cycle per CRAWL.stride of travel) goes round. At 0 it is the upright rest pose.
+ */
+export function crawlPose(c: number, gait: number): AnimPose {
+  const pitch = CRAWL.pitch * c;
+  const g = Math.sin(gait) * c;
+  return {
+    body: [pitch, 0, 0],
+    // An arm turned back by the body's pitch points straight down in the world; the swing alternates the hands.
+    armL: [-pitch - CRAWL.swing * g, 0, 0.1 * c],
+    armR: [-pitch + CRAWL.swing * g, 0, -0.1 * c],
+    // The knees come forward under the hips, the opposite knee to each hand.
+    legL: [CRAWL.knee * c + CRAWL.kneeSwing * g, 0, 0.05 * c],
+    legR: [CRAWL.knee * c - CRAWL.kneeSwing * g, 0, -0.05 * c],
+    lift: CRAWL.lift * c,
+  };
+}
+
+const PARTS5 = ['body', 'armL', 'armR', 'legL', 'legR'] as const;
+
+/** `base` with the crawl laid over it at weight `c`: the limbs and body blend part by part, so the sit-up is the crawl easing into the climb. */
+function withCrawl(base: AnimPose, s: Signals, c: number): AnimPose {
+  const down = crawlPose(c, num(s.gait));
+  const out: AnimPose = { ...base };
+  for (const part of PARTS5) {
+    const a = base[part] ?? [0, 0, 0], b = down[part] ?? [0, 0, 0];
+    out[part] = [a[0] + (b[0] - a[0]) * c, a[1] + (b[1] - a[1]) * c, a[2] + (b[2] - a[2]) * c];
+  }
+  out.lift = (base.lift ?? 0) + (down.lift ?? 0);
+  return out;
+}
+
+/** The entry pose for plain signals (`target` is [x, y, z], `seated` is 0 or 1; `crawl` and `gait` lay the crawl over it). The layer calls it every frame. */
 export function solveEnterSignals(s: Signals): AnimPose {
+  const base = solveBase(s);
+  const c = clamp(num(s.crawl), 0, 1);
+  return c > 0.01 && num(s.seated) <= 0 ? withCrawl(base, s, c) : base;
+}
+
+function solveBase(s: Signals): AnimPose {
   const limbs = climbLimbs(s);
   if (limbs) return limbs;
   const reach = clamp(num(s.reach), 0, 1);
@@ -136,13 +179,27 @@ function climbLimbs(s: Signals): AnimPose | null {
   return pose;
 }
 
+/** Seconds to drop to the knees and to sit back up. */
+const CRAWL_DOWN_SECONDS = 0.35, CRAWL_UP_SECONDS = 0.5;
+
 const BASE_PARTS = ['armL', 'armR', 'body'] as const;
 const CLIMB_PARTS = ['armL', 'armR', 'legL', 'legR', 'body'] as const;
 
 /** One entry layer per gnome. The legs join the layer only while the gnome climbs, so a seated gnome keeps its sitting legs. */
 export function createEnterLayer(): ProceduralLayer {
   let legs = false;
-  const layer = createProceduralLayer({ id: 'enter', parts: CLIMB_PARTS, solve: (_state, _dt, s) => solveEnterSignals(s) });
+  const layer = createProceduralLayer({
+    id: 'enter',
+    parts: CLIMB_PARTS,
+    solve: (state, dt, s) => {
+      // The posture eases (a drop to the knees in 0.35 s, a sit-up in 0.5 s) and the gait turns with the distance crawled.
+      const want = clamp(num(s.crawl), 0, 1);
+      const cur = state.crawl ?? 0;
+      state.crawl = cur + clamp(want - cur, -dt / CRAWL_UP_SECONDS, dt / CRAWL_DOWN_SECONDS);
+      state.gait = (state.gait ?? 0) + (Math.abs(num(s.crawlSpeed)) * dt * 2 * Math.PI) / CRAWL.stride;
+      return solveEnterSignals({ ...s, crawl: state.crawl, gait: state.gait });
+    },
+  });
   return {
     id: layer.id,
     rest: layer.rest,

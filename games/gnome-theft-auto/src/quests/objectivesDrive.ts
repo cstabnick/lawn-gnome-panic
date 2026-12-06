@@ -14,6 +14,7 @@ import { createFollowWatchdog, setFollowStats } from './followWatchdog';
 import type { ObjectiveDef, QuestDeps, Run } from './types';
 import { heightAt } from '../terrain';
 import { placeOnGround } from '../terrainMesh';
+import { lowriderTapeWrap } from '../rutbottom/impound';
 
 const TARGET_COLOR = '#ff7a00';
 const DROP_COLOR = '#45e68b';
@@ -152,6 +153,11 @@ export function stealDeliverRun(
   deps.vehicles?.push(target);
   const marker = makeCone(0xffd23f);
   target.object.add(marker);
+  let tape: THREE.Object3D | null = null;
+  if (obj.taped) {
+    tape = lowriderTapeWrap();
+    target.object.add(tape);
+  }
   const pickupRing = makeGroundRing(deps.scene, spawnX, spawnZ, 3.2, 0xff7a00);
   const ring = makeGroundRing(deps.scene, obj.dropAt[0], obj.dropAt[1], obj.radius);
 
@@ -177,6 +183,11 @@ export function stealDeliverRun(
       mat.opacity = 0.4 + 0.2 * Math.sin(t * 3.5);
 
       const driving = deps.player?.vehicle === target;
+      // The tape comes off as the car leaves the pits.
+      if (tape && driving && Math.hypot(target.x - spawnX, target.z - spawnZ) > 10) {
+        tape.removeFromParent();
+        tape = null;
+      }
       marker.visible = !driving;
       pickupRing.position.set(target.x, heightAt(target.x, target.z) + 0.08, target.z);
       pickupRing.visible = !driving;

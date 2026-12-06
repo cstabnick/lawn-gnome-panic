@@ -8,12 +8,20 @@ import { buildStaticCells } from '../cull';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
 import { BEDS, CROFT } from '../farm/types';
+import { varyHandTree } from '../trees/handPlaced';
 
 const HALF_PI = Math.PI / 2;
 const FENCE_SEG = 4;
 const FENCE_H = 1.1;
 const SITE = CROFT.site;
 const INSET = 1;
+/** The east fence stretch (z) that is sagging when the croft is for sale and neat when it is bought. */
+const SAG_Z0 = 520, SAG_Z1 = 528;
+
+/** The orchard's five apple trees along the south wall (W4-21b: each varied in height by its position). */
+export function croftTreePieces(): HomePiece[] {
+  return [70, 82, 94, 106, 114].map((tx) => varyHandTree('croft', { prefab: 'croft-apple-tree', x: tx, z: 559, yaw: 0, solid: false }));
+}
 
 /** A fence run from a to b along x (alongX) or z, at the fixed coordinate `at`, in segments of about 4 m. */
 function fenceRun(a: number, b: number, at: number, alongX: boolean): HomePiece[] {
@@ -124,6 +132,16 @@ function rundownPieces(): HomePiece[] {
     out.push({ prefab: 'seed-head-grass', x, z, yaw: rnd(i, 10) * 6.28, scale: 1.3 + rnd(i, 11) * 0.8, solid: false });
     n++;
   }
+  // The east fence's middle run has sagged: the panels sink into the grass, the middle one lowest and leaning.
+  const sagX = SITE.maxX - INSET;
+  fenceRun(SAG_Z0, SAG_Z1, sagX, false).forEach((p, i) => {
+    out.push({ ...p, y: i === 0 ? -0.1 : -0.3, yaw: p.yaw + (i === 0 ? 0.1 : -0.08), solid: false });
+  });
+  // Nettles by the barn's east end (the croft's shed is the barn): clumps of weed standing thick against the fence.
+  for (let i = 0; i < 6; i++) {
+    out.push({ prefab: 'croft-weed-clump', x: 135.8 + rnd(i, 31) * 2.6, z: 546.5 + rnd(i, 32) * 11, yaw: rnd(i, 33) * 6.28,
+      scale: 1.2 + rnd(i, 34) * 0.5, solid: false });
+  }
   // The gate: the north leaf sagging to the grass, the south leaf a stub, and a tuft growing through the gap.
   out.push({ prefab: 'croft-gate-sagging', x: 61, z: 531, yaw: -HALF_PI, scale: 0.9, solid: false });
   out.push({ prefab: 'croft-gate-sagging', x: 61, z: 539, yaw: HALF_PI, scale: 0.45, solid: false });
@@ -138,6 +156,7 @@ function tidyPieces(): HomePiece[] {
   return [
     { prefab: 'croft-gate-neat', x: 61, z: 531, yaw: -HALF_PI, scale: 0.9, solid: false },
     { prefab: 'croft-mended-pane', x: 128 - 5.04, z: 509, yaw: -HALF_PI, solid: false },
+    ...fenceRun(SAG_Z0, SAG_Z1, SITE.maxX - INSET, false),
   ];
 }
 
@@ -156,7 +175,8 @@ export function buildCroft(scene: THREE.Scene, boxes: Box[]): void {
     const len = (wallX1 - wallX0) / nWall;
     pieces.push({ prefab: 'drystone-wall', x: wallX0 + (i + 0.5) * len, z: z1, yaw: 0, scale: len / 3.06, solid: false });
   }
-  pieces.push(...fenceRun(z0, z1, x1, false));
+  // The east fence's middle stretch is the run-down sagging run (rundownPieces) or a neat run (tidyPieces), not here.
+  pieces.push(...fenceRun(z0, SAG_Z0, x1, false), ...fenceRun(SAG_Z1, z1, x1, false));
   pieces.push(...fenceRun(z0, gz - 4, x0, false), ...fenceRun(gz + 4, z1, x0, false));
   wall(boxes, x0, x1, z0 - 0.1, z0 + 0.1);
   wall(boxes, x0, x1, z1 - 0.1, z1 + 0.1);
@@ -191,8 +211,9 @@ export function buildCroft(scene: THREE.Scene, boxes: Box[]): void {
 
   // Orchard along the south wall: five trees with trunk colliders, windfalls over the wall and a few inside.
   const treeZ = 559;
-  for (const tx of [70, 82, 94, 106, 114]) {
-    pieces.push({ prefab: 'croft-apple-tree', x: tx, z: treeZ, yaw: 0, solid: false });
+  for (const tree of croftTreePieces()) {
+    const tx = tree.x;
+    pieces.push(tree);
     boxes.push({ minX: tx - 0.4, maxX: tx + 0.4, minZ: treeZ - 0.4, maxZ: treeZ + 0.4, h: heightAt(tx, treeZ) + 3 });
   }
   for (let i = 0; i < 9; i++) {

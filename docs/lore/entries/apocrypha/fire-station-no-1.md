@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E25-jobs-3.md]
 related: [hydra-pumpwell, watering-can-pumper, asphalt-the-cat, mossy-wood]

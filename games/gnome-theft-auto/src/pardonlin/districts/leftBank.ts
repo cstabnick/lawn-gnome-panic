@@ -6,6 +6,7 @@ import { nameDealer } from './teacupQuays.data';
 import { planStreetRow, type EuroPlacement } from '../../eurokit/street';
 import { districtById, footprintsOverlap, frontage, roadClearance, type Footprint, type RowStart } from '../layout';
 import type { GroundPatch } from '../groundPlan';
+import { addLeftBankYards } from './yards';
 import { buildingFootprint, emptyPlan, keepClear, local, type DistrictPlan, type PlanProp, type PlanSign } from '../plan';
 
 const PI = Math.PI;
@@ -301,11 +302,29 @@ export function planLeftBank(): DistrictPlan {
   prop('euro-cafe-chair', -1688, -90, { yaw: PI / 2 });
   prop('euro-cafe-chair', -1688, -88, { yaw: PI / 2 });
   prop('pl-cello', -1686.5, -89, { yaw: PI / 2 + 0.2 });
+  // The interval seating: two short rows of cafe chairs facing the hall's steps (the carpet and the door spot stay clear).
+  for (const z of [-111.5, -113.3, -115.1, -116.9]) {
+    prop('euro-cafe-chair', -1686.6, z, { yaw: PI / 2 });
+    prop('euro-cafe-chair', -1685, z, { yaw: PI / 2 });
+  }
+  sign('menu', 'INTERVAL SEATING\nPlease face the interval.', -1688.6, -118.8, -PI / 2);
+  prop('groan-poster-column', -1689, -122.6, {});
+  prop('pl-music-stand', -1683.2, -119.5, { yaw: PI / 2 });
+  prop('pl-music-stand', -1683.2, -121.5, { yaw: PI / 2 + 0.2 });
+  prop('pl-music-stand', -1688.8, -93.2, { yaw: PI / 2 });
   prop('euro-flower-trough', -1682, -112, { yaw: 0, solid: { w: 1.6, d: 0.5, h: 0.6 } });
   prop('euro-flower-trough', -1682, -88, { yaw: PI, solid: { w: 1.6, d: 0.5, h: 0.6 } });
   prop('euro-lamp-post', -1692.5, -118, { solid: { r: 0.2, h: 4.2 } });
   prop('euro-lamp-post', -1692.5, -82, { solid: { r: 0.2, h: 4.2 } });
   for (const z of [-60, -66, -72]) prop('euro-bike-rack', -1692, z, { yaw: PI / 2, solid: { w: 1.8, d: 0.6, h: 1 } });
+  // R3-G2: a planted bench group on the forecourt's road edge (the Boulevard's kerb, x -1690.4): two plane trees, two
+  // benches facing the hall and a geranium bed between them, so the forecourt reads lived-in from the road. Clear of the
+  // queue posts (z -129..-133), the kiosk and the paved flag edge (z -153).
+  prop('euro-plane-tree', -1691.4, -139, { solid: { r: 0.45, h: 9 } });
+  prop('euro-plane-tree', -1691.4, -150, { solid: { r: 0.45, h: 9 } });
+  prop('park-bench', -1689.4, -143, { yaw: PI / 2, solid: { w: 1.8, d: 0.7, h: 0.9 } });
+  prop('park-bench', -1689.4, -146.2, { yaw: PI / 2, solid: { w: 1.8, d: 0.7, h: 0.9 } });
+  prop('euro-geranium-bed', -1691.2, -144.6, { yaw: 0, tint: 0xff9a3c });
   // The hall: front wall centre and the signs on it.
   {
     const [fx, fz] = local(-1668, -100, -PI / 2, 0, 7.05);
@@ -342,6 +361,13 @@ export function planLeftBank(): DistrictPlan {
   sign('plaque', 'TICKETS', -1683.57, -131, -PI / 2, { y: 1.95, w: 1.1, h: 0.27 });
   for (const z of [-129.2, -132.8]) {
     for (let k = 0; k < 4; k++) prop('pl-queue-post', -1685.4 - k * 1.5, z, { yaw: PI });
+  }
+  for (const [k, nm] of [[1, 'Ondine Largo'], [2, 'Piet Rubato']] as const) {
+    plan.residents.push({
+      id: `pl-lb-queue-${k}`, name: nm, x: -1686.4 - k * 1.5, z: -131, yaw: PI / 2, idle: 'wait-bus',
+      look: { hat: k === 1 ? 0x2c4a6a : 0x7a5a2a, shirt: k === 1 ? 0xc9b8a0 : 0x4a3a52, pants: 0x2a2a2a, beard: 0xcfcfcf, skin: 0xe0ac7f },
+      bubble: k === 1 ? 'I am behind the cellist. It is a good place to be behind.' : 'I am behind the person behind the cellist. Very exclusive.',
+    });
   }
   sign('menu', 'QUEUE HERE.\nThe queue is one cellist.\nPlease wait behind him.', -1692.2, -131, -PI / 2);
   prop('pl-cello', -1685.9, -129.9, { yaw: 1.7 });
@@ -503,7 +529,7 @@ export function planLeftBank(): DistrictPlan {
   const TRADE_ORDER: readonly Trade[] = ['beetles', 'cheese', 'bric', 'records', 'books', 'produce', 'hats', 'bread', 'prints', 'beetles', 'bric', 'cheese'];
   const TRADE_SIGN: Record<Trade, string> = {
     beetles: 'BEETLES\n(live, mostly)', cheese: 'CHEESE\n(aged by argument)', bric: 'BRIC-A-BRAC\n(the brac is extra)',
-    books: 'BOOKS\n(read once, gently)', records: 'RECORDS\n(all the same one)', bread: 'BREAD\n(Tuesday\'s opinion)',
+    books: 'BOOKS\n(read once, gently)', records: 'RECORDS\n(all the same one)', bread: 'BREAD\n(Thursday\'s opinion)',
     prints: 'PRINTS\n(of this market)', hats: 'OLD HATS\n(heads extra)', produce: 'PRODUCE\n(it was a marrow)', radio: 'STALL RADIO\n(Adagio. Always.)',
   };
   type Spot = { x: number; z: number; yaw: number; s: number; tint: number; trade: Trade };
@@ -821,6 +847,9 @@ export function planLeftBank(): DistrictPlan {
     else continue;
     if (text) sign('plaque', text, x, z, b.yaw, { y: 3.8, w: 2.6, h: 0.7 });
   }
+
+  // R2-FX04 (D60): walled backyards in the blocks no lane cuts.
+  addLeftBankYards(plan);
 
   return plan;
 }

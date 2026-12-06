@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/societies/config.ts, docs/lore/rulings.md#r-207]
 related: [loamdeep, the-burrowfolk, mole-jobs, old-mother-tumblesoil, loamdeep-clans, postern-hall, nubbin]

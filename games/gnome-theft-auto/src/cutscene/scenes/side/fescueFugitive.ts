@@ -199,9 +199,11 @@ export const FESCUE_HOLLOW: SceneScript = {
     cut(shot('sorrel', 'mcu', { toward: 'bracken', side: -30 })),
     { do: 'say', who: 'sorrel', text: 'That is the stone, back in the ring. Eighty-eight point seven. Dial it in.' },
     // Forgiveness: the heart of the scene, split under 16 words, then a held silence.
+    { do: 'face', who: 'bracken', at: 'you', s: 0.4 },
     cut(HOLLOW_TALK.single('bracken', 'mcu', { height: 'low' })),
     { do: 'say', who: 'bracken', text: 'You drove here. I can smell the engine on you.' },
     { do: 'say', who: 'bracken', text: 'Sit by the fire and be forgiven.' },
+    { do: 'face', who: 'you', at: 'bracken', s: 0.4 },
     cut(HOLLOW_TALK.single('you', 'mcu')),
     beat('silence'),
     { do: 'say', who: 'you', text: 'Thanks.' },

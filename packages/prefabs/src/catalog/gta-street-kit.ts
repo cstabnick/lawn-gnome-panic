@@ -187,6 +187,29 @@ export const GTA_STREET_KIT: readonly PrefabDef[] = [
     ],
   },
   {
+    id: 'skyway-column-poster', name: 'Column Poster', category: 'prop', uses: ['place'],
+    tags: ['gta', 'scenery', 'poster', 'skyway', 'column', 'notice'], emoji: [],
+    tint: 'red',
+    mount: 'wall', footprint: { r: 0.5, h: 2.2 },
+    about: 'Gnome Theft Auto: the Column Poster. Two pasted bills (a big one with a band of the tint colour, a smaller one crooked over its corner) for a concrete skyway column. Pasted on its back, front on +z, 0.9 x 2.2 x 0.03 m.',
+    examine: [
+      'Two bills pasted over each other on a grey concrete column, the upper one crooked and already peeling at one corner.',
+      'Saying: a pasted bill is a promise with glue on the back.',
+      'Tip: the band across the top is the date, and the date is always last Tuesday.',
+      'Joke: the bill asks you not to paste bills here, and is itself pasted here.',
+      'Under the peeling corner is an older bill for a lost umbrella, now found and lost again.',
+    ],
+    parts: [
+      { s: 'box', d: [0.8, 1.1, 0.012], at: [0, 1.5, 0.006], c: 'paper' },                       // big bill
+      { s: 'box', d: [0.8, 0.28, 0.014], at: [0, 1.95, 0.007], c: 'tint' },                       // colour band
+      { s: 'box', d: [0.56, 0.05, 0.016], at: [0, 1.62, 0.008], c: 'ink' },                       // headline
+      { s: 'box', d: [0.46, 0.04, 0.016], at: [0, 1.5, 0.008], c: 'ink' },
+      { s: 'box', d: [0.5, 0.04, 0.016], at: [0, 1.38, 0.008], c: 'ink' },
+      { s: 'box', d: [0.34, 0.42, 0.02], at: [0.18, 1.12, 0.012], rot: [0, 0, -6], c: 'yellow' },   // crooked smaller bill
+      { s: 'box', d: [0.22, 0.04, 0.022], at: [0.18, 1.14, 0.014], rot: [0, 0, -6], c: 'ink' },
+    ],
+  },
+  {
     id: 'tunnel-lamp', name: 'Tunnel Lamp', category: 'prop', uses: ['place', 'light'],
     tags: ['gta', 'scenery', 'lamp', 'tunnel', 'light', 'street'], emoji: [],
     mount: 'wall', footprint: { r: 0.6, h: 0.12 },

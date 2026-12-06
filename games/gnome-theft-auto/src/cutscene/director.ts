@@ -17,7 +17,8 @@ import { createStageActor, drawMountPose, poseActor, removeStageActor, type Stag
 import { createSubtitles, type Subtitles } from './subtitles';
 import { createCueAudio, type CueAudio, type EngineVoice } from './cueAudio';
 import { ROOM_ORIGIN, ROOM_THEMES, buildRoom, fitPrefab, type BuiltRoom } from './rooms';
-import { poseSceneVehicle, removeSceneVehicle, seatLocal, spawnSceneVehicle, vehicleGroundFor } from './sceneVehicles';
+import { handBackAircraft, poseSceneVehicle, removeSceneVehicle, seatLocal, spawnSceneVehicle, vehicleGroundFor } from './sceneVehicles';
+import { heightAt } from '../terrain';
 import type { SceneScript, ScriptActor, StageEnv, Timeline, TimedStep, SceneFrame, Vec3 } from './script';
 import { compile, eventsBetween, keyLightLevel, sampleFrame, sceneWeather, targetPoint, wantsFaceFill } from './timeline';
 import { lineTiming } from './textSpeed';
@@ -294,6 +295,7 @@ export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
         // The player's own vehicle: put its driver back and give the game a fresh chassis.
         vr.v.driver = vr.driverBefore;
         vr.v.questOwned = vr.ownedBefore;
+        if (world) handBackAircraft(vr.v, heightAt(vr.v.x, vr.v.z));
         hooks.resetVehicle?.(vr.v);
       }
     }

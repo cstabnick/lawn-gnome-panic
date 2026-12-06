@@ -1,6 +1,7 @@
 // W4-17: paints a @lawn/signs face on a canvas (steps in packages/signs/README.md) and wraps it as a three texture.
 import * as THREE from 'three';
 import type { SignFace } from '@lawn/signs';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -92,11 +93,13 @@ export function paintSignFace(canvas: Canvas, face: SignFace): void {
 export function signTexture(face: SignFace, pxPerUnit = 256): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(2, Math.round(face.width * pxPerUnit));
-  canvas.height = Math.max(2, Math.round(face.height * pxPerUnit));
+  // Phones paint at half scale and drop the pixels after upload (canvasMemory.ts); desktop is unchanged.
+  canvas.width = Math.max(2, Math.round(face.width * pxPerUnit * TEXT_CANVAS_SCALE));
+  canvas.height = Math.max(2, Math.round(face.height * pxPerUnit * TEXT_CANVAS_SCALE));
   paintSignFace(canvas, face);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  releaseCanvasAfterUpload(tex);
   return tex;
 }

@@ -10,6 +10,18 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
 /** Linear scale for text canvases (sign atlases, plates): half on phones, a quarter of the pixels. */
 export const TEXT_CANVAS_SCALE = COARSE ? 0.5 : 1;
 
+/** Most pixels a canvas that is drawn into a page (a minigame's screen) may hold on a phone. */
+export const PHONE_CANVAS_MAX_PX = 1_000_000;
+
+/**
+ * The device pixel ratio to size a visible `cssW` x `cssH` canvas at: `dpr` as it is, except on phones, where it is
+ * lowered until the canvas holds at most `PHONE_CANVAS_MAX_PX` pixels. `coarse` is for tests.
+ */
+export function canvasDpr(dpr: number, cssW: number, cssH: number, coarse: boolean = COARSE): number {
+  if (!coarse || cssW <= 0 || cssH <= 0) return dpr;
+  return Math.min(dpr, Math.sqrt(PHONE_CANVAS_MAX_PX / (cssW * cssH)));
+}
+
 /**
  * Shrink the texture's canvas to 1 x 1 right after its first upload, freeing its pixels (the GPU copy stays).
  * Only for textures that are painted once and never redrawn (needsUpdate again would upload the empty canvas).

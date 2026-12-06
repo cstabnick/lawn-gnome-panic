@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { registerCull } from '../cull';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
 import { LOCKUP } from './config';
@@ -17,10 +18,11 @@ const SIGN_FALLBACK = 'wooden-wall-sign';
 /** The painted bay: white outline, yellow hatched corners, "LOCK-UP" in block letters. Canvas aspect matches 8 x 6 m. */
 function paintBay(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 384;
+  c.width = Math.round(512 * TEXT_CANVAS_SCALE); // laid out in 512 x 384 px; phones paint half scale (canvasMemory.ts)
+  c.height = Math.round(384 * TEXT_CANVAS_SCALE);
   const g = c.getContext('2d');
   if (!g) throw new Error('lockup marking: no 2D canvas context');
+  g.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
   g.clearRect(0, 0, 512, 384);
 
   const inset = 12;
@@ -56,6 +58,7 @@ function paintBay(): THREE.CanvasTexture {
   g.fillText('LOCK-UP', 256, 192);
 
   const tex = new THREE.CanvasTexture(c);
+  releaseCanvasAfterUpload(tex);
   // The plane lies flat with its top edge toward -z (the road); turn the image so the words read from the road side.
   tex.center.set(0.5, 0.5);
   tex.rotation = Math.PI;
@@ -65,10 +68,11 @@ function paintBay(): THREE.CanvasTexture {
 /** The board on top of the sign post: dark green, "SIDE-VALVE LOCK-UP" in white, on its -z (road-facing) face. */
 function paintBoard(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 160;
+  c.width = Math.round(512 * TEXT_CANVAS_SCALE);
+  c.height = Math.round(160 * TEXT_CANVAS_SCALE);
   const g = c.getContext('2d');
   if (!g) throw new Error('lockup marking: no 2D canvas context');
+  g.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
   g.fillStyle = '#1f5f3a';
   g.fillRect(0, 0, 512, 160);
   g.strokeStyle = '#f2c200';
@@ -79,7 +83,9 @@ function paintBoard(): THREE.CanvasTexture {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText('SIDE-VALVE LOCK-UP', 256, 84);
-  return new THREE.CanvasTexture(c);
+  const tex = new THREE.CanvasTexture(c);
+  releaseCanvasAfterUpload(tex);
+  return tex;
 }
 
 /** Build the Lock-Up's painted bay and sign into the scene; returns the sign's colliders (app adds them to world.boxes). */

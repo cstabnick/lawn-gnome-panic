@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { heightAt } from './terrain';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from './canvasMemory';
 import type { Box, VehicleKind } from './types';
 
 export type BrandId =
@@ -373,10 +374,12 @@ export function billboardTexture(brandId: BrandId): THREE.CanvasTexture {
   const W = 512;
   const H = 256;
   const cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = H;
+  // Laid out in W x H px; phones paint it at half scale (canvasMemory.ts).
+  cv.width = Math.round(W * TEXT_CANVAS_SCALE);
+  cv.height = Math.round(H * TEXT_CANVAS_SCALE);
   const ctx = cv.getContext('2d');
   if (ctx) {
+    ctx.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
     const lightBg = isLightColor(brand.primary);
     const fg = lightBg ? '#151518' : '#ffffff';
     const subFg = lightBg ? '#27272e' : '#f1f3f5';
@@ -432,6 +435,7 @@ export function billboardTexture(brandId: BrandId): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  releaseCanvasAfterUpload(tex);
   tex.needsUpdate = true;
   textureCache.set(brandId, tex);
   return tex;

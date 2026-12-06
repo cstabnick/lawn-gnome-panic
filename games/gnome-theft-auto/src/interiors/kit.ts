@@ -8,6 +8,7 @@ import { gnomeState, makeGnome } from '../gnomes';
 import { DEFAULT_LOOK } from '../config';
 import { enterInterior, leaveInterior } from './runtime';
 import { layoutPlate } from '../homes/pieces';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
 import { themeOf } from './registry';
 import type { PlacedInterior } from './registry';
 import type { InteriorBuild, InteriorKit, InteriorNpc, InteriorSpot, InteriorThemeId, InteriorTheme, PutOpts } from './types';
@@ -284,8 +285,10 @@ export function createKit(placed: PlacedInterior): { kit: InteriorKit; build: In
         const font = (px: number): string => `bold ${px}px sans-serif`;
         const lay = layoutPlate(text, w, h, (s, px) => { ctx.font = font(px); return ctx.measureText(s).width; });
         const { cw, ch, px, lines } = lay;
-        canvas.width = cw;
-        canvas.height = ch;
+        // Laid out in cw x ch px; phones paint half scale (canvasMemory.ts).
+        canvas.width = Math.max(1, Math.round(cw * TEXT_CANVAS_SCALE));
+        canvas.height = Math.max(1, Math.round(ch * TEXT_CANVAS_SCALE));
+        ctx.scale(canvas.width / cw, canvas.height / ch);
         ctx.fillStyle = hex(bg);
         ctx.fillRect(0, 0, cw, ch);
         ctx.fillStyle = hex(fg);
@@ -297,6 +300,7 @@ export function createKit(placed: PlacedInterior): { kit: InteriorKit; build: In
         lines.forEach((l, i) => ctx.fillText(l, cw / 2, startY + i * lineH));
         map = new THREE.CanvasTexture(canvas);
         map.colorSpace = THREE.SRGBColorSpace;
+        releaseCanvasAfterUpload(map);
       }
     }
     const material = map

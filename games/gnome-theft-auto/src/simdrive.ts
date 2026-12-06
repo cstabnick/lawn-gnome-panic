@@ -122,11 +122,22 @@ export function createSimDrive(v: Vehicle): SimDrive {
 }
 
 /**
+ * Game-side damper scaling on top of the shared suspension (W4-4b). The foot of a 15 degree grade break at 8 m/s drives the front
+ * springs hard: a firmer bump damper takes the compression down about 30 percent without lifting the wheels or raising the
+ * pitch (a stiffer spring does both); the softer rebound keeps the smooth-hill bounce under its limit. Spring rate and travel are
+ * untouched. See docs/roadmaps/gta-world-fill/wave4/w4-4b/cause.md.
+ */
+export const SUSPENSION_GAME = { bumpDamper: 1.4, reboundDamper: 0.8 };
+
+/**
  * A sim chassis for `v` with an explicit mode, setup and ride height (createSimDrive uses the player's current mode and
  * saved setup; npcChassis.ts uses the Casual tune and the stock setup, whatever the player picked).
  */
 export function createChassis(v: Vehicle, tune: Tune, setup: TuningValues, rideHeight = 0): SimDrive {
-  const ctrl = new VehicleController(vehicleConfig(v.spec, tune, setup, rideHeight), { ground: GUARDED_PROBE });
+  const cfg = vehicleConfig(v.spec, tune, setup, rideHeight);
+  cfg.suspension.bumpDamperNsPerM *= SUSPENSION_GAME.bumpDamper;
+  cfg.suspension.reboundDamperNsPerM *= SUSPENSION_GAME.reboundDamper;
+  const ctrl = new VehicleController(cfg, { ground: GUARDED_PROBE });
   placeOn(ctrl, v.x, groundAt(v.x, v.z, v.y), v.z, v.yaw, v.speed);
   const sd: SimDrive = { ctrl, px: v.x, py: 0, pz: v.z, qx: 0, qy: 0, qz: 0, qw: 1, lastX: v.x, lastZ: v.z, lastSpeed: v.speed, tippedT: 0 };
   writePose(v, sd);

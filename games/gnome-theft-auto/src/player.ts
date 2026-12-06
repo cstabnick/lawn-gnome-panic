@@ -479,6 +479,8 @@ export function createPlayer(scene: THREE.Scene, look: GnomeLook): Player {
         mountPrevSpeed = v.speed;
         mountSig = { ...pose.signals, lean: stepSeatWeight(mountWeight, decel, dt) };
       } else mountSig = pose.signals;
+      // On hands and knees (W5-5): the layer drops the body to the surface and steps the hands and knees with the crawl's pace.
+      mountSig = { ...mountSig, crawl: pose.posture === 'crawl' ? 1 : pose.posture === 'crouch' ? 0.45 : 0, crawlSpeed: Math.hypot(pose.vx, pose.vz) };
       const want = pose.reach > 0 || pose.climb > 0 || pose.seated;
       if (want && !mountWanted) mountAnim.playLayer(enterLayer, () => mountSig);
       else if (!want && mountWanted) mountAnim.stop();

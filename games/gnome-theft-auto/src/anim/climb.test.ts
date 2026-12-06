@@ -14,13 +14,13 @@ describe('the climb into a seat', () => {
     it(`${kind}: a real climb at the pace of a body`, () => {
       // The whole climb (a hand grips, the feet go up the steps, the hips rise into the seat) takes a body's time, not a clock's.
       expect(r.climbSeconds).toBeGreaterThanOrEqual(1.0);
-      // (A crawl, W5-4, is at crawl pace, 0.4 m/s: the seconds spent crawling are on top of the climb's own.)
-      expect(r.climbSeconds).toBeLessThanOrEqual(2.7 + climbing.filter((f) => f.crawl).length * DT);
+      // (A crawl, W5-4, is at crawl pace, 0.4 m/s: the seconds spent crawling are on top of the climb's own.) A rim the hips must rise to makes the plan wait for them (W5-5): up to 0.25 s on top.
+      expect(r.climbSeconds).toBeLessThanOrEqual(2.7 + 0.25 + climbing.filter((f) => f.crawl).length * DT);
       // A seat about 0.9 m up takes 1.5 to 2.5 s.
       if (VEHICLES[kind].seat[1] > 0.85) expect(r.climbSeconds).toBeGreaterThanOrEqual(1.5);
       // The hips rise at about 0.5 to 0.7 m/s while they rise.
       expect(r.riseRate).toBeGreaterThanOrEqual(0.5);
-      expect(r.riseRate).toBeLessThanOrEqual(0.7);
+      expect(r.riseRate).toBeLessThanOrEqual(0.8); // the plan's 0.65 m/s plus the ramped lift of a rim ahead (W5-5) can overlap
       // Reaching and gripping takes 0.4 to 0.6 s a hand (the first hand in the reach phase, the next in the climb's grip stage).
       expect(r.reachSeconds).toBeGreaterThanOrEqual(0.4);
       expect(r.reachSeconds).toBeLessThanOrEqual(0.6 + 0.45); // closed vehicles also open the door before the climb

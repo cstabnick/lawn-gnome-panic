@@ -92,6 +92,10 @@ export interface MountSeq {
   routeI: number;
   /** The climb's body solver state (mountBody.ts). */
   body: BodyState;
+  /** Seconds the climb has waited for the hips to rise (W5-5). */
+  stall: number;
+  /** The hips could not rise as far as the lookahead asked last frame, so the plan stops waiting for them. */
+  stuck: boolean;
 }
 
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, n));
@@ -204,7 +208,7 @@ export function beginMount(mode: MountMode, v: Vehicle, from: Vec3, seat = 0): M
     index: 0, t: 0,
     pos, from: { ...pos }, pullTo: { x: 0, z: 0 },
     doorOpen: 0, done: false,
-    clock: 0, rate: 1, route: [], routeI: 0, body: newBodyState(),
+    clock: 0, rate: 1, route: [], routeI: 0, body: newBodyState(), stall: 0, stuck: false,
   };
   if (mode !== 'exit') {
     // Getting in: the spot to climb from is fixed now, and the walk to it goes round the vehicle's body, not through it.
@@ -256,6 +260,13 @@ function bodyEdgeOf(boxes: readonly Box[], seat: readonly number[], stand: { x: 
 }
 
 /** A point of the climb's plane in vehicle-local space: x, y (up) and z. */
+/** The lookahead for the ramped lift: a lift of at most LOOK_MAX m, met at LOOK_RISE m/s (a little under the climb's PACE.rise). */
+const LOOK_MAX = 1.3, LOOK_RISE = 0.6;
+/** The lookahead's sample times (s): every frame for the first 0.15 s (a rim can be a few frames wide), then every 0.05 s out to 1.8 s. */
+const LOOK_TAUS: readonly number[] = [...Array.from({ length: 10 }, (_, i) => i / 60), ...Array.from({ length: 33 }, (_, i) => 0.2 + i * 0.05)];
+/** The most a climb waits for the hips to rise to a sill (s), so a lift that cannot be made never freezes it. */
+const STALL_MAX = 1.5;
+
 function hipsLocal(plan: ClimbPlan, p: { u: number; y: number }): [number, number, number] {
   const { p0, dir } = plan.route;
   return [p0.x + dir.x * p.u, p.y, p0.z + dir.z * p.u];
@@ -279,6 +290,8 @@ function enterPhase(seq: MountSeq): void {
     seq.clock = 0;
     seq.rate = 1;
     seq.body = newBodyState();
+    seq.stall = 0;
+    seq.stuck = false;
     // Getting out is the same climb run backwards: planned from where the gnome will stand, played from the seat down.
     seq.plan = seq.mode === 'exit' ? planFor(seq, standing(seq, seq.pos)) : planFor(seq);
   }
@@ -412,19 +425,47 @@ export function stepMount(seq: MountSeq, dt: number): MountFrame {
         // Getting in: the body's own climb, limb by limb (climb.ts). The hips follow the plan in vehicle space, so a moving vehicle carries them.
         const plan = seq.plan;
         const dur = plan.total;
-        seq.clock += dt * seq.rate;
         // Exit plays the plan in reverse: a hand on the handhold, the hips off the seat along the same path, a foot on each step, the ground.
         const at = (c: number): number => (seq.mode === 'exit' ? dur - c : c);
-        sample = sampleClimb(plan, at(seq.clock));
-        // The body is checked against the vehicle's boxes: a blocked body is lifted over the sill, backed off, ducked, or crawls (mountBody.ts).
-        const wants = hipsLocal(plan, sample.hips);
         const { dir, p0 } = plan.route;
-        const localYaw = angleLerp(Math.atan2(dir.x, dir.z), 0, smooth(clamp01((sample.progress - 0.85) / 0.15)));
         const seatHips: [number, number, number] = [p0.x + dir.x * plan.route.seat.u, plan.route.seat.y + BODY.hip, p0.z + dir.z * plan.route.seat.u];
         const startHips: [number, number, number] = [p0.x - dir.x * plan.route.close, p0.y + BODY.hip, p0.z - dir.z * plan.route.close];
         const boxes = bodyBoxes(v.spec);
-        const solved = solveBody(v.spec, boxes, wants, localYaw, dir.x, dir.z, seq.body, dt, seq.seat, [seatHips, startHips], dur - seq.clock);
+        const yawAt = (c: number): number => angleLerp(Math.atan2(dir.x, dir.z), 0, smooth(clamp01((c / dur - 0.85) / 0.15)));
+        // Ramped lift (W5-5): where a sill or rim appears ahead on the plan, the hips are already high enough when it arrives, rising
+        // at the climb's own pace (PACE.rise) instead of jumping over it in one frame. `lookMin(c)` is the lift the plan point at clock c
+        // and everything up to LOOK_TAUS (1.8 s) after it ask for, less what that pace can still add before they arrive.
+        const lookMin = (c: number): number => {
+          let m = 0;
+          for (let k = 0; k < LOOK_TAUS.length; k++) {
+            const tau = LOOK_TAUS[k];
+            const ahead = Math.min(dur, c + tau * Math.max(seq.rate, 0.5));
+            const aw = hipsLocal(plan, sampleClimb(plan, at(ahead)).hips);
+            const probe: BodyState = { posture: seq.body.posture, off: [...seq.body.off], hold: 1 };
+            const need = solveBody(v.spec, boxes, aw, yawAt(ahead), dir.x, dir.z, probe, 0, seq.seat, [seatHips, startHips]).hips[1] - aw[1];
+            if (need > 0 && need <= LOOK_MAX) m = Math.max(m, need - LOOK_RISE * tau);
+          }
+          return m;
+        };
+        // The lift may not outrun that pace: when the plan comes to a sill faster than the hips can rise to it (a sit-up at the start of an
+        // exit, a rim right at the foot), the plan waits for the hips (for at most STALL_MAX s), instead of the hips jumping.
+        const canUp = seq.body.off[1] + LOOK_RISE * dt * 1.05;
+        const prevClock = seq.clock;
+        seq.clock += dt * seq.rate;
+        const minUp = lookMin(seq.clock);
+        const lagging = minUp > canUp + 0.002;
+        if (lagging && !seq.stuck && seq.stall < STALL_MAX && dt > 0) {
+          seq.clock = prevClock;
+          seq.stall += dt;
+        }
+        sample = sampleClimb(plan, at(seq.clock));
+        const wants = hipsLocal(plan, sample.hips);
+        const localYaw = yawAt(seq.clock);
+        const offBefore = seq.body.off[1];
+        const solved = solveBody(v.spec, boxes, wants, localYaw, dir.x, dir.z, seq.body, dt, seq.seat, [seatHips, startHips], dur - seq.clock, Math.min(minUp, canUp));
         posture = solved.posture;
+        // A lift that cannot rise (something above, the hips already as high as they go) frees the plan instead of holding it.
+        seq.stuck = lagging && seq.body.off[1] < offBefore + 0.002;
         const h = toWorld(v, solved.hips[0], solved.hips[1], solved.hips[2]);
         seq.pos.x = h.x;
         seq.pos.z = h.z;

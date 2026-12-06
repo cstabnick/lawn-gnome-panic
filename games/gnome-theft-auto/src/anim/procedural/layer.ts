@@ -22,6 +22,10 @@ export interface WorldSignals {
   climb?: number;
   /** In the seat. */
   seated?: boolean;
+  /** 0..1 how low the body is held (W5-5): 0 upright, about 0.45 a crouch, 1 on hands and knees. The layer eases it, so a posture change reads as a sit-up or a drop. */
+  crawl?: number;
+  /** How fast the body moves along the surface (m/s): the crawl's hands and knees keep pace with it. */
+  crawlSpeed?: number;
   /** The limb-by-limb climb (climb.ts): where the hands and feet go, in the gnome's own frame measured from the model's origin (its feet when standing). */
   limbs?: {
     hand: { x: number; y: number; z: number };
@@ -46,6 +50,8 @@ export function toSignals(w: WorldSignals): Signals {
   if (w.reach !== undefined) s.reach = w.reach;
   if (w.climb !== undefined) s.climb = w.climb;
   if (w.seated !== undefined) s.seated = w.seated ? 1 : 0;
+  if (w.crawl !== undefined) s.crawl = w.crawl;
+  if (w.crawlSpeed !== undefined) s.crawlSpeed = w.crawlSpeed;
   if (w.limbs) {
     const l = w.limbs;
     s.hand = [l.hand.x, l.hand.y, l.hand.z];

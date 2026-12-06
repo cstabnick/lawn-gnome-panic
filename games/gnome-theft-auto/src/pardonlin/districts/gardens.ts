@@ -298,10 +298,15 @@ export function planGardens(): DistrictPlan {
   // -- The river avenue: planes, lavender and benches along the Thymes' east bank, which is the view from the first shot.
   // trail/thymes-walk runs along the bank from (-1592, -700) to (-1607, -520): keep off it.
   const walkX = (z: number): number => (z > -700 ? -1592 - (15 * (z + 700)) / 180 : -1592);
+  // R2-FX04 (D62): the row is open where the cross axis meets the canal (z -720 +- 10), so from the stepping stones you look
+  // straight up the lime avenue to the parterre and the rill court beyond.
+  const axisGap = (z: number): boolean => Math.abs(z - CZ) < 10;
   for (let z = -850; z <= -575; z += 11) {
-    put({ id: 'euro-plane-tree', x: walkX(z) + 6, z, solid: { r: 0.45, h: 9 } });
-    put({ id: 'lavender-row', x: walkX(z) + 9.5, z: z + 5.5, yaw: PI / 2 });
+    if (!axisGap(z)) put({ id: 'euro-plane-tree', x: walkX(z) + 6, z, solid: { r: 0.45, h: 9 } });
+    if (!axisGap(z + 5.5)) put({ id: 'lavender-row', x: walkX(z) + 9.5, z: z + 5.5, yaw: PI / 2 });
   }
+  // The cross axis runs on from the west round to the canal's coping, over the thymes-walk (an accent patch may cross it).
+  rect('gravel', -1599.5, CZ - W / 2, -1584, CZ + W / 2, true);
   for (const z of [-790, -735, -680, -625]) {
     put({ id: 'park-bench', x: walkX(z) + 3.6, z, yaw: -PI / 2, solid: { w: 1.8, d: 0.7, h: 0.9 } });
   }

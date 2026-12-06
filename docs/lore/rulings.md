@@ -1656,3 +1656,10 @@ Mabel sends newcomers to them.
 **Ruling:** No. The Far Beds are a quiet corner of the Yard: the loud tone holds in town, but out here it is quiet and the mowers are far away. Gnomes still chip and never bleed, and the Tall Ones are never seen (the downspout and water butt are their traces).
 **Applies to:** the-yard, homeward-gnome.  **Date:** 2026-12-05.
 **Why:** Homeward Gnome is a slow walk with a heavy pack; a place-scoped departure from the Yard's tone, recorded so other games do not copy the quiet back into town.
+
+## R-284
+
+**Question:** What does the Thymes look like through the Jardin (D62, G2#4, G2#9): a mossy bank, or something more formal?
+**Ruling:** The Jardin's stretch (from the Source to the first town quay, about z -540) is a formal canal: a stone coping at lawn level, a dark wall face down to the water (1.8 m below), clipped turf to the coping, no railings, and a low balustrade only either side of the landing where the parterre's cross axis (z -720) meets the water. A line of stepping stones crosses the channel there, each just proud of the water, and the sign at the landing says THE STONES ARE FOR THE JARDIN (a gnome says it, Sylvie Pierrepont). The river avenue is open at the cross axis, so the stones look straight up the lime walk to the parterre. This replaces the "low mossy bank" of the Thymes entry for the Jardin; the stretch after the town keeps the mossy bank.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D62): from the river the Jardin read as lawn and tree rows, and the water as a flat strip with a few rocks.

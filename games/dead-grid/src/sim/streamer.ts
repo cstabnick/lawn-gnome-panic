@@ -8,6 +8,7 @@ import { applyDeltaLoot, applyDeltaTiles } from '../world/stream/delta';
 import { runEncodeJob, type EncodeJob } from '../world/stream/encodeJob';
 import { DeltaEncoder } from './deltaEncoder';
 import { awakeChunks, sweepDue, sweepSummaries } from '../world/stream/summary';
+import { VISIT_PATTERN, visitBlocks, type VisitBand } from '../world/stream/visitTiers';
 import {
   CHUNK, WINDOW, SWEEP_TICKS, chunkIdOf, chunkXY, chunksPerSide,
   type ChunkDelta, type ChunkId, type ChunkPlanes, type ChunkSource, type ChunkStore,
@@ -23,8 +24,8 @@ const AGENT_BYTES = 56;
 const MAX_LOG = 4096;
 const NEAR = 256;
 const VISIT_TICKS = 8; // full tile sim ticks per visit to a chunk block outside the camera window
-const VISIT_EVERY = 16; // one visit per this many sweeps (a visit stalls the frame ~0.85 s on this machine)
-const VISIT_TRIES = 6; // due chunks tried per visit slot before giving up
+const VISIT_EVERY = 4; // one visit slot per this many sweeps; the band for each slot comes from VISIT_PATTERN
+const VISIT_TRIES = 6; // blocks tried per visit slot before giving up
 const HI = (WINDOW * 3) / 4; // window-local: camera past this pushes the window forward (1536)
 const LO = WINDOW / 4; // window-local: camera before this pulls it back (512)
 
@@ -95,6 +96,8 @@ export class WindowStreamer {
   private pendingEncodes: Promise<void>[] = [];
   private readonly encoder = new DeltaEncoder();
   private lastSweepIdx = -1;
+  private visitSlot = 0;
+  private readonly bandCursor: Record<VisitBand, number> = { near: 0, mid: 0, far: 0 };
   private pendingVisit: { cx: number; cy: number } | null = null;
   private epoch = 0;
   private lastTick = 0;
@@ -191,13 +194,17 @@ export class WindowStreamer {
       }
     }
     this.pendingVisit = null;
-    const due = sweepDue(this.regions, this.win, tick, this.warmIds);
-    if (due.length === 0) return;
-    const start = (tick / SWEEP_TICKS / VISIT_EVERY) % due.length;
-    const tries = Math.min(VISIT_TRIES, due.length);
+    // Near blocks get the most visit slots, far blocks the fewest (VISIT_PATTERN). Within a band, a cursor walks the
+    // blocks in order, so every block in the band is reached in turn.
+    const band = VISIT_PATTERN[this.visitSlot++ % VISIT_PATTERN.length];
+    const list = visitBlocks(this.regions, this.win, band);
+    if (list.length === 0) return;
+    const start = this.bandCursor[band] % list.length;
+    this.bandCursor[band] = start + 1;
+    const tries = Math.min(VISIT_TRIES, list.length);
     let toPrefetch: { cx: number; cy: number; block: ChunkPos[] } | null = null;
     for (let i = 0; i < tries; i++) {
-      const { cx, cy } = chunkXY(due[(start + i) % due.length], this.regions);
+      const { cx, cy } = list[(start + i) % list.length];
       if (!this.visitable(cx, cy)) continue;
       const block = this.blockOf(cx, cy);
       if (block.every((p) => this.source.peek(p.cx, p.cy) !== null)) {

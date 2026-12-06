@@ -15,6 +15,11 @@ export const MAX_STEPS = 2;
 export const MAX_FRAME_DT = MAX_STEPS * STEP;
 /** Longest dt the camera sees: a hitch moves it by about one normal frame, not by the hitch. */
 export const MAX_CAM_DT = STEP * 1.25;
+/**
+ * A frame longer than this is split in bulk sub-steps. Below it (60 Hz with jitter, up to 1.5 steps) the other systems
+ * take one step, so ordinary frames cost what they always did; the driven car still uses ceil(dt / STEP).
+ */
+export const BULK_SPLIT_DT = STEP * 1.5;
 /** A raw frame longer than this is a hitch: look deltas gathered during it are fed out over the next frames. */
 export const HITCH_DT = 0.1;
 /** Frames over which the look input gathered during a hitch is released. */
@@ -31,6 +36,10 @@ export interface FrameTiming {
   steps: number;
   /** Size of one sub-step: dt / steps (<= STEP). */
   stepDt: number;
+  /** Sub-steps for the other systems (NPC cars, gnomes): 2 only when the frame is clearly long (dt > BULK_SPLIT_DT), else 1. */
+  bulkSteps: number;
+  /** Size of one bulk sub-step: dt / bulkSteps (<= STEP when the frame is long, else the whole of a normal dt). */
+  bulkDt: number;
   /** rawDt > HITCH_DT. */
   hitch: boolean;
   /** Seconds of real time the simulation skips this frame (rawDt - dt). */
@@ -42,7 +51,8 @@ export function timingFor(rawSeconds: number): FrameTiming {
   const rawDt = Number.isFinite(rawSeconds) ? Math.max(0, rawSeconds) : 0;
   const dt = Math.min(rawDt, MAX_FRAME_DT);
   const steps = Math.min(MAX_STEPS, Math.max(1, Math.ceil(dt / STEP - 1e-6)));
-  return { rawDt, dt, camDt: Math.min(rawDt, MAX_CAM_DT), steps, stepDt: dt / steps, hitch: rawDt > HITCH_DT, dropped: rawDt - dt };
+  const bulkSteps = dt > BULK_SPLIT_DT ? MAX_STEPS : 1;
+  return { rawDt, dt, camDt: Math.min(rawDt, MAX_CAM_DT), steps, stepDt: dt / steps, bulkSteps, bulkDt: dt / bulkSteps, hitch: rawDt > HITCH_DT, dropped: rawDt - dt };
 }
 
 /** Turns requestAnimationFrame timestamps (ms) into FrameTiming. */
@@ -60,6 +70,14 @@ export function createFrameClock(startMs: number): { advance(nowMs: number): Fra
 /** Run `step(stepDt)` for each of the frame's physics sub-steps (the driven vehicle: steering and throttle act per step). */
 export function forEachStep(t: FrameTiming, step: (stepDt: number) => void): void {
   for (let i = 0; i < t.steps; i++) step(t.stepDt);
+}
+
+/**
+ * Run `step(bulkDt)` for each of the frame's bulk sub-steps: NPC cars (traffic) and gnomes (npcs, the player on foot),
+ * which used to integrate once per frame with the whole dt. Same total time as one call, in slices of at most 1/60 s.
+ */
+export function forEachBulkStep(t: FrameTiming, step: (bulkDt: number) => void): void {
+  for (let i = 0; i < t.bulkSteps; i++) step(t.bulkDt);
 }
 
 export interface Look { camYaw: number; camPitch: number }

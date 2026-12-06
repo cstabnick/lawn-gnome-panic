@@ -11,7 +11,7 @@ import { createWeatherView } from './weather/render';
 import { initWeatherOptions } from './weather/options';
 import { createWeatherAchievements } from './weather/achievements';
 import { createChaseCamera, vehicleFrame } from './camera';
-import { createLookGovernor, forEachStep, timingFor } from './loop/frameClock';
+import { createLookGovernor, forEachBulkStep, forEachStep, timingFor } from './loop/frameClock';
 import { createCasings } from './casings';
 import { KEYS, isTyping } from './keys';
 import { registerAction } from './ui/actions';
@@ -2409,10 +2409,12 @@ function frameBody(now: number): void {
     // maxSpeed 0 (the Spokewheel gondola, L121) gave 0 / 0 = NaN revs, and the Web Audio call threw and stopped the frame loop.
     setEngine(true, speedFraction(v.speed, v.spec.maxSpeed), v.spec.flies, v.spec.kind === 'plane', { throttle: v.driver === 'player' ? inp.moveY : 0, spec: v.enginePitch ? { ...v.spec, pitch: v.enginePitch } : v.spec, variant: v.variant, hp: v.hp, waterlog: v.waterlog, stalled: v.waterlogStalled, propOut: wb && (wb.air ?? 0) > 0.05 ? 1 : 0 });
   } else {
-    player.updateFoot(inp, chase.yaw, dt, world);
-    if (buff.speedMult > 1 && Math.hypot(inp.moveX, inp.moveY) > 0.1) {
-      player.updateFoot(inp, chase.yaw, dt * (buff.speedMult - 1), world);
-    }
+    forEachBulkStep(timing, (d) => { // the gnome walks in the same 1/60 s slices as the car (a hitch frame is two slices)
+      player.updateFoot(inp, chase.yaw, d, world);
+      if (buff.speedMult > 1 && Math.hypot(inp.moveX, inp.moveY) > 0.1) {
+        player.updateFoot(inp, chase.yaw, d * (buff.speedMult - 1), world);
+      }
+    });
     setEngine(false, 0, false);
     setSkid(0);
     handbrakeOn = false;
@@ -2455,7 +2457,7 @@ function frameBody(now: number): void {
 
   // Everyone else.
   section('traffic');
-  traffic.update(dt, vehicles, world, simX, simZ, viewForTraffic());
+  forEachBulkStep(timing, (d) => traffic.update(d, vehicles, world, simX, simZ, viewForTraffic()));
   section('vehicles');
   updateMulchSlicks(dt, vehicles);
   stepCoasting(vehicles, dt, world);
@@ -2467,7 +2469,7 @@ function frameBody(now: number): void {
   // The vehicles moved again above (bumps, knocks, the body's suspension heave): keep the player's gnome in its seat.
   if (player.vehicle) player.reseat?.();
   section('npcs');
-  npcs.update(dt, world, simX, simZ, vehicles);
+  forEachBulkStep(timing, (d) => npcs.update(d, world, simX, simZ, vehicles));
   talkersRunOver(dt);
   section('police');
 

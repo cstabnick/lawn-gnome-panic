@@ -317,6 +317,14 @@ export function planLeftBank(): DistrictPlan {
   prop('euro-lamp-post', -1692.5, -118, { solid: { r: 0.2, h: 4.2 } });
   prop('euro-lamp-post', -1692.5, -82, { solid: { r: 0.2, h: 4.2 } });
   for (const z of [-60, -66, -72]) prop('euro-bike-rack', -1692, z, { yaw: PI / 2, solid: { w: 1.8, d: 0.6, h: 1 } });
+  // R3-G2: a planted bench group on the forecourt's road edge (the Boulevard's kerb, x -1690.4): two plane trees, two
+  // benches facing the hall and a geranium bed between them, so the forecourt reads lived-in from the road. Clear of the
+  // queue posts (z -129..-133), the kiosk and the paved flag edge (z -153).
+  prop('euro-plane-tree', -1691.4, -139, { solid: { r: 0.45, h: 9 } });
+  prop('euro-plane-tree', -1691.4, -150, { solid: { r: 0.45, h: 9 } });
+  prop('park-bench', -1689.4, -143, { yaw: PI / 2, solid: { w: 1.8, d: 0.7, h: 0.9 } });
+  prop('park-bench', -1689.4, -146.2, { yaw: PI / 2, solid: { w: 1.8, d: 0.7, h: 0.9 } });
+  prop('euro-geranium-bed', -1691.2, -144.6, { yaw: 0, tint: 0xff9a3c });
   // The hall: front wall centre and the signs on it.
   {
     const [fx, fz] = local(-1668, -100, -PI / 2, 0, 7.05);

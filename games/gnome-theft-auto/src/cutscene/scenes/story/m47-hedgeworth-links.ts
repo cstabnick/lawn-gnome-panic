@@ -70,10 +70,10 @@ export const M47_INTRO: SceneScript = {
     { do: 'intro', who: 'peony' },
     // 2. Setup: the deck, the letter, the mortgage.
     cut(TALK.single('player', 'mcu')),
-    { do: 'say', who: 'player', text: 'Her deck. Your course.' },
+    { do: 'say', who: 'player', text: 'His deck. Your course.' },
     cut(TALK.single('peony', 'mcu')),
     { do: 'sfx', id: 'drink', gain: 0.3, async: true },
-    { do: 'say', who: 'peony', text: "So her letter says. A courtesy. She holds my mortgage, you'll understand." },
+    { do: 'say', who: 'peony', text: "So his letter says. A courtesy. He holds my mortgage, you'll understand." },
     // Basil comes in from the first tee while they talk.
     { do: 'spawn', id: 'basil', at: [FIRST_TEE[0] - 2, FIRST_TEE[1] - 6], yaw: 1.1 },
     { do: 'walk', who: 'basil', path: [[-1074, 471.4], V_BASIL.at], speed: 2.3, async: true },

@@ -271,7 +271,7 @@ describe('WindowStreamer visits (full tile sim outside the window)', () => {
     // Materialise the 2x2 block at chunks (2,2)..(3,3): outside the camera window at (0,0).
     for (const [cx, cy] of [[2, 2], [3, 2], [2, 3], [3, 3]]) await env.source.request(cx, cy);
     const before = population(env);
-    expect(env.streamer.visit(2, 2)).toBe(true);
+    expect(await env.streamer.visit(2, 2)).toBe(true);
     expect(env.streamer.visitCount).toBe(1);
     expect(env.streamer.window.originX).toBe(0);
     expect(env.streamer.window.originY).toBe(0);
@@ -295,8 +295,8 @@ describe('WindowStreamer visits (full tile sim outside the window)', () => {
 
   it('refuses a block that overlaps the camera window or is not materialised yet', async () => {
     const env = await setup();
-    expect(env.streamer.visit(1, 1)).toBe(false); // overlaps the window
-    expect(env.streamer.visit(5, 5)).toBe(false); // not materialised: prefetched, then false
+    expect(await env.streamer.visit(1, 1)).toBe(false); // overlaps the window
+    expect(await env.streamer.visit(5, 5)).toBe(false); // not materialised: prefetched, then false
     expect(env.streamer.visitCount).toBe(0);
     expect(env.streamer.window.originX).toBe(0);
   }, TIMEOUT);
@@ -305,7 +305,8 @@ describe('WindowStreamer visits (full tile sim outside the window)', () => {
     const env = await setup();
     const path = [...range(800, 1600, 200)];
     await walk(env, path, 600);
-    console.log('VISITS', env.streamer.visitCount, 'shifts', env.streamer.stats().shifts);
+    await new Promise((r) => setTimeout(r, 0)); // let an in-flight scheduled visit finish
+    expect(env.streamer.visitCount).toBeGreaterThanOrEqual(1);
     expect(env.streamer.stats().shifts).toBeGreaterThanOrEqual(0);
     const k = env.sim.stream;
     const v = k.views;

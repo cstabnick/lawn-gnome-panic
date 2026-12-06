@@ -4,7 +4,9 @@
 import type { MacroWorld, Lot, RegionTiles } from '../world/types';
 import { materializeChunk } from '../world/materialize';
 import { mixSeed } from '../world/rng';
-import { applyDeltaLoot, applyDeltaTiles, encodeDelta } from '../world/stream/delta';
+import { applyDeltaLoot, applyDeltaTiles } from '../world/stream/delta';
+import { runEncodeJob, type EncodeJob } from '../world/stream/encodeJob';
+import { DeltaEncoder } from './deltaEncoder';
 import { awakeChunks, sweepDue, sweepSummaries } from '../world/stream/summary';
 import {
   CHUNK, WINDOW, SWEEP_TICKS, chunkIdOf, chunkXY, chunksPerSide,
@@ -89,6 +91,9 @@ export class WindowStreamer {
   private readonly log: StreamCommand[] = [];
   private shifts = 0;
   private visits = 0;
+  private visiting = false;
+  private pendingEncodes: Promise<void>[] = [];
+  private readonly encoder = new DeltaEncoder();
   private lastSweepIdx = -1;
   private pendingVisit: { cx: number; cy: number } | null = null;
   private epoch = 0;
@@ -119,6 +124,7 @@ export class WindowStreamer {
   }
 
   update(camWx: number, camWy: number): 'idle' | 'prefetch' | 'waiting' | 'shifted' {
+    if (this.visiting) return 'waiting';
     const ox = this.win.originX, oy = this.win.originY;
     const lx = camWx - ox, ly = camWy - oy;
     let dx = 0, dy = 0;
@@ -171,13 +177,15 @@ export class WindowStreamer {
    * Chunks whose 2x2 block is not materialised yet are prefetched and skipped this time.
    */
   private scheduleVisit(tick: number): void {
+    if (this.visiting) return;
     // The block prefetched last slot goes first, so it is used as soon as its chunks are ready.
     const pending = this.pendingVisit;
     if (pending !== null && this.visitable(pending.cx, pending.cy)) {
       const block = this.blockOf(pending.cx, pending.cy);
       if (block.every((p) => this.source.peek(p.cx, p.cy) !== null)) {
         this.pendingVisit = null;
-        if (this.visit(pending.cx, pending.cy)) return;
+        void this.visit(pending.cx, pending.cy);
+        return;
       } else {
         return; // still materialising: wait for the next slot rather than starting another block
       }
@@ -193,7 +201,8 @@ export class WindowStreamer {
       if (!this.visitable(cx, cy)) continue;
       const block = this.blockOf(cx, cy);
       if (block.every((p) => this.source.peek(p.cx, p.cy) !== null)) {
-        if (this.visit(cx, cy)) return;
+        void this.visit(cx, cy);
+        return;
       } else if (toPrefetch === null) {
         toPrefetch = { cx, cy, block };
       }
@@ -218,8 +227,13 @@ export class WindowStreamer {
   }
 
   /** Simulates the 2x2 chunk block at (cx, cy) in the kernel for VISIT_TICKS, then restores the camera window. */
-  visit(cx: number, cy: number): boolean {
-    if (!this.visitable(cx, cy)) return false;
+  /**
+   * Visits the 2x2 chunk block at (cx, cy): evicts the camera window, clears the kernel, admits the block,
+   * steps VISIT_TICKS, evicts it, clears, and restores the camera window. Delta encoding runs in the worker,
+   * so the frame waits only for copies and admits. Resolves true when the visit ran.
+   */
+  async visit(cx: number, cy: number): Promise<boolean> {
+    if (this.visiting || !this.visitable(cx, cy)) return false;
     const block = this.blockOf(cx, cy);
     for (const p of block) {
       if (this.source.peek(p.cx, p.cy) === null) {
@@ -227,33 +241,51 @@ export class WindowStreamer {
         return false;
       }
     }
-    const k = this.sim.stream;
-    const camX = this.win.originX, camY = this.win.originY;
-    this.ledger.sync(k);
-    this.evictWindow();
-    k.clearWindow();
-    this.ledger.sync(k);
-    this.win.originX = cx * CHUNK;
-    this.win.originY = cy * CHUNK;
-    this.admitSorted(block);
-    this.sim.step(VISIT_TICKS);
-    this.ledger.sync(k);
-    this.evictWindow();
-    k.clearWindow();
-    this.ledger.sync(k);
-    this.win.originX = camX;
-    this.win.originY = camY;
-    this.admitSorted(this.windowChunks());
-    this.visits++;
-    return true;
+    this.visiting = true;
+    try {
+      const k = this.sim.stream;
+      const camX = this.win.originX, camY = this.win.originY;
+      this.ledger.sync(k);
+      this.evictWindow(true);
+      k.clearWindow();
+      this.ledger.sync(k);
+      this.win.originX = cx * CHUNK;
+      this.win.originY = cy * CHUNK;
+      this.admitSorted(block);
+      this.sim.step(VISIT_TICKS);
+      this.ledger.sync(k);
+      this.evictWindow(true);
+      k.clearWindow();
+      this.ledger.sync(k);
+      await this.flushEncodes();
+      this.win.originX = camX;
+      this.win.originY = camY;
+      this.admitSorted(this.windowChunks());
+      this.visits++;
+      return true;
+    } finally {
+      this.visiting = false;
+    }
   }
 
   get visitCount(): number {
     return this.visits;
   }
 
-  private evictWindow(): void {
-    for (const { p, rect } of this.windowRects()) this.evict(p.cx, p.cy, rect);
+  private evictWindow(deferred: boolean): void {
+    for (const { p, rect } of this.windowRects()) this.evict(p.cx, p.cy, rect, deferred);
+  }
+
+  private slotMap(): Int32Array {
+    const m = new Int32Array(256);
+    for (let s = 0; s < m.length; s++) m[s] = this.ledger.slotToWid(s);
+    return m;
+  }
+
+  private async flushEncodes(): Promise<void> {
+    const pending = this.pendingEncodes;
+    this.pendingEncodes = [];
+    await Promise.all(pending);
   }
 
   private windowRects(): Array<{ p: ChunkPos; rect: Rect }> {
@@ -422,7 +454,7 @@ export class WindowStreamer {
     return out;
   }
 
-  private evict(cx: number, cy: number, rect: Rect): void {
+  private evict(cx: number, cy: number, rect: Rect, deferred = false): void {
     const k = this.sim.stream;
     const id = chunkIdOf(cx, cy, this.regions);
     // (a) planes first, before anything is exported.
@@ -434,16 +466,10 @@ export class WindowStreamer {
     this.detachAllegiances(recs);
     this.store.putWarm(id, recs);
     this.warmIds.add(id);
-    // (d) delta against the baseline.
-    const base = this.baseOf(cx, cy);
-    const delta: ChunkDelta = encodeDelta(base, planes, {
-      id,
-      tick: this.lastTick,
-      slotToWid: (slot) => this.ledger.slotToWid(slot),
-      bases,
-      factions,
-    });
-    this.store.putDelta(delta);
+    // (d) delta against the baseline. A visit encodes in the worker; planes, bases and factions are already copied.
+    const job: EncodeJob = { id, tick: this.lastTick, base: this.baseOf(cx, cy), live: planes, bases, factions, slotToWid: this.slotMap() };
+    if (deferred) this.pendingEncodes.push(this.encoder.encode(job).then((d) => this.store.putDelta(d)));
+    else this.store.putDelta(runEncodeJob(job));
     // (e) mark the summary touched.
     this.store.setSummary(this.store.summary(id));
   }

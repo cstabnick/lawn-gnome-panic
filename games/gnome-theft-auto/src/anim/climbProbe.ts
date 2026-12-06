@@ -2,12 +2,12 @@
 // Pure; used by climb.probe.test.ts (writes the baseline table) and climb.test.ts (asserts the pace and the contact points).
 // It only reads fields both the old and the new mount sequence have, plus the climb's own when they exist.
 import { VEHICLES } from '../config';
-import { beginMount, stepMount, type MountFrame } from '../mount';
+import { beginMount, stepMount, type MountFrame, type MountPose } from '../mount';
 import type { Vehicle, VehicleKind } from '../types';
 import { armPenetration } from './armClear';
 import { limbTip, solveEnterSignals } from './procedural/enter';
 import { toSignals } from './procedural/layer';
-import { BODY } from './procedural/climb';
+import { BODY, type ClimbSample } from './procedural/climb';
 
 export const DT = 1 / 60;
 
@@ -57,6 +57,45 @@ export interface ProbeResult {
 
 type Opt = { speed?: number; moveVehicle?: (v: Vehicle, t: number) => void };
 
+/**
+ * Where the limbs are this frame, measured against what the world asks of them: the planted lead foot, the gripping hand,
+ * the arms and the feet against the torso. Needs the pose's limb signals (p.signals.limbs) and the plan's sample.
+ */
+export function measureLimbs(p: MountPose, sample: ClimbSample): { footErr: number | null; handErr: number | null; armPen: number; footPen: number } {
+  let footErr: number | null = null, handErr: number | null = null, armPen = -1, footPen = -1;
+  const l = p.signals.limbs;
+  if (!l) return { footErr, handErr, armPen, footPen };
+  const pose = solveEnterSignals(toSignals(p.signals));
+  const lean = pose.body?.[0] ?? 0;
+  const c = Math.cos(lean), s = Math.sin(lean);
+  // A point of the rig's frame in the gnome's frame (the body is pitched forward about the model's origin).
+  const out = (q: [number, number, number]): [number, number, number] => [q[0], q[1] * c - q[2] * s, q[1] * s + q[2] * c];
+  const left = l.side > 0;
+  const tip = (part: 'legL' | 'legR' | 'armL' | 'armR', px: number, py: number, len: number): [number, number, number] => {
+    const r = pose[part] ?? [0, 0, 0];
+    const e = limbTip(r[0], r[2], len);
+    return out([px + e[0], py + e[1], e[2]]);
+  };
+  const dist = (a: [number, number, number], b: { x: number; y: number; z: number }) => Math.hypot(a[0] - b.x, a[1] - b.y, a[2] - b.z);
+  const leadTip = tip(left ? 'legL' : 'legR', left ? BODY.legX : -BODY.legX, BODY.hip, BODY.leg);
+  const trailTip = tip(left ? 'legR' : 'legL', left ? -BODY.legX : BODY.legX, BODY.hip, BODY.leg);
+  if (sample.leadPlanted) footErr = dist(leadTip, l.lead);
+  const handTip = tip(left ? 'armL' : 'armR', left ? BODY.armX : -BODY.armX, BODY.shoulder, BODY.arm);
+  if (l.handW >= 0.999) handErr = dist(handTip, l.hand);
+  armPen = Math.max(
+    armPenetration(true, ...(pose.armL ?? [0, 0, 0]) as [number, number, number]),
+    armPenetration(false, ...(pose.armR ?? [0, 0, 0]) as [number, number, number]),
+  );
+  // A foot must stay out of the torso (a cylinder 0.18 wide at the top, 0.24 at the bottom, y 0.29 to 0.67, packages/gnome model.ts).
+  const inTorso = (q: [number, number, number]): number => {
+    const rig = [q[0], q[1] * c + q[2] * s, -q[1] * s + q[2] * c]; // back into the rig's frame, where the torso is
+    if (rig[1] < 0.29 || rig[1] > 0.67) return -1;
+    return 0.24 + ((rig[1] - 0.29) / 0.38) * (0.18 - 0.24) - Math.hypot(rig[0], rig[2]);
+  };
+  footPen = Math.max(inTorso(leadTip), inTorso(trailTip));
+  return { footErr, handErr, armPen, footPen };
+}
+
 /** Runs an enter sequence from 4 m out on the vehicle's left to the seated event. */
 export function probeEnter(kind: VehicleKind, opt: Opt = {}): ProbeResult {
   const v = probeVehicle(kind, opt.speed ?? 0);
@@ -85,37 +124,7 @@ export function probeEnter(kind: VehicleKind, opt: Opt = {}): ProbeResult {
     if (sample && (sample.stage === 'rise' || sample.stage === 'final') && i > 0) { riseDy += Math.max(0, hipsY - prevY); riseDt += DT; }
     prevY = hipsY;
     let footErr: number | null = null, handErr: number | null = null, armPen = -1, footPen = -1;
-    if (sample && p.signals.limbs) {
-      const l = p.signals.limbs;
-      const pose = solveEnterSignals(toSignals(p.signals));
-      const lean = pose.body?.[0] ?? 0;
-      const c = Math.cos(lean), s = Math.sin(lean);
-      // A point of the rig's frame in the gnome's frame (the body is pitched forward about the model's origin).
-      const out = (q: [number, number, number]): [number, number, number] => [q[0], q[1] * c - q[2] * s, q[1] * s + q[2] * c];
-      const left = l.side > 0;
-      const tip = (part: 'legL' | 'legR' | 'armL' | 'armR', px: number, py: number, len: number): [number, number, number] => {
-        const r = pose[part] ?? [0, 0, 0];
-        const e = limbTip(r[0], r[2], len);
-        return out([px + e[0], py + e[1], e[2]]);
-      };
-      const dist = (a: [number, number, number], b: { x: number; y: number; z: number }) => Math.hypot(a[0] - b.x, a[1] - b.y, a[2] - b.z);
-      const leadTip = tip(left ? 'legL' : 'legR', left ? BODY.legX : -BODY.legX, BODY.hip, BODY.leg);
-      const trailTip = tip(left ? 'legR' : 'legL', left ? -BODY.legX : BODY.legX, BODY.hip, BODY.leg);
-      if (sample.leadPlanted) footErr = dist(leadTip, l.lead);
-      const handTip = tip(left ? 'armL' : 'armR', left ? BODY.armX : -BODY.armX, BODY.shoulder, BODY.arm);
-      if (l.handW >= 0.999) handErr = dist(handTip, l.hand);
-      armPen = Math.max(
-        armPenetration(true, ...(pose.armL ?? [0, 0, 0]) as [number, number, number]),
-        armPenetration(false, ...(pose.armR ?? [0, 0, 0]) as [number, number, number]),
-      );
-      // A foot must stay out of the torso (a cylinder 0.18 wide at the top, 0.24 at the bottom, y 0.29 to 0.67, packages/gnome model.ts).
-      const inTorso = (q: [number, number, number]): number => {
-        const rig = [q[0], q[1] * c + q[2] * s, -q[1] * s + q[2] * c]; // back into the rig's frame, where the torso is
-        if (rig[1] < 0.29 || rig[1] > 0.67) return -1;
-        return 0.24 + ((rig[1] - 0.29) / 0.38) * (0.18 - 0.24) - Math.hypot(rig[0], rig[2]);
-      };
-      footPen = Math.max(inTorso(leadTip), inTorso(trailTip));
-    }
+    if (sample && p.signals.limbs) ({ footErr, handErr, armPen, footPen } = measureLimbs(p, sample));
     frames.push({ t, hipsY, climbing, stage: sample?.stage ?? (climbing ? 'lerp' : '-'), footErr, handErr, armPen, footPen });
     if (f.event === 'seated') break;
   }

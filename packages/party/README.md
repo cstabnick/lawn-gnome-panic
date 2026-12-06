@@ -124,6 +124,7 @@ Every new game adds its row: a slice idea, or why not (yet).
 | — | snigms | A slow solo life sim (needs decay over minutes and sim days); a 45 s "furnish a room, best vibes wins" round could work later, once the build tools settle | later |
 | — | giant-pup | Pet care is a slow, solo loop; a 4-gnome fetch race (swipe to throw, first dog back wins) could work once there is more than one dog | later |
 | lawn-clip | incregnomtal | 30 s shared 8×8 lawn: tap to trim growing tiles and pull dandelions, most Clippings wins (reuses sim tile growth & trim) | later |
+| pop-rush | gnome-pop | later: 40 s, four gnomes tap Drifters drifting down one path, most layers popped wins; needs the sim's popping callable without towers first. A full tower-defence game is minutes long, not a party round | later |
 | — | tribute-schedule | later: solo 3am first-person domestic horror; could become a "nod & chirp on cue" reaction slice once mechanics settle | later |
 | gta-getaway | gnome-theft-auto | 45 s getaway from The Gnomecino through 5 Turfton checkpoints to Pay 'n' Glaze while dodging Hat Watch cruisers | building |
 | boat-regatta | gnome-theft-auto | 45 s regatta on Loch Moss: four gnomes in Walnut Dinghies round three buoys and Tessie's island, first back to the dock wins (one verb: steer; reuses boats.ts stepBoat and waterAt) | later |

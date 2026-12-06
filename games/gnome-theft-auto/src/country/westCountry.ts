@@ -12,6 +12,7 @@ import { reservedRects, type ReservedRect } from '../sites';
 import { clearOfBoxes, placePieces, roadDist, seeded, type Piece } from '../living/place';
 import { buildGrassField, type GrassClump } from '../unmown/tallGrass';
 import { CAMPS } from './camps';
+import { varyHandTree } from '../trees/handPlaced';
 
 // ---- Where the west country may and may not go ---------------------------------------------------------------------
 
@@ -275,7 +276,8 @@ export function planWestCountry(): Piece[] {
   // Where a run meets an old bush of the estate scatter (biomes.ts, a mowable plant), the wall stops and lets it be:
   // flora's guard forbids a collider over a mowable plant.
   const bushGap = (p: Piece): boolean => BOUNDARY.has(p.id) && RUN_GAPS.some(([gx, gz]) => Math.hypot(p.x - gx, p.z - gz) < 2.6);
-  planned = out.filter((p) => westAllowed(p.x, p.z) && clearOfRuns(p) && !bushGap(p));
+  // W4-21: the copse trees and the lone oak get a height by position hash (the filter above ran on the authored pieces; nothing moves).
+  planned = out.filter((p) => westAllowed(p.x, p.z) && clearOfRuns(p) && !bushGap(p)).map((p) => varyHandTree('west-country', p));
   return planned;
 }
 

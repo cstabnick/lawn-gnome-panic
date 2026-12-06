@@ -11,6 +11,7 @@ import { planOldTown } from './districts/oldTown';
 import { planTeacupQuays } from './districts/teacupQuays';
 import { planThymes } from './districts/thymes';
 import { talkResidents } from './talk';
+import { varyHandTree } from '../trees/handPlaced';
 import { districtAt } from './layout';
 import type { DistrictPlan, Vignette } from './plan';
 import { QUEUE_RESIDENTS } from './queues';
@@ -45,7 +46,11 @@ export function buildTown(fill: readonly FillPiece[]): DistrictPlan[] {
 }
 
 export function pardonlinPlans(): DistrictPlan[] {
-  if (!plans) plans = buildTown(FILL_PIECES);
+  if (!plans) {
+    plans = buildTown(FILL_PIECES);
+    // W4-21: the street planes get a height by position hash (no tree moves; the colliders stay the trunks').
+    for (const plan of plans) plan.props = plan.props.map((p) => varyHandTree('pardonlin', p));
+  }
   return plans;
 }
 

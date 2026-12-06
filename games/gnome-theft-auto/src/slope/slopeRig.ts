@@ -26,6 +26,14 @@ export interface Metrics {
   /** The mesh body spring (suspension.ts, fed as vehicles.ts feeds it): mean and standard deviation of its heave (m). */
   heaveMean: number;
   heaveDev: number;
+  /** W4-4 kink: per wheel (order of the controller's wheels), the biggest gap between the wheel's lowest point at full droop and the ground (m), 0 when it always touched (sim only). */
+  wheelLift: number[];
+  /** Frames each wheel spent off the ground after settling (sim only). */
+  liftFrames: number[];
+  /** Body compression (m): the biggest spring compression of any wheel minus its median (sim only). */
+  compression: number;
+  /** Peak-to-peak of the chassis pitch (rad) after settling (sim only). */
+  pitchSpan: number;
 }
 
 export interface RunOpts {
@@ -69,6 +77,10 @@ export function runStrip(o: RunOpts): Metrics {
   const susp = createSuspension();
   const suspOut = { heave: 0, pitch: 0, roll: 0 };
   let minWheels = 99;
+  const lift = [0, 0, 0, 0];
+  const liftFrames = [0, 0, 0, 0];
+  const comp: number[] = [];
+  const pitches: number[] = [];
   let prevGround = 0;
   let prevY = 0;
   for (let i = 0; i < frames; i++) {
@@ -91,7 +103,23 @@ export function runStrip(o: RunOpts): Metrics {
     if (i >= settle) {
       hs.push(bodyY - g);
       vys.push((bodyY - prevY) / dt - (g - prevGround) / dt);
-      if (sdrv) minWheels = Math.min(minWheels, sdrv.ctrl.telemetry.groundedWheels);
+      if (sdrv) {
+        minWheels = Math.min(minWheels, sdrv.ctrl.telemetry.groundedWheels);
+        const tl = sdrv.ctrl.telemetry;
+        const sus = sdrv.ctrl.cfg.suspension;
+        const q = new THREE.Quaternion(sdrv.ctrl.body.quat.x, sdrv.ctrl.body.quat.y, sdrv.ctrl.body.quat.z, sdrv.ctrl.body.quat.w);
+        let c = 0;
+        tl.wheels.forEach((w, wi) => {
+          c = Math.max(c, w.compression);
+          if (w.grounded) return;
+          const m = new THREE.Vector3(w.mount.x, w.mount.y, w.mount.z).applyQuaternion(q);
+          const wx = bx + m.x, wz = bz + m.z, wy = bodyY + m.y - sus.travelM - sus.wheelRadiusM;
+          lift[wi] = Math.max(lift[wi], wy - slopeWorld.fn(wx, wz));
+          liftFrames[wi]++;
+        });
+        comp.push(c);
+        pitches.push(tl.pitch);
+      }
     }
     stepSuspension(susp, { dt, speed: v.speed, yaw: v.yaw, groundY: v.y, grounded: true, hop: 0 }, suspOut);
     if (i >= settle) heave.push(suspOut.heave);
@@ -113,5 +141,9 @@ export function runStrip(o: RunOpts): Metrics {
     restH: rest,
     heaveMean: heave.reduce((a, b) => a + b, 0) / (heave.length || 1),
     heaveDev: sd(heave),
+    wheelLift: lift.map((x) => Math.max(0, x)),
+    liftFrames,
+    compression: comp.length ? Math.max(...comp) - median(comp) : 0,
+    pitchSpan: pitches.length ? Math.max(...pitches) - Math.min(...pitches) : 0,
   };
 }

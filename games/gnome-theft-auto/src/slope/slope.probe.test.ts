@@ -19,7 +19,7 @@ describe('slope probe', () => {
         for (const [name, sc] of Object.entries(SCENARIOS)) {
           slopeWorld.fn = sc.fn;
           const m = runStrip({ kind, sim, x: sc.x, z: sc.z, yaw: sc.yaw, seconds: sc.seconds });
-          rows.push(`${sim ? 'sim   ' : 'arcade'} ${kind} ${name} | ${Object.values(m).map((n) => n.toFixed(3)).join(' ')}`);
+          rows.push(`${sim ? 'sim   ' : 'arcade'} ${kind} ${name} | ${Object.values(m).flat().map((n) => n.toFixed(3)).join(' ')}`);
         }
       }
     }

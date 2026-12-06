@@ -30,7 +30,7 @@ describe('slope probe on the real terrain', () => {
             const sz = dirSign > 0 ? s.z : s.z + s.dz * 60;
             const yaw = Math.atan2(s.dx * dirSign, s.dz * dirSign);
             const m = runStrip({ kind, sim, x: sx, z: sz, yaw, seconds: 8.5, settle: 1.5 });
-            rows.push(`${sim ? 'sim   ' : 'arcade'} ${kind} s${i} ${dirSign > 0 ? 'up  ' : 'down'} | ${Object.values(m).map((n) => n.toFixed(3)).join(' ')}`);
+            rows.push(`${sim ? 'sim   ' : 'arcade'} ${kind} s${i} ${dirSign > 0 ? 'up  ' : 'down'} | ${Object.values(m).flat().map((n) => n.toFixed(3)).join(' ')}`);
           }
         });
       }

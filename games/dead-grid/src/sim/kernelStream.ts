@@ -97,6 +97,9 @@ export interface StreamExports {
   getFacIndMetalPtr?(): number;
   getFacGunpowderPtr?(): number;
   getFacAmmoPtr?(): number;
+  getFacResChemPtr?(): number;
+  getFacResMetalPtr?(): number;
+  getFacKnowPtr?(): number;
 }
 
 type ExportName = Exclude<keyof StreamExports, 'memory'>;

@@ -86,6 +86,9 @@ const FAC_IND_CHEM: usize = 0x000B840; // 32 * u8 (chemical works count)
 const FAC_IND_METAL: usize = 0x000B860; // 32 * u8 (metal works count)
 const FAC_GUNPOWDER: usize = 0x000B880; // 32 * f32 (128 B)
 const FAC_AMMO: usize = 0x000B900; // 32 * f32 (128 B)
+const FAC_RES_CHEM: usize = 0x000B980; // 32 * f32 (128 B): chemistry research points (E6)
+const FAC_RES_METAL: usize = 0x000BA00; // 32 * f32 (128 B): metallurgy research points (E6)
+const FAC_KNOW: usize = 0x000BA80; // 32 * u8: bit 1 = chemical process known, bit 2 = metal process known (E6)
 const LOOT_TABLE_PTR: usize = 0x000BC00; // 18 tile rows * 4 f32 (food, water, gear, respawn); rows 14..17 = TREE, BUILDING, STREET, PARK (host-written, 288 B)
 
 const TILE_TYPE: usize = 0x0010000; // 4194304 * u8 (4 MB)
@@ -228,6 +231,8 @@ const STATE_RAID: u8     = 6;
 const STATE_SHAMBLE: u8  = 7;
 const STATE_CHASE: u8    = 8;
 const SKILL_HANDLER: u8  = 1; // bit 1: can tame deer and boar near its faction's base
+const SKILL_CHEMIST: u8  = 4; // bit 4: dedicated to chemistry research (E6)
+const SKILL_ENGINEER: u8 = 8; // bit 8: dedicated to metallurgy research (E6)
 const STATE_GRAZE: u8    = 9;
 const STATE_HUNT: u8     = 10;
 const STATE_TRADE: u8    = 11;
@@ -413,6 +418,9 @@ export function getFacIndChemPtr(): usize { return FAC_IND_CHEM; }
 export function getFacIndMetalPtr(): usize { return FAC_IND_METAL; }
 export function getFacGunpowderPtr(): usize { return FAC_GUNPOWDER; }
 export function getFacAmmoPtr(): usize { return FAC_AMMO; }
+export function getFacResChemPtr(): usize { return FAC_RES_CHEM; }
+export function getFacResMetalPtr(): usize { return FAC_RES_METAL; }
+export function getFacKnowPtr(): usize { return FAC_KNOW; }
 export function getFacWarTargetPtr(): usize { return FAC_WAR_TARGET; }
 export function getFacRelPtr(): usize { return FAC_REL; }
 
@@ -1077,9 +1085,10 @@ export function importBases(n: i32, ox: i32, oy: i32): i32 {
 // 0 u8 level | 1 u8 ethos | 2 u16 x | 4 u16 y | 6 u16 pop | 8 f32 food | 12 f32 water | 16 f32 mats
 // 20 u32 color | 24 u32 kills | 28 u32 founded | 32 f32 wealth | 36 f32 priceFood | 40 f32 priceWater
 // 44 f32 priceGear | 48 f32 priceMats | 52 u32 tradeVol | 56..62 u8 ind[7] (water, workshop, clinic,
-// power, tower, radio, greenhouse) | 63 zero | 64 u8 warTarget | 65 u8 underSiege | 66 u8 caravanCd
+// power, tower, radio, greenhouse) | 63 u8 know (bit 1 chemistry, bit 2 metallurgy) | 64 u8 warTarget | 65 u8 underSiege | 66 u8 caravanCd
 // 67 u8 republic | 68 u8 roadActive | 69 zero | 70 u16 roadTx | 72 u16 roadTy | 74 u16 roadCx
-// 76 u16 roadCy | 78 f32 gunpowder | 82 f32 ammo | 86 u8 chemWorks | 87 u8 metalWorks | 88..95 zero
+// 76 u16 roadCy | 78 f32 gunpowder | 82 f32 ammo | 86 u8 chemWorks | 87 u8 metalWorks
+// 88 f32 resChem | 92 f32 resMetal (E6 research points; byte 63 holds the known-process bits, see FAC_KNOW)
 // 96..127 i8 relRow[32] | 128..159 i8 relCol[32] | 160..191 zero
 const FACTION_REC_BYTES: i32 = 192;
 
@@ -1138,6 +1147,9 @@ export function exportFaction(slot: i32, ox: i32, oy: i32): i32 {
   store<f32>(r + 82, load<f32>(FAC_AMMO + (u << 2)));
   store<u8>(r + 86, load<u8>(FAC_IND_CHEM + u));
   store<u8>(r + 87, load<u8>(FAC_IND_METAL + u));
+  store<f32>(r + 88, load<f32>(FAC_RES_CHEM + (u << 2)));
+  store<f32>(r + 92, load<f32>(FAC_RES_METAL + (u << 2)));
+  store<u8>(r + 63, load<u8>(FAC_KNOW + u));
   store<u16>(r + 70, recU16(<i32>load<u16>(FAC_ROAD_TX + (u << 1)) - ox));
   store<u16>(r + 72, recU16(<i32>load<u16>(FAC_ROAD_TY + (u << 1)) - oy));
   store<u16>(r + 74, recU16(<i32>load<u16>(FAC_ROAD_CX + (u << 1)) - ox));
@@ -1241,6 +1253,9 @@ export function importFaction(ox: i32, oy: i32): i32 {
   store<f32>(FAC_AMMO + (u << 2), load<f32>(r + 82));
   store<u8>(FAC_IND_CHEM + u, load<u8>(r + 86));
   store<u8>(FAC_IND_METAL + u, load<u8>(r + 87));
+  store<f32>(FAC_RES_CHEM + (u << 2), load<f32>(r + 88));
+  store<f32>(FAC_RES_METAL + (u << 2), load<f32>(r + 92));
+  store<u8>(FAC_KNOW + u, load<u8>(r + 63));
   store<u8>(FAC_REPUBLIC + u, 255);
   store<u8>(FAC_ROAD_ACTIVE + u, load<u8>(r + 68));
   store<u16>(FAC_ROAD_TX + (u << 1), <u16>clampI(<i32>load<u16>(r + 70) + ox, 0, gridW - 1));
@@ -1377,6 +1392,9 @@ export function clearWindow(): void {
   memory.fill(FAC_IND_METAL, 0, MAX_FACTIONS);
   memory.fill(FAC_GUNPOWDER, 0, MAX_FACTIONS << 2);
   memory.fill(FAC_AMMO, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_RES_CHEM, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_RES_METAL, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_KNOW, 0, MAX_FACTIONS);
   memory.fill(REP_ACTIVE, 0, MAX_REPUBLICS);
 }
 
@@ -1546,6 +1564,9 @@ function resetWorldState(seed: u32, size: i32): void {
   memory.fill(FAC_IND_METAL, 0, MAX_FACTIONS);
   memory.fill(FAC_GUNPOWDER, 0, MAX_FACTIONS << 2);
   memory.fill(FAC_AMMO, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_RES_CHEM, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_RES_METAL, 0, MAX_FACTIONS << 2);
+  memory.fill(FAC_KNOW, 0, MAX_FACTIONS);
   memory.fill(FACTION_CLAIM, 0, <usize>gridN);
   memory.fill(ROAD_COND, 0, <usize>gridN);
   memory.fill(WATER_DEPTH, 0, <usize>gridN);
@@ -2237,6 +2258,9 @@ function tryFoundSociety(leaderIdx: i32, x: i32, y: i32): void {
   store<u8>(FAC_IND_METAL + u, 0);
   store<f32>(FAC_GUNPOWDER + (u << 2), 0.0);
   store<f32>(FAC_AMMO + (u << 2), 0.0);
+  store<f32>(FAC_RES_CHEM + (u << 2), 0.0);
+  store<f32>(FAC_RES_METAL + (u << 2), 0.0);
+  store<u8>(FAC_KNOW + u, 0);
   store<u32>(FAC_COLOR + (u << 2), factionPalette(slot));
   store<u32>(FAC_KILLS + (u << 2), 0);
   store<u32>(FAC_FOUNDED + (u << 2), <u32>stat(ST_TICK));
@@ -4618,33 +4642,143 @@ function stepDiplomacyAndRepublics(tick: i32): void {
   }
 }
 
-// Chemical and metal works can be run at faction level 3 or higher, or by a faction in a republic.
-function canBuildWorks(f: i32): bool {
-  const u = <usize>f;
-  return load<u8>(FAC_LEVEL + u) >= 3 || load<u8>(FAC_REPUBLIC + u) != 255;
+// Specialists and research (E6). Chemists (SKILL_CHEMIST) and engineers (SKILL_ENGINEER) are people a
+// faction dedicates to research; they research chemistry and metallurgy and so unlock the works.
+// Open world only. Solo play has a rare lucky find instead.
+const SPECIALISTS_WANTED: i32 = 3;
+const SPECIALIST_MIN_POP: u16 = 20;
+const RESEARCH_TARGET: f32 = 100.0;
+const KNOW_CHEM: u8 = 1;
+const KNOW_METAL: u8 = 2;
+const LUCKY_FIND_MASK: u32 = 4095; // 1 in 4096 per research call while the process is unknown
+
+// Per-faction specialist scratch, refreshed by stepSpecialists (every 64 ticks) and read by stepResearch.
+// Plain memory (the stub runtime does not run module-level array initialisers). Counts are capped at 3.
+const SPEC_CHEM_COUNT: usize = 0x000BAC0; // 32 * u8 (scratch)
+const SPEC_ENG_COUNT: usize = 0x000BAE0; // 32 * u8 (scratch)
+const SPEC_DONE: usize = 0x000BB00; // 32 * u8 (scratch): one designation per faction per pass
+
+@inline function specCount(plane: usize, f: i32): i32 {
+  return <i32>load<u8>(plane + <usize>f);
 }
 
-// Gunpowder and ammo, every 32 ticks. No RNG.
+@inline function bumpSpec(plane: usize, f: i32): void {
+  store<u8>(plane + <usize>f, <u8>(load<u8>(plane + <usize>f) + 1));
+}
+
+// Chemical and metal works need their process known (FAC_KNOW), from research or a lucky find.
+function canBuildChem(f: i32): bool {
+  return (load<u8>(FAC_KNOW + <usize>f) & KNOW_CHEM) != 0;
+}
+
+function canBuildMetal(f: i32): bool {
+  return (load<u8>(FAC_KNOW + <usize>f) & KNOW_METAL) != 0;
+}
+
+// Every 64 ticks, open world only. Counts each faction's chemists and engineers in one pass over the
+// agents, then designates at most one new specialist per faction in a second pass (an adult roaming
+// human with no specialist skill). A faction needs pop >= 20 and level >= 2 to designate.
+function stepSpecialists(tick: i32): void {
+  if (!openWorldBridges || (tick & 63) != 0) return;
+  memory.fill(SPEC_CHEM_COUNT, 0, MAX_FACTIONS);
+  memory.fill(SPEC_ENG_COUNT, 0, MAX_FACTIONS);
+  memory.fill(SPEC_DONE, 0, MAX_FACTIONS);
+  for (let j = 0; j < activeLimit; j++) {
+    const ju = <usize>j;
+    if (load<u8>(AG_KIND + ju) != KIND_HUMAN) continue;
+    const sk = load<u8>(AG_SKILL + ju) & (SKILL_CHEMIST | SKILL_ENGINEER);
+    if (sk == 0) continue;
+    const f = agentFaction(ju);
+    if (f < 0) continue;
+    if ((sk & SKILL_CHEMIST) != 0) bumpSpec(SPEC_CHEM_COUNT, f);
+    if ((sk & SKILL_ENGINEER) != 0) bumpSpec(SPEC_ENG_COUNT, f);
+  }
+  for (let j = 0; j < activeLimit; j++) {
+    const ju = <usize>j;
+    if (load<u8>(AG_KIND + ju) != KIND_HUMAN) continue;
+    if ((load<u8>(AG_SKILL + ju) & (SKILL_CHEMIST | SKILL_ENGINEER)) != 0) continue;
+    if (load<u8>(AG_STATE + ju) != STATE_ROAM) continue;
+    const f = agentFaction(ju);
+    if (f < 0 || specCount(SPEC_DONE, f) != 0) continue;
+    const fu = <usize>f;
+    if (load<u16>(FAC_POP + (fu << 1)) < SPECIALIST_MIN_POP || load<u8>(FAC_LEVEL + fu) < 2) continue;
+    if (specCount(SPEC_CHEM_COUNT, f) < SPECIALISTS_WANTED) {
+      store<u8>(AG_SKILL + ju, load<u8>(AG_SKILL + ju) | SKILL_CHEMIST);
+      bumpSpec(SPEC_CHEM_COUNT, f);
+      store<u8>(SPEC_DONE + fu, 1);
+    } else if (specCount(SPEC_ENG_COUNT, f) < SPECIALISTS_WANTED) {
+      store<u8>(AG_SKILL + ju, load<u8>(AG_SKILL + ju) | SKILL_ENGINEER);
+      bumpSpec(SPEC_ENG_COUNT, f);
+      store<u8>(SPEC_DONE + fu, 1);
+    }
+  }
+}
+
+// One research step for one process: a specialist spends 1 material and adds 0.5 points per specialist.
+// At RESEARCH_TARGET points the process becomes known and stops accumulating.
+function advanceResearch(u: usize, resPlane: usize, bit: u8, workers: i32): void {
+  if (workers < 1) return;
+  const know = load<u8>(FAC_KNOW + u);
+  if ((know & bit) != 0) return;
+  const matsPtr = FAC_MATS + (u << 2);
+  const mats = load<f32>(matsPtr);
+  if (mats < 1.0) return;
+  store<f32>(matsPtr, mats - 1.0);
+  const resPtr = resPlane + (u << 2);
+  const res = load<f32>(resPtr) + 0.5 * <f32>workers;
+  store<f32>(resPtr, res);
+  if (res >= RESEARCH_TARGET) store<u8>(FAC_KNOW + u, know | bit);
+}
+
+// Every 32 ticks, open world only: chemistry and metallurgy research by specialists, and the solo
+// lucky find (a rare chance each call, for a faction with people, that the process is already known).
+function stepResearch(tick: i32): void {
+  if (!openWorldBridges || (tick & 31) != 0) return;
+  for (let f = 0; f < MAX_FACTIONS; f++) {
+    const u = <usize>f;
+    if (load<u8>(FAC_ACTIVE + u) == 0) continue;
+    advanceResearch(u, FAC_RES_CHEM, KNOW_CHEM, specCount(SPEC_CHEM_COUNT, f));
+    advanceResearch(u, FAC_RES_METAL, KNOW_METAL, specCount(SPEC_ENG_COUNT, f));
+    if (load<u16>(FAC_POP + (u << 1)) < 1) continue;
+    if ((load<u8>(FAC_KNOW + u) & KNOW_CHEM) == 0 && (randU32() & LUCKY_FIND_MASK) == 0) {
+      store<u8>(FAC_KNOW + u, load<u8>(FAC_KNOW + u) | KNOW_CHEM);
+    }
+    if ((load<u8>(FAC_KNOW + u) & KNOW_METAL) == 0 && (randU32() & LUCKY_FIND_MASK) == 0) {
+      store<u8>(FAC_KNOW + u, load<u8>(FAC_KNOW + u) | KNOW_METAL);
+    }
+  }
+}
+
+// Gunpowder and ammo, every 32 ticks. No RNG. A known process gets a works for 20 materials.
 function stepWorks(tick: i32): void {
   if ((tick & 31) != 0) return;
   const cost2: f32 = 2.0;
   const cost3: f32 = 3.0;
   const one: f32 = 1.0;
   const cap: f32 = 200.0;
+  const build: f32 = 20.0;
   for (let f = 0; f < MAX_FACTIONS; f++) {
     const u = <usize>f;
-    if (load<u8>(FAC_ACTIVE + u) == 0 || !canBuildWorks(f)) continue;
+    if (load<u8>(FAC_ACTIVE + u) == 0) continue;
     const matsPtr = FAC_MATS + (u << 2);
     const gpPtr = FAC_GUNPOWDER + (u << 2);
     const ammoPtr = FAC_AMMO + (u << 2);
-    if (load<u8>(FAC_IND_CHEM + u) > 0) {
+    if (canBuildChem(f) && load<u8>(FAC_IND_CHEM + u) == 0 && load<f32>(matsPtr) >= build) {
+      store<f32>(matsPtr, load<f32>(matsPtr) - build);
+      store<u8>(FAC_IND_CHEM + u, 1);
+    }
+    if (canBuildMetal(f) && load<u8>(FAC_IND_METAL + u) == 0 && load<f32>(matsPtr) >= build) {
+      store<f32>(matsPtr, load<f32>(matsPtr) - build);
+      store<u8>(FAC_IND_METAL + u, 1);
+    }
+    if (canBuildChem(f) && load<u8>(FAC_IND_CHEM + u) > 0) {
       const mats = load<f32>(matsPtr);
       if (mats >= cost2) {
         store<f32>(matsPtr, mats - cost2);
         store<f32>(gpPtr, clampF(load<f32>(gpPtr) + one, 0.0, cap));
       }
     }
-    if (load<u8>(FAC_IND_METAL + u) > 0) {
+    if (canBuildMetal(f) && load<u8>(FAC_IND_METAL + u) > 0) {
       const mats = load<f32>(matsPtr);
       const gp = load<f32>(gpPtr);
       if (mats >= cost3 && gp >= one) {
@@ -4718,6 +4852,27 @@ function stepTaming(tick: i32): void {
     store<u8>(AG_TAME + <usize>best, <u8>(f + 1));
     store<u8>(AG_STATE + <usize>best, STATE_GRAZE);
     store<f32>(foodPtr, load<f32>(foodPtr) - TAME_FOOD_COST);
+  }
+}
+
+// Tamed animals haul materials home: a tamed deer or boar within 8 tiles of its owner's base adds
+// 0.5 materials to that faction (capped at 500). Open world only, every 64 ticks.
+function stepHaulage(tick: i32): void {
+  if (!openWorldBridges || (tick & 63) != 0) return;
+  for (let i = 0; i < activeLimit; i++) {
+    const iu = <usize>i;
+    if (load<u8>(AG_KIND + iu) != KIND_ANIMAL) continue;
+    const tame = <i32>load<u8>(AG_TAME + iu);
+    if (tame == 0) continue;
+    const f = tame - 1;
+    if (f >= MAX_FACTIONS || load<u8>(FAC_ACTIVE + <usize>f) == 0) continue;
+    const fu = <usize>f;
+    // Float distance in tile units: a float-to-int cast traps on a non-finite or out-of-range position.
+    const dx: f32 = load<f32>(AG_X + (iu << 2)) - <f32>load<u16>(FAC_X + (fu << 1));
+    const dy: f32 = load<f32>(AG_Y + (iu << 2)) - <f32>load<u16>(FAC_Y + (fu << 1));
+    if (dx * dx + dy * dy > 64.0) continue;
+    const m = load<f32>(FAC_MATS + (fu << 2)) + 0.5;
+    store<f32>(FAC_MATS + (fu << 2), m > 500.0 ? 500.0 : m);
   }
 }
 
@@ -4876,8 +5031,40 @@ function stepEconomy(tick: i32): void {
           }
         }
       }
+
+      // Works goods (open world only): ammo and gunpowder for materials between trading societies.
+      if (openWorldBridges) {
+        tradeWorksGood(ua, ub, FAC_AMMO, 3.0);
+        tradeWorksGood(ua, ub, FAC_GUNPOWDER, 2.0);
+      }
     }
   }
+}
+
+// One exchange of a works good for materials. The seller holds at least 10 of the good, the buyer at
+// most 5 of it and at least 20 materials. Deterministic: no rng draws. Called only in open world.
+function tradeWorksGood(ua: usize, ub: usize, goodsBase: usize, matCost: f32): void {
+  const gA = load<f32>(goodsBase + (ua << 2));
+  const gB = load<f32>(goodsBase + (ub << 2));
+  const mA = load<f32>(FAC_MATS + (ua << 2));
+  const mB = load<f32>(FAC_MATS + (ub << 2));
+  let s: usize = ua;
+  let b: usize = ub;
+  if (gA >= 10.0 && gB <= 5.0 && mB >= 20.0) {
+    s = ua;
+    b = ub;
+  } else if (gB >= 10.0 && gA <= 5.0 && mA >= 20.0) {
+    s = ub;
+    b = ua;
+  } else {
+    return;
+  }
+  store<f32>(goodsBase + (s << 2), load<f32>(goodsBase + (s << 2)) - 1.0);
+  store<f32>(goodsBase + (b << 2), load<f32>(goodsBase + (b << 2)) + 1.0);
+  store<f32>(FAC_MATS + (b << 2), load<f32>(FAC_MATS + (b << 2)) - matCost);
+  store<f32>(FAC_MATS + (s << 2), load<f32>(FAC_MATS + (s << 2)) + matCost);
+  store<u32>(FAC_TRADE_VOL + (ua << 2), load<u32>(FAC_TRADE_VOL + (ua << 2)) + 3);
+  store<u32>(FAC_TRADE_VOL + (ub << 2), load<u32>(FAC_TRADE_VOL + (ub << 2)) + 3);
 }
 
 function stepGroups(tick: i32): void {
@@ -5287,8 +5474,11 @@ function stepSocieties(tick: i32): void {
   stepTerritory(tick);
   stepDiplomacyAndRepublics(tick);
   stepEconomy(tick);
+  stepSpecialists(tick);
+  stepResearch(tick);
   stepWorks(tick);
   stepTaming(tick);
+  stepHaulage(tick);
 }
 
 function stepBases(tick: i32): void {

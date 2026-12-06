@@ -1660,7 +1660,7 @@ Mabel sends newcomers to them.
 ## R-284
 
 **Question:** Which factions can run a chemical works (gunpowder) or a metal works (ammo canisters) in Dead Grid?
-**Ruling:** Chemical works and metal works can be run only by a faction at level 3 or higher, or by a faction in a republic. Below that, the industry stays off the society table and its stock stays at zero.
+**Ruling:** Chemical works and metal works can be run only by a faction at level 3 or higher, or by a faction in a republic. Below that, the industry stays off the society table and its stock stays at zero. *Superseded by R-286.*
 **Applies to:** dead-grid.  **Date:** 2026-12-06.
 **Why:** The E4 industry roadmap (docs/roadmaps/dead-grid-features.md) needs an industrial tier for gunpowder and ammo; the faction level is the tier the kernel already tracks, so the lore and the code name the same gate.
 
@@ -1670,3 +1670,10 @@ Mabel sends newcomers to them.
 **Ruling:** Only an animal can be tamed, and only by a handler: a human with the handler skill. A wild animal does not follow anyone. A tamed animal belongs to the faction that tamed it and keeps to that faction's base. A handler belongs to the faction that owns their home base; if the base falls, the handler counts for no one. The society table shows each faction's tamed animals and handlers.
 **Applies to:** dead-grid.  **Date:** 2026-12-06.
 **Why:** The E5 taming roadmap (docs/roadmaps/dead-grid-features.md) needs a profession and an ownership rule before the kernel can count tamed animals; the home base is the owner the kernel already tracks, so handlers and their base share one faction.
+
+## R-286
+
+**Question:** What gates a chemical works or a metal works in Dead Grid, and how does a faction learn chemistry or metallurgy (replacing R-284)?
+**Ruling:** Chemical and metal works need a known process: research by dedicated chemists or engineers, or a rare lucky find. Level and republic no longer gate them. Research runs 0 to 100 per process, and a process is known once its research is full. Superseded R-284.
+**Applies to:** dead-grid.  **Date:** 2026-12-06.
+**Why:** The kernel research and specialist epics track the process and the people behind it, so the lore names the same gate the code uses instead of the faction level.

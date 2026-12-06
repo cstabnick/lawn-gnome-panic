@@ -24,6 +24,18 @@ export interface EconomyModalCallbacks {
   onSelectZoneBrush: (brush: BrushTool) => void;
 }
 
+/** Research and specialist readout for one faction's Industry cell: "Research Chem 45% · Metal known · 🧪 2 · ⚙ 1". */
+function researchReadout(f: FactionInfo): string {
+  const chem = f.knowChem ? 'known' : `${f.resChem}%`;
+  const metal = f.knowMetal ? 'known' : `${f.resMetal}%`;
+  const parts = [`Research <b>Chem ${chem}</b>`, `<b>Metal ${metal}</b>`];
+  const specialists: string[] = [];
+  if (f.chemists > 0) specialists.push(`🧪 ${f.chemists}`);
+  if (f.engineers > 0) specialists.push(`⚙ ${f.engineers}`);
+  if (specialists.length > 0) parts.push(specialists.join(' · '));
+  return parts.join(' · ');
+}
+
 export class EconomyModal {
   private readonly backdrop: HTMLDivElement;
   private readonly inspectorPane: HTMLDivElement;
@@ -263,7 +275,7 @@ export class EconomyModal {
           <td>${f.wealth.toLocaleString()}</td>
           <td>${f.tradeVol}</td>
           <td>${f.food}/${f.water}/${f.materials}<br><small>Powder <b>${f.gunpowder}</b> · Ammo <b>${f.ammo}</b></small></td>
-          <td>${f.indWater}/${f.indWorkshop}/${f.indClinic}/${f.indPower} · ${f.indTower}/${f.indRadio}/${f.indGreenhouse}<br><small>Chem <b>${f.indChem}</b> · Metal <b>${f.indMetal}</b> · Tamed <b>${f.tamed}</b> · Handlers <b>${f.handlers}</b></small></td>
+          <td>${f.indWater}/${f.indWorkshop}/${f.indClinic}/${f.indPower} · ${f.indTower}/${f.indRadio}/${f.indGreenhouse}<br><small>Chem <b>${f.indChem}</b> · Metal <b>${f.indMetal}</b> · Tamed <b>${f.tamed}</b> · Handlers <b>${f.handlers}</b> · ${researchReadout(f)}</small></td>
           <td>${f.priceFood.toFixed(1)}/${f.priceWater.toFixed(1)}/${f.priceGear.toFixed(1)}/${f.priceMats.toFixed(1)}</td>
         </tr>`,
       )

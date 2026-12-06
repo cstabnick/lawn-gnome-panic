@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CFG, instantiate, setCfg, setLootTable } from './kernelTestUtil';
 import type { Kernel } from './kernelTestUtil';
 
-// Chemical works (gunpowder) and metal works (ammo): gating, production, and faction record round trip.
+// Chemical works (gunpowder) and metal works (ammo): known-tech gating, production, and faction record round trip.
 interface WorksKernel extends Kernel {
   getFacActivePtr(): number;
   getFacLevelPtr(): number;
@@ -12,6 +12,9 @@ interface WorksKernel extends Kernel {
   getFacIndMetalPtr(): number;
   getFacGunpowderPtr(): number;
   getFacAmmoPtr(): number;
+  getFacResChemPtr(): number;
+  getFacResMetalPtr(): number;
+  getFacKnowPtr(): number;
   getStagingPtr(): number;
   exportFaction(slot: number, ox: number, oy: number): number;
   importFaction(ox: number, oy: number): number;
@@ -20,6 +23,8 @@ interface WorksKernel extends Kernel {
 const REC = 192;
 const NO_REPUBLIC = 255;
 const MAX_FACTIONS = 32;
+const KNOW_CHEM = 1;
+const KNOW_METAL = 2;
 const SEEDS = Array.from({ length: 19 }, (_, i) => 4242 + i);
 
 // Generates classic worlds and steps them until a faction forms. Its agents keep it alive, so the tests
@@ -44,6 +49,7 @@ interface Works {
   chem: number;
   metal: number;
   mats: number;
+  know?: number;
   republic?: number;
 }
 
@@ -53,6 +59,7 @@ function setWorks(ex: WorksKernel, slot: number, w: Works): void {
   new Uint8Array(b, ex.getFacRepublicPtr(), MAX_FACTIONS)[slot] = w.republic ?? NO_REPUBLIC;
   new Uint8Array(b, ex.getFacIndChemPtr(), MAX_FACTIONS)[slot] = w.chem;
   new Uint8Array(b, ex.getFacIndMetalPtr(), MAX_FACTIONS)[slot] = w.metal;
+  new Uint8Array(b, ex.getFacKnowPtr(), MAX_FACTIONS)[slot] = w.know ?? 0;
   new Float32Array(b, ex.getFacMatsPtr(), MAX_FACTIONS)[slot] = w.mats;
 }
 
@@ -61,49 +68,63 @@ function f32(ex: WorksKernel, ptr: number, slot: number): number {
 }
 
 describe('chemical and metal works', () => {
-  it('a level 3 faction with a chemical works makes gunpowder', async () => {
+  it('a faction that knows chemistry with a chemical works makes gunpowder', async () => {
     const { ex, slot } = await worldWithFaction();
-    setWorks(ex, slot, { level: 3, chem: 1, metal: 0, mats: 50 });
+    setWorks(ex, slot, { level: 3, chem: 1, metal: 0, mats: 50, know: KNOW_CHEM });
     ex.stepTicks(64);
     const gp = f32(ex, ex.getFacGunpowderPtr(), slot);
     expect(gp).toBeGreaterThanOrEqual(1);
     expect(gp).toBeLessThanOrEqual(200);
   });
 
-  it('a level 1 faction with no republic gets no gunpowder (gate)', async () => {
+  it('no works without known tech: a works with the process unknown makes nothing', async () => {
     const { ex, slot } = await worldWithFaction();
-    // Diplomacy can form a republic inside a tick, before the works step runs. The gate is re-asserted
-    // every tick and only ticks that end with no republic count as gated.
+    // Research cannot run in a classic world, so the process stays unknown and the works stays idle.
     for (let t = 0; t < 64; t++) {
-      setWorks(ex, slot, { level: 1, chem: 1, metal: 0, mats: 50 });
+      setWorks(ex, slot, { level: 1, chem: 1, metal: 0, mats: 50, know: 0 });
       const before = f32(ex, ex.getFacGunpowderPtr(), slot);
       ex.stepTicks(1);
-      if (new Uint8Array(ex.memory.buffer, ex.getFacRepublicPtr(), MAX_FACTIONS)[slot] !== NO_REPUBLIC) break;
       expect(f32(ex, ex.getFacGunpowderPtr(), slot)).toBe(before);
     }
   });
 
-  it('a level 1 faction in a republic may run the works', async () => {
+  it('a republic alone does not unlock the works', async () => {
     const { ex, slot } = await worldWithFaction();
-    setWorks(ex, slot, { level: 1, chem: 1, metal: 0, mats: 50, republic: 0 });
+    setWorks(ex, slot, { level: 1, chem: 1, metal: 0, mats: 50, republic: 0, know: 0 });
     ex.stepTicks(64);
-    expect(f32(ex, ex.getFacGunpowderPtr(), slot)).toBeGreaterThanOrEqual(1);
+    expect(f32(ex, ex.getFacGunpowderPtr(), slot)).toBe(0);
   });
 
-  it('a level 3 faction with a metal works makes ammo from gunpowder', async () => {
+  it('a faction that knows metallurgy with a metal works makes ammo from gunpowder', async () => {
     const { ex, slot } = await worldWithFaction();
-    setWorks(ex, slot, { level: 3, chem: 1, metal: 1, mats: 50 });
+    setWorks(ex, slot, { level: 3, chem: 1, metal: 1, mats: 50, know: KNOW_CHEM | KNOW_METAL });
     ex.stepTicks(128);
     const ammo = f32(ex, ex.getFacAmmoPtr(), slot);
     expect(ammo).toBeGreaterThanOrEqual(1);
     expect(ammo).toBeLessThanOrEqual(200);
   });
 
-  it('exportFaction and importFaction keep gunpowder, ammo and works counts', async () => {
+  it('a known process with materials builds its works (20 materials)', async () => {
     const { ex, slot } = await worldWithFaction();
-    setWorks(ex, slot, { level: 3, chem: 2, metal: 1, mats: 20 });
+    // The faction spends materials on its own building at random, so top them up before each tick.
+    // The works step runs every 32 ticks and needs 20 materials on its tick: within 256 ticks it builds.
+    setWorks(ex, slot, { level: 1, chem: 0, metal: 0, mats: 200, know: KNOW_CHEM });
+    const chem = new Uint8Array(ex.memory.buffer, ex.getFacIndChemPtr(), MAX_FACTIONS);
+    for (let t = 0; t < 256 && chem[slot] === 0; t++) {
+      new Float32Array(ex.memory.buffer, ex.getFacMatsPtr(), MAX_FACTIONS)[slot] = 200;
+      ex.stepTicks(1);
+    }
+    expect(chem[slot]).toBe(1);
+  });
+
+  it('exportFaction and importFaction keep gunpowder, ammo, works counts, research and known bits', async () => {
+    const { ex, slot } = await worldWithFaction();
+    setWorks(ex, slot, { level: 3, chem: 2, metal: 1, mats: 20, know: KNOW_CHEM });
     new Float32Array(ex.memory.buffer, ex.getFacGunpowderPtr(), MAX_FACTIONS)[slot] = 12.5;
     new Float32Array(ex.memory.buffer, ex.getFacAmmoPtr(), MAX_FACTIONS)[slot] = 7.25;
+    new Float32Array(ex.memory.buffer, ex.getFacResChemPtr(), MAX_FACTIONS)[slot] = 41.5;
+    new Float32Array(ex.memory.buffer, ex.getFacResMetalPtr(), MAX_FACTIONS)[slot] = 9.75;
+    new Uint8Array(ex.memory.buffer, ex.getFacKnowPtr(), MAX_FACTIONS)[slot] = KNOW_CHEM | KNOW_METAL;
     expect(ex.exportFaction(slot, 0, 0)).toBe(1);
 
     const rec = new DataView(ex.memory.buffer, ex.getStagingPtr(), REC);
@@ -111,7 +132,9 @@ describe('chemical and metal works', () => {
     expect(rec.getFloat32(82, true)).toBeCloseTo(7.25, 5);
     expect(rec.getUint8(86)).toBe(2);
     expect(rec.getUint8(87)).toBe(1);
-    for (let i = 88; i < 96; i++) expect(rec.getUint8(i)).toBe(0);
+    expect(rec.getUint8(63)).toBe(KNOW_CHEM | KNOW_METAL);
+    expect(rec.getFloat32(88, true)).toBeCloseTo(41.5, 5);
+    expect(rec.getFloat32(92, true)).toBeCloseTo(9.75, 5);
 
     expect(new Uint8Array(ex.memory.buffer, ex.getFacActivePtr(), MAX_FACTIONS)[slot]).toBe(0);
     const back = ex.importFaction(0, 0);
@@ -120,5 +143,8 @@ describe('chemical and metal works', () => {
     expect(f32(ex, ex.getFacAmmoPtr(), back)).toBeCloseTo(7.25, 5);
     expect(new Uint8Array(ex.memory.buffer, ex.getFacIndChemPtr(), MAX_FACTIONS)[back]).toBe(2);
     expect(new Uint8Array(ex.memory.buffer, ex.getFacIndMetalPtr(), MAX_FACTIONS)[back]).toBe(1);
+    expect(f32(ex, ex.getFacResChemPtr(), back)).toBeCloseTo(41.5, 5);
+    expect(f32(ex, ex.getFacResMetalPtr(), back)).toBeCloseTo(9.75, 5);
+    expect(new Uint8Array(ex.memory.buffer, ex.getFacKnowPtr(), MAX_FACTIONS)[back]).toBe(KNOW_CHEM | KNOW_METAL);
   });
 });

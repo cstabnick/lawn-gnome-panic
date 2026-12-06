@@ -1,6 +1,6 @@
 ---
-id: winkle-pennant
-name: Winkle Pennant
+id: cockle-pennant
+name: Cockle Pennant
 kind: person
 tier: apocrypha
 setting: apocrypha
@@ -19,7 +19,7 @@ The child-sized naturalist at the rock pool on the western strand: yellow hat, p
 
 ## In the games
 
-Gnome Theft Auto (FX11, rulings R-244 and R-249): at the rock pool at (-852, 1165), by two crabs and a bucket and spade. Not Winkle Dunmore of the promenade (R-249). Look: A yellow hat, a pink shirt and blue trousers.
+Gnome Theft Auto (FX11, rulings R-244 and R-249): at the rock pool at (-852, 1165), by two crabs and a bucket and spade. Renamed from Winkle Pennant in R2-FX07, so the strand has one Winkle (R-249 is the promenade one). Look: A yellow hat, a pink shirt and blue trousers.
 
 ## Loose threads
 

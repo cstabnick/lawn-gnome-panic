@@ -528,6 +528,8 @@ export interface AmbientGnomes {
   update(dt: number, px: number, pz: number): void;
   /** killable only: the live gnome a bullet at (x, y, z) hits, else null. */
   hitTest(x: number, y: number, z: number): { id: string; x: number; z: number; look: GnomeLook } | null;
+  /** killable only: every live gnome whose spot (x, z) satisfies `pred` (vehicle run-over, barrel blast). */
+  hitWhere(pred: (x: number, z: number) => boolean): { id: string; x: number; z: number; look: GnomeLook }[];
   /** killable only: the gnome dies (model and bubbles gone, silent) and returns after TALKER_RESPAWN_DELAY (ambientRespawn.ts). */
   kill(id: string): void;
   /** killable only: tells the respawn rule whether (x, z) is in the camera's view; unset counts as out of view. */
@@ -617,6 +619,14 @@ export function createAmbientGnomes(scene: THREE.Scene, defs: readonly AmbientGn
         return { id: e.def.id, x: e.def.x, z: e.def.z, look: e.look };
       }
       return null;
+    },
+    hitWhere(pred) {
+      if (!opts.killable) return [];
+      const out: { id: string; x: number; z: number; look: GnomeLook }[] = [];
+      for (const e of entries) {
+        if (e.diedAt === null && pred(e.def.x, e.def.z)) out.push({ id: e.def.id, x: e.def.x, z: e.def.z, look: e.look });
+      }
+      return out;
     },
     kill(id) {
       const e = opts.killable ? entries.find((q) => q.def.id === id) : undefined;

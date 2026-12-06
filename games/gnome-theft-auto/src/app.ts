@@ -390,7 +390,7 @@ if (stageParams.has('stagemarks')) scene.add(buildStageMarks(scene));
 // class's distance and stops its shadows sooner. ?cull=0 turns this off to compare.
 // Engine spike stage 1 (?engine=1): static top-level scenery merged into one batch per cell and registered with the culler
 // before registerScenery runs (engine/compileScenery.ts). Off by default.
-const engineResult = stageParams.get('engine') === '1' ? compileSceneryRoots(scene, sceneryFrom, { name: 'engine-static' }) : null;
+const engineResult = stageParams.get('engine') === '1' ? compileSceneryRoots(scene, sceneryFrom, { name: 'engine-static', open: stageParams.get('engineopen') === '1' }) : null;
 // ?freeze=1 freezes the static scenery's matrices (stage 0 of the engine spike, cull.ts freezeMatrices).
 if (stageParams.get('cull') !== '0') registerScenery(scene, sceneryFrom, 200, { freeze: stageParams.get('freeze') === '1' });
 const lateFrom = scene.children.length;

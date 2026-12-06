@@ -25,7 +25,7 @@ export interface CompiledStatic {
   /** One entry per batch; the caller registers each `object` with registerCull(batch.object, batch.cullClass). */
   readonly batches: readonly CompiledBatch[];
   /** Objects left alone, still in the source subtree, with the reason. */
-  readonly kept: readonly { object: THREE.Object3D; why: 'dynamic' | 'skinned' | 'transparent' | 'tagged' | 'no-geometry' }[];
+  readonly kept: readonly { object: THREE.Object3D; why: 'dynamic' | 'skinned' | 'transparent' | 'tagged' | 'no-geometry' | 'unmergeable' }[];
   /** Counts for the build log and the tests. */
   readonly stats: {
     nodesIn: number;          // every Object3D under the root, the root included
@@ -59,6 +59,10 @@ interface Bucket {
   material: THREE.Material;
   materialKey: string;
   geometries: THREE.BufferGeometry[];
+  /** The source meshes, kept in place if their bucket cannot be merged. */
+  sources: THREE.Object3D[];
+  tris: number;
+  bytes: number;
   sourceCount: number;
 }
 
@@ -78,12 +82,14 @@ function geometryBytes(g: THREE.BufferGeometry): number {
   return n;
 }
 
-function mergeBucket(geometries: THREE.BufferGeometry[], key: string): THREE.BufferGeometry {
+function mergeBucket(geometries: THREE.BufferGeometry[], key: string): THREE.BufferGeometry | null {
   // mergeGeometries needs every input indexed or none; convert the indexed ones when a bucket mixes both.
   const mixed = geometries.some((g) => g.index) && geometries.some((g) => !g.index);
   const list = mixed ? geometries.map((g) => (g.index ? g.toNonIndexed() : g)) : geometries;
   const merged = mergeGeometries(list, false);
-  if (!merged) throw new Error(`compileStatic: cannot merge bucket ${key}`);
+  // Null when the attributes differ in type or count (e.g. a Uint16 colour in one piece and Float32 in another).
+  // The caller keeps those pieces in place rather than failing the whole pass.
+  void key;
   return merged;
 }
 
@@ -96,7 +102,7 @@ export function compileStatic(root: THREE.Object3D, opts: CompileStaticOptions):
   const cell = opts.cell ?? 128;
   const kept: { object: THREE.Object3D; why: CompiledStatic['kept'][number]['why'] }[] = [];
   const buckets = new Map<string, Bucket>();
-  const sourceMaterials = new Set<THREE.Material>();
+  const sourceMaterialCount = new Map<THREE.Material, number>();
   let nodesIn = 0;
   let meshesIn = 0;
   let trianglesIn = 0;
@@ -165,17 +171,20 @@ export function compileStatic(root: THREE.Object3D, opts: CompileStaticOptions):
     if (!bucket) {
       bucket = {
         key, cellX, cellZ, cullClass, castShadow, receiveShadow: mesh.receiveShadow,
-        material: mats, materialKey: mk, geometries: [], sourceCount: 0,
+        material: mats, materialKey: mk, geometries: [], sources: [], tris: 0, bytes: 0, sourceCount: 0,
       };
       buckets.set(key, bucket);
     }
     bucket.geometries.push(worldGeom);
+    bucket.sources.push(o);
+    bucket.tris += triangles(geom);
+    bucket.bytes += geometryBytes(geom);
     bucket.sourceCount++;
 
     meshesIn++;
     trianglesIn += triangles(geom);
     geometryBytesIn += geometryBytes(geom);
-    sourceMaterials.add(mats);
+    sourceMaterialCount.set(mats as THREE.Material, (sourceMaterialCount.get(mats as THREE.Material) ?? 0) + 1);
 
     for (const c of o.children) visit(c);
   };
@@ -192,6 +201,17 @@ export function compileStatic(root: THREE.Object3D, opts: CompileStaticOptions):
   for (const k of sortedKeys) {
     const bucket = buckets.get(k)!;
     const merged = mergeBucket(bucket.geometries, k);
+    if (!merged) {
+      for (const src of bucket.sources) {
+        kept.push({ object: src, why: 'unmergeable' });
+        meshesIn--;
+        trianglesIn -= triangles((src as THREE.Mesh).geometry as THREE.BufferGeometry);
+        geometryBytesIn -= geometryBytes((src as THREE.Mesh).geometry as THREE.BufferGeometry);
+        const m = (src as THREE.Mesh).material as THREE.Material;
+        sourceMaterialCount.set(m, (sourceMaterialCount.get(m) ?? 1) - 1);
+      }
+      continue;
+    }
     const mesh = new THREE.Mesh(merged, bucket.material);
     mesh.castShadow = bucket.castShadow;
     mesh.receiveShadow = bucket.receiveShadow;
@@ -223,7 +243,7 @@ export function compileStatic(root: THREE.Object3D, opts: CompileStaticOptions):
       trianglesOut,
       geometryBytesIn,
       geometryBytesOut,
-      materialsIn: sourceMaterials.size,
+      materialsIn: [...sourceMaterialCount.values()].filter((n) => n > 0).length,
       materialsOut: outKeys.size,
       batches: batches.length,
     },

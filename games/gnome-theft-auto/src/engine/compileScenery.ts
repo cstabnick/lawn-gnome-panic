@@ -11,6 +11,8 @@ export interface CompileSceneryOptions {
   maxRadius?: number;
   /** Name for the compiled group. Default 'engine-static'. */
   name?: string;
+  /** Experiment: a candidate that is wide or a cell batch (userData.cullCells) is opened and its children are the pieces. */
+  open?: boolean;
 }
 
 export interface CompileSceneryResult {
@@ -30,6 +32,8 @@ export interface CompileSceneryResult {
   /** Triangles of the compiled meshes before and after. */
   trianglesBefore: number;
   trianglesAfter: number;
+  /** Scene nodes under the skipped candidates, by reason (the same reasons as `skipped`). */
+  skippedNodes: Record<'light' | 'hidden' | 'named' | 'cells' | 'wide' | 'empty', number>;
   /** Milliseconds spent in the call. */
   ms: number;
 }
@@ -62,32 +66,50 @@ export function compileSceneryRoots(scene: THREE.Scene, fromIndex: number, opts:
   const skipped: CompileSceneryResult['skipped'] = { light: 0, hidden: 0, named: 0, cells: 0, wide: 0, empty: 0 };
   const children = scene.children.slice(fromIndex);
   const accepted: THREE.Object3D[] = [];
+  const skippedNodes: CompileSceneryResult['skippedNodes'] = { light: 0, hidden: 0, named: 0, cells: 0, wide: 0, empty: 0 };
+  const skip = (obj: THREE.Object3D, why: keyof CompileSceneryResult['skipped']): void => {
+    skipped[why]++;
+    skippedNodes[why] += countNodes(obj);
+  };
 
   scene.updateMatrixWorld(true);
   for (const obj of children) {
     if ((obj as THREE.Light).isLight || (obj as THREE.Camera).isCamera) {
-      skipped.light++;
+      skip(obj, 'light');
       continue;
     }
     if (!obj.visible) {
-      skipped.hidden++;
+      skip(obj, 'hidden');
       continue;
     }
     if (SKIP_NAMES.has(obj.name) || obj.name.startsWith('stage-set:')) {
-      skipped.named++;
-      continue;
-    }
-    if (obj.userData.cullCells) {
-      skipped.cells++;
+      skip(obj, 'named');
       continue;
     }
     const b = boundsOf(obj);
+    const opened = opts.open === true && (obj.userData.cullCells || (b && b[2] > maxRadius));
+    if (opened) {
+      // Its children are the pieces: each one is bounded on its own (a wide container or a cell batch of merged props).
+      for (const c of obj.children) {
+        if ((c as THREE.Light).isLight || (c as THREE.Camera).isCamera) { skip(c, 'light'); continue; }
+        if (!c.visible) { skip(c, 'hidden'); continue; }
+        const cb = boundsOf(c);
+        if (!cb) { skip(c, 'empty'); continue; }
+        if (cb[2] > maxRadius) { skip(c, 'wide'); continue; }
+        accepted.push(c);
+      }
+      continue;
+    }
+    if (obj.userData.cullCells) {
+      skip(obj, 'cells');
+      continue;
+    }
     if (b && b[2] > maxRadius) {
-      skipped.wide++;
+      skip(obj, 'wide');
       continue;
     }
     if (!b) {
-      skipped.empty++;
+      skip(obj, 'empty');
       continue;
     }
     accepted.push(obj);
@@ -121,6 +143,7 @@ export function compileSceneryRoots(scene: THREE.Scene, fromIndex: number, opts:
     nodesAfter,
     trianglesBefore: result.stats.trianglesIn,
     trianglesAfter: result.stats.trianglesOut,
+    skippedNodes,
     ms: performance.now() - t0,
   };
 }

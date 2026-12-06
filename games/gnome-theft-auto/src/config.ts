@@ -515,11 +515,11 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
     passengerSeats: [[0, 0.45, -0.52]],
   },
   'crepe-van': {
-    kind: 'crepe-van', seatBack: 0.12, customize: TAGS_CAR, mountStyle: 'door', openTop: false, doors: [
+    kind: 'crepe-van', seatBack: 0.21, customize: TAGS_CAR, mountStyle: 'door', openTop: false, doors: [
       { side: 'left', pivot: 'door-left', at: [0.8, 0.76, 0.81] },
       { side: 'right', pivot: 'door-right', at: [-0.8, 0.76, 0.81] },
     ], name: 'Crepe Van', prefab: 'gta-crepe-van', scale: 1.8,
-    maxSpeed: 19, accel: 8, turnRate: 1.6, radius: 1.5, halfWidth: 1.16, seat: [0.32, 0.38, 0.76], flies: false, mass: 3.5,
+    maxSpeed: 19, accel: 8, turnRate: 1.6, radius: 1.5, halfWidth: 1.16, seat: [0.32, 0.38, 0.96], flies: false, mass: 3.5,
     // No passenger seats: an enclosed cab with a griddle where the second seat would be.
   },
   // E31 living world (prefabs: packages/prefabs gta-living-rides.ts; life-size metres, front +z, then scaled here).
@@ -542,17 +542,17 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
       { side: 'left', pivot: 'door-left', at: [0.8, 0.76, 0.81] },
       { side: 'right', pivot: 'door-right', at: [-0.8, 0.76, 0.81] },
     ], name: 'Ninety-Nine Cone Van', prefab: 'gta-cone-van', scale: 1.8,
-    maxSpeed: 18, accel: 7, turnRate: 1.6, radius: 1.5, halfWidth: 1.11, seat: [0.32, 0.38, 0.76], flies: false, mass: 3.5,
+    maxSpeed: 18, accel: 7, turnRate: 1.6, radius: 1.5, halfWidth: 1.11, seat: [0.32, 0.38, 0.86], flies: false, mass: 3.5,
     // Driver only: the freezer and the serving hatch fill the back.
   },
   // ---- E25 work vehicles (prefabs in packages/prefabs/src/catalog/gta-jobs3-fleet.ts, nose +z). Seats and doors are
   // the prefab's numbers times `scale`. Heavy and slow on purpose; the jobs spawn them at the depot / the station. ----
   'bin-lorry': {
-    kind: 'bin-lorry', seatBack: 0.12, customize: TAGS_REPAIR_ONLY, mountStyle: 'door', openTop: false, doors: [
+    kind: 'bin-lorry', seatBack: 0.23, customize: TAGS_REPAIR_ONLY, mountStyle: 'door', openTop: false, doors: [
       { side: 'left', pivot: 'door-left', at: [0.9, 0.95, 1.1] },
       { side: 'right', pivot: 'door-right', at: [-0.9, 0.95, 1.1] },
     ], name: 'Bin Lorry', prefab: 'gta-bin-lorry', scale: 1.8,
-    maxSpeed: 18, accel: 8, turnRate: 1.6, radius: 2.0, halfWidth: 1.19, seat: [0.3, 0.5, 1.0], flies: false, mass: 5,
+    maxSpeed: 18, accel: 8, turnRate: 1.6, radius: 2.0, halfWidth: 1.19, seat: [0.3, 0.5, 1.3], flies: false, mass: 5,
     // No passenger seats: the second seat is full of bin bags that did not fit.
   },
   'fire-engine': {

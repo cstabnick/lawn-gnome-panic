@@ -2,6 +2,7 @@
 // with the same layout (lit windows on black) for night.
 import * as THREE from 'three';
 import { seeded } from './kit';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
 
 /** Facade tile ids: tile i is painted at canvas x = (i % 4) * 256, y = floor(i / 4) * 256. */
 export const FACADE = {
@@ -451,16 +452,24 @@ function paintAtlas(d: Ctx, g: Ctx): void {
 export function buildFacadeAtlas(): { map: THREE.Texture; glow: THREE.Texture } {
   const dayCanvas = document.createElement('canvas');
   const glowCanvas = document.createElement('canvas');
-  dayCanvas.width = SIZE;
-  dayCanvas.height = SIZE;
-  glowCanvas.width = SIZE;
-  glowCanvas.height = SIZE;
+  // Laid out in SIZE px; phones paint both atlases at half scale (canvasMemory.ts), UVs are unchanged.
+  const px = Math.round(SIZE * TEXT_CANVAS_SCALE);
+  dayCanvas.width = px;
+  dayCanvas.height = px;
+  glowCanvas.width = px;
+  glowCanvas.height = px;
   const map = new THREE.CanvasTexture(dayCanvas);
   const glow = new THREE.CanvasTexture(glowCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
   glow.colorSpace = THREE.SRGBColorSpace;
   const d = dayCanvas.getContext('2d');
   const g = glowCanvas.getContext('2d');
-  if (d && g) paintAtlas(d, g);
+  if (d && g) {
+    d.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
+    g.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
+    paintAtlas(d, g);
+  }
+  releaseCanvasAfterUpload(map);
+  releaseCanvasAfterUpload(glow);
   return { map, glow };
 }

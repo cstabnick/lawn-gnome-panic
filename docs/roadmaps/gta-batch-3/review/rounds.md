@@ -46,3 +46,9 @@ Notes:
 - D68: option (a) taken in full except its could (lee drifts on the plinths' north side): the cable trench runs 3 m north of every plinth, so a drift there would bury it.
 - G4 N2 tarn shore: no levelled pad found; the ledge was the hard paint cells. Fixed with paint (shingle band), `water.ts` and the lay-by pad untouched.
 - GR9 perf: not measured. The session's low-memory reaper stopped the dev server, the full test run and the re-shoot while four workers were shooting; smoke, zfight and `gta-perf --cpu 4` (Beetle Market, Capwood core, spawn) are owed on a quiet machine. Draw calls for the ground fall (one mesh per chunk instead of one per kind per chunk); fragment cost rises at paint borders only.
+
+## R2-FX08 Story cards, faces, Cam, world state
+- D67 deferral list for the batch PR notes: `sq-pinwheel-linemen` and `sq-trellisdown-pickers` (deferred (batch 4)), G7#16 (stays a could), the G8#6/#29 react handle (the lines carry it).
+- Mid-finale old saves: the unfinished finale is set aside so act IV catch-ups play first; its objective progress is not kept (D7).
+- Carried over (could): G12 N6 ending images, G11#17 deck blades, FX24 #68 roof post / p2 copter climb, FX23 #44 chase (untested headless).
+- Standing Lady: hidden after #51, her leg collider box remains (CX1).

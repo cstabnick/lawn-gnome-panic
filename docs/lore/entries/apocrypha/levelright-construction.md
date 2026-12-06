@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-166, docs/lore/rulings.md#r-203]
 related: [thorne-even-estates, chard-levelright, thorne-lawn-and-order, hoa]

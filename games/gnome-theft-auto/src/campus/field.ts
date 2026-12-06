@@ -54,6 +54,26 @@ function flatMesh(geos: THREE.BufferGeometry[], color: number, layer: number, na
   return mesh;
 }
 
+let haloTex: THREE.CanvasTexture | null | undefined;
+/** A soft round glow for the edge-light halos (null off-DOM: the sprites then draw as plain dots). */
+function haloTexture(): THREE.CanvasTexture | null {
+  if (haloTex !== undefined) return haloTex;
+  haloTex = null;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.3, 'rgba(255,255,255,0.5)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  haloTex = new THREE.CanvasTexture(c);
+  return haloTex;
+}
+
 /** A thin painted strip from (x0, z0) to (x1, z1). */
 function strip(x0: number, z0: number, x1: number, z1: number, w: number, y: number): THREE.BufferGeometry {
   const len = Math.hypot(x1 - x0, z1 - z0);
@@ -148,6 +168,12 @@ export function buildRootwellField(scene: THREE.Scene, boxes: Box[], out?: { pie
     flatRect(tw.maxX - tw.minX, tw.maxZ - tw.minZ, (tw.minX + tw.maxX) / 2, (tw.minZ + tw.maxZ) / 2, 0.03),
     strip(ac.from.x, ac.from.z, ac.to.x, ac.to.z, ac.width, 0.03),
   ], 0x9a9ea3, LAYER.area, 'rootwell-apron'));
+  // Patched slabs (G5#24): darker repaired squares between the parked planes and by the hangar, on the decal layer.
+  const PATCHES: [number, number, number, number][] = [
+    [1224, 548, 3.2, 2.2], [1255, 556, 2.6, 3], [1236, 540, 4, 2], [1219, 636, 2.4, 1.8],
+    [1256, 626, 3, 2], [1252, 648, 2.2, 3.4], [1236, 602, 1.8, 2.6],
+  ];
+  add(flatMesh(PATCHES.map(([x, z, w, d]) => flatRect(w, d, x, z, 0.034)), 0x7f8489, LAYER.decal, 'rootwell-apron-patches'));
 
   // ---- Paint: white (edges, centre dashes, bars, numbers, the H), yellow (taxi lines, the pad ring) ----------------
   const white: THREE.BufferGeometry[] = [];
@@ -200,15 +226,22 @@ export function buildRootwellField(scene: THREE.Scene, boxes: Box[], out?: { pie
   const put = (p: HomePiece): HomePiece => { pieces.push(p); return p; };
   const heads: THREE.BufferGeometry[] = [];
   const headY = getPrefab('runway-edge-light') ? prefabBox('runway-edge-light').max.y - 0.045 : 0.36;
+  // The halo (G5#25): one soft sprite per lamp round its head (shared material, additive, only at night).
+  const halo = new THREE.SpriteMaterial({ map: haloTexture(), color: 0xffe7a0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   for (let z = RW_MIN_Z; z <= RW_MAX_Z + 0.1; z += EDGE_LIGHT_STEP) {
     for (const sx of [-1, 1]) {
       const x = RW.x + sx * (RW.width / 2 + 1.5);
       put({ prefab: 'runway-edge-light', x, z, yaw: 0, solid: false });
       heads.push(addGroundToGeometry(new THREE.SphereGeometry(0.19, 8, 6).translate(x, headY, z)));
-      // The halo: a soft pool of light on the ground round each lamp (additive, only at night).
+      // The pool of light on the ground round each lamp (additive, only at night).
       root.add(lightPool(x, g(x, z), z, 2.4, 0xffe7a0, 0.5));
+      const sp = new THREE.Sprite(halo);
+      sp.position.set(x, g(x, z) + headY, z);
+      sp.scale.set(3.6, 3.6, 1);
+      root.add(sp);
     }
   }
+  onCoastNight((n) => { halo.opacity = 0.85 * n; });
   const glow = new THREE.Mesh(mergeGeometries(heads, false) ?? new THREE.BufferGeometry(), nightGlowMat(0xffe7a0, 2.5));
   glow.name = GLOW_NAME;
   root.add(glow);

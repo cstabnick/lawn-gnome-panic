@@ -9,6 +9,7 @@ import { setActivityOn } from '../../activityMode';
 import { createAmbientGnomes } from '../../ambientGnomes';
 import { currentInterior, interiorById, interiorToWorld } from '../../interiors';
 import { TOMATO_HAZARD_PAY, WORK_ACHIEVEMENTS, WORK_JOBS } from '../../jobs/workDefs';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../../canvasMemory';
 import { play2d } from '../../sound/bus';
 import { finishShift, workLevel } from '../shift';
 import { registerWorkSounds } from '../sounds';
@@ -139,21 +140,26 @@ export function installComedy(deps: WorkDeps): WorkJobRuntime {
     posterKey = key;
     if (poster) { deps.scene.remove(poster); poster = null; }
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = Math.round((512 * p.h) / p.w);
+    // Laid out in cw x ch px; phones paint half scale (canvasMemory.ts).
+    const cw = 512;
+    const ch = Math.round((512 * p.h) / p.w);
+    canvas.width = Math.max(1, Math.round(cw * TEXT_CANVAS_SCALE));
+    canvas.height = Math.max(1, Math.round(ch * TEXT_CANVAS_SCALE));
     const g = canvas.getContext('2d');
     if (!g) return;
+    g.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
     g.fillStyle = '#f5e6b8';
-    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.fillRect(0, 0, cw, ch);
     g.fillStyle = '#1a0c10';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     const lines = p.text.split('\n');
-    const px = Math.min(canvas.height / (lines.length * 1.25), 64);
+    const px = Math.min(ch / (lines.length * 1.25), 64);
     g.font = `bold ${px}px sans-serif`;
-    lines.forEach((l, i) => g.fillText(l, canvas.width / 2, canvas.height / 2 + (i - (lines.length - 1) / 2) * px * 1.15, canvas.width - 24));
+    lines.forEach((l, i) => g.fillText(l, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * px * 1.15, cw - 24));
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
+    releaseCanvasAfterUpload(map);
     const wallZ = place.origin.z - CLUB.size.d / 2 + 0.55; // a banner in front of the brick backdrop
     const y = place.origin.y + 2.25;
     const group = new THREE.Group();

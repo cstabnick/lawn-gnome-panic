@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/mountainRoutes/brimGapPlan.ts]
 related: [brim-gap-road, velma-crown, cass-pedal]

@@ -178,12 +178,12 @@ export const TURFTON_B_STAGES: readonly Stage[] = [
       car('reginald-van', 'parked', 'hoa-van', [-112, -90], 0, 'reginald', 'Code-Enforcement Van with his calipers on the dashboard'),
       car('boot-float-start', 'parked', 'boot-float', [2.5, -120], -Math.PI / 2, undefined, 'the parade float, parked on the z = -120 road, crew hijacking it'),
       car('amphitheater-pull-up', 'pull-up', 'boot-float', [-90, -72], Math.PI, undefined, 'crashes north into the jury box'),
-      car('amphitheater-exit', 'exit', 'combine', [-106, -80], 0, undefined, 'the getaway Combine starts beside the west tiers'),
+      car('amphitheater-exit', 'exit', 'zero-turn', [-106, -80], 0, undefined, 'the getaway Zero-Turn starts beside the west tiers'),
     ],
     paths: [
       { id: 'parade-route', role: 'chase', kind: 'boot-float', points: [[2.5, -122.5], [-62.5, -122.5], [-62.5, -62.5], [-90, -62.5], [-90, -72]], note: 'the float west along z = -120, south down x = -60, west along z = -60, north into the jury box' },
       { id: 'amphitheater-approach', role: 'approach', kind: 'boot-float', points: [[2.5, -122.5], [-62.5, -122.5], [-62.5, -62.5], [-90, -62.5], [-90, -72]], note: 'same route as the parade, ending at the pull-up' },
-      { id: 'amphitheater-getaway', role: 'getaway', kind: 'combine', points: [[-106, -80], [-106, -62.5], [-122.5, -62.5], [-122.5, 60]], note: 'out to the z = -60 road, west to x = -120, then south toward Side-Valve' },
+      { id: 'amphitheater-getaway', role: 'getaway', kind: 'zero-turn', points: [[-106, -80], [-106, -62.5], [-122.5, -62.5], [-122.5, 60]], note: 'out to the z = -60 road, west to x = -120, then south toward Side-Valve' },
     ],
     set: [
       { prefab: 'team-banner', at: [-101, -98], yaw: 0, scale: 1.6 },

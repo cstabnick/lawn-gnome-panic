@@ -514,7 +514,7 @@ function weatherFrame(dt: number, x: number, z: number, exposed: boolean): void 
   const on = isWeatherEnabled();
   const look = WEATHER_LOOK[w.kind];
   const onMap = Math.abs(camera.position.x) < WORLD_HALF + 200 && Math.abs(camera.position.z) < WORLD_HALF + 200;
-  atmosphere?.setWeatherLook(on && onMap ? weatherOvercast(w.kind, w.intensity) : 0, on && onMap ? look.mist * w.intensity : 0);
+  atmosphere?.setWeatherLook(on && onMap ? weatherOvercast(w.kind, w.intensity) : 0, on && onMap ? look.mist * w.intensity : 0, on && onMap ? w.kind : 'clear', w.intensity);
   weatherView.update(dt, camera, w, { night: atmosphere?.nightFactor() ?? 0, tier: quality.tier, visible: on && onMap });
   weatherAch.update({ dt, weather: w, enabled: on, exposed: exposed && onMap });
 }
@@ -878,6 +878,8 @@ const quests = createQuests({
   },
   unlock(id) { void achievements.unlock(id); },
   play(sfx) { play(sfx); },
+  // A quest objective's disguise (its `wear`) goes on the player's own gnome while the objective is active.
+  wear(wear) { player.setDisguise?.(wear); },
   player,
   vehicles,
   watch,

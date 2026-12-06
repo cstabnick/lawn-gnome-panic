@@ -5,7 +5,7 @@ kind: event
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Leaning Cap, The Twin Stalks, The Dewbowl Cap, The Shelf Stump, The Puffball Hollow, The Warden's Favourite, The Bruised Cap, The Abandoned Picnic, The Half-Dug Hole, The Glow Jar]
 sources: [games/gnome-theft-auto/src/capwood/spots.ts, games/gnome-theft-auto/src/capwood/forestPlan.ts, games/gnome-theft-auto/src/quests/dirtRaces.ts]

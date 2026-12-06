@@ -56,7 +56,8 @@ export const BIG_LOU_INTRO: SceneScript = {
     beat('beat'),
     // 3. The turn: the Mayor pushes up the queue to the rope.
     { do: 'face', who: 'mayor', at: 'lou', s: 0.3, async: true },
-    { do: 'walk', who: 'mayor', path: [[68.5, -40]], speed: 1.2, async: true },
+    { do: 'walk', who: 'mayor', path: [[68.5, -40]], speed: 1.2 },
+    { do: 'face', who: 'mayor', at: 'lou', s: 0.3 },
     cut(shot('mayor', 'ms', { toward: 'lou', side: -30 })),
     { do: 'say', who: 'mayor', text: 'Lou. Tell them the Mayor is here. Two coats, no drips.' },
     // Lou does not turn to the Mayor: he answers from the rope, to the player's side of the line.

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the hay barn, Yarrow's barn]
 sources: [docs/design/gnome-theft-auto/story-outline.md, games/gnome-theft-auto/src/outskirts/town.ts, docs/design/gnome-theft-auto/world-changes.md, docs/lore/rulings.md#r-238]

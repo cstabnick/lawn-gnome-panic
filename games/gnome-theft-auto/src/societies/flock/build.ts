@@ -12,6 +12,7 @@ import { placeRoundBox } from '../../collide';
 import { rectColliders } from '../../solidProps';
 import { heightAt } from '../../terrain';
 import type { Box } from '../../types';
+import { questDone } from '../../campus/questFlags';
 import { WADERS_REST } from '../config';
 
 const N = Math.PI, E = Math.PI / 2, W = -Math.PI / 2;
@@ -142,37 +143,30 @@ export function planWadersRest(): WadersPlacement[] {
   // A tipped-over cup of reed tea beside the stool (the stool itself is built separately, on its side).
   put('reed-tea-cup', -1191, -698, 0);
 
-  // The reed wall: three rows deep round the whole site edge, wobbling, broken only at the gate lane.
+  // The reed bed: three staggered ranks round the whole site edge (front rank 0.8 m in, 1.2 m apart across, 1.9 m along),
+  // the back rank tallest, wobbling, broken only at the gate lane. Count is about the old four-row wall's, so GR9 holds.
   const width = site.maxX - site.minX, depth = site.maxZ - site.minZ;
   let n = 0;
-  const clump = (x: number, z: number): void => {
+  const clump = (x: number, z: number, rank: number): void => {
     n++;
     if (reedBlocked(x, z)) return;
     const bul = n % 3 === 0;
     put(bul ? 'bulrush-clump' : 'reed-clump', x, z, hash(n, 3) * Math.PI * 2, 0, undefined,
-      (bul ? 1.1 : 0.95) + hash(n, 4) * 0.25);
+      0.85 + rank * 0.2 + (bul ? 0.15 : 0) + hash(n, 4) * 0.3);
   };
-  for (let row = 0; row < 4; row++) {
-    const inset = 1.3 + row * 1.8;
+  for (let row = 0; row < 3; row++) {
+    const inset = 0.8 + row * 1.2;
     for (let side = 0; side < 4; side++) {
       const len = side % 2 === 0 ? width : depth;
-      for (let t = inset; t < len - inset; t += 2.3) {
-        const along = t + (hash(n, 1) - 0.5) * 1.6;
-        const d = Math.max(0.6, inset + Math.sin(along * 0.07 + side * 1.3 + row) * 1.3 + (hash(n, 2) - 0.5) * 1.2);
-        if (side === 0) clump(site.minX + along, site.minZ + d);
-        else if (side === 1) clump(site.maxX - d, site.minZ + along);
-        else if (side === 2) clump(site.minX + along, site.maxZ - d);
-        else clump(site.minX + d, site.minZ + along);
+      for (let t = inset + (row % 2) * 0.95; t < len - inset; t += 1.9) {
+        const along = t + (hash(n, 1) - 0.5) * 1.2;
+        const d = Math.max(0.6, inset + Math.sin(along * 0.07 + side * 1.3 + row) * 1.0 + (hash(n, 2) - 0.5) * 0.8);
+        if (side === 0) clump(site.minX + along, site.minZ + d, row);
+        else if (side === 1) clump(site.maxX - d, site.minZ + along, row);
+        else if (side === 2) clump(site.minX + along, site.maxZ - d, row);
+        else clump(site.minX + d, site.minZ + along, row);
       }
     }
-  }
-  // A few clumps just inside the wall; the middle stays open.
-  for (let i = 0; i < 40; i++) {
-    const side = i % 4, u = 12 + hash(i, 5) * (180 - 24), d = 9.5 + hash(i, 6) * 6;
-    if (side === 0) clump(site.minX + u, site.minZ + d);
-    else if (side === 1) clump(site.maxX - d, site.minZ + u);
-    else if (side === 2) clump(site.minX + u, site.maxZ - d);
-    else clump(site.minX + d, site.minZ + u);
   }
 
   // The gate lane: low reed fences either side of the gap, the bell post at the north row's east end.
@@ -224,14 +218,36 @@ function flatDisc(
   group.add(m);
 }
 
+/** R2-FX08 (G11#22): the Standing Lady's own group, so #51 (m51-the-flock-stands, which tows her to Hedgeworth) can take her away. */
+let ladyGroup: THREE.Object3D | null = null;
+export const LADY_TOWED_QUEST = 'm51-the-flock-stands';
+
+/** Shows the Lady on her mound until #51 is done; polled by the flock's life update. */
+export function syncStandingLady(): void {
+  if (ladyGroup) ladyGroup.visible = !questDone(LADY_TOWED_QUEST);
+}
+
 export function buildWadersRest(scene: THREE.Scene, boxes: Box[]): void {
   const plan = planWadersRest();
+  const ladyAt = plan.find((p) => p.id === 'standing-lady');
+  if (ladyAt) {
+    const g = new THREE.Group();
+    g.name = 'waders-standing-lady';
+    const lady = buildPrefab('standing-lady');
+    lady.position.set(ladyAt.x, ladyAt.y, ladyAt.z);
+    lady.rotation.y = ladyAt.yaw;
+    g.add(lady);
+    ladyGroup = g;
+    scene.add(g);
+    syncStandingLady();
+  }
   // Perf (GR9): the reed wall is about a thousand clumps. One in three stays a prefab reed or bulrush clump (the
   // heads, the stems that catch the light); the rest are drawn as the Unmown's instanced long grass at reed height,
   // about a tenth of the triangles, no shadows.
   const reedGrass: GrassClump[] = [];
   let reedN = 0;
   const statics = plan.filter((p) => {
+    if (p.id === 'standing-lady') return false;
     if (p.id !== 'reed-clump' && p.id !== 'bulrush-clump') return true;
     if (reedN++ % 3 === 0) return true;
     const s = p.scale ?? 1;

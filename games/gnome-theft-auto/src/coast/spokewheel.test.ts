@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COAST } from './config';
-import { gondolaPos, spokewheelAngle, spokewheelDeckBoxes, spokewheelLegBoxes, spokewheelSetDown } from './spokewheel';
+import { BARGE_BELLS, gondolaPos, spokewheelAngle, spokewheelDeckBoxes, spokewheelLegBoxes, spokewheelSetDown, topOfTurnBells } from './spokewheel';
 
 const w = COAST.spokewheel;
 const G = 3;
@@ -60,6 +60,25 @@ describe('spokewheel', () => {
       const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2, r = (b.maxX - b.minX) / 2;
       expect(Math.hypot(w.board.x - cx, w.board.z - cz)).toBeGreaterThan(r + 0.9);
       expect(Math.hypot(sd.x - cx, sd.z - cz)).toBeGreaterThan(r + 0.9);
+    }
+  });
+
+  it('rings three bells at the top of the turn while m43 is the active quest, none otherwise (G3#17 b)', () => {
+    const g = globalThis as { localStorage?: unknown };
+    const prev = g.localStorage;
+    const save = (state: string): void => {
+      g.localStorage = { getItem: () => JSON.stringify({ 'm43-saltbucket-boardwalk': { state, step: 1, cracked: [] } }) };
+    };
+    try {
+      save('active');
+      expect(topOfTurnBells()).toBe(BARGE_BELLS);
+      expect(BARGE_BELLS).toBe(3);
+      save('done');
+      expect(topOfTurnBells()).toBe(0);
+      g.localStorage = { getItem: () => null };
+      expect(topOfTurnBells()).toBe(0);
+    } finally {
+      g.localStorage = prev;
     }
   });
 });

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { flatLayer } from '@lawn/depth';
 import { registerCull, STATIC_CELL } from '../cull';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
 import { heightAt, normalAt } from '../terrain';
 import { footpathStrips, patchStrip, pavementStrips, type GroundPatch, type PavingKind, type Row, type Strip } from './groundPlan';
 
@@ -37,8 +38,10 @@ function stone(base: [number, number, number], v: number): string {
 
 function makeTexture(kind: PavingKind): THREE.CanvasTexture {
   const cv = document.createElement('canvas');
-  cv.width = cv.height = SIZE;
+  // Laid out in SIZE px; phones paint the tile at half scale (canvasMemory.ts).
+  cv.width = cv.height = Math.round(SIZE * TEXT_CANVAS_SCALE);
   const g = cv.getContext('2d')!;
+  g.scale(TEXT_CANVAS_SCALE, TEXT_CANVAS_SCALE);
   const r = rng(kind.length * 131 + kind.charCodeAt(0) * 7);
   /** Draw at (x, y) and its wrapped copies so the tile repeats seamlessly. */
   const wrapped = (fn: (ox: number, oy: number) => void): void => {
@@ -141,6 +144,7 @@ function makeTexture(kind: PavingKind): THREE.CanvasTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
+  releaseCanvasAfterUpload(t);
   return t;
 }
 

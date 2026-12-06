@@ -6,7 +6,7 @@ import { exitLocal } from '../seats';
 import { heightAt } from '../terrain';
 import { beginMount, stepMount, toWorld, type MountPose } from '../mount';
 import type { VehicleKind } from '../types';
-import { DT, measureLimbs, probeVehicle } from './climbProbe';
+import { DT, isBent, measureLimbs, probeVehicle } from './climbProbe';
 import { BODY } from './procedural/climb';
 
 export interface ExitFrame {
@@ -23,6 +23,9 @@ export interface ExitFrame {
   armPen: number;
   /** Worst foot penetration into the torso (m, <= 0 clear); -1 when no limbs. */
   footPen: number;
+  /** See ProbeFrame.bent. */
+  bent: boolean;
+  crawl: boolean;
   seated: boolean;
   x: number;
   z: number;
@@ -59,7 +62,7 @@ export function probeExit(kind: VehicleKind): ExitProbeResult {
     const stage = sample?.stage ?? (p.airborne ? 'lerp' : p.seated ? 'seated' : 'ground');
     raw.push({
       hips: p.y + BODY.hip,
-      frame: { t, hipsY: 0, stage, footErr, handErr, armPen, footPen, seated: p.seated, x: p.x, z: p.z },
+      frame: { t, hipsY: 0, stage, footErr, handErr, armPen, footPen, bent: isBent(p), crawl: p.posture === 'crawl', seated: p.seated, x: p.x, z: p.z },
     });
     if (f.event === 'stood') { stoodAt = t; break; }
   }

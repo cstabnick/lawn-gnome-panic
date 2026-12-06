@@ -159,14 +159,14 @@ export function buildDunelow(scene: THREE.Scene, boxes: Box[]): void {
   // The full notices, one per press, from the approach side (the board faces +z).
   addNoticeSpot({ x: bx, z: bz + 1.3, y: heightAt(bx, bz + 1.3) }, [
     'GULLS ARE NOT TO BE FED. GULLS ARE AWARE OF THIS AND DISAGREE.',
-    'Ice cream van Tuesdays, and whenever it hears you.',
+    'Ice cream van Sundays, and whenever it hears you.',
     'Lost: one flip-flop. Left. Possibly at sea.',
   ]);
   // Bus shelter timetable, on the inside of the back glass.
   scene.add(textPlate('SNAIL COACH\nMon-Sat: sometimes\nSun: see Mon', -600, heightAt(-600, 992) + 1.5, 992 - 0.7, 0,
     { w: 1.2, h: 0.5, bg: 0xf5f0e0, fg: 0x2f5d46 }));
   // Deckchair hire board.
-  scene.add(textPlate('DECKCHAIRS\nHIRE 1 ACORN\nFalling over included', -566, heightAt(-566, 1058) + 1.1, 1058.1, 0,
+  scene.add(textPlate('DECKCHAIRS: ON THE BEACH\nFalling over included', -566, heightAt(-566, 1058) + 1.1, 1058.1, 0,
     { w: 1.0, h: 0.5, bg: 0xf6e3a1, fg: 0x3b6ea5 }));
   // Judges' card for the sandcastles.
   scene.add(textPlate('JUDGES: 3 GULLS\nWinner: the tallest\n(bucket stays)', -503, heightAt(-503, 1050) + 0.5, 1049.4, 0,

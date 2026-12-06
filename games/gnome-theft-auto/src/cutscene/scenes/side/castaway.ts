@@ -46,6 +46,8 @@ export const CASTAWAY_INTRO: SceneScript = {
     // 2. Setup: his one great line, then the straight man's correction.
     cut(TALK.single('driftwood', 'mcu')),
     { do: 'say', who: 'driftwood', text: 'Tide\'s coming in. I can feel it in my hat.' },
+    // The player turns from the walk to face Driftwood before the first of their lines.
+    { do: 'face', who: 'you', at: 'driftwood', s: 0.4 },
     cut(TALK.single('you', 'mcu')),
     { do: 'say', who: 'you', text: 'That\'s clover, Driftwood.' },
     cut(TALK.single('driftwood', 'mcu')),
@@ -121,7 +123,7 @@ export const CASTAWAY_OUTRO: SceneScript = {
     { do: 'say', who: 'driftwood', text: 'Oh. It floats. Six months on a trailer and it still floats.' },
     // The player is framed on the eyeline to the raft, from the side that matches Driftwood's shots (no line jump).
     { do: 'face', who: 'you', at: 'driftwood', s: 0.5 },
-    cut(shot('you', 'mcu', { toward: 'driftwood', side: 60 })),
+    cut(shot('you', 'mcu')),
     { do: 'say', who: 'you', text: 'Was it supposed to float?' },
     cut(RAFT_SPEAKER),
     { do: 'say', who: 'driftwood', text: 'Don\'t say anything. I\'m not talking. I\'m floating.' },

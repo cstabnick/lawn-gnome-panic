@@ -1,6 +1,7 @@
 // The Decorate panel for the player's flat (E10-A2): a touch-first floor plan (tap, drag, rotate), a storage strip, a
 // furniture shop and wall / floor colours. Inside the flat the 3D room moves live; from the tablet it edits the plan only.
 import { prefabIconElement } from '@lawn/prefabs';
+import { canvasDpr } from '../canvasMemory';
 import type { Economy } from '../economy';
 import { currentInterior, refreshInterior } from '../interiors/runtime';
 import {
@@ -144,7 +145,8 @@ export function createDecorPanel(deps: DecorDeps): DecorPanel {
     if (!cv) return;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
-    const dpr = window.devicePixelRatio || 1;
+    // The buffer's pixels per CSS pixel (phones lower it, canvasMemory.ts), not the screen's ratio.
+    const dpr = cv.clientWidth ? cv.width / cv.clientWidth : window.devicePixelRatio || 1;
     const { k, ox, oy } = planFit(cv);
     const W = FLAT_ROOM.w, D = FLAT_ROOM.d;
     const X = (x: number): number => ox + (x + W / 2) * k;
@@ -346,9 +348,10 @@ export function createDecorPanel(deps: DecorDeps): DecorPanel {
     canvas = c;
     c.className = 'gta-decor-plan';
     const cssW = Math.min(600, Math.max(300, root.clientWidth ? root.clientWidth - 24 : 360));
-    const dpr = window.devicePixelRatio || 1;
+    const cssH = cssW * (FLAT_ROOM.d / FLAT_ROOM.w);
+    const dpr = canvasDpr(window.devicePixelRatio || 1, cssW, cssH); // at most 1 MP on phones (canvasMemory.ts)
     c.width = Math.round(cssW * dpr);
-    c.height = Math.round(cssW * dpr * (FLAT_ROOM.d / FLAT_ROOM.w));
+    c.height = Math.round(cssH * dpr);
     c.addEventListener('pointerdown', onDown);
     c.addEventListener('pointermove', onMove);
     c.addEventListener('pointerup', onUp);
@@ -357,8 +360,9 @@ export function createDecorPanel(deps: DecorDeps): DecorPanel {
     // Match the buffer to the element's real box (the phone sheet sets its height in CSS); planFit letterboxes the room.
     const rect = c.getBoundingClientRect();
     if (rect.width && rect.height) {
-      c.width = Math.round(rect.width * dpr);
-      c.height = Math.round(rect.height * dpr);
+      const d2 = canvasDpr(window.devicePixelRatio || 1, rect.width, rect.height);
+      c.width = Math.round(rect.width * d2);
+      c.height = Math.round(rect.height * d2);
     }
 
     const tools = h('div', 'gta-decor-tools');

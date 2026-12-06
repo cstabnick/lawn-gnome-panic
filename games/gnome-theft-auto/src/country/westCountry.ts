@@ -135,7 +135,8 @@ function planRun(run: Run, i: number): Piece[] {
     const x = ax ? a : l, z = ax ? l : a;
     // Tangent (dx, dz): along the axis, leaning by the slope. three.js yaw maps the prefab's +x onto (cos, -sin).
     const tx = ax ? dir : slope * dir, tz = ax ? slope * dir : dir;
-    const yaw = Math.atan2(-tz, tx);
+    // Each section turns a little off the run's tangent, so no two sections of one wall sit parallel.
+    const yaw = Math.atan2(-tz, tx) + (rnd() - 0.5) * 0.1;
     const open = gate.includes(k);
     if (!open && rnd() < 0.06 && k > 0 && k < n - 1) continue;   // the odd gap
     if (open) {
@@ -143,7 +144,7 @@ function planRun(run: Run, i: number): Piece[] {
     } else if (run.kind === 'hedge') {
       out.push({ id: 'hedgerow', x, z, yaw, scale: 0.95 + rnd() * 0.2 });
     } else {
-      out.push({ id: 'dry-stone-wall', x, z, yaw, scale: 0.95 + rnd() * 0.15 });
+      out.push({ id: 'dry-stone-wall', x, z, yaw, scale: 0.9 + rnd() * 0.25 });
     }
   }
   return out.filter((p) => fieldAllowed(p.x, p.z, 2));
@@ -251,6 +252,29 @@ function planPond(): Piece[] {
   return out;
 }
 
+/** A hay ring: six bales on a 2.6 m circle in an open field near the lone oak. Found by a search from HAY_AIM, so the spot
+ *  always lies in open country, clear of the walls and the oak. Bales are visual only (no colliders). Pure. */
+const HAY_AIM = { x: -1140, z: 210 } as const;
+function planHayRing(existing: readonly Piece[]): Piece[] {
+  let spot: { x: number; z: number } | null = null;
+  for (let r = 0; r <= 30 && !spot; r += 3) {
+    for (let a = 0; a < 12 && !spot; a++) {
+      const x = HAY_AIM.x + r * Math.cos((a * Math.PI) / 6), z = HAY_AIM.z + r * Math.sin((a * Math.PI) / 6);
+      if (!fieldAllowed(x, z, 4)) continue;
+      if (Math.hypot(x - LONE_OAK.x, z - LONE_OAK.z) < 14) continue;
+      if (existing.some((p) => BOUNDARY.has(p.id) && Math.hypot(p.x - x, p.z - z) < 7)) continue;
+      spot = { x, z };
+    }
+  }
+  if (!spot) return [];
+  const out: Piece[] = [];
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    out.push({ id: 'hay-bale', x: spot.x + Math.cos(a) * 2.6, z: spot.z + Math.sin(a) * 2.6, yaw: a + Math.PI / 2 });
+  }
+  return out;
+}
+
 let planned: Piece[] | null = null;
 
 /** Every prefab of the west country, in world coordinates. Pure and deterministic. */
@@ -269,6 +293,7 @@ export function planWestCountry(): Piece[] {
   out.push({ id: 'wildflower-patch', x: LONE_OAK.x + 4.5, z: LONE_OAK.z - 2, yaw: 0.6, scale: 1.4 });
   out.push({ id: 'wildflower-patch', x: LONE_OAK.x - 5, z: LONE_OAK.z - 4.5, yaw: 2.1, scale: 1.2 });
   out.push(...planPond());
+  out.push(...planHayRing(out));
   // A copse bush or tree that a hedge or wall runs through would stand inside the run's collider: drop it.
   const walls = out.filter((p) => BOUNDARY.has(p.id));
   const clearOfRuns = (p: Piece): boolean =>

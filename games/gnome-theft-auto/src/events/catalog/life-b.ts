@@ -263,7 +263,7 @@ const SLOGANS = [
   'Down with the mowers!',
   'Blades off our lawns!',
   'Long grass, long life!',
-  'What do we want? Taller turf! When? Before Tuesday!',
+  'What do we want? Taller turf! When? Before Thursday!',
 ];
 
 const SIGN_PROTESTER: EventDef = {

@@ -187,7 +187,7 @@ export const CULVERT_PORTALS: { readonly downtown: GroundPoint; readonly canal: 
 };
 
 /** Fog and camera range. Fog hides the far edge of the loaded world; flyers see further. */
-export const VIEW = { fogNear: 150, fogFar: 420, cameraFar: 900 } as const;
+export const VIEW = { fogNear: 70, fogFar: 430, cameraFar: 900 } as const;
 
 /**
  * The ground's height (terrain.ts). `amplitude` multiplies the authored relief (region generators, document stamps):

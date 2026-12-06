@@ -205,9 +205,9 @@ const GRID_COLOURS = [0x25f4ff, 0xff3df0];
 const LULU_FROM: Vec2 = [1.6, -96];
 const LULU_TO: Vec2 = [1.6, -50];
 // W19 (worldChanges/rows/epilogue.ts): Cam's bench on Founders' Green, by the bus stop. Freed, Cam sweeps two metres in
-// front of it (at (-13, 17), facing west); left, his broom leans on it with a leaf on the seat. The world draws Cam and
-// the broom after the finale (W19 is on while this plays); the scene only adds the bench (the same prefab at the same
-// spot, so it sits exactly on W19's) and the one leaf Juniper takes.
+// front of it (at (-13, 17), facing west); left, his broom leans on it with a leaf on the seat. The scene is self-contained:
+// it hides W19's root ('world-change-W19', hideWorld) and builds the same bench, Cam, broom and leaf piles itself, so the
+// picture is the same whether or not W19 is on.
 const CAM_BENCH: Vec2 = [-11, 14];
 const CAM_AT: Vec2 = [-13, 17];
 
@@ -247,6 +247,8 @@ function camShot(cam: CamFate): Step[] {
   if (cam === 'freed') {
     return [
       { do: 'spawn', id: 'juniper-green', at: [-4.8, 19.8], yaw: -Math.PI / 2 },
+      { do: 'spawn', id: 'cam' },
+      { do: 'gesture', who: 'cam', name: 'sweep', s: 14, async: true },
       { do: 'ambience', bed: 'street', fade: 0.3 },
       cut({ kind: 'cut', pos: up(-16.4, 22.2, 1.1), look: up(-11.8, 17.9, 0.8), fov: 44 }),
       { do: 'walk', who: 'juniper-green', path: [[-10.4, 19.8]], speed: 1.7, async: true },
@@ -257,11 +259,14 @@ function camShot(cam: CamFate): Step[] {
       { do: 'face', who: 'juniper-green', at: CAM_AT, s: 0.3 },
       cut(shot('juniper-green', 'mcu', { side: -20 })),
       { do: 'say', who: 'juniper-green', text: 'Cameron. You missed a leaf.' },
-      // A squeak, and the broom goes back for it.
+      // The reverse: Cam, his broom stopped in the path, turned to her. Then a squeak, and the broom goes back for it.
+      { do: 'face', who: 'cam', at: 'juniper-green', s: 0.3, async: true },
+      cut(shot('cam', 'mcu', { toward: 'juniper-green', side: 20 })),
+      { do: 'wait', s: 1.0 },
       cut({ kind: 'cut', pos: up(-15.8, 20.8, 1.0), look: up(CAM_AT[0], CAM_AT[1], 0.6), fov: 34 }),
       { do: 'sfx', id: 'squeak', at: up(CAM_AT[0], CAM_AT[1], 0.6), gain: 0.5 },
       { do: 'sfx', id: 'rustle', at: up(CAM_AT[0], CAM_AT[1], 0.1), gain: 0.5, async: true },
-      beat('pause'),
+      { do: 'wait', s: 1.0 },
     ];
   }
   return [
@@ -308,6 +313,8 @@ export function evenCutOutro(ending: EvenCutEnding, cam: CamFate, id = `even-cut
   return {
     id,
     stage: { kind: 'world' },
+    // W19's Cam, bench and broom are built by this scene instead (see CAM_BENCH), so its own copies do not double.
+    hideWorld: ['world-change-W19'],
     ambience: 'wind',
     sky: 'golden',
     radio: 0,
@@ -336,6 +343,8 @@ export function evenCutOutro(ending: EvenCutEnding, cam: CamFate, id = `even-cut
         ? [{ id: 'bracken', preset: 'bracken', name: 'Elder Bracken', held: null, at: CLOVER_BRACKEN, yaw: facing(CLOVER_BRACKEN, CLOVER_CAM), hidden: true }]
         : [{ id: 'lulu', preset: 'lugnut lulu', name: 'Lugnut Lulu', seatedIn: 'lulu-ride', at: LULU_FROM, hidden: true }]),
       { id: 'juniper-green', preset: 'juniper', name: 'Councilwoman Juniper Vance', held: null, at: [-4.8, 19.8], hidden: true },
+      // Freed only: Cam sweeps in front of his bench (turncoat cam's preset carries the apron and the broom).
+      ...(cam === 'freed' ? [{ id: 'cam', preset: 'turncoat cam', name: 'Turncoat Cam', at: CAM_AT, yaw: -Math.PI / 2, hidden: true }] : []),
       { id: 'tansy-bay', preset: 'tansy', name: 'Tansy Clayfoot', at: BAY_TANSY, yaw: facing(BAY_TANSY, [-157.6, 74.2]), held: 'brass-wrench' },
       { id: 'pip-bay', preset: 'pip', name: 'Pip Potsworth', at: [-146, 69], yaw: facing([-146, 69], BAY_TANSY), hidden: true },
       { id: 'mulch', preset: 'mayor mulch', name: 'Mayor Mulch', look: MULCH_LOOK, at: MULCH.at, yaw: facing(MULCH.at, [18, -64]) },
@@ -364,7 +373,13 @@ export function evenCutOutro(ending: EvenCutEnding, cam: CamFate, id = `even-cut
         ? CLOVER_AT.map((at, i): ScriptProp => ({ id: `clover-${i}`, prefab: 'wildflower-clump', at, yaw: i * 1.3, size: 0.7 + (i % 3) * 0.1 }))
         : [-1, 1].flatMap((side) => GRID_Z.map((z, i): ScriptProp => ({ id: `neon-${side}-${i}`, prefab: 'gsr-neon-palm', at: [side * 6.4, z + (side > 0 ? 4 : 0)], yaw: 0, size: 2.4, by: 'h' })))),
       { id: 'cam-bench', prefab: 'park-bench', at: CAM_BENCH, yaw: Math.PI },
-      ...(cam === 'left' ? [{ id: 'cam-leaf', prefab: 'gutter-leaf-pile', at: up(CAM_BENCH[0] + 0.45, CAM_BENCH[1] - 0.05, 0.47), yaw: 0.6, size: 0.16 }] : []),
+      ...(cam === 'left' ? [
+        { id: 'cam-leaf', prefab: 'gutter-leaf-pile', at: up(CAM_BENCH[0] + 0.45, CAM_BENCH[1] - 0.05, 0.47), yaw: 0.6, size: 0.16 },
+        // Left: his broom leans on the bench (upright here: the prop set has no tilt).
+        { id: 'cam-broom', prefab: 'broom', at: up(CAM_BENCH[0] + 0.9, CAM_BENCH[1] + 0.35, 0), yaw: 0.2 },
+      ] : []),
+      // Freed: the little pile of leaves ahead of his sweep, as W19 draws it.
+      ...(cam === 'freed' ? [{ id: 'cam-pile', prefab: 'gutter-leaf-pile', at: up(CAM_AT[0] + 2.2, CAM_AT[1], 0), yaw: 0, size: 0.6 }] : []),
       { id: 'cat', prefab: 'asphalt-cat', at: CAT_AT, yaw: facing(CAT_AT, JOHN.at), size: 0.55 },
       // Tansy's wrench wall (the prologue's), with its one empty peg.
       { id: 'rack', prefab: 'wrench-rack', at: [-157.6, 74.2], yaw: Math.PI / 2, size: 1.5 },

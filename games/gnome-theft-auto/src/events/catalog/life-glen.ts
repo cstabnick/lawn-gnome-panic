@@ -21,7 +21,7 @@ const TANGLED_LINE = make({
   ],
   endAt: 60,
   endLine: 'Cut free. The heron has left without a word. Rude.',
-  reward: { acorns: 30, reason: 'Stood by at the tangle', stand: 6, radius: 7, line: 'A tip: never cast on a Tuesday. Here, for the trouble.' },
+  reward: { acorns: 30, reason: 'Stood by at the tangle', stand: 6, radius: 7, line: 'A tip: never cast on a Friday. Here, for the trouble.' },
   motion(s, t) {
     // Barb turns on the spot as the line winds him in; the heron stalks round him, one step behind.
     const a = t * 0.8;

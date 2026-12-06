@@ -3,8 +3,9 @@
 // src/towers/); this file adds the slab. Numbers match the `double-pot` site (src/sites.ts): x 69..171, z -111..-69.
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
+import { lightPool } from '../coast/nightLights';
 import { buildStaticCells } from '../cull';
-import { textPlate } from '../homes/pieces';
+import { litWindow, textPlate } from '../homes/pieces';
 import { siteRect } from '../sites';
 import { notePropSolids, placementOf } from '../solidProps';
 import { undersideMat } from '../undersides';
@@ -98,7 +99,11 @@ export function buildMegaBlock(
   const lampY = roof.y - roof.thickness - 0.02;
   const lamps: { id: string; x: number; y: number; z: number; yaw: number }[] = [];
   for (const x of [116, 124]) {
-    for (let z = -108; z <= -72; z += 6) lamps.push({ id: 'tunnel-lamp', x, y: lampY, z, yaw: Math.PI / 2 });
+    for (let i = 0, z = -108; z <= -72; z += 6, i++) {
+      lamps.push({ id: 'tunnel-lamp', x, y: lampY, z, yaw: Math.PI / 2 });
+      // N8: a warm decal pool on the road under every second lamp (no point lights).
+      if (i % 2 === 0) scene.add(lightPool(x, 0.03, z, 3.2));
+    }
   }
   scene.add(buildStaticCells(lamps, { lights: false, name: 'double-pot-tunnel-lamps' }));
 
@@ -142,7 +147,44 @@ function buildPotShells(scene: THREE.Scene, height: number): void {
     shell.position.set(cx, FOOT_H, cz);
     shell.name = `double-pot-shell-${name}`;
     scene.add(shell);
+    buildPotStreet(scene, r, name === 'west' ? -1 : 1);
   });
+}
+
+/** Drainage-hole shop window, centre height and scale on the foot (the prefab is 0.9 m at scale 1). */
+const POT_WIN_Y = 2.4, POT_WIN_SCALE = 1.8;
+
+/**
+ * FX05 (D8): the street life on a pot half's three outer faces (the tunnel side stays bare): drainage-hole shop windows
+ * (dark glass by day, a lit pane at night), an Even-Estates canopy and a terracotta "2 for 1" sign. Visual only: nothing
+ * here is solid. `side` is -1 for the west half, +1 for the east.
+ */
+function buildPotStreet(scene: THREE.Scene, r: { minX: number; maxX: number; minZ: number; maxZ: number }, side: number): void {
+  const west = side < 0;
+  const xOut = west ? r.minX - OFF_FOOT : r.maxX + OFF_FOOT; // the outer x face
+  const zSouth = r.maxZ + OFF_FOOT, zNorth = r.minZ - OFF_FOOT; // the z -69 face (south) and the z -111 face (north)
+  const win = (x: number, z: number, nx: number, nz: number): void => {
+    const yaw = Math.atan2(nx, nz); // the prefab's front (+z) faces out along the normal
+    const w = buildPrefab('drainage-hole-window', { scale: POT_WIN_SCALE, lights: false });
+    w.position.set(x + nx * 0.03, POT_WIN_Y - 0.45 * POT_WIN_SCALE, z + nz * 0.03);
+    w.rotation.y = yaw;
+    w.name = 'double-pot-shop-window';
+    scene.add(w);
+    scene.add(litWindow(x + nx * 0.05, POT_WIN_Y, z + nz * 0.05, yaw, 0.8, 0.8));
+  };
+  for (const z of [r.minZ + 11, r.maxZ - 11]) win(xOut, z, west ? -1 : 1, 0);
+  for (const x of [r.minX + 6, r.maxX - 6]) win(x, zNorth, 0, -1);
+  // South face: two windows and the canopy with the sign over it. No door and no troughs here: both are solid-looking
+  // props and would need colliders (collision is CX1's), so they wait for that.
+  const doorX = (r.minX + r.maxX) / 2;
+  for (const x of [r.minX + 6, r.maxX - 6]) win(x, zSouth, 0, 1);
+  const canopy = buildPrefab('even-estates-sales-canopy', { lights: false });
+  canopy.position.set(doorX, 2.55, zSouth + 0.67); // its back bar on the foot, as the sales canopy sits on the tunnel wall
+  canopy.name = 'double-pot-shop-canopy';
+  scene.add(canopy);
+  const sign = textPlate('DOUBLE POT · 2 FOR 1', doorX, 3.7, zSouth + 0.04, 0, { w: 3.6, h: 0.8, bg: 0xd9814f, fg: 0x3a1a0c });
+  sign.name = 'double-pot-shop-sign';
+  scene.add(sign);
 }
 
 /**

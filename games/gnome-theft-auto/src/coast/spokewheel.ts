@@ -51,6 +51,18 @@ function questDone(id: string): boolean {
   }
 }
 
+/** m43's step: Marram sees the barges from the top of the turn and rings the bell three times (lore: "three times when Marram has spotted a barge"). */
+export const BARGE_BELLS = 3;
+/** How many rings the top of the turn gets: three while m43 is the active quest, none otherwise. */
+export function topOfTurnBells(): number {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(QUEST_SAVE_KEY) : null;
+    return parseSavesJson(raw)['m43-saltbucket-boardwalk']?.state === 'active' ? BARGE_BELLS : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Where the stand prefab's four feet stand, in prefab-local metres at scale 1 (A-frame legs). */
 const FOOT_X = 0.85, FOOT_Z = 0.4;
 const LEG_SIZE = 1.6, LEG_H = 8;
@@ -294,6 +306,8 @@ export function installSpokewheel(deps: JobsDeps): CoastPart {
       syncVehicleMesh(v, dt);
       if (!r.half && r.turned >= Math.PI) {
         r.half = true;
+        const bells = topOfTurnBells();
+        if (bells > 0) ringSpokewheelBell(bells);
         deps.hud.toast('From up here you can see the whole Saltwater.');
       }
       if (r.turned >= TAU) {

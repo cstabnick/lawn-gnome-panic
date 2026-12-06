@@ -9,6 +9,7 @@ import {
   SIDE_VALVE,
 } from './config';
 import { roundBox } from './collide';
+import { buildPrefab } from '@lawn/prefabs';
 import type { Box } from './types';
 
 export type DistrictId =
@@ -357,12 +358,16 @@ export function buildDistrictDressing(
     parkCapGeos.push(boxGeo(1.45, 0.3, 1.45, px, 3.15, pz));
     pushCollider(boxes, px, pz, 0.65, 0.65, 3.3);
   }
-  for (const [fx, fz, w, d] of [
-    [-38, 48, 8, 2.2], // FX04 (D21): stops short of the cab-rank booth (-31, 46.5), whose floor buried it
-    [-48, 35, 2.2, 14],
+  // Each bed: its flat pink mat (decal layer) and a row of raised clay-edged flower-bed prefabs [x, z, yaw] on it.
+  const flowerRows: Array<[number, number, number]> = [];
+  for (const [fx, fz, w, d, spots] of [
+    // FX04 (D21): stops short of the cab-rank booth (-31, 46.5), whose floor buried it
+    [-38, 48, 8, 2.2, [[-40.5, 48, 0], [-35.5, 48, 0]]],
+    [-48, 35, 2.2, 14, [[-48, 31, Math.PI / 2], [-48, 35, Math.PI / 2], [-48, 39, Math.PI / 2]]],
   ] as const) {
     if (overlapsBoxes(fx - w / 2, fx + w / 2, fz - d / 2, fz + d / 2, boxes, 0.3)) continue;
     flowerBedGeos.push(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(fx, 0.025, fz));
+    for (const spot of spots) flowerRows.push(spot as [number, number, number]);
   }
   addMerged(scene, parkPillarGeos, new THREE.MeshStandardMaterial({ color: 0x8f8272, roughness: 0.85 }), true);
   addMerged(scene, parkCapGeos, new THREE.MeshStandardMaterial({ color: 0xc2b59b, roughness: 0.75 }), true);
@@ -371,6 +376,14 @@ export function buildDistrictDressing(
     flowerBedGeos,
     flatLayer(new THREE.MeshStandardMaterial({ color: 0xd94e7a, roughness: 0.9 }), LAYER.decal),
   );
+  // The clay edging and the row of flowers sit on the pink mat (its top is 0.025 up).
+  for (const [x, z, yaw] of flowerRows) {
+    const bed = buildPrefab('flower-bed');
+    bed.position.set(x, 0.025, z);
+    bed.rotation.y = yaw;
+    bed.name = 'park-flower-bed';
+    scene.add(bed);
+  }
 
   // 3f. Snail-Coach Bus Shelters: 4 kerbside shelters along x = 0 and z = 0 (outside road lanes)
   const shelterFrameGeos: THREE.BufferGeometry[] = [];

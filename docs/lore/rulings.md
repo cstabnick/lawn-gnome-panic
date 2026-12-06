@@ -1628,7 +1628,7 @@ Mabel sends newcomers to them.
 ## R-280
 
 **Question:** What does Turncoat Cam wear, and when does he wear the HOA's colours (G10#11)?
-**Ruling:** Cam wears the bible's look: a drab olive cap, no beard and a rust-brown Side-Valve work apron over his shirt, broom in hand. The HOA's beige valet vest is worn only at the Patio Gate in #21 and in every scene from #35 on. This replaces the earlier note that his preset was a pale cap and a tan shirt.
+**Ruling:** Cam wears the bible's look: a drab olive cap, no beard and a rust-brown Side-Valve work apron over his shirt, broom in hand. The HOA's beige valet vest is worn only at the Patio Gate in #21 and in every scene from #35 on. In the epilogue he wears the apron again. This replaces the earlier note that his preset was a pale cap and a tan shirt.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
 **Why:** R1 editorial review FX22 (G10#11): porcelain white and HOA beige from the prologue gave the act II betrayal away by costume, and made the vest at the Patio Gate no change at all.
 
@@ -1656,3 +1656,38 @@ Mabel sends newcomers to them.
 **Ruling:** No. The Far Beds are a quiet corner of the Yard: the loud tone holds in town, but out here it is quiet and the mowers are far away. Gnomes still chip and never bleed, and the Tall Ones are never seen (the downspout and water butt are their traces).
 **Applies to:** the-yard, homeward-gnome.  **Date:** 2026-12-05.
 **Why:** Homeward Gnome is a slow walk with a heavy pack; a place-scoped departure from the Yard's tone, recorded so other games do not copy the quiet back into town.
+
+## R-284
+
+**Question:** What does the Thymes look like through the Jardin (D62, G2#4, G2#9): a mossy bank, or something more formal?
+**Ruling:** The Jardin's stretch (from the Source to the first town quay, about z -540) is a formal canal: a stone coping at lawn level, a dark wall face down to the water (1.8 m below), clipped turf to the coping, no railings, and a low balustrade only either side of the landing where the parterre's cross axis (z -720) meets the water. A line of stepping stones crosses the channel there, each just proud of the water, and the sign at the landing says THE STONES ARE FOR THE JARDIN (a gnome says it, Sylvie Pierrepont). The river avenue is open at the cross axis, so the stones look straight up the lime walk to the parterre. This replaces the "low mossy bank" of the Thymes entry for the Jardin; the stretch after the town keeps the mossy bank.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D62): from the river the Jardin read as lawn and tree rows, and the water as a flat strip with a few rocks.
+
+## R-285
+
+**Question:** What fills the Old Town blocks that no lane cuts (D60, G2#2), and who quarrels in the laundry court?
+**Ruling:** Each is a shared courtyard laid in gravel or worn setts, shut from the street by a bone-stone garden wall with one gate left ajar: the washing court behind the Rue A (a pump, benches, bikes against the walls, pots on the steps), the bicycle court (every bike locked to another bike, a bird bath) and the draughts court off the Rue Haute (a table, two cups and a game nobody won). In the washing court two neighbours, Clothilde Peglin and Ysolde Hemming, have strung two lines across each other and each claims the one sock that hangs on both; each has pinned a notice (since March; since before March). It is a quarrel in the same key as Greta Clothespeg's on the Left Bank, and neither is winning.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D60): the Old Town blocks the lanes miss were bare lawn with generated trees; the lore already promised shared courtyards and a laundry quarrel nobody is winning.
+
+## R-286
+
+**Question:** What fills the Left Bank blocks between the Rue Ouest and the Boulevard (D60, G2#2): lawn with a bench, or something owned?
+**Ruling:** Walled backyards, three to five to a block, each a different neighbour's own corner: a vegetable plot in rows with a scarecrow; an espaliered pear against the dividing wall with a shed and its water butt; a table laid for one under a vine (the second chair turned to the wall); a painter's easel facing the chair of a sitter who left; a hammock; a boules court with a disputed score; a compost heap with a notice (do not feed after noon); a bird bath that three neighbours pretend is theirs; a bicycle for sale (wheels extra). The street edge is a bone-stone garden wall with coping, and in each block one gate is left ajar so a passer-by on the pavement can glimpse a yard. Low stone walls divide the yards, each with a gap for the gravel path.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D60): the blocks no lane cuts read as lawn with a bench; the Left Bank is the arty, poorer, louder bank, so its blocks are a patchwork of private little worlds.
+
+## R-287
+
+**Question:** How does the giant bucket read as a bucket (D63, G3#5), and what happens to the second Winkle on the strand (G3 N8)?
+**Ruling:** The bucket's rim is a continuous galvanised tin wall about 3-4 m proud of the sand in two 144-degree arcs either side of the coast spur, with a rolled pale lip, rib bands and two lug ears with rings on the lip at the middle where the handle's feet hook in; the 12 m gaps north and south are the road cuts. The Tall One's spade shows a broad blade and a D-grip. The rock-pool naturalist is renamed **Cockle Pennant** (entry `cockle-pennant`), so the strand has one Winkle (Winkle Dunmore, R-249). Dunelow's village deckchair board now reads "DECKCHAIRS: ON THE BEACH / Falling over included" and points at the beach stand. Marram rings the Spokewheel bell three times at the top of the turn while m43 is active, as her habit says (the barges). The pier tour step is reworded "Wave off the Hat Watch nosing about Bilge's gangplank" (no patrol boat is added). Bilge's outro: "At the foot of my own bed, the whole time."
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX07 (D63, G3 N8, N9, N11, G3#17 b, G3#31): the bucket read as a hoop over two kerbs; two Winkles shared one beach; the bell habit and the m43 step disagreed.
+
+## R-288
+
+**Question:** Which names and statuses does the round-2 hygiene pass fix (G10 N1, G5 N2, G6 N2, G10#27, G12#16)?
+**Ruling:** (1) The #62 lockup guard is **Shim** (Grommet stays the act I HOA enforcer). (2) The hunters' camps in the north highlands and on the south shore are **Mugwort's Shack** (260, -1440) and **Sneezewort's Tent** (1210, 1060); Eyebright and Knapweed are the quad students only (amends R-272). (3) **Old Burdock Benchley** is **Old Benchley** (alias kept); Burdock is the Head Ranger Burdock Haybright and the speedway's Burdock. (4) "Tuesday" is kept for the Flock, Cam's code, the prologue, the folly and Teacup Quays' chemist; the other uses moved to other days or times, about three per region (D25). (5) Status pass: an entry that lists `gnome-theft-auto` is `canon` when its name, id or an alias appears in the game's source (`npm run lore` now fails on a draft that does); seven entries that FX24 flipped with no such evidence (grape-dew, reeves-minutes, turfton-gazetteer, turfton-parks, turfton-timeline, turfton-transit, watch-house) go back to `draft`.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX09 (GR1, D25): two characters shared a name three times, the Tuesday gag had become a tic, and 346 entries the game uses still said draft.

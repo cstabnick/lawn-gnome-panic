@@ -51,6 +51,7 @@ export const GRID_TRUTHERS_INTRO: SceneScript = {
     cut(shot('mossley', 'mcu', WHISPER)),
     { do: 'say', who: 'mossley', text: 'Sixty units. Every road in Turfton, sixty units apart.' },
     { do: 'say', who: 'mossley', text: 'Does soil grow in squares?' },
+    { do: 'face', who: 'you', at: 'mossley', s: 0.3 },
     cut(TALK.single('you', 'mcu')),
     { do: 'gesture', who: 'you', name: 'shrug', async: true },
     { do: 'say', who: 'you', text: 'Somebody planned the roads. That\'s what roads are.' },
@@ -68,6 +69,7 @@ export const GRID_TRUTHERS_INTRO: SceneScript = {
     cut(shot('mossley', 'mcu', WHISPER)),
     { do: 'say', who: 'mossley', text: 'Four survey markers, one at each corner of the grid.' },
     { do: 'say', who: 'mossley', text: 'Then the dead centre. Zero, zero.' },
+    { do: 'face', who: 'you', at: 'mossley', s: 0.3 },
     cut(TALK.single('you', 'mcu')),
     { do: 'say', who: 'you', text: 'What\'s at zero, zero?' },
     // 5. Button: Mossley looks up at the sky, the camera tilts with him, the mystery sting, a held look.

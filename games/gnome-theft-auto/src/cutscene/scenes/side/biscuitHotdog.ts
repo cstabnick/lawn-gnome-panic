@@ -51,7 +51,7 @@ export const BISCUIT_HOTDOG_INTRO: SceneScript = {
     { do: 'say', who: 'bramble', text: 'Out past the crater. It squeaks when the wind moves.' },
     // 2. Granny, calm on her porch, pie as currency.
     cut(GRAN_TALK.single('granny', 'ms')),
-    { do: 'say', who: 'granny', text: 'Sugar, Bramble has been sleeping in that cellar since Tuesday.' },
+    { do: 'say', who: 'granny', text: 'Sugar, Bramble has been sleeping in that cellar since the last rain.' },
     { do: 'say', who: 'granny', text: 'Sit down. There is pie on the sill.' },
     cut(BRAMBLE_TALK.single('bramble', 'mcu', { height: 'high' })),
     { do: 'say', who: 'bramble', text: 'Loud enough to wake the Watch eighty units away.' },

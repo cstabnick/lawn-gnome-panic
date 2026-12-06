@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Gaston Plonque, the other Gaston, the Gastons of the Platz]
 sources: [docs/lore/rulings.md#r-179, games/gnome-theft-auto/src/pardonlin/districts/oldTown.ts]

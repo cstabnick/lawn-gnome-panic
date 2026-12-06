@@ -1,6 +1,6 @@
 // The player's own gnome: on foot (camera-relative walk, jump, box collision, aiming) and riding a vehicle.
 import * as THREE from 'three';
-import { createGnomeModel, type GnomeLook, type GnomeModel, type PlayerState } from '@lawn/gnome';
+import { buildGear, createGnomeModel, type EquipSlot, type GnomeLook, type GnomeModel, type PlayerState } from '@lawn/gnome';
 import { buildPrefab } from '@lawn/prefabs';
 import { CHUTE, PLAYER, WATER } from './config';
 import { angleDiff, clampToWorld, groundHeight, pushOutOfBoxes } from './collide';
@@ -18,7 +18,7 @@ import { createEnterLayer } from './anim/procedural/enter';
 import type { WorldSignals } from './anim/procedural/layer';
 import { newSeatWeight, resetSeatWeight, stepSeatWeight } from './anim/seatWeight';
 import { seaRoughness } from './waves';
-import type { InputState, Player, Vehicle, World } from './types';
+import type { DisguiseWear, InputState, Player, Vehicle, World } from './types';
 
 /** Yaw easing rates, radians per second. */
 const AIM_TURN_RATE = 20;
@@ -102,8 +102,30 @@ export function createPlayer(scene: THREE.Scene, look: GnomeLook): Player {
     p.vy = 0;
   };
 
+  // A disguise (a quest objective's `wear`): one prefab per slot, built onto the gnome's own rig (or right arm for the hand).
+  // The look's own item in a worn slot is hidden; clearing shows it again, except the hand, which stays overridden.
+  const worn = new Map<EquipSlot, THREE.Object3D>();
+  const setDisguise = (wear: DisguiseWear | null): void => {
+    for (const [slot, node] of worn) {
+      node.removeFromParent();
+      model.setEquipmentOverride?.(slot, slot === 'hand');
+    }
+    worn.clear();
+    if (!wear) return;
+    for (const slot of ['head', 'back', 'neck', 'hand'] as const) {
+      const id = wear[slot];
+      if (!id) continue;
+      const node = buildGear(slot, id);
+      if (slot === 'hand') model.arms.right.add(node);
+      else model.rig.add(node);
+      model.setEquipmentOverride?.(slot, true);
+      worn.set(slot, node);
+    }
+  };
+
   const p: Player = {
     x: 0, y: 0, z: 0, yaw: 0, vy: 0, grounded: true, health: 1, vehicle: null, seat: 0, model,
+    setDisguise,
     airborne: false, chute: 0, swimming: false, ragdolling: false,
 
     throwFrom(v: Vehicle, vx: number, vy: number, vz: number) {

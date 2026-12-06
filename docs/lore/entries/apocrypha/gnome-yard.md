@@ -5,7 +5,7 @@ kind: term
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [gnome yards]
 sources: [docs/lore/rulings.md#r-189, games/gnome-theft-auto/src/golf/types.ts]

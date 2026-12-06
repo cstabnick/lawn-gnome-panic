@@ -16,11 +16,11 @@ import { propColliders } from '../solidProps';
 
 /** The Spokewheel's site (x -300..-220, z 1060..1140): no grass, no fence. */
 const WHEEL_SITE: Rect = { minX: -300, maxX: -220, minZ: 1060, maxZ: 1140 };
-/** Rim middle height in local units (giant-bucket-rim-arc about: 0.19 at the middle). */
-const RIM_TOP = 0.19;
+/** Rim height in local units (giant-bucket-rim-arc about: a level 0.15 all round). */
+const RIM_TOP = 0.15;
 /** The rim arcs are stretched upwards so the bucket's wall shows as a wall, not a kerb, from the road. */
 const RIM_STRETCH = 1.8;
-const RIM_ARC = Math.PI / 3;
+const RIM_ARC = (72 * Math.PI) / 180;
 
 const inRect = (r: Rect, x: number, z: number, m = 0): boolean => x > r.minX - m && x < r.maxX + m && z > r.minZ - m && z < r.maxZ + m;
 
@@ -128,7 +128,7 @@ function buildBucket(scene: THREE.Scene, boxes: Box[]): void {
   for (const sign of [1, -1]) {
     if (!getPrefab('giant-bucket-rim-arc')) break;
     const ox = bx + sign * r, { lo, hi } = groundRange(ox, bz, sign, r);
-    // Sink the rim so about 2.6 m of it shows over the lowest sand and it never hides under the highest.
+    // Sink the rim so about 4 m of it shows over the lowest sand and it never hides under the highest.
     const base = Math.min(lo - 1.2, hi + 1 - rimTop);
     midGround += heightAt(ox, bz);
     const arc = buildPrefab('giant-bucket-rim-arc', { lights: false, scale: r });
@@ -147,7 +147,7 @@ function buildBucket(scene: THREE.Scene, boxes: Box[]): void {
     for (let k = 0; k < 4; k++) {
       const a0 = -RIM_ARC + (k / 4) * 2 * RIM_ARC, a1 = -RIM_ARC + ((k + 1) / 4) * 2 * RIM_ARC;
       const am = (a0 + a1) / 2;
-      const top = base + rimTop * Math.max(0, 1 - (am / RIM_ARC) ** 2);
+      const top = base + rimTop;
       const ground = Math.max(heightAt(bx + sign * r * Math.cos(a0), bz + sign * r * Math.sin(a0)), heightAt(bx + sign * r * Math.cos(a1), bz + sign * r * Math.sin(a1)));
       if (top - ground < 1) continue;
       const xs = [a0, am, a1].map((a) => bx + sign * r * Math.cos(a)), zs = [a0, am, a1].map((a) => bz + sign * r * Math.sin(a));

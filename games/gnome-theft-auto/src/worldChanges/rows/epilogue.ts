@@ -6,10 +6,11 @@
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { createGnomeModel, GNORMAN_LOOK } from '@lawn/gnome';
+import { CAST } from '../../cutscene/cast';
 import { registerWorldChange } from '../registry';
 
-/** Cam's colours (cutscene/cast.ts 'turncoat cam'). */
-const CAM = { hat: 0xf4f4f8, shirt: 0xc9b99b };
+/** Cam's colours (cutscene/cast.ts 'turncoat cam'): the olive cap and the Side-Valve apron, R-280 (back to sweeping, free). */
+const CAM = CAST['turncoat cam'].look;
 const BENCH = { x: -11, z: 14, yaw: Math.PI };
 
 registerWorldChange('W19', (ctx) => {

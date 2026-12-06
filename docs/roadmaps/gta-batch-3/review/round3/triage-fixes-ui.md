@@ -11,9 +11,17 @@ The round-3 review files (`round3/G7-vehicles.md`, `round3/G9-ui-audio.md`) were
 
 - **G9 #2 / N1** (names covered by badges): badges no longer stack, and a name that was swallowed downtown (for example Loch Moss) now prints. Flat sector wedges for the regions are unchanged (map data and region colours belong to W4-15).
 
-## Carried (not fixed in this pass)
+## Carried, worked on feat/gta-r3-ui-nits (the round-3 review text was found in another worktree)
 
-- G7 #16 (could), G7 N6, N7, N8
-- G9 N6, N7, N8, N9
+- **G7 #16** (second ground lock-up, could): judgement, left. It is a feature (a new site, art and balance), not a defect; `lockup/config.ts` capacity stays 5.
+- **G7 N6** (boost bar clips long vehicles in portrait): fixed. `PORTRAIT_FRAME.longClearPx` (90 px) replaces `clearPx` (64) for vehicles of radius 2.25 or more (Taxi, Snail-Coach, Combine); `portraitLift` takes the radius. Test in `camera.portrait.test.ts`.
+- **G7 N7** (`?mount=<bad kind>` crashes): fixed. `mountKindOf` (`mount.ts`) falls back to ride-on with a console warning. Test in `mount.test.ts`.
+- **G7 N8** (no hands/wheel in closed-cab first person): judgement, left. The review offers "draw the grips and wheel or accept it"; drawing a first-person wheel is new art and the Taxi hides its body in first person, so it is a design call.
+- **G9 N6** (desktop Options shows touch-only rows): fixed for the Touch layout picker (shown only when touch is the input in use or any pointer is coarse). The Steam row was already hidden unless a Steam Controller is in use (`mountSteamConnect`).
+- **G9 N7** (crash card over the pedals): fixed. The card is anchored to the top, and the "last visit stopped" notice hides itself after 8 s (a live error stays until Hide). Test in `crashReport.test.ts`.
+- **G9 N8** (legend sheet over the portrait map): fixed. The over-the-map legend has a sticky bottom fade as scroll cue and its own 44 px close mark.
+- **G9 N9** (landscape tablet cut off with no cue): fixed. The short-landscape tablet screen gets a sticky bottom fade (CSS only, not unit tested).
+
+No device or browser check; shots were not retaken.
 
 Shots: `docs/roadmaps/gta-batch-3/review/shots/round3-fix/ui/` (before-* and after-*: taxi first person and big map at 390x844 and 960x600). `tools/gta-r3-ui-shots.mjs` makes them.

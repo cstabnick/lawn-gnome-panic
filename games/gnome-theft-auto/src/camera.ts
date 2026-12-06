@@ -60,11 +60,14 @@ export function sizedView(mode: 'drive' | 'fly', size: { radius: number; height:
 
 /** Portrait touch drive framing (R2-FX03, G7 N2): the vehicle's base sits this far above the touch cluster's top. */
 // 64 px, not 40: the vehicle name pill and boost bar sit just above the cluster (hud.ts placeBottom), and the car should clear them too.
-export const PORTRAIT_FRAME = { clearPx: 64, maxFrac: 0.32, ease: 4 };
+// Long vehicles (radius >= longRadius, about 5 m and up: Taxi, Snail-Coach, Combine) clear by longClearPx: their tail comes toward the
+// camera and crossed the boost bar (G7 N6).
+export const PORTRAIT_FRAME = { clearPx: 64, longClearPx: 90, longRadius: 2.25, maxFrac: 0.32, ease: 4 };
 
 /** View-offset y (px, >= 0) that lifts a point projected at `baseY` px to `clusterTop - clearPx`; capped at maxFrac * h. */
-export function portraitLift(baseY: number, clusterTop: number, h: number): number {
-  const want = baseY - (clusterTop - PORTRAIT_FRAME.clearPx);
+export function portraitLift(baseY: number, clusterTop: number, h: number, radius = 0): number {
+  const clear = radius >= PORTRAIT_FRAME.longRadius ? PORTRAIT_FRAME.longClearPx : PORTRAIT_FRAME.clearPx;
+  const want = baseY - (clusterTop - clear);
   return clamp(want, 0, PORTRAIT_FRAME.maxFrac * h);
 }
 
@@ -426,7 +429,7 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
         camera.updateProjectionMatrix();
         appliedFov = camera.fov;
       }
-      stepPortraitLift(dt, target, mode);
+      stepPortraitLift(dt, target, mode, extra?.size?.radius ?? 0);
     },
     kick(pitch: number) {
       recoil = clamp(recoil + pitch, 0, RECOIL_MAX);
@@ -532,7 +535,7 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
    */
   let lift = 0;
   let appliedLift = 0;
-  const stepPortraitLift = (dt: number, target: { x: number; y: number; z: number }, mode: CameraMode): void => {
+  const stepPortraitLift = (dt: number, target: { x: number; y: number; z: number }, mode: CameraMode, radius = 0): void => {
     if (typeof window === 'undefined') return;
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -543,7 +546,7 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
       const p = new THREE.Vector3(target.x, target.y, target.z).project(camera);
       // Undo the lift already in the projection to get the unlifted screen y.
       const baseY = (1 - p.y) * 0.5 * h + appliedLift;
-      want = portraitLift(baseY, top, h);
+      want = portraitLift(baseY, top, h, radius);
     }
     lift += (want - lift) * (1 - Math.exp(-PORTRAIT_FRAME.ease * dt));
     const rounded = want === 0 && lift < 0.5 ? 0 : Math.round(lift);

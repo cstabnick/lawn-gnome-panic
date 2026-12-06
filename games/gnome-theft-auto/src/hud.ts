@@ -148,6 +148,9 @@ body.gta-bigmap-open #gta-more-pins{visibility:hidden;}
 #gta-hud .gta-big.full .gta-bighint{display:none;}
 #gta-hud .gta-legendpanel{display:none;overflow:auto;box-sizing:border-box;touch-action:pan-y;overscroll-behavior:contain;}
 #gta-hud .gta-legendpanel.on{display:block;}
+/* G9 N8: a scroll cue (a fade stuck to the bottom edge) and a close mark of the panel's own. */
+#gta-hud .gta-legendpanel.over::after{content:'';display:block;position:sticky;bottom:-6px;height:18px;margin:-18px -8px -6px;background:linear-gradient(transparent,rgba(10,12,16,.92));pointer-events:none;}
+#gta-hud .gta-legendclose{display:none;}#gta-hud .gta-legendpanel.over .gta-legendclose{display:block;position:sticky;top:0;float:right;z-index:1;min-width:44px;min-height:44px;margin:-6px -8px 0 0;border:0;border-radius:10px;background:transparent;color:#fff;font:700 18px system-ui,sans-serif;cursor:pointer;touch-action:manipulation;}
 #gta-hud .gta-legendpanel.side{align-self:center;}
 #gta-hud .gta-legendpanel.over{position:absolute;left:6px;right:60px;bottom:6px;max-height:40%;padding:6px 8px;border-radius:12px;
   background:rgba(10,12,16,.86);}
@@ -1745,7 +1748,11 @@ export function createHud(ui: HTMLElement): Hud {
       }
       kids.push(box);
     }
-    legendPanel.replaceChildren(...kids);
+    const closeMark = el('button', 'gta-legendclose', '✕');
+    closeMark.type = 'button';
+    closeMark.setAttribute('aria-label', 'Close legend');
+    closeMark.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); bigActs.legend(); });
+    legendPanel.replaceChildren(closeMark, ...kids);
     if (legendSpot === 'side') {
       // A chip is about 44 px tall and a heading about 20: two columns when one would not fit, if there is room for them.
       const tall = rows.length * 48 + groups.length * 26;

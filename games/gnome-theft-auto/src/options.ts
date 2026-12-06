@@ -247,6 +247,9 @@ function registerBuiltInOptions(
     const paintControls = (): void => {
       const set = currentGlyphSet();
       const device = set === 'touch' ? 'touch' : set === 'keyboard' ? 'keyboard' : 'gamepad';
+      // A desktop player has no touch layout: the picker shows only when touch is the device in use or the screen has touch.
+      const touchy = set === 'touch' || (typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches);
+      layoutHead.hidden = layoutList.hidden = !touchy;
       ctlHead.textContent = `Your controls (${device})`;
       ctlList.innerHTML = controlsFor(set, 'all').map((r) => `<span>${esc(r.label)}</span><span>${r.html}</span>`).join('');
     };

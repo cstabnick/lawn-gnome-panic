@@ -22,13 +22,13 @@ const facing = (x: number, z: number, tx: number, tz: number): number => Math.at
 function lbBlockOne(k: YardKit): void {
   const { prop, sign, patch, wall } = k;
   const X0 = -1753.2, X1 = -1713;
-  // The street edge: the lay-by's west side (x -1731.4, z -74..-128) is a garden wall with one gate ajar and one arch.
-  wall([-1731.4, -74], [-1731.4, -128], { gaps: [{ at: 25, w: 2.4, gate: 'ajar' }, { at: 38, w: 2, gate: 'arch' }] });
-  sign('plaque', 'JARDINS PARTICULIERS\nThe gate is for looking.', -1731.05, -93, PI / 2, { y: 1.35, w: 1.5, h: 0.55 });
+  // The street edge: the lay-by's west side (x -1732.4, z -74..-128) is a garden wall with one gate ajar and one arch.
+  wall([-1732.4, -74], [-1732.4, -128], { gaps: [{ at: 25, w: 2.4, gate: 'ajar' }, { at: 38, w: 2, gate: 'arch' }] });
+  sign('plaque', 'JARDINS PARTICULIERS\nThe gate is for looking.', -1732.05, -93, PI / 2, { y: 1.35, w: 1.5, h: 0.55 });
   // The dividers (low stone), each with a gap where the gravel path goes through.
   wall([X0, -129.2], [X1, -129.2], { kind: 'low', gaps: [{ at: 9, w: 2.4 }] });
-  wall([X0, -104.2], [-1732, -104.2], { kind: 'low', gaps: [{ at: 9, w: 2.4 }] });
-  wall([X0, -82.2], [-1732, -82.2], { kind: 'low', gaps: [{ at: 9, w: 2.4 }] });
+  wall([X0, -104.2], [-1732.6, -104.2], { kind: 'low', gaps: [{ at: 9, w: 2.4 }] });
+  wall([X0, -82.2], [-1732.6, -82.2], { kind: 'low', gaps: [{ at: 9, w: 2.4 }] });
   wall([-1729.8, -152], [-1729.8, -130], { kind: 'low', gaps: [{ at: 11, w: 2.4 }] });
   // Gravel: the long path down the middle and the branches to the gate, the arch and the vegetable plot's cross walk.
   patch('gravel', -1741.9, -1740.1, -151.5, -68.5);
@@ -155,7 +155,7 @@ function lbBlockThree(k: YardKit): void {
   // Yard 1: Madame's lunch under the vine.
   prop('euro-vine-pergola', -1668, -390, { yaw: 0 });
   prop('euro-bistro-set', -1668, -390, { yaw: 0.5, tint: 0xd9a066 });
-  prop('pl-bread-basket', -1666.4, -388.8, { yaw: 0.4, y: 0.02 });
+  prop('pl-bread-basket', -1666.4, -388.8, { yaw: 0.4, y: 0.02, solid: { w: 0.6, d: 0.5, h: 0.5 } });
   prop('euro-geranium-pot', -1673, -398, { tint: 0xd93636 });
   prop('euro-geranium-pot', -1673, -396.4, { tint: 0xf2c230 });
   prop('euro-box-hedge', -1655, -396, { yaw: 0 });

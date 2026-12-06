@@ -15,3 +15,13 @@ describe('crash report lines (HB1)', () => {
     expect(describeError({ code: 7 })).toBe('{"code":7}');
   });
 });
+
+describe("crash card placement (G9 N7)", () => {
+  it("is anchored to the top, clear of the pedals", async () => {
+    const NODE_FS = "node:fs"; // untyped: no node types in this tsconfig
+    const fs = (await import(/* @vite-ignore */ NODE_FS)) as { readFileSync(p: URL, e: "utf8"): string };
+    const src = fs.readFileSync(new URL("./crashReport.ts", import.meta.url), "utf8");
+    expect(src).toContain("top:calc(env(safe-area-inset-top,0px) + 8px)");
+    expect(src).not.toContain("bottom:calc(env(safe-area-inset-bottom");
+  });
+});

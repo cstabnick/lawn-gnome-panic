@@ -15,6 +15,12 @@ describe('portraitLift', () => {
     expect(portraitLift(560, CLUSTER_TOP, H)).toBeCloseTo(560 - (CLUSTER_TOP - PORTRAIT_FRAME.clearPx), 5);
   });
 
+  it('long vehicles clear the boost bar by a larger margin (G7 N6)', () => {
+    const short = portraitLift(560, CLUSTER_TOP, H, 1.6);
+    const long = portraitLift(560, CLUSTER_TOP, H, 3.2);
+    expect(long - short).toBeCloseTo(PORTRAIT_FRAME.longClearPx - PORTRAIT_FRAME.clearPx, 5);
+  });
+
   it('caps the lift at maxFrac of the height', () => {
     expect(portraitLift(H, CLUSTER_TOP, H)).toBeCloseTo(PORTRAIT_FRAME.maxFrac * H, 5);
   });

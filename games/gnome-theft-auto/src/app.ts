@@ -119,7 +119,7 @@ import { markLoaded, reportCrash } from './crashReport';
 import { speedFraction } from './sound/engineModel';
 import { createTraffic } from './traffic';
 import type { BiomeId, Blip, CameraMode, Driver, HudRoute, Npc, Vehicle, VehicleKind } from './types';
-import { beginMount, doorsOf, stepMount, type MountSeq } from './mount';
+import { beginMount, doorsOf, mountKindOf, stepMount, type MountSeq } from './mount';
 import {
   collideVehicles, createVehicle, damageVehicle, dropMulchSlick, explodeVehicle, hopLowrider, repaintVehicle,
   repairVehicle, setDamageHook, setDoorOpen, setVehicleHeadlights, stepKnock, stepVehicle, syncVehicleMesh, updateMulchSlicks, beginVehicleFrame,
@@ -3061,14 +3061,16 @@ const aimHold = startParams.has('aimhold');
   }
 }
 if (startParams.has('mount')) {
-  const kind = startParams.get('mount') || 'ride-on';
+  const asked = startParams.get('mount') || 'ride-on';
+  const kind = mountKindOf(asked);
+  if (kind !== asked) console.warn(`[gta] ?mount=${asked} is not a vehicle kind; using ride-on`);
   const at = startParams.get('mountat')?.split(',').map(Number).filter(Number.isFinite);
   const spot = at && at.length >= 2 ? { x: at[0], z: at[1], yaw: at[2] ?? 0 } : null;
   let m: Vehicle | undefined = spot
     ? vehicles.find((x) => x.kind === kind && x.driver === 'none')
     : vehicles.find((x) => x.kind === kind) ?? vehicles.find((x) => x.kind === 'ride-on');
   if (spot && !m) {
-    m = createVehicle(scene, kind as VehicleKind, spot.x, spot.z, spot.yaw);
+    m = createVehicle(scene, kind, spot.x, spot.z, spot.yaw);
     vehicles.push(m);
   }
   if (spot && m) {

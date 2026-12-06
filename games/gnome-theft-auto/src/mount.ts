@@ -5,11 +5,16 @@
 // Pure timing and geometry, no three.js: the game draws the pose, swings the door, moves the yanked driver, and reacts
 // to the events. Vehicle-local space is the vehicle root's (after scaling): +x is its left, +z its nose, the same space
 // as VehicleSpec.seat and MountDoor.at.
-import { MOUNT, MOUNT_STYLES } from './config';
+import { MOUNT, MOUNT_STYLES, VEHICLES } from './config';
 import { heightAt } from './terrain';
 import { exitDoor, exitLocal, climbSecondsOf, seatPos } from './seats';
 import { coverLift } from './seatCover';
-import type { MountDoor, MountStyle, Vehicle } from './types';
+import type { MountDoor, MountStyle, Vehicle, VehicleKind } from './types';
+
+/** The ?mount dev hook's kind: the name given when it is a real vehicle kind, else the ride-on (a display name must not crash the game). */
+export function mountKindOf(asked: string): VehicleKind {
+  return (Object.prototype.hasOwnProperty.call(VEHICLES, asked) ? asked : 'ride-on') as VehicleKind;
+}
 import { DOOR_SWING, LIFT_KINDS, CRAWL_SPEED, newBodyState, solveBody, walkRoute, WALK_CLEAR, type BodyState, type PostureName } from './mountBody';
 import { bodyBoxes, hasSlot } from './vehicleBody';
 import type { Box } from '@lawn/procedural';

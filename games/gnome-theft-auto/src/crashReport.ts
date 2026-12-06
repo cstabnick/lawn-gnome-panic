@@ -40,7 +40,7 @@ function ensurePanel(): HTMLElement | null {
   panel.setAttribute('role', 'alert');
   panel.style.cssText = [
     'position:fixed', 'z-index:2147483000', 'left:calc(env(safe-area-inset-left,0px) + 8px)',
-    'right:calc(env(safe-area-inset-right,0px) + 8px)', 'bottom:calc(env(safe-area-inset-bottom,0px) + 8px)',
+    'right:calc(env(safe-area-inset-right,0px) + 8px)', 'top:calc(env(safe-area-inset-top,0px) + 8px)',
     'max-height:40vh', 'overflow:auto', 'padding:10px 12px', 'border-radius:10px', 'pointer-events:auto',
     'background:rgba(40,12,16,.92)', 'color:#ffe9e0', 'font:12px/1.35 ui-monospace,Menlo,Consolas,monospace',
     'box-shadow:0 4px 16px rgba(0,0,0,.4)', 'touch-action:manipulation',
@@ -76,6 +76,9 @@ function show(line: string): void {
   row.textContent = line;
   l.appendChild(row);
 }
+
+/** How long the "last visit" notice stays before it hides itself (a live error stays until Hide). */
+const LAST_VISIT_HIDE_MS = 8000;
 
 /** Report an error (once per distinct message): log it, keep it for the next load, and show it on screen. */
 export function reportCrash(e: unknown, where = 'error'): void {
@@ -121,6 +124,10 @@ export function installCrashReport(): void {
     // The last visit started loading and never finished, with no error to show: the browser killed the tab (memory).
     const line = `[last visit] the page stopped while "${stage}" (the browser may have run out of memory)`;
     console.warn('[gta crash]', line);
-    queueMicrotask(() => show(line));
+    queueMicrotask(() => {
+      show(line);
+      // A past crash is only news: it must not sit over the controls until someone finds Hide.
+      setTimeout(() => { if (panel && list && list.childElementCount <= 1) panel.style.display = 'none'; }, LAST_VISIT_HIDE_MS);
+    });
   }
 }

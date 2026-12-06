@@ -55,11 +55,11 @@ export const M61_INTRO: SceneScript = {
     { do: 'sfx', id: 'crunch', at: 'player', gain: 0.35, async: true },
     { do: 'wait', s: 2.8 },
     // Setup: the greeting is a count of minutes.
-    cut(TALK.single('diggs', 'mcu', { height: 'low' })),
+    cut(TALK.single('diggs', 'mcu')),
     { do: 'say', who: 'diggs', text: 'Four minutes late. I will allow it.' },
     cut(TALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'You said the bungalow. Not the fort.' },
-    cut(TALK.single('diggs', 'mcu', { height: 'low' })),
+    cut(TALK.single('diggs', 'mcu')),
     { do: 'say', who: 'diggs', text: 'The fort is a duty. This is a house.' },
     // Turn: he does not point; he lets the eye go to the wall. The roster board, then the one empty nail.
     { do: 'face', who: 'diggs', at: WALL, s: 0.7, async: true },
@@ -75,7 +75,7 @@ export const M61_INTRO: SceneScript = {
     cut(TALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'What hung on the nail?' },
     ...reaction('diggs', { toward: 'player', hold: 'pause', side: 25 }),
-    cut(TALK.single('diggs', 'mcu', { height: 'low' })),
+    cut(TALK.single('diggs', 'mcu')),
     { do: 'say', who: 'diggs', text: 'A medal. The Association logged it as lost property.' },
     { do: 'say', who: 'diggs', text: 'I did not lose it.' },
     // The obstacle: his own rank.
@@ -89,7 +89,7 @@ export const M61_INTRO: SceneScript = {
     { do: 'sfx', id: 'cloth', at: 'player', gain: 0.3, async: true },
     { do: 'wait', s: 1.0 },
     // Button: the order, said as an order, and the door he has held all day.
-    cut(TALK.single('diggs', 'mcu', { height: 'low' })),
+    cut(TALK.single('diggs', 'mcu')),
     { do: 'music', track: 'turfton-dusk', fade: 2.5 },
     { do: 'say', who: 'diggs', text: 'Tea first. Then the shed. Orders.' },
     { do: 'gesture', who: 'diggs', name: 'point', s: 1.0, async: true },

@@ -327,7 +327,7 @@ export function createVehicle(scene: THREE.Scene, kind: VehicleKind, x: number, 
   });
   let rig: GlazeRig | undefined;
   if (look) {
-    rig = attachLoadout(body, spec.prefab, look);
+    rig = attachLoadout(body, spec.prefab, look, { pulse: kind === 'lowrider' });
     // The rig's own meshes cast shadows too.
     body.traverse((o) => {
       if (o instanceof THREE.Mesh) o.castShadow = true;

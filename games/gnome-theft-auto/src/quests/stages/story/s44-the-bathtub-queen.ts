@@ -1,5 +1,5 @@
 // Story row 44 (m44-the-bathtub-queen): the stages its scenes play on. Three new places: the tour board at the foot of Long Spoon Pier
-// (the giver `bilge-tour-board`), the Bathtub Queen's deck (E11: a walkable rooftop at y -3.0; marks stand on it with `lift`, and the
+// (the giver `bilge-tour-board`), the Bathtub Queen's deck (E11: a walkable rooftop at y -2.25; marks stand on it with `lift`, and the
 // scenes place actors at exact heights), and the barge far out on the Saltwater (cutscene-only: a watering-can steamer with two
 // sleeping deckhands, a stack of blade crates, and the Queen's tender alongside). The HOA gunboat is only in the mid scene.
 import { car, cam, mark, type Stage } from '../kit';

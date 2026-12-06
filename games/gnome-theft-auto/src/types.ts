@@ -96,7 +96,11 @@ export type BiomeId = 'city' | 'desert' | 'forest' | 'tundra' | 'farmland' | 'lo
  * round prefabs (trunks, silos, towers, fountains) then do not snag a vehicle on a square corner padded to the diagonal.
  * Code that reads the min/max fields directly still sees the bounding square, which is the conservative answer.
  */
-export interface Box { minX: number; maxX: number; minZ: number; maxZ: number; h: number; shape?: 'round' }
+export interface Box {
+  minX: number; maxX: number; minZ: number; maxZ: number; h: number; shape?: 'round';
+  /** A box that hangs: its bottom, metres. A body whose feet are at least BODY_CLEARANCE below it passes under (a parapet on the Double Pot slab, over the road). Unset: solid from the ground. */
+  y0?: number;
+}
 
 /** One placed vending machine. `object` is the prefab group (origin on the ground, rotation.y = yaw, front/chute on its local +z); `box` is its collider in world.boxes. */
 export interface VendingSpot {
@@ -187,8 +191,33 @@ export interface World {
   hitLamp?(x: number, y: number, z: number, fx?: Fx, play?: (sfx: Sfx) => void): boolean;
 }
 
+/**
+ * Everything the Pay 'n' Glaze / Wingwright's Slipway menus can sell, one tag per shop section. The ONE list: a vehicle
+ * lists the tags it really supports in `VehicleSpec.customize`, glaze/tags.ts maps each tag to its menu option, and the
+ * menu shows an option only when its tag is on the vehicle. A new section is a new tag here plus a row in glaze/tags.ts.
+ */
+export const CUSTOMIZE_TAGS = [
+  // Paint tab
+  'paint', 'finish', 'decal', 'underglow',
+  // Wheels tab
+  'wheels', 'ride-height',
+  // Lights tab
+  'lights',
+  // Body tab
+  'spoiler', 'seat', 'steering', 'ornament', 'extras',
+  // Trim tab
+  'grille', 'bumper', 'canopy', 'mirrors', 'exhaust', 'horn',
+  // Repair tab
+  'repair',
+  // Wingwright's Slipway tabs (boats and aircraft)
+  'craft-paint', 'craft-tune',
+] as const;
+export type CustomizeTag = (typeof CUSTOMIZE_TAGS)[number];
+
 export interface VehicleSpec {
   kind: VehicleKind;
+  /** What the shops may customise on this vehicle (CUSTOMIZE_TAGS). Absent or empty: the shops offer it nothing. */
+  customize?: readonly CustomizeTag[];
   name: string;
   /** @lawn/prefabs id built for the body. */
   prefab: string;
@@ -206,6 +235,8 @@ export interface VehicleSpec {
   halfWidth?: number;
   /** Where the rider's feet go, in the vehicle root's local space (after scaling). */
   seat: [number, number, number];
+  /** Most the driver's rig may rotate backward (rad) before the head meets the seat back; guarded by anim/seatBack.test.ts. Absent: no seat back close enough to matter (the seat's own push stops at SEAT_LEAN_MAX). */
+  seatBack?: number;
   /** Passenger seats for online riders (seat 1 is [0]), same space as `seat`. Absent: the driver rides alone. */
   passengerSeats?: [number, number, number][];
   flies: boolean;
@@ -223,6 +254,8 @@ export interface VehicleSpec {
   doors?: readonly MountDoor[];
   /** How a gnome gets in and out (mount.ts MOUNT_STYLES). Default: 'vault' for open-top, 'door' for closed. */
   mountStyle?: MountStyle;
+  /** Step heights (m above the ground the gnome stands on) for the climb in (anim/procedural/climb.ts). Absent: one step at half the seat height, two for a seat above 0.8 m. */
+  climb?: { step: number; step2?: number };
   /** A boat (boats.ts stepBoat drives it, it floats on waterAt). */
   boat?: boolean;
   /** The rider stands instead of sitting (skis, E12): player.ts draws the gnome upright at the seat. */
@@ -383,7 +416,7 @@ export interface InputState {
 
 export interface Input {
   /** Returns the state and clears the edge flags and camera deltas. */
-  read(): InputState;
+  read(frameDt?: number): InputState;
   /** Hide or show the touch controls (hidden during cutscenes). */
   setVisible(visible: boolean): void;
   /** Show the touch buttons that fit: on foot (Jump, Fire, Swap, Enter), driving (Fire, Exit), flying (Up, Down, Fire, Exit). */

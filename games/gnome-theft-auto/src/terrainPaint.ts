@@ -18,7 +18,8 @@
 // Pure (no three.js): imports only types from textures.ts.
 import { distToSeg } from '@lawn/level';
 import { TERRAIN, WORLD_HALF } from './config';
-import { regionAt, trails } from './levels';
+import { regionAt, trails, type RegionId } from './levels';
+import { blendedRegionAt, nearBorder } from './regionBlend';
 import { PAINT_KINDS, regionPaintAt, riverDistAt, waterDistAt, type GroundFacts, type PaintKind } from './landforms';
 import type { SurfaceKind } from './surfaces';
 import { GRID_N, heightGrid, terrainFlat, terrainOptions } from './terrain';
@@ -39,6 +40,30 @@ export const PAINT_GROUND: Record<PaintKind, GroundKind> = {
   rock: 'rock', dirt: 'dirt', gravel: 'gravel', mud: 'mud', ice: 'ice', snow: 'snow', sand: 'sand', grass: 'grass',
   farm: 'farm', forest: 'forest', moss: 'moss', meadow: 'meadow', straw: 'straw',
 };
+
+/**
+ * The paint kinds that are a region's blanket fill (what a landform's paint() returns for most of its cells when it has
+ * no feature there: Mossy Wood's forest/moss, Pardonlin's grass/meadow, the Unmown's straw, ...). Only these blend at a
+ * region border; rock, dirt (trails), gravel, mud, ice, snow, sand, farm are the painting itself and stay.
+ */
+export const AMBIENT_PAINT: ReadonlySet<PaintKind> = new Set<PaintKind>(['grass', 'meadow', 'forest', 'moss', 'straw']);
+
+/** Salt for the base-ground pick (shared with the unpainted cells in terrainMesh.ts). */
+export const BASE_BLEND_SALT = 11;
+
+/**
+ * The region whose own ground shows as the base at (x, z), for a cell with paint byte `pv` (0 = unpainted).
+ * Unpainted and ambient-painted cells near a border take the hash-ragged blend of the two regions; any other paint
+ * returns null (keep the paint). `own` is the cell's hard region (regionAt) when the caller already has it.
+ * Display only: the discrete paint (surfaces, minimap, the Wasm paint kernel) is unchanged.
+ */
+export function blendedBaseRegion(pv: number, x: number, z: number, own: RegionId = regionAt(x, z)): RegionId | null {
+  if (pv !== 0 && !AMBIENT_PAINT.has(PAINT_KINDS[pv - 1])) return null;
+  if (!nearBorder(x, z)) return pv === 0 ? own : null;
+  const id = blendedRegionAt(x, z, BASE_BLEND_SALT);
+  if (pv === 0) return id;
+  return id === own ? null : id;
+}
 
 let paint: Uint8Array | null = null;
 let raw: Uint8Array | null = null;

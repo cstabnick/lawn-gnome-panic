@@ -20,6 +20,7 @@ import { visibleDockActions } from '../ui/dock';
 import { ensureButtonStyle } from '../ui/style';
 import { Z } from '../ui/layers';
 import { KIT_CSS, kitEmpty, sentenceCase } from './kit';
+import { TABLET_CSS, applyTabletStyle, buildStatusBar, hideShutter, showShutter } from './tabletStyle';
 import {
   GNOMLET_GROUPS, getGnomletApp, groupOf, listGnomletApps, onGnomletAppsChange, registerGnomletApp,
   type GnomletApp, type GnomletCtx, type GnomletGroup,
@@ -110,7 +111,7 @@ border-radius:9px;background:#e8453c;font:800 11px/18px system-ui,sans-serif;tex
 #gta-gnomlet .gnl-tip{font-size:11px;font-weight:400;opacity:.6;text-align:center;margin-top:14px;}
 @media (max-height:500px){#gta-gnomlet .gnl-tab{height:100%;width:min(100%,960px);border-width:6px;border-radius:20px;}
 #gta-gnomlet .gnl-bar{min-height:44px;}#gta-gnomlet .gnl-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));}#gta-gnomlet .gnl-app{min-height:76px;}#gta-gnomlet .gnl-ic{width:44px;height:44px;font-size:24px;}}
-${KIT_CSS}`;
+${KIT_CSS}${TABLET_CSS}`;
 
 let instance: Gnomlet | null = null;
 
@@ -256,11 +257,12 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
   const closeX = elm('button', 'gnl-icon-btn', '✕');
   closeX.type = 'button';
   closeX.setAttribute('aria-label', 'Close');
-  bar.append(backBtn, title, clock, homeBtn, closeX);
+  bar.append(backBtn, title, homeBtn, closeX);
   const screen = elm('div', 'gnl-screen');
-  tab.append(bar, screen);
+  tab.append(buildStatusBar(clock), bar, screen);
   panel.append(tab);
   ui.append(btn, pinRow, panel);
+  applyTabletStyle(panel);
 
   const ctx: GnomletCtx = {
     close: () => close(),
@@ -475,7 +477,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
     if (!isOpen) {
       here = visibleDockActions();
       isOpen = true;
-      panel.style.display = 'flex';
+      showShutter(panel);
       document.body.dataset.more = 'open';
       if (document.pointerLockElement) document.exitPointerLock();
       uiSound('open');
@@ -496,7 +498,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
     closeApp();
     uiSound('close');
     isOpen = false;
-    panel.style.display = 'none';
+    hideShutter(panel);
     document.body.dataset.more = '';
     window.clearInterval(clockTimer);
     setFocus(null);

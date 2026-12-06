@@ -38,6 +38,7 @@
     "@lawn/portal": "*",
     "@lawn/prefabs": "*",
     "@lawn/procedural": "*",
+    "@lawn/signs": "*",
     "@lawn/profiler": "*",
     "@lawn/trickboard": "*",
     "@lawn/vehicle": "*",

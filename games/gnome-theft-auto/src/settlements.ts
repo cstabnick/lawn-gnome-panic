@@ -187,6 +187,8 @@ export interface SettlementOpts {
   housesFor?: Readonly<Partial<Record<RegionId, readonly string[]>>>;
   /** Circles houses keep out of (centre + radius, metres). */
   keepOut?: readonly { x: number; z: number; r: number }[];
+  /** Footprints of plants that stand without a collider (flora mows them): a yard fence keeps off them. */
+  soft?: readonly Rect[];
 }
 
 /** The outer bands (Trellisdown, Snowcap Rise, the Saltbucket hinterland): roadside houses beyond 900 m. */
@@ -258,6 +260,9 @@ export function planSettlements(existing: readonly Box[], opts: SettlementOpts =
 
   const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
 
+  /** Footprints of plants and decor placed without a collider (given in opts.soft, plantings, mailboxes): a yard fence keeps off them. */
+  const softRects: Rect[] = [...(opts.soft ?? [])];
+
   /** A decor piece (no collider unless `collider`): skipped when it sits on water or overlaps a collider. */
   const placeDecor = (out: { pl: SettlementPlacement[]; boxes: Box[] }, id: string, p: Pt, yaw: number, scale: number, collider: boolean): void => {
     if (onWaterCourse(p.x, p.z, DECOR_WATER)) return;
@@ -266,6 +271,7 @@ export function planSettlements(existing: readonly Box[], opts: SettlementOpts =
     if (!clear(r, -0.05, out.boxes)) return;
     const y = heightAt(p.x, p.z);
     out.pl.push({ id, x: p.x, y, z: p.z, yaw, scale });
+    if (!collider) softRects.push(r);
     if (collider && Math.min(2 * f.hw, 2 * f.hd) >= 1) out.boxes.push({ ...r, h: y + f.h });
   };
 
@@ -365,6 +371,7 @@ export function planSettlements(existing: readonly Box[], opts: SettlementOpts =
         const r = rectAt(c.x, c.z, f.hw, f.hd);
         if (onWaterCourse(c.x, c.z, DECOR_WATER)) continue;
         if (!clear(r, -0.05, lotBoxes)) continue;
+        if (softRects.some((q) => sepOf(r, q) < -0.05)) continue;
         const y = Math.min(heightAt(e1.x, e1.z), heightAt(e2.x, e2.z)) - 0.05;
         pl.push({ id: fenceId, x: c.x, y, z: c.z, yaw: yawF, scale: fScale });
         lotBoxes.push({ ...r, h: y + FENCE_TOP });
@@ -448,10 +455,10 @@ export function planSettlements(existing: readonly Box[], opts: SettlementOpts =
 }
 
 /** Builds planSettlements() as one static prefab batch on `scene` and pushes its colliders into `boxes`. */
-export function buildSettlements(scene: THREE.Scene, boxes: Box[]): void {
+export function buildSettlements(scene: THREE.Scene, boxes: Box[], soft: readonly Rect[] = []): void {
   // Stage spots (cutscene marks, walks, drive paths) and the solid pieces of stage sets count as existing colliders
   // here, so houses keep clear of them.
-  const plan = planSettlements([...boxes, ...stageKeepOut(), ...stageSetBoxes()]);
+  const plan = planSettlements([...boxes, ...stageKeepOut(), ...stageSetBoxes()], { soft });
   const batch: StaticPrefabPlacement[] = plan.placements.map((p) => ({
     ...p,
     tint: p.tint as Swatch | number | undefined,
@@ -462,7 +469,7 @@ export function buildSettlements(scene: THREE.Scene, boxes: Box[]): void {
   for (const b of plan.boxes) boxes.push(b);
 
   // Second pass: roadside houses in the outer bands.
-  const bands = planSettlements([...boxes, ...plan.boxes, ...stageKeepOut(), ...stageSetBoxes()], BAND_SETTLEMENTS);
+  const bands = planSettlements([...boxes, ...plan.boxes, ...stageKeepOut(), ...stageSetBoxes()], { ...BAND_SETTLEMENTS, soft });
   const bandBatch: StaticPrefabPlacement[] = bands.placements.map((p) => ({
     ...p,
     tint: p.tint as Swatch | number | undefined,

@@ -11,6 +11,7 @@ import { exitDoor, exitLocal, climbSecondsOf, seatPos } from './seats';
 import { coverLift } from './seatCover';
 import type { MountDoor, MountStyle, Vehicle } from './types';
 import type { WorldSignals } from './anim/procedural/layer';
+import { BODY, planClimb, routeOf, sampleClimb, type ClimbPlan, type ClimbSample } from './anim/procedural/climb';
 
 export type MountMode = 'enter' | 'exit' | 'yank';
 type Phase = 'walk' | 'reach' | 'door' | 'pull' | 'climb' | 'settle';
@@ -33,6 +34,8 @@ export interface MountPose {
   airborne: boolean;
   /** What the world tells the entry pose (anim/procedural/enter.ts): the vehicle's speed, the door handle or rim to reach for in the gnome's frame, the door's state. */
   signals: WorldSignals;
+  /** Getting in, mid-climb: where the plan has the hips, feet and hand this frame (for tests and tools). */
+  climbSample?: ClimbSample;
   /** The sequence ends with this frame. */
   last: boolean;
 }
@@ -70,6 +73,8 @@ export interface MountSeq {
   pullTo: { x: number; z: number };
   doorOpen: number;
   done: boolean;
+  /** Getting in: the limb-by-limb climb, planned when the climb phase starts (anim/procedural/climb.ts). Its length is the climb phase's. */
+  plan?: ClimbPlan;
 }
 
 const clamp01 = (n: number): number => Math.max(0, Math.min(1, n));
@@ -161,13 +166,16 @@ export function beginMount(mode: MountMode, v: Vehicle, from: Vec3, seat = 0): M
   const doors = doorsOf(v);
   const door = doors.length === 0 ? null : mode === 'exit' ? exitDoor(v.spec, seat) : nearestDoor(v, doors, from);
   const pos = mode === 'exit' ? seatWorld(v, seat) : { ...from };
-  return {
+  const seq: MountSeq = {
     mode, vehicle: v, door, seat,
     phases: phasesFor(mode, door !== null),
     index: 0, t: 0,
     pos, from: { ...pos }, pullTo: { x: 0, z: 0 },
     doorOpen: 0, done: false,
   };
+  // An open-top exit starts in its climb (no door to open first), so plan it now.
+  if (seq.phases[0] === 'climb') seq.plan = planFor(seq, standing(seq, seq.pos));
+  return seq;
 }
 
 /** How long the climb takes: the style's time, plus a little for every unit of seat height. */
@@ -175,12 +183,41 @@ export function climbSeconds(v: Vehicle): number {
   return climbSecondsOf(v.spec);
 }
 
+/** The climb in: from where the gnome stands, through the vehicle's steps, to the seat (vehicle-local, so a moving vehicle carries it). */
+function planFor(seq: MountSeq, at: Vec3 = seq.pos): ClimbPlan {
+  const v = seq.vehicle;
+  const seatL = seatWorld(v, seq.seat);
+  const stand = toLocal(v, at.x, at.z);
+  const d = seq.door === null ? null : doorsOf(v)[seq.door];
+  const planeX = d ? Math.abs(d.at[0]) : (v.spec.halfWidth ?? v.spec.radius * 0.6);
+  const route = routeOf(v.spec, [toLocal(v, seatL.x, seatL.z).x, seatL.y - v.y, toLocal(v, seatL.x, seatL.z).z], { x: stand.x, y: at.y - v.y, z: stand.z }, planeX);
+  return planClimb(route);
+}
+
+/** Where a point of the climb's plane is in the world: `u` along the route from its foot, `lat` to the gnome's left, `y` vehicle-local. */
+function planeWorld(v: Vehicle, plan: ClimbPlan, u: number, y: number, lat = 0): Vec3 {
+  const { p0, dir } = plan.route;
+  return toWorld(v, p0.x + dir.x * u + dir.z * lat, y, p0.z + dir.z * u - dir.x * lat);
+}
+
+/** The direction the gnome faces while it climbs: along the route towards the seat, in the world. */
+function climbYaw(v: Vehicle, plan: ClimbPlan): number {
+  const a = toWorld(v, 0, 0, 0), b = toWorld(v, plan.route.dir.x, 0, plan.route.dir.z);
+  return Math.atan2(b.x - a.x, b.z - a.z);
+}
+
+const angleLerp = (a: number, b: number, t: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+
 function enterPhase(seq: MountSeq): void {
   seq.index++;
   seq.t = 0;
   if (seq.index >= seq.phases.length) { seq.done = true; return; }
   const next = seq.phases[seq.index];
-  if (next === 'climb') seq.from = { ...seq.pos };
+  if (next === 'climb') {
+    seq.from = { ...seq.pos };
+    // Getting out is the same climb run backwards: planned from where the gnome will stand, played from the seat down.
+    seq.plan = seq.mode === 'exit' ? planFor(seq, standing(seq, seq.pos)) : planFor(seq);
+  }
   if (next === 'pull') {
     const l = toLocal(seq.vehicle, seq.pos.x, seq.pos.z);
     seq.pullTo = { x: l.x, z: l.z };
@@ -204,18 +241,29 @@ function riderAt(v: Vehicle, pull: number, to: { x: number; z: number }): RiderP
  * handle for a closed vehicle, else the rim at the seat) in the gnome's own frame (x = its left, y = up, z = forward,
  * measured from its feet). `lean` is filled in by the caller (the seat-weight spring lives with the model).
  */
-export function mountSignals(seq: MountSeq, pos: Vec3, yaw: number, reach: number, climb: number, seated: boolean): WorldSignals {
+export function mountSignals(seq: MountSeq, pos: Vec3, yaw: number, reach: number, climb: number, seated: boolean, sample?: ClimbSample): WorldSignals {
   const v = seq.vehicle;
   const d = seq.door === null ? null : doorsOf(v)[seq.door];
   const to = d ? toWorld(v, d.at[0], d.at[1], d.at[2]) : seatWorld(v, seq.seat);
-  const dx = to.x - pos.x, dz = to.z - pos.z;
   const s = Math.sin(yaw), c = Math.cos(yaw);
-  return {
-    speed: v.speed,
-    door: seq.doorOpen,
-    target: { x: dx * c - dz * s, y: to.y - pos.y, z: dx * s + dz * c },
-    reach, climb, seated,
+  const inGnome = (w: Vec3): Vec3 => {
+    const dx = w.x - pos.x, dz = w.z - pos.z;
+    return { x: dx * c - dz * s, y: w.y - pos.y, z: dx * s + dz * c };
   };
+  const sig: WorldSignals = { speed: v.speed, door: seq.doorOpen, target: inGnome(to), reach, climb, seated };
+  if (sample && seq.plan) {
+    // The limbs' targets are points of the vehicle (its steps, its handhold), so wherever it has moved to they follow.
+    const plan = seq.plan;
+    // Sideways the limbs keep to their own side of the gnome (a hand holds a rail beside its shoulder), so turning to the nose never twists an arm.
+    const at = (p: { u: number; y: number }, gx: number): Vec3 => { const g = inGnome(planeWorld(v, plan, p.u, p.y)); return { ...g, x: g.x + gx }; };
+    const side = 1;
+    sig.limbs = {
+      hand: at(sample.hand, side * BODY.armX), hand2: at(sample.hand, -side * BODY.armX),
+      lead: at(sample.lead, side * BODY.legX), trail: at(sample.trail, -side * BODY.legX),
+      handW: sample.handW, hand2W: sample.hand2W, side,
+    };
+  }
+  return sig;
 }
 
 /** Advances the sequence by dt seconds and returns what to draw this frame. Call once per frame until `done`. */
@@ -230,6 +278,7 @@ export function stepMount(seq: MountSeq, dt: number): MountFrame {
   let climb = 0;
   let seated = false;
   let airborne = false;
+  let sample: ClimbSample | undefined;
   seq.t += dt;
 
   switch (phase) {
@@ -277,6 +326,20 @@ export function stepMount(seq: MountSeq, dt: number): MountFrame {
       break;
     }
     case 'climb': {
+      if (seq.plan) {
+        // Getting in: the body's own climb, limb by limb (climb.ts). The hips follow the plan in vehicle space, so a moving vehicle carries them.
+        const dur = seq.plan.total;
+        // Exit plays the plan in reverse: a hand on the handhold, the hips off the seat along the same path, a foot on each step, the ground.
+        sample = sampleClimb(seq.plan, seq.mode === 'exit' ? dur - seq.t : seq.t);
+        const h = planeWorld(v, seq.plan, sample.hips.u, sample.hips.y);
+        seq.pos.x = h.x;
+        seq.pos.z = h.z;
+        seq.pos.y = h.y - BODY.hip;
+        climb = Math.sin(Math.PI * clamp01(seq.t / dur));
+        airborne = sample.stage !== 'grip';
+        if (seq.t >= dur) enterPhase(seq);
+        break;
+      }
       const dur = climbSeconds(v);
       const p = clamp01(seq.t / dur);
       const e = smooth(p);
@@ -311,12 +374,16 @@ export function stepMount(seq: MountSeq, dt: number): MountFrame {
   const dtSafe = dt > 0 ? dt : 1;
   // Seated (settling in) the gnome faces the nose like the riding pose it hands over to; facing the vehicle's centre from an
   // off-centre seat (the golf cart's, the copter's) turned it sideways to the wheel and snapped it round when the ride began.
-  const yaw = seq.mode === 'exit' || seated ? v.yaw : Math.atan2(v.x - seq.pos.x, v.z - seq.pos.z);
+  let yaw = seq.mode === 'exit' || seated ? v.yaw : Math.atan2(v.x - seq.pos.x, v.z - seq.pos.z);
+  // Climbing in, the gnome faces the way it climbs, and turns to the nose over the last of it.
+  // (Getting out runs the same curve from the other end: it starts facing the nose and turns to the way it climbs down.)
+  if (sample && seq.plan) yaw = angleLerp(climbYaw(v, seq.plan), v.yaw, smooth(clamp01((sample.progress - 0.85) / 0.15)));
   const pose: MountPose = {
     x: seq.pos.x, y: seq.pos.y, z: seq.pos.z, yaw,
     vx: (seq.pos.x - prev.x) / dtSafe, vy: 0, vz: (seq.pos.z - prev.z) / dtSafe,
     reach, climb, seated, airborne,
-    signals: mountSignals(seq, seq.pos, yaw, reach, climb, seated),
+    signals: mountSignals(seq, seq.pos, yaw, reach, climb, seated, sample),
+    climbSample: sample,
     last: seq.done,
   };
   const door = seq.door === null ? null : { pivot: doorsList[seq.door].pivot, open: seq.doorOpen };

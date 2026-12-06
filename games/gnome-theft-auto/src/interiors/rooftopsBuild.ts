@@ -29,6 +29,11 @@ function splitSpan(a: number, b: number, cutA: number | null, cutB: number | nul
   return out;
 }
 
+/** A parapet on a slab with open air under it (solid: false, the Double Pot over its road) hangs from the slab: the road under it stays open (W4-2). */
+function hang(b: Box, r: Rooftop): Box {
+  return r.solid === false ? { ...b, y0: r.y - 0.05 } : b;
+}
+
 /**
  * Pure: the parapet boxes for one rooftop (empty when parapet is false). Each wall runs along one walled side, inset
  * 0.15 m inside the rim, top at r.y + PARAPET_H. A side crossed by r.pad's circle is split so the gap clears the pad.
@@ -46,12 +51,12 @@ export function parapetBoxes(r: Rooftop): Box[] {
       const z0 = side === 'n' ? r.minZ + I : r.maxZ - I - T;
       const hit = pad !== undefined && Math.abs(pad.z - (z0 + T / 2)) < pad.r;
       const spans = splitSpan(r.minX + I, r.maxX - I, hit ? pad.x - pad.r : null, hit ? pad.x + pad.r : null);
-      for (const [a, b] of spans) out.push({ minX: a, maxX: b, minZ: z0, maxZ: z0 + T, h });
+      for (const [a, b] of spans) out.push(hang({ minX: a, maxX: b, minZ: z0, maxZ: z0 + T, h }, r));
     } else {
       const x0 = side === 'w' ? r.minX + I : r.maxX - I - T;
       const hit = pad !== undefined && Math.abs(pad.x - (x0 + T / 2)) < pad.r;
       const spans = splitSpan(r.minZ + I, r.maxZ - I, hit ? pad.z - pad.r : null, hit ? pad.z + pad.r : null);
-      for (const [a, b] of spans) out.push({ minX: x0, maxX: x0 + T, minZ: a, maxZ: b, h });
+      for (const [a, b] of spans) out.push(hang({ minX: x0, maxX: x0 + T, minZ: a, maxZ: b, h }, r));
     }
   }
   return out;

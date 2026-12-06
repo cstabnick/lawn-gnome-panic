@@ -33,19 +33,6 @@ function makeStore() {
   });
 }
 
-/** The counter's serve point in world coordinates, worked out the same way the store turns prefab units. */
-function servePoint(): { x: number; z: number } {
-  const S = GUN_STORE.scale;
-  const c = Math.cos(GUN_STORE.yaw);
-  const s = Math.sin(GUN_STORE.yaw);
-  const lx = 0;
-  const lz = -0.1;
-  return {
-    x: GUN_STORE.x + S * (lx * c + lz * s),
-    z: GUN_STORE.z + S * (-lx * s + lz * c),
-  };
-}
-
 function gnomeAt(x: number, z: number): Player {
   return { x, z, vehicle: null, airborne: false } as unknown as Player;
 }
@@ -71,18 +58,21 @@ describe('gunStore', () => {
     for (const wall of boxes.slice(0, 3)) expect(counter.h).toBeLessThan(wall.h);
   });
 
-  it('prompts at the counter serve point and not 10 units away', () => {
+  it('has no world counter prompt any more (the counter is inside the interior)', () => {
     const store = makeStore();
-    const { x, z } = servePoint();
-    expect(store.prompt(gnomeAt(x, z))).toBe('Shop mods at Ammu-Gnation');
-    expect(store.prompt(gnomeAt(x + 10, z))).toBeNull();
+    expect(store.prompt(gnomeAt(GUN_STORE.x, GUN_STORE.z))).toBeNull();
   });
 
-  it('does not prompt in a vehicle or while airborne', () => {
-    const store = makeStore();
-    const { x, z } = servePoint();
-    expect(store.prompt({ x, z, vehicle: {}, airborne: false } as unknown as Player)).toBeNull();
-    expect(store.prompt({ x, z, vehicle: null, airborne: true } as unknown as Player)).toBeNull();
+  it('opens from the counter spot, and a wanted gnome gets turned away', () => {
+    const toasts: string[] = [];
+    const hud = { toast: (t: string) => { toasts.push(t); } } as unknown as Hud;
+    const store = createGunStore({
+      scene: new THREE.Scene(), ui: {} as HTMLElement, hud, economy: createEconomy(fakeStorage()),
+      play() {}, currentGun: () => 'pistol', heat: () => 2, showroom() {}, onFit() {},
+    });
+    store.openAtCounter();
+    expect(store.isOpen()).toBe(false);
+    expect(toasts.join(' ')).toContain('Hat Watch');
   });
 
   it('reports the map blip at the store', () => {

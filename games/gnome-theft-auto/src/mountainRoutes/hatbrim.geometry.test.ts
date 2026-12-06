@@ -66,11 +66,30 @@ function maxCurv(T: Track): number {
   return Math.max(...T.samples().map((p) => Math.abs(p.curv)));
 }
 
-function maxCutFill(T: Track): { v: number; s: number } {
+// The terrain smooths the raw land before it carves a route: four [1 4 6 4 1] passes over its 2 m grid, which is the
+// binomial(16) kernel over +-16 m. A sharp summit (the Bobble's top is a 4 m hump) comes out lower than the raw land,
+// and a footpath that hugs the ground the player stands on sits that much under it. LAND_W are the kernel's weights.
+const LAND_W = (() => {
+  const w: number[] = [];
+  let c = 1;
+  for (let k = 0; k <= 16; k++) { w.push(c / 65536); c = (c * (16 - k)) / (k + 1); }
+  return w;
+})();
+
+/** The land as the terrain builds it: the raw land blurred by the grid's four smoothing passes. */
+function landAt(x: number, z: number): number {
+  let sum = 0;
+  for (let i = -8; i <= 8; i++) {
+    for (let j = -8; j <= 8; j++) sum += LAND_W[i + 8] * LAND_W[j + 8] * naturalHeightAt(x + 2 * i, z + 2 * j);
+  }
+  return sum;
+}
+
+function maxCutFill(T: Track, ground: (x: number, z: number) => number = naturalHeightAt): { v: number; s: number } {
   const S = T.samples(), h = tops(T);
   let v = 0, s = 0;
   for (let i = 0; i < S.length; i++) {
-    const d = Math.abs(h[i] - naturalHeightAt(S[i].x, S[i].z));
+    const d = Math.abs(h[i] - ground(S[i].x, S[i].z));
     if (d > v) { v = d; s = S[i].s; }
   }
   return { v, s };
@@ -329,18 +348,18 @@ describe('the Brim Walk', () => {
     const g = maxGrade(WALK);
     expect(g.grade, `grade at s=${g.s.toFixed(0)}`).toBeLessThanOrEqual(1.25);
     expect(maxCurv(WALK)).toBeLessThanOrEqual(0.25);
-    const c = maxCutFill(WALK);
+    const c = maxCutFill(WALK, landAt);
     expect(c.v, `cut/fill at s=${c.s.toFixed(0)}`).toBeLessThanOrEqual(3);
   });
 
-  it('cuts and fills at most 0.3 m on the Bobble\'s dome (against the land smoothed over 5 m: a rock under 2 m wide is not ground)', () => {
+  it('cuts and fills at most 0.3 m on the Bobble\'s dome (against the land as the terrain builds it, smoothed over 5 m more: a rock under 2 m wide is not ground)', () => {
     const near = BRIM_WALK_SPOTS.summit;
     let worst = 0, at = '';
     for (let i = 2; i < S.length - 2; i++) {
       if (dist(S[i].x, S[i].z, near.x, near.z) > 60) continue;
       if (nearest(ROAD, S[i].x, S[i].z).d < 14) continue; // the road crossing is the road's cut
       let sum = 0;
-      for (let k = -2; k <= 2; k++) sum += naturalHeightAt(S[i + k].x, S[i + k].z);
+      for (let k = -2; k <= 2; k++) sum += landAt(S[i + k].x, S[i + k].z);
       const d = Math.abs(WALK.roadTopAt(S[i], 0) - sum / 5);
       if (d > worst) { worst = d; at = `s=${S[i].s.toFixed(0)} (${S[i].x.toFixed(0)},${S[i].z.toFixed(0)})`; }
     }

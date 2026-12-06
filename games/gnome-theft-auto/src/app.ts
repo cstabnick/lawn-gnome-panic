@@ -11,6 +11,7 @@ import { createWeatherView } from './weather/render';
 import { initWeatherOptions } from './weather/options';
 import { createWeatherAchievements } from './weather/achievements';
 import { createChaseCamera, vehicleFrame } from './camera';
+import { createLookGovernor, forEachBulkStep, forEachStep, timingFor } from './loop/frameClock';
 import { createCasings } from './casings';
 import { KEYS, isTyping } from './keys';
 import { registerAction } from './ui/actions';
@@ -28,9 +29,9 @@ import { createEncounters } from './encounters';
 import { createFx } from './fx';
 import { createGarages } from './garages';
 import { clearHandsUp } from './gnomes';
-import { createHud } from './hud';
+import { createHud, regionCardText } from './hud';
 import { landmarkBlips, placeBlips } from './mapPois';
-import { createInteractables } from './interactables';
+import { createInteractables, addInteractSpot } from './interactables';
 import { createGnomecinoDoor } from './portal/gnomecinoDoor';
 import { buildRooftops, createInteriors, createRoofLife, currentInterior } from './interiors';
 import { buildDoublePotRoof, DOUBLE_POT_ROOF_ARRIVAL } from './interiors/showcase/doublePot';
@@ -152,6 +153,8 @@ import { createFlora } from './flora/runtime';
 import { createPhysicsAchievements } from './physicsAchievements';
 import { setTowerNight } from './towers';
 import { createWorldDetails } from './worldDetails';
+import { buildFuelStations } from './brands/stationsBuild';
+import { buildShopSigns } from './brands/shopSignsBuild';
 import { createDirectorViews } from './trafficDirectorsView';
 import { createWaveWatch, nowSeconds } from './trafficDirectors';
 import { createLapWatch } from './roundabouts';
@@ -192,6 +195,7 @@ import { installCourt } from './court/runtime';
 import { installSkate } from './skate/runtime';
 import { installRootwell } from './campus';
 import { installCountryside } from './country';
+import { installGlenLife } from './lochMoss/life';
 import { installSocieties, type Societies } from './societies';
 import { installDewdrop } from './dewdrop/runtime';
 import { installWorldChanges } from './worldChanges/runtime';
@@ -215,18 +219,32 @@ import { ensureRideNear } from './quests/ensureRide';
 import { enterLabelFor } from './ui/enterLabel';
 import { buildEstates } from './lockup/estates';
 import { waterDepthAt } from './water';
-import { ROOTWELL_AIRFIELD, SPAWN as FLEET_NEAR, WORLD_HALF } from './config';
+import { ROOTWELL_AIRFIELD, RUN_OVER, SPAWN as FLEET_NEAR, WORLD_HALF } from './config';
+import { runOverHit } from './runOver';
+import type { GnomeLook } from '@lawn/gnome';
+import { createSetupGate, gapHoursSince } from './setup/prelude';
+import { getSceneSetup } from './setup/option';
 import { readPosition, validatePosition, writePosition, type SavedPosition } from './positionSave';
 import { interiorById } from './interiors/registry';
+import { SHOP_DOORS, setGunCounter, setGlazeCounter } from './shops/interiors';
+import { openGlazeAtCounter } from './shops/glazeCounter';
+import { buildShopFronts } from './shops/fronts';
+import { streetLifeDefs, streetLifeVan } from './shops/streetLife';
+import { PIT_STATION, buildPitStation, pitStationTalk } from './shops/pitStation';
+import { quipToast } from './shops/quips';
+import { setShopWorld, staffOf } from './shops/staff';
+import type { ShopId } from './shops/types';
+import { activeWorldEvents } from './events/api';
 import { mountSteamConnect } from '@lawn/gamepad';
 import { defaultLoadout, encodeLoadout, isStockLoadout, normalizeLoadout, type Loadout } from '@lawn/glaze';
 import { ownedLoadout } from './glazeStore';
 import { glazeAchievements } from './glazeAchievements';
 import { createGlazeStage, type GlazeStage } from './glazeStage';
 import { beginFrame, endFrame, initPerf, section } from './perf';
-import { compileSceneryRoots } from './engine/compileScenery';
 import { cullAll, cullStats, frozenCount, frozenDrift, frozenDriftSample, registerLate, registerScenery, setCullScale, syncCullSet, updateCull } from './cull';
+import { compileSceneryRoots } from './engine/compileScenery';
 import { createQualityGovernor, initialTier, shadowFrame } from './quality';
+import { createUnderglowLights } from './lights/underglowLights';
 import { followSunShadow, sizeSunShadow } from './sunShadow';
 import { regionAt } from './levels';
 // UI pass (docs/roadmaps/gta-ui-pass.md): input-source tracking for glyphs, one button style, the contextual dock, the More menu.
@@ -329,6 +347,8 @@ const quality = createQualityGovernor(quality0.tier, quality0.adaptive, (_tier, 
   shadowEvery = s.shadowEvery;
   renderer.shadowMap.needsUpdate = true;
 });
+// Pooled real-time underglow lights (lights/pool.ts): the nearest cars get a point light; ?nolights turns the pool off.
+const underglowLights = new URLSearchParams(location.search).has('nolights') ? null : createUnderglowLights(scene, quality.tier);
 // Profiling (perf.ts): ?profile[=ms][,upload] reports hitches and 5 s samples, ?perf shows the overlay.
 const perf = initPerf(renderer, ui, () => ({
   region: regionAt(player.x, player.z),
@@ -389,7 +409,7 @@ if (stageParams.has('stagemarks')) scene.add(buildStageMarks(scene));
 // Everything buildWorld and the stage sets placed is static scenery: the culler (cull.ts) stops drawing it past its
 // class's distance and stops its shadows sooner. ?cull=0 turns this off to compare.
 // Engine spike stage 1 (?engine=1): static top-level scenery merged into one batch per cell and registered with the culler
-// before registerScenery runs (engine/compileScenery.ts). Off by default.
+// before registerScenery runs (engine/compileScenery.ts). Off by default. ?engineopen=1 also opens wide roots and cells.
 const engineResult = stageParams.get('engine') === '1' ? compileSceneryRoots(scene, sceneryFrom, { name: 'engine-static', open: stageParams.get('engineopen') === '1' }) : null;
 // ?freeze=1 freezes the static scenery's matrices (stage 0 of the engine spike, cull.ts freezeMatrices).
 if (stageParams.get('cull') !== '0') registerScenery(scene, sceneryFrom, 200, { freeze: stageParams.get('freeze') === '1' });
@@ -527,13 +547,23 @@ const encounters = createEncounters(scene, world, hud, economy, watch, fx, play)
 const vibeNpcs = createVibeNpcs(scene, world, hud);
 const easterEggs = createEasterEggs(scene, world, hud, (amt, reason) => economy.earn(amt, reason));
 const worldDetails = createWorldDetails(scene, hud, world.boxes);
+buildFuelStations(scene);
+buildShopSigns(scene, (x, z) => heightAt(x, z));
 // E28: the traffic-hat wardens at the busy crossings, and the watches for their achievements and the roundabout lap.
 const directorViews = createDirectorViews(scene);
 const waveWatch = createWaveWatch();
 const lapWatch = createLapWatch();
-const ambientGnomes = createAmbientGnomes(scene);
+const ambientGnomes = createAmbientGnomes(scene, undefined, { killable: true });
 // E30: Pardonlin's Continentals (pardonlin/plans.ts), its pigeons, swans and cyclists, its sounds and its side activities.
-const plResidents = createAmbientGnomes(scene, pardonlinResidents());
+const plResidents = createAmbientGnomes(scene, pardonlinResidents(), { killable: true });
+// A killed talker only comes back where the camera cannot see it (a margin around the screen, behind the camera counts as out).
+const respawnProbe = new THREE.Vector3();
+const spotInView = (x: number, z: number): boolean => {
+  respawnProbe.set(x, heightAt(x, z) + 1, z).project(camera);
+  return respawnProbe.z < 1 && Math.abs(respawnProbe.x) < 1.25 && Math.abs(respawnProbe.y) < 1.25;
+};
+ambientGnomes.setInView(spotInView);
+plResidents.setInView(spotInView);
 // FX10: the world clock (phase) drives the bakery's morning queue and the steeple bell's hours.
 const plPhase = (): number => atmosphere?.displayPhase() ?? 0.25;
 const plLife = createPardonlinLife(scene, { phase: plPhase });
@@ -693,6 +723,48 @@ const gunStore = createGunStore({
   onFit: (info) => modFitAchievements(info, achievements),
 });
 world.boxes.push(...gunStore.boxes);
+// W4-5 shops: the counter inside the Ammu-Gnation interior opens the mod sheet; the staff and the fronts read the world.
+setGunCounter(() => gunStore.openAtCounter());
+setGlazeCounter(() => openGlazeAtCounter({ vehicle: () => { const v = lastDrivenCar; return v && !v.spec.flies && !v.exploded && Math.hypot(v.x - SHOP_DOORS['pay-n-glaze'].door.x, v.z - SHOP_DOORS['pay-n-glaze'].door.z) < 60 ? v : null; }, open: (v) => garages.openGlaze(v, true), say: (line) => window.dispatchEvent(new CustomEvent('gta:interior-say', { detail: { name: staffOf('pay-n-glaze').name, line } })) }));
+setShopWorld(() => {
+  const near = (id: ShopId): boolean => {
+    const v = lastDrivenCar;
+    if (!v || lockup.ownedUidOf(v)) return false;
+    return Math.hypot(v.x - SHOP_DOORS[id].door.x, v.z - SHOP_DOORS[id].door.z) < 120;
+  };
+  const here = currentInterior() as ShopId | null;
+  const w = getWeather().kind;
+  return {
+    night: atmosphere?.nightFactor() ?? 0,
+    heat: watch.heat,
+    stolenCarNearby: here ? near(here) : near('ammu-gnation') || near('pay-n-glaze'),
+    weather: w === 'clear' || w === 'cloud' || w === 'mist' || w === 'rain' || w === 'snow' ? w : 'clear',
+    events: activeWorldEvents().map((e) => e.id),
+  };
+});
+const shopFronts = buildShopFronts(scene, {
+  'ammu-gnation': { x: SHOP_DOORS['ammu-gnation'].exit.x, z: SHOP_DOORS['ammu-gnation'].exit.z, yaw: -Math.PI / 2, y: heightAt(190.4, -30) },
+  'pay-n-glaze': { x: SHOP_DOORS['pay-n-glaze'].exit.x, z: SHOP_DOORS['pay-n-glaze'].exit.z, yaw: Math.PI / 2, y: heightAt(104.6, 150) },
+});
+// W4-5 rest: queue + loiterer townsgnomes at each shop front (the ambient spawn), the Pay 'n' Glaze delivery van parked at the kerb,
+// and the Speedway Pit Glaze station (prop booth, counter used from outside).
+const shopFrontSites = {
+  'ammu-gnation': { x: SHOP_DOORS['ammu-gnation'].exit.x, z: SHOP_DOORS['ammu-gnation'].exit.z, yaw: -Math.PI / 2 },
+  'pay-n-glaze': { x: SHOP_DOORS['pay-n-glaze'].exit.x, z: SHOP_DOORS['pay-n-glaze'].exit.z, yaw: Math.PI / 2 },
+};
+const shopLife = createAmbientGnomes(scene, (['ammu-gnation', 'pay-n-glaze'] as const).flatMap((id) => streetLifeDefs(id, shopFrontSites[id])));
+for (const id of ['ammu-gnation', 'pay-n-glaze'] as const) {
+  const van = streetLifeVan(id, shopFrontSites[id]);
+  if (!van) continue;
+  const sv = createVehicle(scene, van.kind, van.x, van.z, van.yaw);
+  sv.questOwned = true;
+  vehicles.push(sv);
+}
+buildPitStation(scene, heightAt(PIT_STATION.site.x, PIT_STATION.site.z));
+addInteractSpot({
+  x: PIT_STATION.site.x, z: PIT_STATION.site.z, prompt: `Talk to ${PIT_STATION.staff.name} (${PIT_STATION.name})`,
+  run: (_p, d) => { d.hud.toast(quipToast(PIT_STATION.staff.name, pitStationTalk())); return true; },
+});
 // Gun mods anywhere (gunModKit.ts, K or the wheel's 🔧) and the weapon wheel (weaponWheel.ts, hold Q / Tab / LB, or the Guns button).
 const onFootFree = (): boolean => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !mount
   && !cutscene.active && !journal.isOpen() && !garages.isOpen() && !gunStore.isOpen() && !modKit.isOpen();
@@ -791,8 +863,19 @@ const briefing = createBriefing(ui, { onActiveChange: (on) => radio.setCallDuck(
 setRadioVoiceBusy(() => cutscene.active || introTour.active || briefing.active);
 /** E10: the home runtime (installed after the interiors); the move-in quest signs the flat's loan through it. */
 let homeRuntime: HomeRuntime | null = null;
+// W4-10c: hours since the last play, read from gta-position-v1 in the position block below (before the first write).
+let setupGapHours: number | null = null;
+let questFinishedThisSession = false;
+const setupPlaceAt = (x: number, z: number): string => { const d = districtAt(x, z); return regionCardText(BIOME_NAMES[world.biomeAt(x, z)], d ? DISTRICT_NAMES[d] : null); };
+const setupGate = createSetupGate({
+  gapHours: () => setupGapHours,
+  optionOn: getSceneSetup,
+  finishedQuestThisSession: () => questFinishedThisSession,
+  placeAt: setupPlaceAt,
+});
 const quests = createQuests({
-  scene, world, npcs, hud, cutscene,
+  scene, world, npcs, hud, cutscene, setupGate,
+  onQuestFinished: () => { questFinishedThisSession = true; },
   placePlayer(x, z, yaw) {
     player.respawn(x, z, yaw);
     chase.yaw = yaw;
@@ -1325,6 +1408,8 @@ const rootwell = installRootwell(jobDeps);
 // The countryside (E16, country/ and farm/): the building sites' crews, Trellisdown's residents, Windfall Croft (buy, plant,
 // water, harvest, sell, the oak), the hunter camps and the countryside achievements. Static scenery: world.ts.
 const countryside = installCountryside(jobDeps);
+// W3-3: the Loch Moss glen's residents (lochMoss/life.ts). Static scenery: world.ts buildGlen.
+const glenLife = installGlenLife(jobDeps);
 // E17 (societies/): the Underspan, Wader's Rest and Loamdeep (mole jobs, DJ Moleman). Static scenery: world.ts buildSocieties.
 societies = installSocieties({ ...jobDeps, teleport: (x, z, yaw) => { player.respawn(x, z, yaw); chase.yaw = yaw; } });
 // E18: the Dewdrop hamster ball (dewdrop/), world changes after quest series (worldChanges/), hobby teachers' intro cards.
@@ -1367,6 +1452,44 @@ for (const t of UNLOCK_EVENTS) window.addEventListener(t, unlock);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && !isAudioRunning()) for (const t of UNLOCK_EVENTS) window.addEventListener(t, unlock);
 });
+
+/** A pedestrian cracks: dispatch, quest hook, recycle, heat, stats, achievements, toast. */
+function crackNpc(n: Npc): void {
+  const name = n.name;
+  ambulances.dispatch(n.x, n.z, n.look.shirt);
+  quests.onCracked(n);
+  npcs.crack(n, player.x, player.z);
+  crackAchievements({ distance: Math.hypot(n.x - player.x, n.z - player.z), zoom: aimZoom(weapons.spec(), aimT) }, achievements);
+  stats.cracked++;
+  watch.addHeat(HEAT.crackPedestrian);
+  void achievements.increment('gta-rainmaker');
+  if (Math.random() < 0.5) hud.toast(`${name}: "${pickLine(CRACK_LINES)}"`);
+  play('crack');
+}
+
+/** A talker dies through the one kill path (bullet, vehicle, barrel): silenced and hidden, then cracked like a pedestrian. */
+function killTalker(amb: ReturnType<typeof createAmbientGnomes>, t: { id: string; x: number; z: number; look: GnomeLook }): void {
+  amb.kill(t.id);
+  crackNpc(npcs.spawnFleeing(t.x, t.z, player.x, player.z, t.look));
+}
+
+/** Vehicles and barrel blasts reach the talkers too (they stand outside npcs.list). */
+function talkersRunOver(dt: number): void {
+  for (const v of vehicles) {
+    if (Math.abs(v.speed) < RUN_OVER.minSpeed) continue;
+    for (const amb of [ambientGnomes, plResidents]) {
+      for (const t of amb.hitWhere((x, z) => Math.abs(v.x - x) < 15 && Math.abs(v.z - z) < 15 && runOverHit(v, x, z, 0.4, dt))) {
+        killTalker(amb, t);
+      }
+    }
+  }
+}
+
+function talkersBlast(bx: number, bz: number, r: number): void {
+  for (const amb of [ambientGnomes, plResidents]) {
+    for (const t of amb.hitWhere((x, z) => Math.hypot(x - bx, z - bz) < r)) killTalker(amb, t);
+  }
+}
 
 npcs.onRunOver = (n, v) => {
   if (v.driver !== 'player') return;
@@ -1447,8 +1570,11 @@ function helmStorage(): HelmStorage | null {
 }
 
 /** The gnome is seated: the vehicle is the player's to drive. */
+/** The vehicle the player last took the wheel of (the shops ask whether it is a stolen one parked near them). */
+let lastDrivenCar: Vehicle | null = null;
 function takeWheel(v: Vehicle): void {
   v.driver = 'player';
+  lastDrivenCar = v;
   // The player's own Pay 'n' Glaze work shows on any vehicle of that model they drive (before the sim reads the ride height).
   // E08: the player's own vehicles (Lock-Up uid) keep their own look; only stock vehicles wear the per-model loadout.
   const own = ownedLoadout(v.kind);
@@ -1678,21 +1804,16 @@ function blowUp(v: Vehicle): void {
 
 /** A bullet at (x, y, z): crack whoever it hits. */
 function hitTest(x: number, y: number, z: number): boolean {
-  function crackNpc(n: Npc): void {
-    const name = n.name;
-    ambulances.dispatch(n.x, n.z, n.look.shirt);
-    quests.onCracked(n);
-    npcs.crack(n, player.x, player.z);
-    crackAchievements({ distance: Math.hypot(n.x - player.x, n.z - player.z), zoom: aimZoom(weapons.spec(), aimT) }, achievements);
-    stats.cracked++;
-    watch.addHeat(HEAT.crackPedestrian);
-    void achievements.increment('gta-rainmaker');
-    if (Math.random() < 0.5) hud.toast(`${name}: "${pickLine(CRACK_LINES)}"`);
-    play('crack');
-  }
   const n = npcs.hitTest(x, y, z);
   if (n) {
     crackNpc(n);
+    return true;
+  }
+  // A talking townsgnome (ambient, killable): it dies through the same crack as a pedestrian, and respawns at its spot later.
+  for (const amb of [ambientGnomes, plResidents]) {
+    const t = amb.hitTest(x, y, z);
+    if (!t) continue;
+    killTalker(amb, t);
     return true;
   }
   // A bullet to an NPC driver's head cracks them out of the car, which rolls on without them.
@@ -1750,6 +1871,7 @@ function hitTest(x: number, y: number, z: number): boolean {
       const d = Math.hypot(n.x - b.x, n.z - b.z);
       if (d < 8) npcs.knock(n, (n.x - b.x) * 2, 7, (n.z - b.z) * 2, 8, b.x, b.z);
     }
+    talkersBlast(b.x, b.z, 8);
     watch.knockArea?.(b.x, b.z, 8, 12, 7, b.x, b.z);
     for (const v of vehicles) {
       if (!v.exploded && Math.hypot(v.x - b.x, v.z - b.z) < 7) {
@@ -1918,6 +2040,7 @@ function liveWorldFrame(dt: number, live: LiveWorld): void {
   // Far away as the "player": no chatter bubbles pop up in a scene's frame.
   ambientGnomes.update(dt, 1e6, 1e6);
   plResidents.update(dt, 1e6, 1e6);
+  shopLife.update(dt, 1e6, 1e6);
   plLife.update(dt, 1e6, 1e6, 0);
   living.update(dt, 1e6, 1e6, false, 0, true);
   const liveBiome = world.biomeAt(cx, cz);
@@ -1968,6 +2091,7 @@ function cutsceneSkyFrame(dt: number, live: LiveWorld | null): void {
 }
 
 let loaderGone = false;
+const lookGovernor = createLookGovernor();
 /** One frame. A throw inside it is reported (crashReport.ts) and the loop goes on, instead of freezing the game. */
 function frame(now: number): void {
   try {
@@ -1983,8 +2107,10 @@ function frameBody(now: number): void {
   beginFrame();
   beginVehicleFrame();
   quality.update(now - last);
-  // Never negative: the first rAF timestamp can be older than the performance.now() `last` was seeded with.
-  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+  // loop/frameClock.ts: dt is the raw frame time capped at two physics steps (never negative: the first rAF timestamp can be
+  // older than the performance.now() `last` was seeded with); a hitch's lost time is dropped, not simulated in one leap.
+  const timing = timingFor((now - last) / 1000);
+  const dt = timing.dt;
   last = now;
   tickWaveClock();
   // Inside the Gnomecino (portal): the town is frozen and not drawn; only my parked pose and the world sync go out.
@@ -1997,7 +2123,7 @@ function frameBody(now: number): void {
   }
   if (introTour.active) {
     section('intro');
-    input.read();
+    input.read(dt);
     introTour.update(dt, camera, player);
     preRender(camera.position.x, camera.position.z);
     perf.render(scene, camera);
@@ -2006,7 +2132,10 @@ function frameBody(now: number): void {
     return;
   }
   section('input');
-  const rawInp = input.read();
+  // Sampled once per rendered frame, at the top. Held keys and sticks are levels (a hitch cannot make them late or bursty);
+  // look deltas are amounts of turn, so a hitch's worth is released over the next frames (lookGovernor).
+  const sampled = input.read(dt);
+  const rawInp = { ...sampled, ...lookGovernor.apply(sampled, timing) };
   // A cutscene owns the screen: any key or tap skips it, and the game stands still.
   section('cutscene');
   cutscene.update(dt, camera);
@@ -2127,7 +2256,6 @@ function frameBody(now: number): void {
     else if (garagePrompt?.startsWith('Tune')) garages.openTuningModal();
     else if (lockupPrompt) lockup.interact();
     else if (dealerPrompt) dealers.interact();
-    else if (gunPrompt) gunStore.interact(player);
     else if (huntPrompt) hunting.interact(player);
     else if (birdPrompt) birding.interact(player);
     else if (fishPrompt) fishing.interact(player);
@@ -2206,7 +2334,10 @@ function frameBody(now: number): void {
     else if (v.sim) {
       // Keep the chassis: checkSink clears v.sim on the frame it sinks, and the telemetry read below then threw and froze the game.
       const sim = v.sim;
-      if (stepSimDrive(v, sim, { ...inp, moveY: fleet.throttle(v, inp.moveY) }, dt, world)) hud.toast(`${v.spec.name}: back on its wheels.`);
+      const simCtl = { ...inp, moveY: fleet.throttle(v, inp.moveY) };
+      let flipped = false;
+      forEachStep(timing, (d) => { if (stepSimDrive(v, sim, simCtl, d, world)) flipped = true; }); // steer and throttle act per step
+      if (flipped) hud.toast(`${v.spec.name}: back on its wheels.`);
       checkSink(v);
       // Handbrake sounds on the edge; the squeal follows rear-tyre slip (angle, or a locked wheel).
       const pulled = inp.lift > 0;
@@ -2221,7 +2352,10 @@ function frameBody(now: number): void {
       driftT = t.speed > 6 && Math.abs(t.sideslip) > 0.2 && slip > 1.2 ? driftT + dt : 0;
       if (driftT > 1) { driftT = -1e9; void achievements.unlock('gta-drifter'); }
     }
-    else stepVehicle(v, { throttle: fleet.throttle(v, inp.moveY), steer: inp.moveX, lift: inp.lift }, dt, world);
+    else {
+      const ctl = { throttle: fleet.throttle(v, inp.moveY), steer: inp.moveX, lift: inp.lift };
+      forEachStep(timing, (d) => stepVehicle(v, ctl, d, world));
+    }
     // Skimming over deep water (skim.ts, E27): spray and a splash on touching down and on every hop; the length counts
     // toward Skipping Stone when it ends.
     const skimEv = v.skim?.event;
@@ -2280,10 +2414,12 @@ function frameBody(now: number): void {
     // maxSpeed 0 (the Spokewheel gondola, L121) gave 0 / 0 = NaN revs, and the Web Audio call threw and stopped the frame loop.
     setEngine(true, speedFraction(v.speed, v.spec.maxSpeed), v.spec.flies, v.spec.kind === 'plane', { throttle: v.driver === 'player' ? inp.moveY : 0, spec: v.enginePitch ? { ...v.spec, pitch: v.enginePitch } : v.spec, variant: v.variant, hp: v.hp, waterlog: v.waterlog, stalled: v.waterlogStalled, propOut: wb && (wb.air ?? 0) > 0.05 ? 1 : 0 });
   } else {
-    player.updateFoot(inp, chase.yaw, dt, world);
-    if (buff.speedMult > 1 && Math.hypot(inp.moveX, inp.moveY) > 0.1) {
-      player.updateFoot(inp, chase.yaw, dt * (buff.speedMult - 1), world);
-    }
+    forEachBulkStep(timing, (d) => { // the gnome walks in the same 1/60 s slices as the car (a hitch frame is two slices)
+      player.updateFoot(inp, chase.yaw, d, world);
+      if (buff.speedMult > 1 && Math.hypot(inp.moveX, inp.moveY) > 0.1) {
+        player.updateFoot(inp, chase.yaw, d * (buff.speedMult - 1), world);
+      }
+    });
     setEngine(false, 0, false);
     setSkid(0);
     handbrakeOn = false;
@@ -2326,7 +2462,7 @@ function frameBody(now: number): void {
 
   // Everyone else.
   section('traffic');
-  traffic.update(dt, vehicles, world, simX, simZ, viewForTraffic());
+  forEachBulkStep(timing, (d) => traffic.update(d, vehicles, world, simX, simZ, viewForTraffic()));
   section('vehicles');
   updateMulchSlicks(dt, vehicles);
   stepCoasting(vehicles, dt, world);
@@ -2338,7 +2474,8 @@ function frameBody(now: number): void {
   // The vehicles moved again above (bumps, knocks, the body's suspension heave): keep the player's gnome in its seat.
   if (player.vehicle) player.reseat?.();
   section('npcs');
-  npcs.update(dt, world, simX, simZ, vehicles);
+  forEachBulkStep(timing, (d) => npcs.update(d, world, simX, simZ, vehicles));
+  talkersRunOver(dt);
   section('police');
 
   const b = world.base;
@@ -2460,6 +2597,7 @@ function frameBody(now: number): void {
   skate.update(dt, rawInp);
   rootwell.update(dt);
   countryside.update(dt);
+  glenLife.update?.(dt, performance.now() / 1000);
   societies?.update(dt);
   dewdrop.update(dt);
   worldChanges.update(dt);
@@ -2492,6 +2630,7 @@ function frameBody(now: number): void {
   ambientGnomes.update(dt, simX, simZ);
   // E30: Pardonlin's life, sound and activities (each does nothing while the player is far from town).
   plResidents.update(dt, simX, simZ);
+  shopLife.update(dt, simX, simZ);
   plLife.update(dt, simX, simZ, atmosphere?.nightFactor() ?? 0);
   plSound.update(dt, simX, simZ, atmosphere?.nightFactor() ?? 0, !!currentInterior());
   living.update(dt, simX, simZ, !player.vehicle, atmosphere?.nightFactor() ?? 0, !!currentInterior());
@@ -2616,6 +2755,8 @@ function frameBody(now: number): void {
 
   section('atmosphere');
   atmosphere?.update(dt, simX, simZ, biome, player.airborne || !!v?.spec.flies);
+  shopFronts.update(atmosphere?.nightFactor() ?? 0);
+  underglowLights?.update(vehicles, camera.position.x, camera.position.z, atmosphere?.nightFactor() ?? 0, quality.tier, performance.now() / 1000);
   weatherFrame(dt, simX, simZ, !interiorHome && !stageHome);
   const nightF = atmosphere?.nightFactor() ?? 0;
   setTowerNight(nightF);
@@ -2747,7 +2888,7 @@ function frameBody(now: number): void {
   // Hide our own gnome while first person is on, and restore only what we hid.
   if (fp && !fpHid && player.model.object.visible) { player.model.object.visible = false; fpHid = true; }
   else if (!fp && fpHid) { if (deathT <= 0) player.model.object.visible = true; fpHid = false; }
-  chase.update(dt, target, v ? v.yaw : player.yaw, mode, inp, world, { boost: !!v?.boostActive, airborne: stuntRes.airborne, eye: fp ? eyePos : undefined, size: v ? vehicleFrame(v.object, v.spec.radius) : undefined });
+  chase.update(timing.camDt, target, v ? v.yaw : player.yaw, mode, inp, world, { boost: !!v?.boostActive, airborne: stuntRes.airborne, eye: fp ? eyePos : undefined, size: v ? vehicleFrame(v.object, v.spec.radius) : undefined });
   // The birding scope takes the camera to the gnome's eye; the chase camera follows its aim so the view stays when it comes down.
   const scopeAim = birding.applyCamera(dt);
   // Golf: the address view behind the ball and the camera that follows a shot (golf/view.ts).
@@ -3015,7 +3156,10 @@ if (startParams.has('herd')) {
     .some((k) => startParams.has(k));
   let introSeen = false;
   try { const v = localStorage.getItem('gta-intro-seen-v1'); introSeen = v === '1' || v === '2'; } catch { introSeen = false; }
-  const saved = !devStart && introSeen ? validatePosition(readPosition(), {
+  // Read once, before the first writePosition below overwrites `t`: the gap since the last play (null: fresh save or dev start).
+  const prior = readPosition();
+  setupGapHours = !devStart && introSeen ? gapHoursSince(prior?.t) : null;
+  const saved = !devStart && introSeen ? validatePosition(prior, {
     half: WORLD_HALF,
     isWater: (x, z) => !!terrain.waterAt(x, z),
     interiorExists: (id) => !!interiorById(id),
@@ -3111,7 +3255,7 @@ if (decorParam) setTimeout(() => decor.open(decorParam === 'shop' || decorParam 
 if (startParams.has('gunshop')) {
   player.respawn(199, -30, Math.PI / 2);
   chase.yaw = Math.PI / 2;
-  setTimeout(() => gunStore.interact(player), 1200);
+  setTimeout(() => gunStore.openAtCounter(), 1200);
 }
 if (startParams.get(TESSIE.devParam) === 'surface') setTimeout(() => tessieWorld.demoSurface(player.x, player.z), 2500);
 
@@ -3120,9 +3264,15 @@ const sceneId = startParams.get('cutscene');
 if (sceneId) {
   const script = SCENES[sceneId];
   if (script) {
-    setTimeout(() => cutscene.play({ kind: 'script', script }, () => hud.toast(`Scene "${sceneId}" done`, 3000), {
+    const playIt = (): void => cutscene.play({ kind: 'script', script }, () => hud.toast(`Scene "${sceneId}" done`, 3000), {
       onTrigger: (n, a) => { window.dispatchEvent(new CustomEvent('gta:cutscene-trigger', { detail: { name: n, arg: a, quest: null } })); },
-    }), 1500);
+    });
+    // Dev: &setup=<hours> pretends the last play was that many hours ago, so the returning-player setup shows first.
+    const fakeGap = Number(startParams.get('setup'));
+    if (startParams.has('setup') && Number.isFinite(fakeGap)) {
+      const demoGate = createSetupGate({ gapHours: () => fakeGap, optionOn: () => true, finishedQuestThisSession: () => false, placeAt: setupPlaceAt });
+      setTimeout(() => demoGate.before({ script, lastTime: 'Pip found the key.' }, (s, done) => cutscene.play({ kind: 'script', script: s }, done), playIt), 1500);
+    } else setTimeout(playIt, 1500);
   } else {
     hud.toast(`No scene "${sceneId}". Scenes: ${Object.keys(SCENES).join(', ') || 'none yet'}`, 8000);
   }
@@ -3199,6 +3349,8 @@ if (new URLSearchParams(location.search).has('debug')) {
     // Garage (the Handling modal in garages.ts and the Pay 'n' Glaze Handling tab use it too): read or change a vehicle model's setup knobs, then the driven chassis is rebuilt to feel it. Mode: setMode('arcade' | 'casual' | ...).
     garage: { get: getSetup, set: (k: VehicleKind, patch: Record<string, number>) => { const r = setSetup(k, patch); refreshDriving(); return r; }, reset: (k: VehicleKind) => { const r = resetSetup(k); refreshDriving(); return r; } },
     setMode: (id: string) => { setTune(id); refreshDriving(); return getTune().id; },
+    // Mount (mount.ts): getIn(v) starts the climb into a vehicle, getOut() the climb down out of the driven one, for scripted shots.
+    getIn, getOut,
     damageVehicle, repairVehicle, repaintVehicle, spawn: (k: VehicleKind, x: number, z: number, yaw: number) => { const nv = createVehicle(scene, k, x, z, yaw, 0xd8342c); vehicles.push(nv); shareVehicle(nv); return nv; }, fleet, lockup, phone, player, vehicles, traffic, npcs, watch, world, chase, hud, weapons, aim, muzzle, radio, economy, easterEggs, garages, vibeNpcs, quests, worldEvents, tessie: tessieWorld, taxi, route: () => route, cutscene, scenes: SCENES,
     // World sound (src/sound/): live voice counts, and playAt for scripted checks.
     sound: { stats: soundStats, playAt },
@@ -3226,5 +3378,5 @@ if (new URLSearchParams(location.search).has('debug')) {
     // Crossover portal (src/portal/): portal.enterNow(), portal.active, portal.door, portal.prompt(heat).
     portal: gnomecinoDoor,
     // Render internals for tools/gta-perf.mjs (renderer.info, scene census).
-    renderer, scene, camera };
+    renderer, scene, camera, setLook: setVehicleLook, lights: underglowLights?.pool };
 }

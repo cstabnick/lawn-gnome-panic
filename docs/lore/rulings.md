@@ -1648,6 +1648,10 @@ Mabel sends newcomers to them.
 
 ## R-283
 
+**Question:** What is the village in Loch Moss's south glen called, who lives there, and where does it stand on the HOA's drainage plan (W3-3)?
+**Ruling:** It is Eelwick: five houses, a jetty and a green off the coil road, with five named residents (Grate Bellowes, Ottoline Sprat, Nettle Skein, Wilmot Dunlin, Barb Wrasse). Every house signed the HOA dredger petition against the drainage plan, and the village holds a small midsummer Reed-Cutting. Its goose, its tangled line and the "resting" stone heron are running jokes: the pond-liner truth stays a hint and is never said.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-05.
+**Why:** Loch Moss had no village (audit WF-1); recorded so later games reuse the names consistently.
 **Question:** Does the Yard's loud tone hold in the Far Beds (Homeward Gnome)?
 **Ruling:** No. The Far Beds are a quiet corner of the Yard: the loud tone holds in town, but out here it is quiet and the mowers are far away. Gnomes still chip and never bleed, and the Tall Ones are never seen (the downspout and water butt are their traces).
 **Applies to:** the-yard, homeward-gnome.  **Date:** 2026-12-05.

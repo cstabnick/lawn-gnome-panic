@@ -175,10 +175,40 @@ export const SIM_AIR = {
   landingSettle: 0.35,
 };
 
-/** Extra pull while airborne, and the short settle after a jump lands (SIM_AIR). */
+/**
+ * Ground-following at a grade break (W4-4). A chassis that rolls over a crest or the foot of a slope at 8 m/s leaves the
+ * ground by a few centimetres: that is a bump in the road, not a jump, and it must not fly off the slope and slam back down.
+ * While the body is within `maxGap` of the ground and its vertical speed differs from the ground's by less than `maxRel`,
+ * the vertical speed is eased toward the ground's at `rate` per second, on every frame, not only once a wheel has left the
+ * ground (that was too late: the wheels lift while the body still carries the old grade's climb rate). The ground's rate is
+ * the mean of the grades under the two axles (read over +-`probe` m along the heading) times the ground speed. A ramp jump
+ * leaves the ground faster than `maxRel`, so it is untouched. With all four wheels on the ground the window is the tighter
+ * `maxRelGrounded`: a stunt ramp's lip drops away under the car, and the hug must not pull the launch speed down to the
+ * ground's before the wheels leave (a grade break's mismatch is well under it).
+ */
+export const SIM_HUG = { maxGap: 0.45, maxRel: 3, rate: 18, probe: 0.3, maxRelGrounded: 1 };
+
+/** Extra pull while airborne, and the short settle after a jump lands (SIM_AIR, SIM_HUG). */
 function applyAir(sd: SimDrive, dt: number): void {
   const body = sd.ctrl.body;
   const wheels = sd.ctrl.telemetry.groundedWheels;
+  if (!terrainFlat()) {
+    const g = groundAt(body.pos.x, body.pos.z, body.pos.y);
+    if (body.pos.y - g < SIM_HUG.maxGap) {
+      // The ground's rise rate under the body is the mean of the grades under its two axles times its ground speed (a rigid body
+      // on a grade break rises at half the new grade while only the front axle is on it), not the grade 0.1 s ahead of the centre.
+      const hs = Math.hypot(body.vel.x, body.vel.z);
+      let groundVy = 0;
+      if (hs > 0.5) {
+        const hx = body.vel.x / hs, hz = body.vel.z / hs;
+        const half = sd.ctrl.cfg.chassis.wheelbaseM / 2;
+        const grade = (cx: number, cz: number): number =>
+          (groundAt(cx + hx * SIM_HUG.probe, cz + hz * SIM_HUG.probe, body.pos.y) - groundAt(cx - hx * SIM_HUG.probe, cz - hz * SIM_HUG.probe, body.pos.y)) / (2 * SIM_HUG.probe);
+        groundVy = hs * (grade(body.pos.x + hx * half, body.pos.z + hz * half) + grade(body.pos.x - hx * half, body.pos.z - hz * half)) / 2;
+      }
+      if (Math.abs(body.vel.y - groundVy) < (wheels >= 4 ? SIM_HUG.maxRelGrounded : SIM_HUG.maxRel)) body.vel.y += (groundVy - body.vel.y) * Math.min(1, SIM_HUG.rate * dt);
+    }
+  }
   if (wheels === 0) {
     body.vel.y -= SIM_AIR.airGravity * dt;
     sd.airT = (sd.airT ?? 0) + dt;

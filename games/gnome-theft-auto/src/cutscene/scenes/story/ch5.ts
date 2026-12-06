@@ -49,6 +49,12 @@ const PIPT = coverage('tansy', 'pip', -1);
  */
 export const EVEN_CUT_INTRO: SceneScript = {
   id: 'even-cut-intro',
+  // W4-10e: Tansy waits at the crossing, just north of the downtown box, so the derived place lost the district.
+  setup: {
+    place: 'Downtown Turfton. The crossing.',
+    shot: { kind: 'dolly', from: [2.6, 6, -113], to: [2.6, 4, -109], look: [2.6, 1.2, -99.2], s: 3.6 },
+    card: 'Tansy Clayfoot, Boss of Side-Valve Salvage.',
+  },
   stage: { kind: 'world' },
   music: 'villain',
   ambience: 'street',

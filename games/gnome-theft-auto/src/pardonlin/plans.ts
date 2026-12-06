@@ -2,6 +2,8 @@
 // FX09 adds two passes that span districts: the Thymes' quays (districts/thymes.ts, whose pieces go to the district
 // each one stands in) and the lanes cut through the blocks (districts/lanes.ts, after every row is placed).
 import type { AmbientGnomeDef } from '../ambientGnomes';
+import { addShopRacks, applyFill, type FillPiece } from './fill';
+import { FILL_PIECES } from './fill.data';
 import { planGardens } from './districts/gardens';
 import { addLanes } from './districts/lanes';
 import { planLeftBank } from './districts/leftBank';
@@ -9,6 +11,7 @@ import { planOldTown } from './districts/oldTown';
 import { planTeacupQuays } from './districts/teacupQuays';
 import { planThymes } from './districts/thymes';
 import { talkResidents } from './talk';
+import { varyHandTree } from '../trees/handPlaced';
 import { districtAt } from './layout';
 import type { DistrictPlan, Vignette } from './plan';
 import { QUEUE_RESIDENTS } from './queues';
@@ -32,12 +35,22 @@ export function distribute(extra: Omit<DistrictPlan, 'id'>, into: DistrictPlan[]
   into[0]?.ground.push(...extra.ground);
 }
 
-export function pardonlinPlans(): DistrictPlan[] {
-  if (plans) return plans;
+/** The town's plans with the shop racks and the given planting (generateFill reads the plans made with none). */
+export function buildTown(fill: readonly FillPiece[]): DistrictPlan[] {
   const list = [planOldTown(), planTeacupQuays(), planLeftBank(), planGardens()];
   distribute(planThymes(), list);
   addLanes(list);
-  plans = list;
+  addShopRacks(list);
+  applyFill(list, fill);
+  return list;
+}
+
+export function pardonlinPlans(): DistrictPlan[] {
+  if (!plans) {
+    plans = buildTown(FILL_PIECES);
+    // W4-21: the street planes get a height by position hash (no tree moves; the colliders stay the trunks').
+    for (const plan of plans) plan.props = plan.props.map((p) => varyHandTree('pardonlin', p));
+  }
   return plans;
 }
 

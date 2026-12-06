@@ -241,6 +241,8 @@ export function installCampusLife(deps: JobsDeps): RootwellPart {
   if (getPrefab('reel-mower')) {
     const mower = buildPrefab('reel-mower', { lights: false });
     mower.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+    // W4-1: placed behind the groundsman at once, not left at (0, 0) until the player first comes to the campus.
+    mower.position.set(groundsman.x, g(groundsman.x, groundsman.z), groundsman.z - 1.1);
     scene.add(mower);
     registerCull(mower, 'prop');
     groundsman.towed = mower;
@@ -258,7 +260,7 @@ export function installCampusLife(deps: JobsDeps): RootwellPart {
   registerCull(a.object, 'gnome');
   registerCull(b.object, 'gnome');
   const plane = getPrefab('paper-plane') ? buildPrefab('paper-plane', { lights: false }) : null;
-  if (plane) { scene.add(plane); registerCull(plane, 'prop'); }
+  if (plane) { plane.position.set(PLANE_A.x, g(PLANE_A.x, PLANE_A.z) + 1.1, PLANE_A.z); scene.add(plane); registerCull(plane, 'prop'); } // W4-1: not at (0, 0)
   let throwT = 0;
   const toward = (p: { x: number; z: number }, q: { x: number; z: number }): number => Math.atan2(q.x - p.x, q.z - p.z);
   const poseThrowers = (dt: number): void => {

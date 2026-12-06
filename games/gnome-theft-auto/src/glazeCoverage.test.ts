@@ -7,7 +7,7 @@ import { defaultLoadout, normalizeLoadout } from '@lawn/glaze';
 import { DEALERS } from './dealers/config';
 import { VEHICLES } from './config';
 import { GLAZE_KINDS, glazeStorageForTest, isGlazeKind, ownedLoadout, saveOwnedLoadout } from './glazeStore';
-import { NO_RIG_PANELS, glazePanelsFor } from './glazePanels';
+import { glazePanelsFor } from './glazePanels';
 import { createVehicle, removeVehicle } from './vehicles';
 import type { VehicleKind } from './types';
 
@@ -24,15 +24,15 @@ describe('Pay n Glaze coverage (G7#3)', () => {
   });
 
   it('a dressed model gets every tab; an undressed ground model gets Repair only', () => {
-    const all = glazePanelsFor('ride-on').map((p) => p.id);
+    const all = glazePanelsFor(VEHICLES['ride-on']).map((p) => p.id);
     expect(all).toEqual(expect.arrayContaining(['paint', 'wheels', 'lights', 'body', 'trim', 'repair']));
-    for (const kind of GLAZE_KINDS) expect(glazePanelsFor(kind).length, kind).toBeGreaterThan(NO_RIG_PANELS.length);
+    for (const kind of GLAZE_KINDS) expect(glazePanelsFor(VEHICLES[kind]).length, kind).toBeGreaterThan(1);
     const undressed = (Object.keys(VEHICLES) as VehicleKind[]).filter((k) => {
       const s = VEHICLES[k];
       return !s.flies && !s.boat && !s.air && !isGlazeKind(k);
     });
     expect(undressed).toContain('taxi');
-    for (const kind of undressed) expect(glazePanelsFor(kind).map((p) => p.id), kind).toEqual([...NO_RIG_PANELS]);
+    for (const kind of undressed) expect(glazePanelsFor(VEHICLES[kind]).map((p) => p.id), kind).toEqual(['repair']);
   });
 
   it('every dressed model gets a rig when built', () => {

@@ -12,6 +12,10 @@ import { trackBeam } from '../questMarkerPrefs';
 import type { Blip, Npc, World } from '../types';
 import { GIVERS, QUESTS } from './defs';
 import { SCENES } from '../cutscene/scenes';
+import type { SceneScript } from '../cutscene/script';
+import { legacyDialogueScript } from '../cutscene/legacy';
+import type { SetupInfo } from '../setup/prelude';
+import { previouslyLine } from './story/previously';
 import { interiorById, interiorToWorld } from '../interiors/registry';
 import { currentInterior } from '../interiors/runtime';
 import { airDropRun, bossCombineRun, choiceRun, surviveDerbyRun } from './objectivesAction';
@@ -330,13 +334,16 @@ const visitRun = (obj: Extract<ObjectiveDef, { kind: 'visit' }>, deps: QuestDeps
         if (obj.scene && !script) console.warn(`[cutscene] visit: unknown scene ${obj.scene}`);
         if (script && !deps.cutscene.active) {
           arriving = true;
-          deps.cutscene.play({ kind: 'script', script }, () => {
+          const arrive = (): void => deps.cutscene.play({ kind: 'script', script }, () => {
             arriving = false;
             reached = true;
             if (obj.heatOnEnter) deps.watch?.addHeat(obj.heatOnEnter);
             if (obj.toastOnEnter) say(obj.toastOnEnter);
             changed();
           }, { onTrigger: (name, arg) => window.dispatchEvent(new CustomEvent('gta:cutscene-trigger', { detail: { name, arg, quest: null } })) });
+          // W4-10e: a returning player gets the setup before an arrival scene too (once per session, skippable).
+          if (deps.setupGate) deps.setupGate.before({ script }, (s, done) => deps.cutscene.play({ kind: 'script', script: s }, done), arrive);
+          else arrive();
           return;
         }
         reached = true;
@@ -715,15 +722,42 @@ export function createQuests(
     return questList.find((n) => n.continues && n.prereq === q.id && isQuestAvailable(n, saves));
   }
 
+  /** The setup-gate info for any request kind: a script as is, a legacy dialogue or contract through a stand-in script. */
+  function setupInfoFor(q: QuestDef, req: CutsceneRequest, withLastTime: boolean): SetupInfo | null {
+    const g = giversMap[q.giver];
+    const at: [number, number] | undefined = g ? [g.x, g.z] : undefined;
+    const lastTime = withLastTime ? previouslyLine(q, saves) : undefined;
+    if (req.kind === 'script') return { script: req.script, lastTime };
+    if (req.kind === 'dialogue') {
+      return { script: legacyDialogueScript({ room: req.room, lines: req.lines, titleCard: req.titleCard }), lastTime, at, speaker: req.lines[0]?.speaker, tier: 5 };
+    }
+    return { script: { id: 'contract-' + q.id, stage: { kind: 'room', room: req.room }, steps: [] }, lastTime, at, speaker: g?.name, tier: 4 };
+  }
+
+  /** W4-10e: plays `script` after the returning-player setup (once per session, skippable) when the gate says so. */
+  function playWithSetup(script: SceneScript, q: QuestDef | undefined, after: () => void, onTrigger?: (name: string, arg?: unknown) => void): void {
+    const go = (): void => deps.cutscene.play({ kind: 'script', script }, after, onTrigger ? { onTrigger } : undefined);
+    if (deps.setupGate && !deps.cutscene.active) {
+      deps.setupGate.before({ script, lastTime: q ? previouslyLine(q, saves) : undefined }, (s, done) => deps.cutscene.play({ kind: 'script', script: s }, done), go);
+    } else go();
+  }
+
   /** G12#1: start a `continues` part in place: its intro where the player stands, then activate it (no giver walk). */
   function startContinuation(next: QuestDef): void {
     const req = requestFor(next);
-    deps.cutscene.play(req, () => {
+    const done = (): void => {
       if (activeId !== null || !isQuestAvailable(next, saves)) return;
       activate(next);
       deps.hud.banner('NEW CONTRACT', 3000);
       deps.play('whistle');
-    }, { onTrigger: triggerFor(next) });
+    };
+    if (req.kind === 'script') playWithSetup(req.script, next, done, triggerFor(next));
+    else {
+      const go = (): void => deps.cutscene.play(req, done, { onTrigger: triggerFor(next) });
+      const info = setupInfoFor(next, req, true);
+      if (info && deps.setupGate && !deps.cutscene.active) deps.setupGate.before(info, (s, d) => deps.cutscene.play({ kind: 'script', script: s }, d), go);
+      else go();
+    }
   }
 
   /** Plays a quest's mid-quest scene (a SCENES id), then `after`; straight to `after` when there is none. */
@@ -734,7 +768,7 @@ export function createQuests(
       after();
       return;
     }
-    deps.cutscene.play({ kind: 'script', script }, after, { onTrigger: triggerFor(q) });
+    playWithSetup(script, q, after, triggerFor(q));
   }
 
   /** The completion payout: acorns, debt, bulletin, banner and toast. */
@@ -769,8 +803,13 @@ export function createQuests(
     const outro = outroSpec ? specRequest(q, outroSpec) : null;
     if (outro && !deps.cutscene.active) {
       deps.hud.setObjective(null);
-      deps.cutscene.play(outro, announce, { onTrigger: triggerFor(q) });
+      const go = (): void => deps.cutscene.play(outro, announce, { onTrigger: triggerFor(q) });
+      const info = deps.setupGate ? setupInfoFor(q, outro, false) : null;
+      if (info && deps.setupGate) deps.setupGate.before(info, (s, d) => deps.cutscene.play({ kind: 'script', script: s }, d), go);
+      else go();
+      deps.onQuestFinished?.(q);
     } else {
+      deps.onQuestFinished?.(q);
       announce();
     }
   }
@@ -985,13 +1024,18 @@ export function createQuests(
         return true;
       }
       const req = requestFor(next);
-      deps.cutscene.play(req, () => {
+      const playIntro = (): void => deps.cutscene.play(req, () => {
         // A real-world scene leaves the player where its player actor ended; a room scene puts them at the door.
         if (!(req.kind === 'script' && req.script.stage.kind === 'world')) deps.placePlayer(g.exit.x, g.exit.z, g.exit.yaw);
         activate(next);
         deps.hud.banner('NEW CONTRACT', 3000);
         deps.play('whistle');
       }, { onTrigger: triggerFor(next) });
+      // W4-10b: a returning player gets a short place-and-who setup first (never twice a session, skippable).
+      const info = setupInfoFor(next, req, true);
+      if (info && deps.setupGate && !deps.cutscene.active) {
+        deps.setupGate.before(info, (s, done) => deps.cutscene.play({ kind: 'script', script: s }, done), playIntro);
+      } else playIntro();
       return true;
     },
 

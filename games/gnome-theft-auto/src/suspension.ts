@@ -14,6 +14,8 @@ export interface SuspensionBody {
   lastSpeed: number;
   lastGroundY: number;
   lastYaw: number;
+  /** Slow average of the ground's climb rate (m/s): a steady slope is not a bump, only a change in the climb is. */
+  climbRate: number;
 }
 
 export interface SuspensionInput {
@@ -36,7 +38,7 @@ const SUBSTEP = 1 / 120;
 export function createSuspension(): SuspensionBody {
   return {
     heave: 0, vHeave: 0, pitch: 0, vPitch: 0, roll: 0, vRoll: 0,
-    lastSpeed: NaN, lastGroundY: NaN, lastYaw: NaN,
+    lastSpeed: NaN, lastGroundY: NaN, lastYaw: NaN, climbRate: 0,
   };
 }
 
@@ -82,7 +84,11 @@ export function stepSuspension(b: SuspensionBody, input: SuspensionInput, out: S
     // Airborne, the speed, turn and ground terms are off and the body springs back to rest.
     const targetPitch = grounded ? clampTo(accel * SUSPENSION.accelToPitch, SUSPENSION.maxPitch) : 0;
     const targetRoll = grounded ? clampTo(yawRate * speed * SUSPENSION.latToRoll, SUSPENSION.maxRoll) : 0;
-    if (grounded) b.vHeave += (-dy * SUSPENSION.bumpToHeave / dt) * 0.02;
+    // Only the part of the climb above its slow average pushes the body: a constant grade (W4-4) would otherwise squat the
+    // body uphill and lift it downhill by a centimetre or two for as long as the slope lasts.
+    const climb = dy / dt;
+    b.climbRate += (climb - b.climbRate) * Math.min(1, dt / SUSPENSION.climbSettle);
+    if (grounded) b.vHeave += (-(climb - b.climbRate) * SUSPENSION.bumpToHeave) * 0.02;
     const targetHeave = clampTo(SUSPENSION.hopLift * Math.max(0, Math.min(1, finite(input.hop))), SUSPENSION.maxHeave);
 
     const dtc = Math.min(dt, MAX_DT);

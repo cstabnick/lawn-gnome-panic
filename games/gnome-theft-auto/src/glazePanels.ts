@@ -1,6 +1,6 @@
-// The Pay 'n' Glaze tab registry: which panels the shop shows, in what order, for which vehicle model.
+// The Pay 'n' Glaze tab registry: which panels the shop shows, in what order, for which vehicle (by its customize tags).
 // Extension point: a new tab (e.g. boat or plane tuning) is a Panel (glazeUi.ts) plus one registerGlazePanel call; the shop
-// (glazeShop.ts) asks glazePanelsFor(kind) on every open and builds only those tabs. Panel.appliesTo limits a tab to some models.
+// (glazeShop.ts) asks glazePanelsFor(spec) on every open and builds only those tabs. Panel.tags names what a tab sells; the vehicle's own `customize` tags decide.
 import type { Panel } from './glazeUi';
 import { paintPanel } from './glazePanelPaint';
 import { wheelsPanel } from './glazePanelWheels';
@@ -8,8 +8,8 @@ import { lightsPanel } from './glazePanelLights';
 import { bodyPanel } from './glazePanelBody';
 import { trimPanel } from './glazePanelTrim';
 import { repairPanel } from './glazePanelRepair';
-import { isGlazeKind } from './glazeStore';
-import type { VehicleKind } from './types';
+import { customizationsFor } from './glaze/tags';
+import type { VehicleSpec } from './types';
 
 const registry: { panel: Panel; order: number }[] = [];
 
@@ -21,16 +21,10 @@ export function registerGlazePanel(panel: Panel, order = 100): void {
   registry.sort((a, b) => a.order - b.order);
 }
 
-/** The only tabs a ground model with no rig (not in GLAZE_KINDS: the taxi, the job trucks) gets: it cannot show fitted parts or paint (G7#3). */
-export const NO_RIG_PANELS: readonly string[] = ['repair'];
-
-/** The tabs for this vehicle model, in order (a panel without appliesTo shows for every model). A model Pay 'n' Glaze does not dress gets NO_RIG_PANELS only. */
-export function glazePanelsFor(kind: VehicleKind): Panel[] {
-  const rigged = isGlazeKind(kind);
-  return registry
-    .filter((r) => rigged || NO_RIG_PANELS.includes(r.panel.id))
-    .filter((r) => !r.panel.appliesTo || r.panel.appliesTo(kind))
-    .map((r) => r.panel);
+/** The tabs for this vehicle, in order: a tab shows when the vehicle offers at least one of the tags it sells (glaze/tags.ts customizationsFor). */
+export function glazePanelsFor(spec: Pick<VehicleSpec, 'customize'>): Panel[] {
+  const panelIds = new Set(customizationsFor(spec).map((o) => o.panel));
+  return registry.filter((r) => panelIds.has(r.panel.id)).map((r) => r.panel);
 }
 
 registerGlazePanel(paintPanel, 10);

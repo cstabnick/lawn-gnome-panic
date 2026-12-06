@@ -73,7 +73,7 @@ export const STAGES: readonly Stage[] = [
     ],
     cameras: [
       cam('wide', [136, 3.0, 1148], [148, 1.0, 1168], 'establishing: the hut, the board, the chair and the water beyond', 54),
-      cam('behind', [147, 2.2, 1158], [148, 0.6, 1192], 'from behind the chair out over the two of them to the sea', 46),
+      cam('behind', [147, 3.4, 1158], [148, 1.2, 1184], 'from behind the chair out over the two of them to the sea', 46),
     ],
     walks: [],
     vehicles: [],

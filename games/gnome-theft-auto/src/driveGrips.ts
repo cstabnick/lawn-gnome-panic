@@ -87,9 +87,11 @@ const CONE_VAN_WHEEL: Vec3 = [0.18, 0.64, 0.54];
 const HATCH_WHEEL: Vec3 = [0.15, 0.45, 0.04];
 const HATCH_WHEEL_FROM: Vec3 = [0.15, 0.42, 0.1];
 /** Crepe Van: a small wheel in the glass cab, above the nose block (top y 0.42). */
-const CREPE_WHEEL: Vec3 = [0.18, 0.52, 0.56];
+const CREPE_WHEEL: Vec3 = [0.18, 0.52, 0.643]; // W4-12 vans: seat moved +0.2 world, wheel +0.15
 /** Bin Lorry and Watering-Can Pumper (same cab): a small wheel in the glass above the solid cab block (top y 0.57). */
 const LORRY_WHEEL: Vec3 = [0.17, 0.64, 0.7];
+/** Bin Lorry only: its seat moved back from the glass (W4-12 vans, +0.3 world), so its wheel went forward 0.25 world (0.139 prefab). */
+const BIN_LORRY_WHEEL: Vec3 = [0.17, 0.64, 0.839];
 /** Turfton Taxi (scale 2.2): a wheel in the cabin box, in front of the driver's (+x) seat. */
 const TAXI_WHEEL: Vec3 = [0.2, 0.54, 0.04];
 /** HOA Van (scale 1.8): a wheel in the cab cowl, behind the windshield. */
@@ -235,10 +237,10 @@ export const DRIVE_CONTROLS: Readonly<Partial<Record<VehicleKind, DriveControl>>
     },
   },
   'bin-lorry': {
-    control: 'wheel', pivot: 'steer', grips: pair(LORRY_WHEEL, 0.06), axis: ringAxis(120), lock: 0.7,
+    control: 'wheel', pivot: 'steer', grips: pair(BIN_LORRY_WHEEL, 0.06), axis: ringAxis(120), lock: 0.7,
     variant: {
-      dropParts: [], wheelAt: LORRY_WHEEL, columnBase: [LORRY_WHEEL[0], 0.57, LORRY_WHEEL[2] + 0.04],
-      addParts: [{ s: 'ring', d: [0.06, 0.01], rot: [-60, 0, 0], at: LORRY_WHEEL, c: 'black', seg: 10 }, spoke(LORRY_WHEEL, 0.058, -60, 0.01)],
+      dropParts: [], wheelAt: BIN_LORRY_WHEEL, columnBase: [BIN_LORRY_WHEEL[0], 0.57, BIN_LORRY_WHEEL[2] + 0.04],
+      addParts: [{ s: 'ring', d: [0.06, 0.01], rot: [-60, 0, 0], at: BIN_LORRY_WHEEL, c: 'black', seg: 10 }, spoke(BIN_LORRY_WHEEL, 0.058, -60, 0.01)],
     },
   },
   'fire-engine': {

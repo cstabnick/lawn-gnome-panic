@@ -3,12 +3,15 @@
 import { prefabIconElement } from '@lawn/prefabs';
 import { BRANDS } from './brands';
 import { GUNS, GUN_ORDER } from './config';
-import { GLAZE_CSS, optionGrid, sectionLabel } from './glazeUi';
+import { AMMU_THEME, ammuSheetCss } from './gunShopTheme';
 import {
   AIM, MOD_SLOTS, SLOT_ICONS, SLOT_NAMES, getMod, loadoutCost, loadoutIds, moddedGun, modsFor, slotsFor,
   type GunLoadout, type ModdedGun, type ModSlot,
 } from './gunMods';
 import { buyMods, fitLoadout, fittedLoadout, ownedMods } from './gunModStore';
+import { ammuPurchase, quipFor, quipToast } from './shops/quips';
+import { staffOf } from './shops/staff';
+import type { ShopId } from './shops/types';
 import type { GunKind, Hud, Sfx } from './types';
 
 export interface GunFit {
@@ -48,6 +51,8 @@ export interface GunShopOptions {
   orderFee?: number;
   /** The price-line name of that fee, e.g. 'Pigeon-Drop delivery'. */
   feeLabel?: string;
+  /** The shop whose staff quip on a purchase or a declined one (W4-8). Absent = the plain toasts (the Pocket Kit). */
+  quipShop?: ShopId;
 }
 
 export interface GunShop {
@@ -60,25 +65,12 @@ export interface GunShop {
 
 const DEFAULT_ROOT_ID = 'gta-ammu';
 
-/** Overrides on top of the glaze sheet CSS (which is re-scoped under #gta-ammu). */
-const AMMU_CSS = `
-#gta-ammu .gz-tab.active,#gta-ammu .gz-btn-buy{background:#ff7a1a;color:#1a1008;border-color:#ff7a1a;}
-#gta-ammu .gz-title{color:#ff7a1a;}
-#gta-ammu .am-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:12px;margin-bottom:8px;}
-#gta-ammu .am-row{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0;}
-#gta-ammu .am-lab{opacity:0.8;white-space:nowrap;}
-#gta-ammu .am-val{white-space:nowrap;}
-#gta-ammu .am-up{color:#7be08a;margin-left:4px;}
-#gta-ammu .am-down{color:#ff7a7a;margin-left:4px;}
-@media (max-width:420px){#gta-ammu .am-stats{grid-template-columns:1fr;}}
-`;
-
 function injectStyle(rootId: string): void {
   const styleId = `${rootId}-style`;
   if (document.getElementById(styleId)) return;
   const style = document.createElement('style');
   style.id = styleId;
-  style.textContent = GLAZE_CSS.split('#gta-glaze').join(`#${rootId}`) + AMMU_CSS.split('#gta-ammu').join(`#${rootId}`);
+  style.textContent = ammuSheetCss(rootId);
   document.head.appendChild(style);
 }
 
@@ -115,7 +107,7 @@ function thumbFor(id: string, slot: ModSlot): HTMLElement | null {
   if (mod.prefab) return prefabIconElement(mod.prefab, SLOT_ICONS[slot], 40);
   if (mod.finish) {
     const chip = document.createElement('span');
-    chip.style.cssText = `display:inline-block;width:40px;height:40px;border-radius:8px;background:#${mod.finish.color.toString(16).padStart(6, '0')};`;
+    chip.style.cssText = `display:inline-block;width:40px;height:40px;border-radius:2px;background:#${mod.finish.color.toString(16).padStart(6, '0')};`;
     return chip;
   }
   return null;
@@ -140,79 +132,86 @@ export function createGunShop(ui: HTMLElement, hud: Hud, deps: GunShopDeps, opts
   root.id = rootId;
 
   const frame = document.createElement('div');
-  frame.className = 'gz-frame';
+  frame.className = 'am-sheet';
   frame.style.display = 'none';
   frame.setAttribute('role', 'dialog');
   frame.setAttribute('aria-modal', 'true');
   frame.setAttribute('aria-label', `${shopName} gun mods`);
 
-  // Head
-  const head = document.createElement('div');
-  head.className = 'gz-head';
-  const titleWrap = document.createElement('div');
-  const title = document.createElement('h2');
-  title.className = 'gz-title';
-  title.textContent = shopName;
-  const slogan = document.createElement('div');
-  slogan.style.cssText = 'font-size:12px;opacity:0.78;margin-top:2px;';
-  slogan.textContent = opts.slogan ?? BRANDS['ammu-gnation'].slogan;
-  titleWrap.append(title, slogan);
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.className = 'gz-btn gz-btn-ghost';
-  closeBtn.setAttribute('aria-label', `Close ${shopName}`);
-  closeBtn.textContent = '✕';
-  head.append(titleWrap, closeBtn);
+  const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] => {
+    const e = document.createElement(tag);
+    e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
 
-  // Weapon tabs
-  const tabsEl = document.createElement('div');
-  tabsEl.className = 'gz-tabs';
+  // Sign board: hazard-stripe header
+  const head = mk('div', 'am-sign');
+  const plate = mk('div', 'am-plate');
+  const sloganText = opts.slogan ?? BRANDS['ammu-gnation'].slogan;
+  plate.append(mk('h2', 'am-title', shopName), mk('div', 'am-slogan', sloganText));
+  const closeBtn = mk('button', 'am-close', '✕');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', `Close ${shopName}`);
+  head.append(plate, closeBtn);
+
+  // Counter: staff portrait, name and the speech line
+  const staff = opts.quipShop ? staffOf(opts.quipShop) : null;
+  const counter = mk('div', 'am-counter');
+  const quipEl = mk('div', 'am-quip');
+  const says = mk('div', 'am-says');
+  if (staff) {
+    const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
+    const portrait = mk('div', 'am-portrait');
+    portrait.style.setProperty('--hat', hex(staff.look.hat));
+    portrait.style.setProperty('--beard', hex(staff.look.beard));
+    portrait.append(mk('div', 'am-hat'), mk('div', 'am-face'), mk('div', 'am-eyes'), mk('div', 'am-beard'));
+    portrait.setAttribute('aria-hidden', 'true');
+    counter.appendChild(portrait);
+    says.append(mk('div', 'am-name', staff.name), mk('div', 'am-role', staff.role), quipEl);
+  } else {
+    says.appendChild(quipEl);
+  }
+  counter.appendChild(says);
+  const sayOpening = (): void => {
+    quipEl.textContent = staff ? `“${staff.firstLine}”` : sloganText;
+  };
+  sayOpening();
+
+  // Weapon tabs: the counter strip
+  const tabsEl = mk('div', 'am-tabs');
   const tabButtons: { kind: GunKind; btn: HTMLButtonElement }[] = [];
   for (const k of GUN_ORDER) {
-    const btn = document.createElement('button');
+    const btn = mk('button', 'am-tab');
     btn.type = 'button';
-    btn.className = 'gz-tab';
     btn.append(prefabIconElement(GUNS[k].prefab, '🔫', 22), GUNS[k].name);
     btn.addEventListener('click', () => selectGun(k));
     tabButtons.push({ kind: k, btn });
     tabsEl.appendChild(btn);
   }
 
-  // Body
-  const bodyEl = document.createElement('div');
-  bodyEl.className = 'gz-body';
+  // The wall: stats plate and mod rails (scrolls inside the sheet)
+  const bodyEl = mk('div', 'am-list');
   let statsEl: HTMLElement = document.createElement('div');
 
-  // Foot
-  const foot = document.createElement('div');
-  foot.className = 'gz-foot';
-  const priceEl = document.createElement('div');
-  priceEl.className = 'gz-price';
-  const priceLines = document.createElement('div');
-  priceLines.className = 'gz-price-lines';
-  priceLines.style.cssText = 'flex:0 0 100%;font-size:11px;opacity:0.74;line-height:1.3;';
-  const priceWrap = document.createElement('div');
-  priceWrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;';
+  // Foot: total and the three buttons, always visible
+  const foot = mk('div', 'am-foot');
+  const priceEl = mk('div', 'am-total');
+  const priceLines = mk('div', 'am-lines');
+  const priceWrap = mk('div', 'am-pricebox');
   priceWrap.append(priceEl, priceLines);
 
-  const btnRow = document.createElement('div');
-  btnRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;';
-  const testBtn = document.createElement('button');
+  const btnRow = mk('div', 'am-btns');
+  const testBtn = mk('button', 'am-test', '🔊 Test fire');
   testBtn.type = 'button';
-  testBtn.className = 'gz-btn gz-btn-ghost';
-  testBtn.textContent = '🔊 Test fire';
-  const resetBtn = document.createElement('button');
+  const resetBtn = mk('button', 'am-reset', 'Reset');
   resetBtn.type = 'button';
-  resetBtn.className = 'gz-btn gz-btn-ghost';
-  resetBtn.textContent = 'Reset';
-  const buyBtn = document.createElement('button');
+  const buyBtn = mk('button', 'am-buy', 'Buy & Fit');
   buyBtn.type = 'button';
-  buyBtn.className = 'gz-btn gz-btn-buy';
-  buyBtn.textContent = 'Buy & Fit';
   btnRow.append(testBtn, resetBtn, buyBtn);
   foot.append(priceWrap, btnRow);
 
-  frame.append(head, tabsEl, bodyEl, foot);
+  frame.append(head, counter, tabsEl, bodyEl, foot);
   root.appendChild(frame);
   ui.appendChild(root);
 
@@ -285,40 +284,53 @@ export function createGunShop(ui: HTMLElement, hud: Hud, deps: GunShopDeps, opts
   /** Rebuild the stats and one card row per slot for the selected gun. */
   function buildBody(): void {
     bodyEl.innerHTML = '';
-    bodyEl.appendChild(sectionLabel('Stats (fitted -> new)'));
-    statsEl = document.createElement('div');
-    statsEl.className = 'am-stats';
-    bodyEl.appendChild(statsEl);
+    const spec = mk('div', 'am-spec');
+    spec.appendChild(mk('div', 'am-spec-h', 'Spec plate (fitted -> new)'));
+    statsEl = mk('div', 'am-stats');
+    spec.appendChild(statsEl);
+    bodyEl.appendChild(spec);
 
     const owned = ownedMods(gun);
     const fitted = fittedLoadout(gun);
     for (const slot of slotsFor(gun)) {
-      bodyEl.appendChild(sectionLabel(`${SLOT_ICONS[slot]} ${SLOT_NAMES[slot]}`));
+      const rail = mk('div', 'am-rail');
+      rail.appendChild(mk('div', 'am-rail-label', `${SLOT_ICONS[slot]} ${SLOT_NAMES[slot]}`));
+      const pegs = mk('div', 'am-pegs');
       const items = [
         { id: 'none', name: 'Stock', blurb: 'Nothing bolted on.', price: 0 },
         ...modsFor(gun, slot).map((m) => ({ id: m.id, name: m.name, blurb: m.blurb, price: m.price })),
       ];
-      const grid = optionGrid<string>({
-        items,
-        value: draft[slot] ?? 'none',
-        onPick(id) {
-          if (id === 'none') delete draft[slot];
-          else draft[slot] = id;
+      const cards: HTMLButtonElement[] = [];
+      const mark = (): void => {
+        items.forEach((it, i) => cards[i].setAttribute('aria-pressed', (draft[slot] ?? 'none') === it.id ? 'true' : 'false'));
+      };
+      for (const it of items) {
+        const card = mk('button', 'am-card');
+        card.type = 'button';
+        card.title = it.blurb;
+        const thumb = thumbFor(it.id, slot);
+        const tw = mk('span', 'am-thumb');
+        if (thumb) tw.appendChild(thumb);
+        const price = mk('span', 'am-card-price', it.id === 'none' ? 'Free' : `${it.price} 🌰`);
+        if (it.id !== 'none') {
+          if (fitted[slot] === it.id) { price.textContent = 'Fitted'; price.classList.add('am-mark'); }
+          else if (owned.has(it.id)) { price.textContent = 'Owned'; price.classList.add('am-mark'); }
+        }
+        card.append(tw, mk('span', 'am-card-name', it.name), price);
+        card.addEventListener('click', () => {
+          if (it.id === 'none') delete draft[slot];
+          else draft[slot] = it.id;
+          mark();
           renderStats();
           refreshPrice();
           deps.preview(gun, { ...draft });
-        },
-        thumb: (id) => thumbFor(id, slot),
-      });
-      // Owned and fitted marks go on the price line of each card (same order as items).
-      const prices = grid.el.querySelectorAll<HTMLElement>('.gz-card-price');
-      items.forEach((it, i) => {
-        const span = prices[i];
-        if (it.id === 'none' || !span) return;
-        if (fitted[slot] === it.id) span.textContent = 'Fitted';
-        else if (owned.has(it.id)) span.textContent = 'Owned';
-      });
-      bodyEl.appendChild(grid.el);
+        });
+        cards.push(card);
+        pegs.appendChild(card);
+      }
+      mark();
+      rail.appendChild(pegs);
+      bodyEl.appendChild(rail);
     }
     renderStats();
   }
@@ -340,6 +352,7 @@ export function createGunShop(ui: HTMLElement, hud: Hud, deps: GunShopDeps, opts
   function open(g: GunKind): void {
     if (opened) close();
     opened = true;
+    sayOpening();
     frame.style.display = '';
     selectGun(g);
     if (document.pointerLockElement) document.exitPointerLock();
@@ -376,7 +389,7 @@ export function createGunShop(ui: HTMLElement, hud: Hud, deps: GunShopDeps, opts
     const owned = ownedMods(gun);
     const cost = orderCost(owned, draft);
     if (cost > 0 && !deps.spend(cost, shopName)) {
-      hud.toast(`${shopName}: not enough Acorns.`);
+      hud.toast(opts.quipShop ? quipToast(staffOf(opts.quipShop).name, quipFor(opts.quipShop, null)) : `${shopName}: not enough Acorns.`);
       deps.play('alarm');
       return;
     }
@@ -385,7 +398,13 @@ export function createGunShop(ui: HTMLElement, hud: Hud, deps: GunShopDeps, opts
     buyMods(gun, bought);
     fitLoadout(gun, draft);
     deps.play('reload');
-    hud.toast(bought.length > 0 ? 'AMMU-GNATION: Bolted on.' : 'Fitted.');
+    const quip = opts.quipShop ? ammuPurchase(bought) : null;
+    if (opts.quipShop && quip) {
+      const line = quipFor(opts.quipShop, quip);
+      hud.toast(quipToast(staffOf(opts.quipShop).name, line));
+      quipEl.textContent = `“${line}”`;
+    }
+    else hud.toast(bought.length > 0 ? 'AMMU-GNATION: Bolted on.' : 'Fitted.');
     buildBody();
     refreshPrice();
     deps.onFit({ gun, bought, spent: cost, loadout: fittedLoadout(gun) });

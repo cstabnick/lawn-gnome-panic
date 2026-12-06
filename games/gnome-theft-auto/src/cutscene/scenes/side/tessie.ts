@@ -66,7 +66,7 @@ export const TESSIE_INTRO: SceneScript = {
     cut(DOCK.single('you', 'mcu')),
     { do: 'say', who: 'you', text: 'What are you looking at?' },
     cut(DOCK.single('driftwood', 'mcu')),
-    { do: 'say', who: 'driftwood', text: 'Hush. The loch is thinking. It\'s rude to interrupt. Saw her from the sea.' },
+    { do: 'say', who: 'driftwood', text: 'Hush. The sea is thinking. It\'s rude to interrupt. Saw her out here, not in her loch.' },
     // 3. The glimpse: picture first. A shell breaks the surface and rolls under.
     { do: 'cam', shot: { kind: 'track', pos: sea(166, 1194, 2.2), who: 'tessie', fov: 34 } },
     { do: 'spawn', id: 'tessie', at: GLIMPSE, yaw: 2.6 },

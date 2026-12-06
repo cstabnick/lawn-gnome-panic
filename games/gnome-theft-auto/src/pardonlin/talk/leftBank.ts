@@ -1065,4 +1065,34 @@ export const TALK_LEFT_BANK: readonly TalkSpot[] = [
       'A light studio, where the painter chases the sun and the sun is, frankly, bored.',
     ],
   },
+  {
+    id: 'pl-talk-left-bank-98',
+    name: 'Rémi Boulet',
+    x: -1727,
+    z: -256,
+    yaw: 0,
+    lines: [
+      'The score of the boules is disputed. The boules, wisely, take no side.',
+    ],
+  },
+  {
+    id: 'pl-talk-left-bank-99',
+    name: 'Pascaline Rayon',
+    x: -1663,
+    z: -340,
+    yaw: 3.14,
+    lines: [
+      'One careful owner, wheels extra. I am the owner. I was careful once.',
+    ],
+  },
+  {
+    id: 'pl-talk-left-bank-100',
+    name: 'Jeannot Gravier',
+    x: -1740,
+    z: -126,
+    yaw: 1.5707963267948966,
+    lines: [
+      'The gate is for looking, the pear is for the pear. Everything else is by appointment.',
+    ],
+  },
 ];

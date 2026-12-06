@@ -6,6 +6,7 @@ import { nameDealer } from './teacupQuays.data';
 import { planStreetRow, type EuroPlacement } from '../../eurokit/street';
 import { districtById, footprintsOverlap, frontage, roadClearance, type Footprint, type RowStart } from '../layout';
 import type { GroundPatch } from '../groundPlan';
+import { addLeftBankYards } from './yards';
 import { buildingFootprint, emptyPlan, keepClear, local, type DistrictPlan, type PlanProp, type PlanSign } from '../plan';
 
 const PI = Math.PI;
@@ -838,6 +839,9 @@ export function planLeftBank(): DistrictPlan {
     else continue;
     if (text) sign('plaque', text, x, z, b.yaw, { y: 3.8, w: 2.6, h: 0.7 });
   }
+
+  // R2-FX04 (D60): walled backyards in the blocks no lane cuts.
+  addLeftBankYards(plan);
 
   return plan;
 }

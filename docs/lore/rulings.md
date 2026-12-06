@@ -1663,3 +1663,17 @@ Mabel sends newcomers to them.
 **Ruling:** The Jardin's stretch (from the Source to the first town quay, about z -540) is a formal canal: a stone coping at lawn level, a dark wall face down to the water (1.8 m below), clipped turf to the coping, no railings, and a low balustrade only either side of the landing where the parterre's cross axis (z -720) meets the water. A line of stepping stones crosses the channel there, each just proud of the water, and the sign at the landing says THE STONES ARE FOR THE JARDIN (a gnome says it, Sylvie Pierrepont). The river avenue is open at the cross axis, so the stones look straight up the lime walk to the parterre. This replaces the "low mossy bank" of the Thymes entry for the Jardin; the stretch after the town keeps the mossy bank.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
 **Why:** R2-FX04 (D62): from the river the Jardin read as lawn and tree rows, and the water as a flat strip with a few rocks.
+
+## R-285
+
+**Question:** What fills the Old Town blocks that no lane cuts (D60, G2#2), and who quarrels in the laundry court?
+**Ruling:** Each is a shared courtyard laid in gravel or worn setts, shut from the street by a bone-stone garden wall with one gate left ajar: the washing court behind the Rue A (a pump, benches, bikes against the walls, pots on the steps), the bicycle court (every bike locked to another bike, a bird bath) and the draughts court off the Rue Haute (a table, two cups and a game nobody won). In the washing court two neighbours, Clothilde Peglin and Ysolde Hemming, have strung two lines across each other and each claims the one sock that hangs on both; each has pinned a notice (since March; since before March). It is a quarrel in the same key as Greta Clothespeg's on the Left Bank, and neither is winning.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D60): the Old Town blocks the lanes miss were bare lawn with generated trees; the lore already promised shared courtyards and a laundry quarrel nobody is winning.
+
+## R-286
+
+**Question:** What fills the Left Bank blocks between the Rue Ouest and the Boulevard (D60, G2#2): lawn with a bench, or something owned?
+**Ruling:** Walled backyards, three to five to a block, each a different neighbour's own corner: a vegetable plot in rows with a scarecrow; an espaliered pear against the dividing wall with a shed and its water butt; a table laid for one under a vine (the second chair turned to the wall); a painter's easel facing the chair of a sitter who left; a hammock; a boules court with a disputed score; a compost heap with a notice (do not feed after noon); a bird bath that three neighbours pretend is theirs; a bicycle for sale (wheels extra). The street edge is a bone-stone garden wall with coping, and in each block one gate is left ajar so a passer-by on the pavement can glimpse a yard. Low stone walls divide the yards, each with a gap for the gravel path.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D60): the blocks no lane cuts read as lawn with a bench; the Left Bank is the arty, poorer, louder bank, so its blocks are a patchwork of private little worlds.

@@ -17,6 +17,7 @@ import { buildingFootprint, propFootprint, type PlanSign } from './plan';
 import { pardonlinPlans } from './plans';
 import { quayColliders } from './quay';
 import { buildPardonlinGround } from './ground';
+import { townGroundPatches } from './frontFill';
 import { buildPardonlinNight } from './nightGlow';
 import { plateCanvasWidth } from '../homes/pieces';
 import { lazyCanvasTexture, TEXT_CANVAS_SCALE } from '../canvasMemory';
@@ -75,7 +76,7 @@ export function buildPardonlinTown(scene: THREE.Scene, boxes: Box[]): void {
   }
   scene.add(buildStaticCells(out, { lights: false, name: 'pardonlin-town' }));
   scene.add(buildPardonlinNight(placed, lamps, terraceGlows(tables)));
-  scene.add(buildPardonlinGround(pardonlinPlans().flatMap((p) => p.ground)));
+  scene.add(buildPardonlinGround(townGroundPatches(pardonlinPlans())));
 }
 
 /** One warm glow per café terrace (tables within 7 m of each other share one), plus the bandstand. */

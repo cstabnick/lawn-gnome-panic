@@ -9,6 +9,7 @@ import { planStreetRow, type EuroPlacement } from '../../eurokit/street';
 import type { AmbientGnomeDef } from '../../ambientGnomes';
 import { districtById, footprintProblem, footprintsOverlap, frontage, pathPoints, roadClearance, type Footprint } from '../layout';
 import { nameDealer, PLAIN_NAMES } from './teacupQuays.data';
+import { addOldTownCourts } from './yards';
 import { emptyPlan, keepClear, local, type DistrictPlan, type PlanProp, type PlanSign } from '../plan';
 
 const PI = Math.PI;
@@ -296,6 +297,8 @@ export function planOldTown(): DistrictPlan {
     { kind: 'cobble', accent: true, circle: { x: CAX, z: CAZ, r: 4.4 } },
     // The cellar door's doorstep, in the corner by the south-west cafe (Le Petit Groan, workplaces/comedy/club.ts).
     { kind: 'cobble', rect: box(-1555.5, -1548.5, PLATZ.z1, -180.4) },
+    // R2-FX04 (N1): the alley behind the south row, in setts from the doorstep along the backs to the Rue Haute's west row.
+    { kind: 'setts', rect: box(-1548.5, -1479.5, PLATZ.z1, -179.9) },
   );
   put('euro-fountain', FX, FZ, { solid: { r: 2, h: 1.1 } });
   put('bandstand', BX, BZ, { yaw: 0, solid: { r: 3.7, h: 1.0 } });
@@ -724,6 +727,9 @@ export function planOldTown(): DistrictPlan {
       bubble: 'Welcome to the Bean Tower! It is tall. This concludes the tour. Admission: one acorn.', idle: 'idle-pompous' },
   ];
   plan.residents.push(...res);
+
+  // R2-FX04 (D60): shared courtyards in the blocks no lane cuts.
+  addOldTownCourts(plan);
 
   return plan;
 }

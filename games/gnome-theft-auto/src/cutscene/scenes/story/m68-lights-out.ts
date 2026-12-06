@@ -45,6 +45,11 @@ const QP = coverage('pip', 'tansy', 1);
  */
 export const M68_INTRO: SceneScript = {
   id: 'm68-lights-out-intro',
+  setup: {
+    place: 'Downtown Turfton. The stairwell, flat 3A.',
+    shot: spot(STAIR, 'wide'),
+    card: 'Hyssop Doormat, neighbour in flat 3A.',
+  },
   stage: { kind: 'world' },
   sky: 'golden',
   music: 'turfton-dusk',

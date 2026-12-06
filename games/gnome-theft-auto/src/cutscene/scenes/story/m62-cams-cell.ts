@@ -42,6 +42,11 @@ const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1
  */
 export const CAMS_CELL_INTRO: SceneScript = {
   id: 'cams-cell-intro',
+  setup: {
+    place: 'Greenhouse Strip. The lock-up pen.',
+    shot: spot(LOCK, 'pen-wide'),
+    card: 'Turncoat Cam, Side-Valve sweeper.',
+  },
   stage: { kind: 'world' },
   sky: 'night',
   ambience: 'office',

@@ -154,3 +154,18 @@ describe('gapHoursSince', () => {
     expect(gapHoursSince(now + HOUR, now)).toBeNull();
   });
 });
+
+describe('authored setup block (W4-10e)', () => {
+  const shot = { kind: 'cut', at: [1, 2, 3], look: [0, 1, 0] } as unknown as NonNullable<SceneScript['setup']>['shot'];
+  it('uses the authored shot and card when the scene has a setup block', () => {
+    const p = makePlay();
+    createSetupGate(makeDeps()).before({ script: { ...intro, setup: { place: 'Authored Place', shot, card: 'Authored card' } } }, p.play, () => {});
+    expect(captionTexts(p.scripts[0])).toEqual(['Authored Place', 'Authored card']);
+    expect(p.scripts[0].steps[0]).toMatchObject({ do: 'cam', shot });
+  });
+  it('falls back to the derived place without one', () => {
+    const p = makePlay();
+    createSetupGate(makeDeps()).before({ script: intro }, p.play, () => {});
+    expect(captionTexts(p.scripts[0])[0]).toContain('Old Brick Quarter');
+  });
+});

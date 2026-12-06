@@ -64,14 +64,16 @@ export function buildSetupScript(info: SetupInfo, lines: ReturnType<typeof setup
   const place = info.script.stage.kind === 'world' && sp ? placeAt(sp.at[0], sp.at[1]) : '';
   const card = sp ? introFor(sp.preset ?? sp.id, sp.name ? { name: sp.name } : {}) : null;
   const who = card && card.name ? (card.role ? `${card.name}, ${card.role.replace(/\.$/, '')}` : card.name) : '';
+  const authored = info.script.setup;
   const first = [place, who].filter(Boolean).join('. ');
   const texts: string[] = [];
   for (const l of lines.lines) {
-    if (l.kind === 'place-and-speaker' && first) texts.push(clip(first));
+    if (l.kind === 'place-and-speaker' && authored) texts.push(clip(authored.place), clip(authored.card));
+    else if (l.kind === 'place-and-speaker' && first) texts.push(clip(first));
     else if (l.kind === 'last-time' && info.lastTime) texts.push(clip(`Last time: ${info.lastTime}`));
   }
   if (!texts.length) return null;
-  const steps: Step[] = [{ do: 'cam', shot: shotFor(info.script, sp), async: true }];
+  const steps: Step[] = [{ do: 'cam', shot: authored ? authored.shot : shotFor(info.script, sp), async: true }];
   for (const t of texts) steps.push({ do: 'caption', text: t }, { do: 'wait', s: LINE_SECONDS });
   steps.push({ do: 'caption', text: null });
   return {

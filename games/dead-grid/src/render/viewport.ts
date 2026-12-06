@@ -1,3 +1,4 @@
+import type { WindowView } from '../world/stream/types';
 import {
   CHILD_MATURITY_AGE,
   DeadGridSim,
@@ -18,6 +19,13 @@ export interface ViewportCallbacks {
 }
 
 export class Viewport {
+  // Streaming (E0 stubs; E7a implements). Window-local coordinates unless noted.
+  setWindowView(_view: WindowView | null): void {}
+  /** Camera centre in WORLD tiles. */
+  cameraWorld(): { x: number; y: number } {
+    return { x: 0, y: 0 };
+  }
+  setCameraBox(_box: { x0: number; y0: number; x1: number; y1: number } | null): void {}
   private openRegion: RegionTiles | null = null;
   private interior = new InteriorLayer();
 

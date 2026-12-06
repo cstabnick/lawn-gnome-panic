@@ -1,3 +1,4 @@
+
 import {
   CHILD_MATURITY_AGE,
   ETHOS_NAMES,
@@ -98,6 +99,9 @@ const SPEED_OPTIONS = [
 type GraphTab = 'populations' | 'social' | 'pd' | 'genetics' | 'resources' | 'nations';
 
 export class Hud {
+  // Streaming (E0 stubs; E7c implements).
+  setStreamStats(_stats: import('../world/stream/types').StreamStats | null): void {}
+  setStatus(_text: string): void {}
   private readonly root: HTMLDivElement;
   private readonly statsEl: HTMLDivElement;
   private readonly speedBtns: HTMLButtonElement[] = [];

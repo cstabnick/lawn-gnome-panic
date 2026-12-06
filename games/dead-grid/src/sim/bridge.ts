@@ -2,6 +2,7 @@ import { SIM_WASM_BASE64 } from '../wasm/simBytes';
 import { buildMacroWorld, materializeRegion, type MacroWorld, type OpenWorldState } from '../world';
 // index.ts does not re-export pickStartRegion yet (foundation file), so import it directly.
 import { pickStartRegion } from '../world/materialize';
+import { createStreamKernel, type StreamKernel } from './kernelStream';
 
 export const MAX_AGENTS = 262144;
 export const MAX_FACTIONS = 32;
@@ -768,6 +769,9 @@ export class DeadGridSim {
   private readonly eventsView: Int32Array;
   /** Set when the sim runs an Open World region; null in classic mode. */
   openWorld: OpenWorldState | null = null;
+  /** Called by brush/disaster methods with window-local tile args (wired by the streamer). */
+  onCommand: ((kind: string, args: number[]) => void) | null = null;
+  private streamKernel: StreamKernel | null = null;
 
   readonly tileType: Uint8Array;
   readonly elevation: Uint8Array;
@@ -955,6 +959,12 @@ export class DeadGridSim {
     this.baseOwner = new Int32Array(buf, ex.getBaseOwnerPtr(), MAX_BASES);
   }
 
+  /** Streaming kernel glue, created on first use (the stream exports may not exist yet). */
+  get stream(): StreamKernel {
+    if (this.streamKernel === null) this.streamKernel = createStreamKernel(this.ex);
+    return this.streamKernel;
+  }
+
   get frameRgba(): Uint8ClampedArray {
     return this.frameRgbaFull.subarray(0, this.gridW * this.gridH * 4);
   }
@@ -1052,7 +1062,7 @@ export class DeadGridSim {
       hints.setUint8(off + 5, clampInt(h.count, 0, 255));
     }
     this.ex.finishImportWorld(herdCount);
-    this.openWorld = { world, rx, ry, region };
+    this.openWorld = { world, rx, ry, region, window: { originX: rx * 1024, originY: ry * 1024 } };
   }
 
   step(ticks: number): void {

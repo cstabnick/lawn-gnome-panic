@@ -215,3 +215,20 @@ export function materializeRegion(w: MacroWorld, rx: number, ry: number): Region
 
   return out;
 }
+
+/** Chunk (512x512) materializer. E0 stub (blank grass chunk); E2a replaces it. Pure function of (w, cx, cy). */
+export function materializeChunk(w: MacroWorld, cx: number, cy: number): RegionTiles {
+  const size = 512;
+  return {
+    size,
+    originX: cx * size,
+    originY: cy * size,
+    tile: new Uint8Array(size * size).fill(T.GRASS),
+    elevation: new Uint8Array(size * size).fill(128),
+    water: new Uint8Array(size * size),
+    roadCond: new Uint8Array(size * size),
+    lots: [],
+    trees: [],
+    herds: [],
+  };
+}

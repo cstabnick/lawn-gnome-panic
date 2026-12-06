@@ -1,3 +1,4 @@
+import type { WindowState } from '../world/stream/types';
 import { Biome, REGION_SIZE } from '../world/tiles';
 import type { MacroWorld, SettlementKind } from '../world/types';
 
@@ -123,6 +124,8 @@ function makeBtn(text: string, aria: string, onClick: () => void, extraClass = '
 }
 
 export class WorldMap {
+  // Streaming (E0 stub; E7b implements): the window rectangle drawn on the map.
+  setWindow(_win: { originX: number; originY: number } | null, _worldSize: number): void {}
   private readonly root: HTMLDivElement;
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;

@@ -182,9 +182,11 @@ export const SIM_AIR = {
  * the vertical speed is eased toward the ground's at `rate` per second, on every frame, not only once a wheel has left the
  * ground (that was too late: the wheels lift while the body still carries the old grade's climb rate). The ground's rate is
  * the mean of the grades under the two axles (read over +-`probe` m along the heading) times the ground speed. A ramp jump
- * leaves the ground faster than `maxRel`, so it is untouched.
+ * leaves the ground faster than `maxRel`, so it is untouched. With all four wheels on the ground the window is the tighter
+ * `maxRelGrounded`: a stunt ramp's lip drops away under the car, and the hug must not pull the launch speed down to the
+ * ground's before the wheels leave (a grade break's mismatch is well under it).
  */
-export const SIM_HUG = { maxGap: 0.45, maxRel: 3, rate: 18, probe: 0.3 };
+export const SIM_HUG = { maxGap: 0.45, maxRel: 3, rate: 18, probe: 0.3, maxRelGrounded: 1 };
 
 /** Extra pull while airborne, and the short settle after a jump lands (SIM_AIR, SIM_HUG). */
 function applyAir(sd: SimDrive, dt: number): void {
@@ -204,7 +206,7 @@ function applyAir(sd: SimDrive, dt: number): void {
           (groundAt(cx + hx * SIM_HUG.probe, cz + hz * SIM_HUG.probe, body.pos.y) - groundAt(cx - hx * SIM_HUG.probe, cz - hz * SIM_HUG.probe, body.pos.y)) / (2 * SIM_HUG.probe);
         groundVy = hs * (grade(body.pos.x + hx * half, body.pos.z + hz * half) + grade(body.pos.x - hx * half, body.pos.z - hz * half)) / 2;
       }
-      if (Math.abs(body.vel.y - groundVy) < SIM_HUG.maxRel) body.vel.y += (groundVy - body.vel.y) * Math.min(1, SIM_HUG.rate * dt);
+      if (Math.abs(body.vel.y - groundVy) < (wheels >= 4 ? SIM_HUG.maxRelGrounded : SIM_HUG.maxRel)) body.vel.y += (groundVy - body.vel.y) * Math.min(1, SIM_HUG.rate * dt);
     }
   }
   if (wheels === 0) {

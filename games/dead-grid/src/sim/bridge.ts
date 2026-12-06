@@ -3,6 +3,7 @@ import { buildMacroWorld, materializeRegion, type MacroWorld, type OpenWorldStat
 // index.ts does not re-export pickStartRegion yet (foundation file), so import it directly.
 import { pickStartRegion } from '../world/materialize';
 import { createStreamKernel, type StreamKernel } from './kernelStream';
+import type { PopulationDensity } from '../world/stream/types';
 
 export const MAX_AGENTS = 262144;
 export const MAX_FACTIONS = 32;
@@ -772,6 +773,7 @@ export class DeadGridSim {
   /** Called by brush/disaster methods with window-local tile args (wired by the streamer). */
   onCommand: ((kind: string, args: number[]) => void) | null = null;
   private streamKernel: StreamKernel | null = null;
+  private lastParams: SimParams | null = null;
 
   readonly tileType: Uint8Array;
   readonly elevation: Uint8Array;
@@ -965,11 +967,18 @@ export class DeadGridSim {
     return this.streamKernel;
   }
 
+  /** Initial population counts per 1024x1024 region, from the params last applied. */
+  get density(): PopulationDensity {
+    const p = this.lastParams ?? DEFAULT_PARAMS;
+    return { humans: p.initialHumans, zombies: p.initialZombies, animals: p.initialAnimals };
+  }
+
   get frameRgba(): Uint8ClampedArray {
     return this.frameRgbaFull.subarray(0, this.gridW * this.gridH * 4);
   }
 
   applyParams(p: SimParams): void {
+    this.lastParams = p;
     this.cfgView[0] = p.zombieSpeed;
     this.cfgView[1] = p.humanSpeed;
     this.cfgView[2] = p.animalSpeed;
@@ -1030,7 +1039,7 @@ export class DeadGridSim {
 
   /** Builds the macro world, materializes one 1024x1024 region and loads it into the kernel. */
   private resetOpenWorld(params: SimParams): void {
-    const regions = clampInt(params.worldRegions ?? 16, 2, 16);
+    const regions = clampInt(params.worldRegions ?? 16, 2, 64);
     const world = getMacroWorld(this.seed, regions, params.waterStyle);
     let rx: number;
     let ry: number;
@@ -1074,50 +1083,62 @@ export class DeadGridSim {
   }
 
   brushSpawnZombies(cx: number, cy: number, radius = 12, count = 200): void {
+    this.onCommand?.('brushSpawnZombies', [cx | 0, cy | 0, radius | 0, count | 0]);
     this.ex.brushSpawnZombies(cx | 0, cy | 0, radius | 0, count | 0);
   }
 
   brushSpawnHumans(cx: number, cy: number, radius = 10, count = 45): void {
+    this.onCommand?.('brushSpawnHumans', [cx | 0, cy | 0, radius | 0, count | 0]);
     this.ex.brushSpawnHumans(cx | 0, cy | 0, radius | 0, count | 0);
   }
 
   brushSpawnAnimals(cx: number, cy: number, radius = 12, count = 40): void {
+    this.onCommand?.('brushSpawnAnimals', [cx | 0, cy | 0, radius | 0, count | 0]);
     this.ex.brushSpawnAnimals(cx | 0, cy | 0, radius | 0, count | 0);
   }
 
   brushAirdrop(cx: number, cy: number, radius = 8): void {
+    this.onCommand?.('brushAirdrop', [cx | 0, cy | 0, radius | 0]);
     this.ex.brushAirdrop(cx | 0, cy | 0, radius | 0);
   }
 
   brushClear(cx: number, cy: number, radius = 14): void {
+    this.onCommand?.('brushClear', [cx | 0, cy | 0, radius | 0]);
     this.ex.brushClear(cx | 0, cy | 0, radius | 0);
   }
 
   disasterWildfire(cx: number, cy: number, radius = 14): void {
+    this.onCommand?.('disasterWildfire', [cx | 0, cy | 0, radius | 0]);
     this.ex.disasterWildfire(cx | 0, cy | 0, radius | 0);
   }
 
   brushExtinguish(cx: number, cy: number, radius = 14): void {
+    this.onCommand?.('brushExtinguish', [cx | 0, cy | 0, radius | 0]);
     this.ex.brushExtinguish(cx | 0, cy | 0, radius | 0);
   }
 
   disasterFlood(cx: number, cy: number, radius = 14): void {
+    this.onCommand?.('disasterFlood', [cx | 0, cy | 0, radius | 0]);
     this.ex.disasterFlood(cx | 0, cy | 0, radius | 0);
   }
 
   disasterQuake(cx: number, cy: number, radius = 16): void {
+    this.onCommand?.('disasterQuake', [cx | 0, cy | 0, radius | 0]);
     this.ex.disasterQuake(cx | 0, cy | 0, radius | 0);
   }
 
   disasterPlague(cx: number, cy: number, radius = 18): void {
+    this.onCommand?.('disasterPlague', [cx | 0, cy | 0, radius | 0]);
     this.ex.disasterPlague(cx | 0, cy | 0, radius | 0);
   }
 
   disasterDrought(cx: number, cy: number, radius = 20): void {
+    this.onCommand?.('disasterDrought', [cx | 0, cy | 0, radius | 0]);
     this.ex.disasterDrought(cx | 0, cy | 0, radius | 0);
   }
 
   brushPaintZone(cx: number, cy: number, radius = 10, tileType = 9): void {
+    this.onCommand?.('brushPaintZone', [cx | 0, cy | 0, radius | 0, tileType | 0]);
     this.ex.brushPaintZone(cx | 0, cy | 0, radius | 0, tileType | 0);
   }
 

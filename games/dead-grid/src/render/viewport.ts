@@ -1,4 +1,5 @@
 import type { WindowView } from '../world/stream/types';
+import { clampCameraToWorld, fogRects, rebaseCamera, type TileRect } from './windowMath';
 import {
   CHILD_MATURITY_AGE,
   DeadGridSim,
@@ -19,20 +20,51 @@ export interface ViewportCallbacks {
 }
 
 export class Viewport {
-  // Streaming (E0 stubs; E7a implements). Window-local coordinates unless noted.
-  setWindowView(_view: WindowView | null): void {}
-  /** Camera centre in WORLD tiles. */
-  cameraWorld(): { x: number; y: number } {
-    return { x: 0, y: 0 };
-  }
-  setCameraBox(_box: { x0: number; y0: number; x1: number; y1: number } | null): void {}
+  // Streaming. Camera (cx, cy) and screen mapping stay window-local; `cameraWorld` is the world-tile view.
+  private windowView: WindowView | null = null;
+  private cameraBox: TileRect | null = null;
   private openRegion: RegionTiles | null = null;
   private interior = new InteriorLayer();
+
+  /** Streaming: the kernel window's place in the world. `null` returns to classic behaviour. */
+  setWindowView(v: WindowView | null): void {
+    const prev = this.windowView;
+    const prevOx = prev ? prev.originX : 0;
+    const prevOy = prev ? prev.originY : 0;
+    const nextOx = v ? v.originX : 0;
+    const nextOy = v ? v.originY : 0;
+    if (prevOx !== nextOx || prevOy !== nextOy) {
+      const r = rebaseCamera(this.cx, this.cy, prevOx, prevOy, nextOx, nextOy);
+      this.cx = r.cx;
+      this.cy = r.cy;
+    }
+    if ((prev ? prev.lots : null) !== (v ? v.lots : null)) this.interior.clear();
+    this.windowView = v;
+    if (!v) this.cameraBox = null;
+    this.clampCamera();
+  }
+
+  /** Camera centre in WORLD tiles. */
+  cameraWorld(): { x: number; y: number } {
+    const ox = this.windowView ? this.windowView.originX : 0;
+    const oy = this.windowView ? this.windowView.originY : 0;
+    return { x: this.cx + ox, y: this.cy + oy };
+  }
+
+  /** Streaming: limits the camera to a window-local box (e.g. while a chunk strip loads). */
+  setCameraBox(box: TileRect | null): void {
+    this.cameraBox = box;
+    this.clampCamera();
+  }
 
   /** Open World: lot outlines and interiors for the loaded region. `null` keeps the classic view. */
   setOpenRegion(region: RegionTiles | null): void {
     this.openRegion = region;
     this.interior.clear();
+  }
+
+  private minZoom(): number {
+    return this.windowView ? 0.12 : 0.35;
   }
 
   readonly canvas: HTMLCanvasElement;
@@ -128,7 +160,7 @@ export class Viewport {
 
   zoomAt(sx: number, sy: number, factor: number): void {
     const before = this.screenToWorld(sx, sy);
-    this.zoom = Math.max(0.35, Math.min(36, this.zoom * factor));
+    this.zoom = Math.max(this.minZoom(), Math.min(36, this.zoom * factor));
     const after = this.screenToWorld(sx, sy);
     this.cx += before.x - after.x;
     this.cy += before.y - after.y;
@@ -136,6 +168,13 @@ export class Viewport {
   }
 
   private clampCamera(): void {
+    const v = this.windowView;
+    if (v) {
+      const c = clampCameraToWorld(this.cx, this.cy, v.originX, v.originY, v.worldSize, 60, this.cameraBox);
+      this.cx = c.cx;
+      this.cy = c.cy;
+      return;
+    }
     this.cx = Math.max(-60, Math.min(this.gridW + 60, this.cx));
     this.cy = Math.max(-60, Math.min(this.gridH + 60, this.cy));
   }
@@ -180,6 +219,38 @@ export class Viewport {
     ctx.imageSmoothingEnabled = false;
     const left = w / 2 - this.cx * this.zoom;
     const top = h / 2 - this.cy * this.zoom;
+
+    const wv = this.windowView;
+    if (wv) {
+      // Fog: the real world rect (window-local), drawn under the kernel window. Outside it stays the background.
+      const worldRect = fogRects(wv.originX, wv.originY, wv.worldSize, this.gridW, this.gridH).world;
+      const sx0 = left + worldRect.x0 * this.zoom;
+      const sy0 = top + worldRect.y0 * this.zoom;
+      const sx1 = left + worldRect.x1 * this.zoom;
+      const sy1 = top + worldRect.y1 * this.zoom;
+      if (sx1 > 0 && sx0 < w && sy1 > 0 && sy0 < h) {
+        ctx.fillStyle = '#141b26';
+        ctx.fillRect(sx0, sy0, sx1 - sx0, sy1 - sy0);
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const chunks = Math.floor(wv.worldSize / 512);
+        for (let k = 0; k <= chunks; k++) {
+          const gx = left + (k * 512 - wv.originX) * this.zoom;
+          if (gx >= sx0 && gx <= sx1) {
+            ctx.moveTo(gx, Math.max(0, sy0));
+            ctx.lineTo(gx, Math.min(h, sy1));
+          }
+          const gy = top + (k * 512 - wv.originY) * this.zoom;
+          if (gy >= sy0 && gy <= sy1) {
+            ctx.moveTo(Math.max(0, sx0), gy);
+            ctx.lineTo(Math.min(w, sx1), gy);
+          }
+        }
+        ctx.stroke();
+      }
+    }
+
     ctx.drawImage(this.offscreen, left, top, this.gridW * this.zoom, this.gridH * this.zoom);
 
     if (this.zoom >= 10) {
@@ -204,11 +275,11 @@ export class Viewport {
       ctx.stroke();
     }
 
-    const region = this.openRegion;
-    if (region && this.zoom >= 3) {
+    const lotSource = wv ? wv.lots : this.openRegion ? this.openRegion.lots : null;
+    if (lotSource && this.zoom >= 3) {
       const view = { left, top, zoom: this.zoom, w, h };
       const lots = visibleLots(
-        region.lots,
+        lotSource,
         -left / this.zoom,
         -top / this.zoom,
         (w - left) / this.zoom,
@@ -224,7 +295,7 @@ export class Viewport {
         ctx.strokeRect(left + lot.x * this.zoom, top + lot.y * this.zoom, sw, sh);
       }
       ctx.globalAlpha = 1;
-      if (this.zoom >= 10) this.interior.draw(ctx, region.lots, view);
+      if (this.zoom >= 10) this.interior.draw(ctx, lotSource, view);
     }
 
     if (!macroMode) {
@@ -476,7 +547,7 @@ export class Viewport {
         const midX = (pts[0].x + pts[1].x) / 2;
         const midY = (pts[0].y + pts[1].y) / 2;
         const before = this.screenToWorld(this.pinchStart.midX, this.pinchStart.midY);
-        this.zoom = Math.max(0.35, Math.min(36, this.pinchStart.zoom * (dist / this.pinchStart.dist)));
+        this.zoom = Math.max(this.minZoom(), Math.min(36, this.pinchStart.zoom * (dist / this.pinchStart.dist)));
         const after = this.screenToWorld(midX, midY);
         this.cx += before.x - after.x;
         this.cy += before.y - after.y;

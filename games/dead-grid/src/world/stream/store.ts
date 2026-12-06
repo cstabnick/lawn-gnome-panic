@@ -160,7 +160,8 @@ function buildStore(st: State): ChunkStore {
     },
     takeWarm: (id) => takeWarmRaw(st, id),
     putFaction: (wid, rec) => {
-      if (rec.length !== FACTION_REC_BYTES) throw new Error(`faction record must be ${FACTION_REC_BYTES} bytes`);
+      // Faction records are the 192-byte export plus a variable tail of relations (see streamFactions.ts).
+      if (rec.length < FACTION_REC_BYTES) throw new Error(`faction record must be at least ${FACTION_REC_BYTES} bytes`);
       putFactionRaw(st, wid, rec.slice());
       afterPut(st);
     },
@@ -300,7 +301,9 @@ function serializeState(st: State): Uint8Array {
   w.u32(fIds.length);
   for (const wid of fIds) {
     w.u32(wid);
-    w.bytes(st.factions.get(wid)!);
+    const rec = st.factions.get(wid)!;
+    w.u32(rec.length);
+    w.bytes(rec);
   }
 
   const uids = [...st.allegiance.keys()].sort((a, b) => a - b);
@@ -357,7 +360,8 @@ export function deserializeChunkStore(bytes: Uint8Array, world: MacroWorld, dens
   const nF = r.u32();
   for (let i = 0; i < nF; i++) {
     const wid = r.u32();
-    putFactionRaw(st, wid, r.bytes(FACTION_REC_BYTES));
+    const len = r.u32();
+    putFactionRaw(st, wid, r.bytes(len));
   }
 
   const nA = r.u32();

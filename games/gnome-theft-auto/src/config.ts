@@ -411,8 +411,8 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
   },
   // ---- The Dewdrop (E18, dewdrop/): Hogweed's clear hamster ball. Slow to turn, gentle top speed, bouncy. ----
   'bubble-mobile': {
-    kind: 'bubble-mobile', seatBack: 0.12, customize: TAGS_REPAIR_ONLY, mountStyle: 'hop', name: 'The Dewdrop', prefab: 'gta-dewdrop', scale: 1.5,
-    maxSpeed: 10, accel: 4, turnRate: 1.2, radius: 1.2, halfWidth: 1.11, seat: [0, 0.3, 0], flies: false, mass: 1.2,
+    kind: 'bubble-mobile', seatBack: 0.21, customize: TAGS_REPAIR_ONLY, mountStyle: 'hop', name: 'The Dewdrop', prefab: 'gta-dewdrop', scale: 1.5,
+    maxSpeed: 10, accel: 4, turnRate: 1.2, radius: 1.2, halfWidth: 1.11, seat: [0, 0.3, 0.05], flies: false, mass: 1.2,
   },
   // ---- The Putting-Green Cart (fleet.ts; lore: the Country Club's silent carts): the golf-cart prefab is 1.3 wide, 2.1 long,
   // bench top at y 0.75, steering wheel on the left (+x). Two-seat bench; parked now and then in place of a ride-on. ----
@@ -525,9 +525,9 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
   // E31 living world (prefabs: packages/prefabs gta-living-rides.ts; life-size metres, front +z, then scaled here).
   // Seats and doors are in prefab units times `scale`; the prefab issue checks them against its own parts.
   'ranger-buggy': {
-    kind: 'ranger-buggy', seatBack: 0.12, customize: TAGS_CAR, mountStyle: 'hop', name: 'Unmown Ranger Buggy', prefab: 'gta-ranger-buggy', scale: 1.6,
-    maxSpeed: 21, accel: 12, turnRate: 2.3, radius: 1.1, halfWidth: 0.66, seat: [0.256, 0.496, -0.096], flies: false, mass: 1.6,
-    passengerSeats: [[-0.256, 0.496, -0.096]],
+    kind: 'ranger-buggy', seatBack: 0.19, customize: TAGS_CAR, mountStyle: 'hop', name: 'Unmown Ranger Buggy', prefab: 'gta-ranger-buggy', scale: 1.6,
+    maxSpeed: 21, accel: 12, turnRate: 2.3, radius: 1.1, halfWidth: 0.66, seat: [0.256, 0.496, 0.004], flies: false, mass: 1.6,
+    passengerSeats: [[-0.256, 0.496, 0.004]],
   },
   'shell-camper': {
     kind: 'shell-camper', seatBack: 0.12, customize: TAGS_CAR, mountStyle: 'door', openTop: false, doors: [

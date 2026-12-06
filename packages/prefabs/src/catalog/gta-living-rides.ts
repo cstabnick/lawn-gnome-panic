@@ -107,7 +107,9 @@ export const GTA_LIVING_RIDES: readonly PrefabDef[] = [
     parts: [
       { s: 'box', d: [0.84, 0.16, 1.6], at: [0, 0.19, 0], c: 0x4f8f94, name: 'chassis' },
       { s: 'box', d: [0.84, 0.2, 0.5], at: [0, 0.37, 0.5], c: 0x4f8f94, name: 'cab' },
-      { s: 'box', d: [0.8, 0.46, 0.46], at: [0, 0.7, 0.5], c: 'glass', name: 'windscreen' },
+      // W4-20: glazing is a thin front pane and two side panes, not a solid block the driver sits inside (head clears it by 0.15 m+).
+      { s: 'box', d: [0.8, 0.36, 0.04], at: [0, 0.75, 0.71], c: 'glass', name: 'windscreen' },
+      { s: 'box', d: [0.02, 0.46, 0.4], at: [0.39, 0.7, 0.5], c: 'glass', mirror: true, name: 'cab-glass' },
       { s: 'box', d: [0.86, 0.04, 0.52], at: [0, 0.95, 0.5], c: 0x4f8f94, name: 'cab-roof' },
       { s: 'box', d: [0.76, 0.1, 0.08], at: [0, 0.52, 0.7], c: 'black', name: 'dash' },
       { s: 'box', d: [0.2, 0.06, 0.2], at: [0.18, 0.28, 0.47], c: 'black', mirror: true },
@@ -174,7 +176,8 @@ export const GTA_LIVING_RIDES: readonly PrefabDef[] = [
       { s: 'box', d: [0.86, 0.22, 0.38], at: [0, 0.31, 0.52], c: 'tint', name: 'nose' },
       { s: 'box', d: [0.8, 0.31, 0.4], at: [0, 0.575, 0.54], c: 'glass', name: 'windscreen' },
       { s: 'box', d: [0.84, 0.05, 0.44], at: [0, 0.745, 0.54], c: 'trim', name: 'cab-roof' },
-      { s: 'box', d: [0.9, 0.08, 1.16], at: [0, 0.42, -0.2], c: 'trim', name: 'stripe' },
+      // W4-20: the stripe stands 0.05 proud of the body on every side (it was 0.02: a z-fight in the audit) and clear of the door slab (x 0.435..0.465).
+      { s: 'box', d: [0.98, 0.08, 1.2], at: [0, 0.42, -0.2], c: 'trim', name: 'stripe' },
       { s: 'box', d: [0.94, 0.04, 1.2], at: [0, 0.83, -0.2], c: 'trim', name: 'roof-strip' },
       { s: 'ball', d: [0.05], scale: [1, 1, 0.5], at: [-0.28, 0.32, 0.725], c: 'spark', glow: true, seg: 8, mirror: true },
       { s: 'box', d: [0.05, 0.26, 0.3], at: [-0.445, 0.56, -0.2], c: 'black', name: 'hatch', group: 'hatch-flap' },

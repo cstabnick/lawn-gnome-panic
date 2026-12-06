@@ -328,10 +328,4 @@ export function groundHeight(x: number, z: number, r: number, boxes: readonly Bo
   return best;
 }
 
-/** Shortest signed difference between two angles, in (-PI, PI]. */
-export function angleDiff(to: number, from: number): number {
-  let d = (to - from) % (Math.PI * 2);
-  if (d > Math.PI) d -= Math.PI * 2;
-  if (d <= -Math.PI) d += Math.PI * 2;
-  return d;
-}
+export { angleDiff } from '../core/math';

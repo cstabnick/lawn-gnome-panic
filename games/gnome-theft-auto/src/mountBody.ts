@@ -170,6 +170,13 @@ export const newBodyState = (): BodyState => ({ posture: 'upright', off: [0, 0, 
 const UP = [0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1.0, 1.25, -0.1, -0.2, -0.3, -0.4];
 const BACK = [0, 0.1, 0.2, 0.3, 0.5];
 const SIDE = [0, 0.1, -0.1, 0.2, -0.2, 0.35, -0.35];
+const NONE = [0];
+/** Kinds with a bar over the rim (pot-rod, snail-coach): the way over it is a lift, met on the way up and closed no faster than the body moves (W5-6). */
+export const BAR_KINDS: ReadonlySet<string> = new Set(['pot-rod', 'snail-coach']);
+/** Of those, the kinds whose lookahead asks for the lift alone: no back-off is cheaper than it, the bar is only passed over. */
+/** Kinds whose door gap is beside the straight line from the seat: the hips swing this far along vehicle z (m) over this distance from the seat (m). */
+export const DOOR_SWING: Partial<Record<string, { z: number; span: number }>> = { 'snail-coach': { z: 0.3, span: 0.5 } };
+export const LIFT_KINDS: ReadonlySet<string> = new Set(['pot-rod']);
 const PENALTY: Record<PostureName, number> = { upright: 0, crouch: 0.12, crawl: 0.3 };
 const ORDER: PostureName[] = ['upright', 'crouch', 'crawl'];
 /** A posture may not stand up again until it has held this long (s), so the body does not flicker between a crawl and a crouch. */
@@ -181,7 +188,7 @@ export const POSTURE_HOLD = 0.25;
  * taken, close to the last frame's so the body moves smoothly; if nothing is clear the hips snap to the nearest of
  * `fallback` (resolveContacts), in a crawl. Never returns a body that is inside a box, unless even the fallback is.
  */
-export function solveBody(spec: VehicleSpec, boxes: readonly Box[], hips: readonly number[], yaw: number, dirX: number, dirZ: number, st: BodyState, dt: number, seat: number, fallback: readonly V3[], remain = Infinity, minUp = 0): { hips: V3; posture: PostureName } {
+export function solveBody(spec: VehicleSpec, boxes: readonly Box[], hips: readonly number[], yaw: number, dirX: number, dirZ: number, st: BodyState, dt: number, seat: number, fallback: readonly V3[], remain = Infinity, minUp = 0, liftOnly = false): { hips: V3; posture: PostureName } {
   st.hold += dt;
   const clearAt = (o: readonly number[], p: PostureDef): boolean => {
     const h = [hips[0] + o[0], hips[1] + o[1], hips[2] + o[2]];
@@ -194,7 +201,7 @@ export function solveBody(spec: VehicleSpec, boxes: readonly Box[], hips: readon
     for (let pi = 0; pi < ORDER.length; pi++) {
       if (!allowLower && locked && pi < prevIdx) continue;
       const def = POSTURE_BY_NAME[ORDER[pi]];
-      for (const dy0 of UP) for (const du of BACK) for (const lat of SIDE) {
+      for (const dy0 of UP) for (const du of liftOnly ? NONE : BACK) for (const lat of liftOnly ? NONE : SIDE) {
         // `minUp` is the lift the climb's lookahead says is coming: the hips are already that high, so a sill is met on the way up.
         const dy = Math.max(dy0, minUp);
         const o: V3 = [-dirX * du + dirZ * lat, dy, -dirZ * du - dirX * lat];
@@ -225,7 +232,9 @@ export function solveBody(spec: VehicleSpec, boxes: readonly Box[], hips: readon
     }
     // The body is back on the plan by the time it is over the seat: the offset closes to nothing in the last moments.
     const olen = Math.hypot(pick.o[0], pick.o[1], pick.o[2]);
-    const reach = 2.5 * Math.max(0, remain);
+    // A kind with a bar over its rim (W5-6) closes the lift no faster than the body can move, not at the 2.5 m/s the end of the climb asks.
+    const slow = dt > 0 && BAR_KINDS.has(spec.kind) ? Math.hypot(st.off[0], st.off[1], st.off[2]) - 1.5 * dt : 0;
+    const reach = Math.max(2.5 * Math.max(0, remain), slow);
     if (olen > reach) {
       const k = reach / olen;
       const o: V3 = [pick.o[0] * k, pick.o[1] * k, pick.o[2] * k];

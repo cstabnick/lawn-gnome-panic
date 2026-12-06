@@ -10,7 +10,7 @@ import { heightAt } from './terrain';
 import { exitDoor, exitLocal, climbSecondsOf, seatPos } from './seats';
 import { coverLift } from './seatCover';
 import type { MountDoor, MountStyle, Vehicle } from './types';
-import { CRAWL_SPEED, newBodyState, solveBody, walkRoute, WALK_CLEAR, type BodyState, type PostureName } from './mountBody';
+import { DOOR_SWING, LIFT_KINDS, CRAWL_SPEED, newBodyState, solveBody, walkRoute, WALK_CLEAR, type BodyState, type PostureName } from './mountBody';
 import { bodyBoxes, hasSlot } from './vehicleBody';
 import type { Box } from '@lawn/procedural';
 import type { WorldSignals } from './anim/procedural/layer';
@@ -267,9 +267,12 @@ const LOOK_TAUS: readonly number[] = [...Array.from({ length: 10 }, (_, i) => i 
 /** The most a climb waits for the hips to rise to a sill (s), so a lift that cannot be made never freezes it. */
 const STALL_MAX = 1.5;
 
-function hipsLocal(plan: ClimbPlan, p: { u: number; y: number }): [number, number, number] {
-  const { p0, dir } = plan.route;
-  return [p0.x + dir.x * p.u, p.y, p0.z + dir.z * p.u];
+function hipsLocal(plan: ClimbPlan, p: { u: number; y: number }, kind: string): [number, number, number] {
+  const { p0, dir, seat } = plan.route;
+  // A bar over the rim (W5-6): the hips swing sideways to the door's gap as they leave the seat, instead of being pushed there in one frame.
+  const swing = DOOR_SWING[kind];
+  const lat = swing ? swing.z * smooth(clamp01((seat.u - p.u) / swing.span)) : 0;
+  return [p0.x + dir.x * p.u, p.y, p0.z + dir.z * p.u + lat];
 }
 
 /** The direction the gnome faces while it climbs: along the route towards the seat, in the world. */
@@ -440,9 +443,9 @@ export function stepMount(seq: MountSeq, dt: number): MountFrame {
           for (let k = 0; k < LOOK_TAUS.length; k++) {
             const tau = LOOK_TAUS[k];
             const ahead = Math.min(dur, c + tau * Math.max(seq.rate, 0.5));
-            const aw = hipsLocal(plan, sampleClimb(plan, at(ahead)).hips);
+            const aw = hipsLocal(plan, sampleClimb(plan, at(ahead)).hips, v.kind);
             const probe: BodyState = { posture: seq.body.posture, off: [...seq.body.off], hold: 1 };
-            const need = solveBody(v.spec, boxes, aw, yawAt(ahead), dir.x, dir.z, probe, 0, seq.seat, [seatHips, startHips]).hips[1] - aw[1];
+            const need = solveBody(v.spec, boxes, aw, yawAt(ahead), dir.x, dir.z, probe, 0, seq.seat, [seatHips, startHips], Infinity, 0, LIFT_KINDS.has(v.kind)).hips[1] - aw[1];
             if (need > 0 && need <= LOOK_MAX) m = Math.max(m, need - LOOK_RISE * tau);
           }
           return m;
@@ -459,7 +462,7 @@ export function stepMount(seq: MountSeq, dt: number): MountFrame {
           seq.stall += dt;
         }
         sample = sampleClimb(plan, at(seq.clock));
-        const wants = hipsLocal(plan, sample.hips);
+        const wants = hipsLocal(plan, sample.hips, v.kind);
         const localYaw = yawAt(seq.clock);
         const offBefore = seq.body.off[1];
         const solved = solveBody(v.spec, boxes, wants, localYaw, dir.x, dir.z, seq.body, dt, seq.seat, [seatHips, startHips], dur - seq.clock, Math.min(minUp, canUp));
@@ -476,7 +479,7 @@ export function stepMount(seq: MountSeq, dt: number): MountFrame {
         seq.rate = 1;
         if (posture === 'crawl') {
           const e = 0.05, c2 = seq.clock + e;
-          const w2 = hipsLocal(plan, sampleClimb(plan, at(c2)).hips);
+          const w2 = hipsLocal(plan, sampleClimb(plan, at(c2)).hips, v.kind);
           const speed = Math.hypot(w2[0] - wants[0], w2[1] - wants[1], w2[2] - wants[2]) / e;
           seq.rate = Math.max(0.1, Math.min(1, (CRAWL_SPEED * 0.75) / Math.max(speed, 1e-6)));
         }

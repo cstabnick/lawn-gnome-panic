@@ -218,7 +218,7 @@ import { boxesBlocked, findSafeSpot } from './lockup/safeSpot';
 import { LOCKUP } from './lockup/config';
 import { ensureRideNear } from './quests/ensureRide';
 import { enterLabelFor } from './ui/enterLabel';
-import { buildEstates } from './lockup/estates';
+import { buildLockupEstates } from './lockup/estates';
 import { waterDepthAt } from './water/water';
 import { ROOTWELL_AIRFIELD, RUN_OVER, SPAWN as FLEET_NEAR, WORLD_HALF } from './config';
 import { runOverHit } from './police/runOver';
@@ -1075,7 +1075,7 @@ cityHub = installCityHub({
   },
 });
 // Hangar Two (Desert Airfield) and the Mossbank Boathouse (Loch Moss): buyable garages for aircraft and boats (lockup/estates.ts).
-world.boxes.push(...buildEstates(scene).boxes);
+world.boxes.push(...buildLockupEstates(scene).boxes);
 // Parks, street scenery and the fringe (cityScenery/install.ts): after every collider above, so it keeps clear of them.
 // ?dressing=0 leaves it out (perf before/after on the same build).
 const cityDressing = stageParams.get('dressing') === '0' ? { update() {} } : installCityDressing(scene, world);

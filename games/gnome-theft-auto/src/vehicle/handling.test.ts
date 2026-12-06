@@ -10,7 +10,7 @@ import {
   LEAN_CAP, LEAN_MAX, PROFILES, REFERENCE_RADIUS, TUNES, comHeightFor, profileFor, rangeFor, riderLean, stockSetup, tuneById, vehicleConfig,
   clampSetup, HANDLING_KNOBS, type Tune,
 } from './handling';
-import { GLAZE_KINDS } from '../glaze/glazeStore';
+import { GLAZE_KINDS } from './kinds';
 import type { VehicleKind } from '../types';
 
 const GROUND: VehicleKind[] = [

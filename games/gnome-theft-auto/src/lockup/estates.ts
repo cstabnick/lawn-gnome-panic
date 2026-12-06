@@ -57,7 +57,7 @@ function tryPrefab(id: string): THREE.Object3D | null {
 }
 
 /** Build Hangar Two and the Mossbank Boathouse into the scene (always, owned or not). */
-export function buildEstates(scene: THREE.Scene): EstateBuildings {
+export function buildLockupEstates(scene: THREE.Scene): EstateBuildings {
   const boxes: Box[] = [];
 
   // Hangar Two: floor and apron on the ground, the building on its lowest footprint point.

@@ -6,7 +6,7 @@ import {
 } from '@lawn/glaze';
 import type { VehicleKind } from '../types';
 import { VEHICLES } from '../config';
-import { GLAZE_KINDS } from '../glaze/glazeStore';
+import { GLAZE_KINDS } from './kinds';
 
 /** Share of civilian cars that get mods, and how many mods at most. */
 export const CIV_MODS = { chance: 0.15, maxMods: 2 } as const;

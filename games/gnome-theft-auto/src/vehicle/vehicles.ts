@@ -11,7 +11,7 @@ import { aboveGround, groundAt, heightAt, normalAt } from '../terrain/terrain';
 import { floatHeight, initBoat, stepBoat } from './boats';
 import { checkSink } from './swim';
 import { hopVelocity, SKIM, skimSurfaceAt, stepSkim } from './skim';
-import { GLAZE_KINDS, isCraftKind } from '../glaze/glazeStore';
+import { GLAZE_KINDS, isCraftKind } from './kinds';
 import { initAir, PLANE_REVERSE_FRAC } from '../craft/flight';
 import { stepAircraft } from '../craft/aircraft';
 import { createSuspension, stepSuspension, type SuspensionBody } from './suspension';

@@ -333,7 +333,12 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
   const tree = (batch: Batch, id: string, drawn: number, p: Pt): void => {
     // Height variation (W4-18): the region's range and cap, by a position hash (no random draw, so placement is unchanged).
     const unitH = localBox(id).max.y;
-    const scale = variedTreeScale(treeRegion, p.x, p.z, drawn, unitH);
+    let scale = variedTreeScale(treeRegion, p.x, p.z, drawn, unitH);
+    // A trunk wide enough to count as a building (BUILDING_SIDE) must stand on level ground: on a slope it stays under that width.
+    const wide = trunkOf(id, scale);
+    if (wide * 2 >= BUILDING_SIDE && !levelEnough({ minX: p.x - wide, maxX: p.x + wide, minZ: p.z - wide, maxZ: p.z + wide })) {
+      scale = Math.min(scale, (BUILDING_SIDE - 0.1) / 2 / (trunkOf(id, 1)));
+    }
     const t = trunkOf(id, scale);
     const yaw = uni(0, TWO_PI);
     if (onWaterCourse(p.x, p.z, t + 3)) return;

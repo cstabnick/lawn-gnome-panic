@@ -7,7 +7,9 @@
 // from games/gnome-theft-auto whenever a district plan changes. Style is continental, not an English lawn: plane
 // trees on gravel, box-hedge parterres with geranium beds, fountain squares with benches, bike courts.
 import { euroBuilding } from '../eurokit/catalog';
-import { fillDistrictAt, footprintProblem } from './layout';
+import { marker } from '../levels';
+import { MEETS } from '../streetRace/meets';
+import { boundsOf, fillDistrictAt, footprintProblem, type Rect } from './layout';
 import { ClearanceField, openCells, OPEN_AREA_LIMIT, wetAt } from './openAreas';
 import { propFootprint, type DistrictPlan, type PlanProp } from './plan';
 
@@ -26,7 +28,7 @@ export type FillPiece = readonly [kind: FillKind, x: number, z: number, variant:
 const FLOWERS = [0xd8342c, 0xf2c230, 0xe9e3d5, 0x8a4fb3] as const;
 const BENCH = { w: 1.8, d: 0.7, h: 0.9 } as const;
 const HEDGE = { w: 1.96, d: 0.6, h: 0.8 } as const;
-const RACK = { w: 1.8, d: 0.6, h: 1 } as const;
+const RACK = { w: 1.8, d: 0.9, h: 1 } as const;
 
 const rot = (x: number, z: number, yaw: number): [number, number] => [x * Math.cos(yaw) + z * Math.sin(yaw), -x * Math.sin(yaw) + z * Math.cos(yaw)];
 
@@ -70,7 +72,7 @@ export function expandPiece(piece: FillPiece): PlanProp[] {
     }
     case 'square': {
       // A fountain with four benches round it and a topiary at each diagonal.
-      put('euro-fountain', 0, 0, { solid: { r: 1.6, h: 1.2 } });
+      put('euro-fountain', 0, 0, { solid: { r: 2.05, h: 1.2 } });
       for (let i = 0; i < 4; i++) {
         const a = (i * PI) / 2;
         put('park-bench', Math.sin(a) * 3.4, Math.cos(a) * 3.4, { yaw: a + PI, solid: BENCH });
@@ -112,12 +114,24 @@ function planAt(plans: readonly DistrictPlan[], x: number, z: number): DistrictP
   return id ? plans.find((p) => p.id === id) : undefined;
 }
 
+/** The Quai de la Boucle street meet places its people and signs by hand: planting keeps this far off each of them (the giver needs room for its 0.8 m body). */
+const MEET_KEEP = 3.2;
+/** The vignette test wants no collider within 3.5 m of a vignette (a prop reaches about 0.6 m past its centre). */
+const VIGNETTE_KEEP = 4.2;
+const MEET_SPOTS = (() => {
+  const m = MEETS.pardonlin;
+  return [m.organiser, m.bookie, m.flagger, ...m.crowd, ...m.residents, ...m.vignettes, ...m.signs, marker('giver', 'giver/street-pardonlin')];
+})();
+const nearMeet = (x: number, z: number): boolean => MEET_SPOTS.some((s) => Math.hypot(s.x - x, s.z - z) < MEET_KEEP) || MEETS.pardonlin.vignettes.some((s) => Math.hypot(s.x - x, s.z - z) < VIGNETTE_KEEP);
+
 /** Every prop of a piece fits where it stands: in a district and clear of roads, paths and the river. */
-function pieceFits(plans: readonly DistrictPlan[], props: readonly PlanProp[]): boolean {
+function pieceFits(plans: readonly DistrictPlan[], props: readonly PlanProp[], avoid: readonly Rect[]): boolean {
   for (const p of props) {
+    if (nearMeet(p.x, p.z)) return false;
     if (!planAt(plans, p.x, p.z)) return false;
     const f = propFootprint(p);
     if (f && footprintProblem(f, 0.3)) return false;
+    if (f && hitsAny(boundsOf(f), avoid)) return false;
   }
   return true;
 }
@@ -126,7 +140,7 @@ function pieceFits(plans: readonly DistrictPlan[], props: readonly PlanProp[]): 
  * Walk the open areas from the widest empty circle down and plant a piece at each circle's centre while it is still
  * open. `plans` is read, not changed. Returns the pieces in the order placed.
  */
-export function generateFill(plans: readonly DistrictPlan[], limit = OPEN_AREA_LIMIT): FillPiece[] {
+export function generateFill(plans: readonly DistrictPlan[], limit = OPEN_AREA_LIMIT, avoid: readonly Rect[] = []): FillPiece[] {
   const field = new ClearanceField(plans);
   const need = limit / 2;
   const cells = openCells(field, limit).sort((a, b) => b.r - a.r || a.x - b.x || a.z - b.z);
@@ -144,7 +158,7 @@ export function generateFill(plans: readonly DistrictPlan[], limit = OPEN_AREA_L
       const key = `${c.x},${c.z},${kind}`;
       if (tried.has(key)) continue;
       tried.add(key);
-      if (!pieceFits(plans, props) || wetAt(c.x, c.z, 1)) continue;
+      if (!pieceFits(plans, props, avoid) || wetAt(c.x, c.z, 1)) continue;
       // The piece must also stand in clear ground: its own parts must not sit inside something already there.
       if (props.some((p) => field.clearanceAt(p.x, p.z, 3) < 0.6)) continue;
       for (const p of props) field.addProp(p);
@@ -197,4 +211,9 @@ export function addShopRacks(plans: readonly DistrictPlan[]): void {
 /** Another solid prop already stands within 1 m of the rack's centre. */
 function crowded(plans: readonly DistrictPlan[], rack: PlanProp): boolean {
   return plans.some((pl) => pl.props.some((p) => p.solid && Math.hypot(p.x - rack.x, p.z - rack.z) < 1.0));
+}
+
+/** The rectangle overlaps one of `rects` (a hair of slack: the planting never stands on a scattered plant's collider). */
+function hitsAny(r: Rect, rects: readonly Rect[]): boolean {
+  return rects.some((o) => r.maxX > o.minX - 0.05 && r.minX < o.maxX + 0.05 && r.maxZ > o.minZ - 0.05 && r.minZ < o.maxZ + 0.05);
 }

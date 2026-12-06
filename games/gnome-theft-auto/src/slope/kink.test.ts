@@ -21,8 +21,8 @@ describe.each(['ride-on', 'golf-cart'] as VehicleKind[])('%s over a 15 degree ki
     slopeWorld.fn = sc.fn;
     const m = runStrip({ kind, sim: true, x: sc.x, z: sc.z, yaw: sc.yaw, seconds: sc.seconds });
     expect(Math.max(...m.wheelLift)).toBeLessThanOrEqual(BASE[kind].lift[i] / 2);
-    // Not halved (the spring in @lawn/vehicle takes the rest): hold the 22 percent gain.
-    expect(m.compression).toBeLessThanOrEqual(BASE[kind].comp[i] * 0.85);
+    // W4-4b: the game's firmer bump damper (SUSPENSION_GAME) takes the compression to at most 0.7 of the baseline.
+    expect(m.compression).toBeLessThanOrEqual(BASE[kind].comp[i] * 0.7);
     // The chassis pitch is the grade change and nothing on top of it.
     expect(m.pitchSpan).toBeLessThan(0.28);
   });

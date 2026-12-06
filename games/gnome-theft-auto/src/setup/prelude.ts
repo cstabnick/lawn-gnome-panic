@@ -26,6 +26,10 @@ export interface SetupInfo {
   /** The quest's "where you left off" line (quests/story/previously.ts), when it has one. */
   lastTime?: string;
   tier?: SceneTier;
+  /** A world point for the place line when the script has no world speaker (legacy dialogue and contract scenes). */
+  at?: [number, number];
+  /** Who the scene is about when no actor is on stage; the who-card is introFor(speaker). */
+  speaker?: string;
 }
 
 export interface SetupGate {
@@ -61,9 +65,9 @@ function shotFor(script: SceneScript, sp: ReturnType<typeof firstSpeaker>): CamS
 export function buildSetupScript(info: SetupInfo, lines: ReturnType<typeof setupLinesFor>, placeAt: SetupGateDeps['placeAt']): SceneScript | null {
   if (!lines.lines.length) return null;
   const sp = firstSpeaker(info.script);
-  const place = info.script.stage.kind === 'world' && sp ? placeAt(sp.at[0], sp.at[1]) : '';
-  const card = sp ? introFor(sp.preset ?? sp.id, sp.name ? { name: sp.name } : {}) : null;
-  const who = card && card.name ? (card.role ? `${card.name}, ${card.role.replace(/\.$/, '')}` : card.name) : '';
+  const place = info.script.stage.kind === 'world' && sp ? placeAt(sp.at[0], sp.at[1]) : !sp && info.at ? placeAt(info.at[0], info.at[1]) : '';
+  const card = sp ? introFor(sp.preset ?? sp.id, sp.name ? { name: sp.name } : {}) : info.speaker ? introFor(info.speaker) : null;
+  const who = card && card.name ? (card.role ? `${card.name}, ${card.role.replace(/\.$/, '')}` : card.name) : !sp && info.speaker ? info.speaker : '';
   const authored = info.script.setup;
   const first = [place, who].filter(Boolean).join('. ');
   const texts: string[] = [];

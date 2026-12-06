@@ -51,16 +51,25 @@ describe('setup at the continues and arrival call sites (W4-10e)', () => {
     });
   });
 
-  it('continues part: a returning player gets the authored setup first, then the intro', () => {
+  it('continues part: an authored setup shows when the part is the first scene of the session', () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ p1: { state: 'done', step: 1, cracked: [] } }));
+    const { deps, played } = setup(30);
+    const q = createQuests(deps, makeQuests(false), givers);
+    q.interact(0, 0);
+    expect(ids(played)).toEqual(['setup-p2-intro', 'p2-intro']);
+    const s = played.flatMap((r) => (r.kind === 'script' ? [r.script] : []))[0];
+    expect(captions(s)).toEqual(['Authored Place', 'Authored card']);
+    expect(s.steps[0]).toMatchObject({ do: 'cam', shot: authoredShot });
+  });
+
+  it('continues part after a legacy dialogue intro: the dialogue took the session setup, none repeats', () => {
     const { deps, played } = setup(30);
     const q = createQuests(deps, makeQuests(false), givers);
     q.interact(0, 0);
     q.update(0.1, 100, 0);
     q.update(CONTINUE_DELAY_S + 0.1, 100, 0);
-    expect(ids(played)).toEqual(['setup-p2-intro', 'p2-intro']);
-    const s = played.flatMap((r) => (r.kind === 'script' ? [r.script] : []))[0];
-    expect(captions(s)).toEqual(['Authored Place', 'Authored card']);
-    expect(s.steps[0]).toMatchObject({ do: 'cam', shot: authoredShot });
+    expect(ids(played).filter((i) => i.startsWith('setup-'))).toEqual(['setup-legacy']);
+    expect(ids(played)).toContain('p2-intro');
   });
 
   it('once per session: the giver intro used the gate, so the continues part and the arrival do not repeat it', () => {
@@ -77,7 +86,7 @@ describe('setup at the continues and arrival call sites (W4-10e)', () => {
   it('mid-quest arrival: resuming a returning player sees the setup before the arrival scene', () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ p1: { state: 'done', step: 1, cracked: [] }, p2: { state: 'active', step: 0, cracked: [] } }));
     const { deps, played } = setup(30);
-    const q = createQuests(deps, makeQuests(false), givers);
+    const q = createQuests(deps, makeQuests(true), givers);
     expect(q.getJournal().activeId).toBe('p2');
     q.update(0.1, 100, 100);
     expect(ids(played)).toEqual([`setup-${SCENES[sceneId].id}`, SCENES[sceneId].id]);

@@ -388,7 +388,7 @@ export const VEHICLES: Record<VehicleKind, VehicleSpec> = {
   },
   // ---- The Turfton Taxi (taxi.ts): the gta-taxi prefab is 0.9 wide, 2.0 long, 0.8 tall; scale 2.2. Closed cabin, no door pivots. ----
   taxi: {
-    kind: 'taxi', customize: TAGS_REPAIR_ONLY, mountStyle: 'door', openTop: false, name: 'Turfton Taxi', prefab: 'gta-taxi', scale: 2.2,
+    kind: 'taxi', customize: TAGS_REPAIR_ONLY, mountStyle: 'door', openTop: false, fpHideBody: true, name: 'Turfton Taxi', prefab: 'gta-taxi', scale: 2.2,
     maxSpeed: 24, accel: 11, turnRate: 2.0, radius: 2.3, halfWidth: 1, seat: [0.45, 0.36, -0.2], flies: false, mass: 3,
   },
   // ---- Odd rides (prefabs in packages/prefabs/src/catalog/gta-odd-rides.ts, lore in docs/lore/entries/apocrypha/): slow,

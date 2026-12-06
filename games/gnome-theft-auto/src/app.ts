@@ -15,6 +15,7 @@ import { createLookGovernor, forEachBulkStep, forEachStep, timingFor } from './l
 import { createCasings } from './casings';
 import { KEYS, isTyping } from './keys';
 import { registerAction } from './ui/actions';
+import { fpHiddenBody, syncFpBody } from './firstPerson';
 import { getFirstPersonPref, setFirstPersonPref } from './viewPrefs';
 import {
   BAIL_MIN_ALTITUDE, BIOME_NAMES, CULVERT_PORTALS, DEFAULT_LOOK, GUNS, GUN_ORDER, HEAT, MOWER_TINTS, PAY_N_GLAZE, VEHICLE_SHOT_DAMAGE, PLAYER, CRACK_LINES, RUNOVER_LINES, SIDE_VALVE, STEAL_LINES, VIEW, CRACKED_TEXT, TESSIE, TAXI,
@@ -1957,6 +1958,7 @@ const EYE_FOOT = gnomeHeight > 0 ? FP_EYE.foot * gnomeHeight : FP_EYE.footFallba
 const EYE_SEATED = gnomeHeight > 0 ? FP_EYE.seated * gnomeHeight : FP_EYE.seatedFallback;
 const eyePos = new THREE.Vector3();
 let fpHid = false;
+let fpBodyHid: Vehicle | null = null;
 let scopeWasUp = false;
 function firstPersonAllowed(): boolean {
   return !cutscene.active && !chase.showroomActive && !mount && deathT <= 0 && !player.airborne && !player.ragdolling
@@ -2885,6 +2887,7 @@ function frameBody(now: number): void {
   // Hide our own gnome while first person is on, and restore only what we hid.
   if (fp && !fpHid && player.model.object.visible) { player.model.object.visible = false; fpHid = true; }
   else if (!fp && fpHid) { if (deathT <= 0) player.model.object.visible = true; fpHid = false; }
+  fpBodyHid = syncFpBody(fpBodyHid, fpHiddenBody(fp, v));
   chase.update(timing.camDt, target, v ? v.yaw : player.yaw, mode, inp, world, { boost: !!v?.boostActive, airborne: stuntRes.airborne, eye: fp ? eyePos : undefined, size: v ? vehicleFrame(v.object, v.spec.radius) : undefined });
   // The birding scope takes the camera to the gnome's eye; the chase camera follows its aim so the view stays when it comes down.
   const scopeAim = birding.applyCamera(dt);

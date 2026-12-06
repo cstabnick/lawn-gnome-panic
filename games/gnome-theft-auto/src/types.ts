@@ -248,6 +248,8 @@ export interface VehicleSpec {
   stallSpeed?: number;
   /** Highest altitude; FLY.ceiling when absent. */
   ceiling?: number;
+  /** First person: hide this vehicle's own body while the player sits in it (a closed cabin whose bonnet would fill the lower third). firstPerson.ts. */
+  fpHideBody?: boolean;
   /** Open to the sky (a mower, plane or float): a gnome climbs in over the rim from any side. Default true. */
   openTop?: boolean;
   /** Closed vehicles (openTop false): the doors a gnome gets in and out through. Each door's `at` is its centre in root space (scaled). */

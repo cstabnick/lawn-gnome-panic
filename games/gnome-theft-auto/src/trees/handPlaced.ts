@@ -4,7 +4,7 @@ import { buildPrefab } from '@lawn/prefabs';
 import { handTreeScale, type HandTreeArea } from './heights';
 
 /** The prefabs that count as trees when a level places them by hand. */
-export const HAND_TREE_IDS: ReadonlySet<string> = new Set(['euro-plane-tree', 'giant-oak', 'broadleaf-tree']);
+export const HAND_TREE_IDS: ReadonlySet<string> = new Set(['euro-plane-tree', 'giant-oak', 'broadleaf-tree', 'croft-apple-tree', 'palm-tree']);
 
 const unitHeights = new Map<string, number>();
 /** A tree prefab's height at scale 1, in metres. */

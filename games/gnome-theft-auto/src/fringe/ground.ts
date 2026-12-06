@@ -6,6 +6,7 @@ import { heightAt } from '../terrain';
 import { themeAt, themeRegion } from '../regionThemes';
 import { prefabBox, prefabHeight, rectAround, type Site } from '../cityScenery/site';
 import type { Dress, DressPlan } from '../cityScenery/types';
+import { handTreeScale } from '../trees/heights';
 import { FRINGE, FRINGE_THEMES, bandAt, beltDensity, beltDepth, type Track } from './belt';
 
 type Pt = [number, number];
@@ -128,9 +129,11 @@ export function planEdgeGreen(site: Site, plan: DressPlan): void {
         const trunk = rectAround(tx, tz, 0.5);
         if (!site.free(trunk, { pad: 0.6, roadClear: 8 })) continue;
         site.claim(trunk, 3);
-        const d: Dress = {
-          id, x: tx, y: heightAt(tx, tz), z: tz, yaw, scale: height / prefabHeight(id), cls: 'tree',
-        };
+        // W4-21b: desert palms vary in height by position (no extra draw): the same palm is the same height every build.
+        const drawn = height / prefabHeight(id);
+        const scale = id === 'palm-tree' && themeRegion(themeAt(tx, tz)) === 'dust-flats'
+          ? handTreeScale('desert', tx, tz, drawn, prefabHeight(id)) : drawn;
+        const d: Dress = { id, x: tx, y: heightAt(tx, tz), z: tz, yaw, scale, cls: 'tree' };
         plan.dress.push(d);
       }
     }

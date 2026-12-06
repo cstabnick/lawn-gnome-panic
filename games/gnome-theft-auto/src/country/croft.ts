@@ -8,6 +8,7 @@ import { buildStaticCells } from '../cull';
 import { heightAt } from '../terrain';
 import type { Box } from '../types';
 import { BEDS, CROFT } from '../farm/types';
+import { varyHandTree } from '../trees/handPlaced';
 
 const HALF_PI = Math.PI / 2;
 const FENCE_SEG = 4;
@@ -16,6 +17,11 @@ const SITE = CROFT.site;
 const INSET = 1;
 /** The east fence stretch (z) that is sagging when the croft is for sale and neat when it is bought. */
 const SAG_Z0 = 520, SAG_Z1 = 528;
+
+/** The orchard's five apple trees along the south wall (W4-21b: each varied in height by its position). */
+export function croftTreePieces(): HomePiece[] {
+  return [70, 82, 94, 106, 114].map((tx) => varyHandTree('croft', { prefab: 'croft-apple-tree', x: tx, z: 559, yaw: 0, solid: false }));
+}
 
 /** A fence run from a to b along x (alongX) or z, at the fixed coordinate `at`, in segments of about 4 m. */
 function fenceRun(a: number, b: number, at: number, alongX: boolean): HomePiece[] {
@@ -205,8 +211,9 @@ export function buildCroft(scene: THREE.Scene, boxes: Box[]): void {
 
   // Orchard along the south wall: five trees with trunk colliders, windfalls over the wall and a few inside.
   const treeZ = 559;
-  for (const tx of [70, 82, 94, 106, 114]) {
-    pieces.push({ prefab: 'croft-apple-tree', x: tx, z: treeZ, yaw: 0, solid: false });
+  for (const tree of croftTreePieces()) {
+    const tx = tree.x;
+    pieces.push(tree);
     boxes.push({ minX: tx - 0.4, maxX: tx + 0.4, minZ: treeZ - 0.4, maxZ: treeZ + 0.4, h: heightAt(tx, treeZ) + 3 });
   }
   for (let i = 0; i < 9; i++) {

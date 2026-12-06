@@ -2,6 +2,7 @@
 // Tuesday rule. Nobody here is mean; the rules are gentle and absurd (docs/lore/entries/apocrypha/flock-of-the-one-leg.md).
 import type { AmbientGnomeDef } from '../../ambientGnomes';
 import { createAmbientGnomes } from '../../ambientGnomes';
+import { syncStandingLady } from './build';
 import { playAt } from '../../sound/bus';
 import { homeOf, registerHome } from '../../homes/data';
 import { SOCIETY_CAST, SOCIETY_INTERIORS, WADERS_REST, type SocietyDeps, type SocietyPart } from '../config';
@@ -123,6 +124,7 @@ export function installFlockLife(deps: SocietyDeps): SocietyPart {
       const p = deps.player;
       const dCentre = Math.hypot(p.x - centre.x, p.z - centre.z);
       if (dCentre > 300) return;
+      syncStandingLady();
 
       people.update(dt, p.x, p.z);
 

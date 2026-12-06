@@ -878,6 +878,8 @@ const quests = createQuests({
   },
   unlock(id) { void achievements.unlock(id); },
   play(sfx) { play(sfx); },
+  // A quest objective's disguise (its `wear`) goes on the player's own gnome while the objective is active.
+  wear(wear) { player.setDisguise?.(wear); },
   player,
   vehicles,
   watch,

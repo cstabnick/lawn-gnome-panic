@@ -1,7 +1,7 @@
 // Story row 46 (docs/design/gnome-theft-auto/story-outline.md): Starfall at the Anthill, act III's extended set-piece
 // and its one long adventure (tension 5 -> 7: p1 and p2 comic, p3 tense, the final a release).
 // - p1 Night Class (night): Professor Sextant lends the player a faculty gown on the Long Shelf's steps (it hides the
-//   hat; worn in the scene only, so no objective text promises it in play); cross Rootwell's dark quad the long way
+//   hat; worn in the scene and in play, on the objective's `wear`: back); cross Rootwell's dark quad the long way
 //   round Dean Inkwell's patrol to the Anthill's north door.
 // - p2 The Sugar Toll (night -> dawn): Pip is at the door (Tansy sent him on the Snail-Coach: the intro says so). The ants
 //   want their rent; take a barrow of sugar from the store behind the Trencher (the refectory) to the north door and pay
@@ -56,6 +56,7 @@ const QUESTS: readonly QuestDef[] = [
     objectives: [
       {
         kind: 'checkpoints',
+        wear: { back: 'faculty-gown' },
         text: "Cross the dark quad the long way round the Dean to the Anthill's north door",
         hint: "The Anthill's north door, south of the quad",
         points: [

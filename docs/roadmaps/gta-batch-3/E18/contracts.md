@@ -76,7 +76,7 @@ For E20-E22 and anyone adding side quests or world changes. Code: `games/gnome-t
 Deviations from the schedule, kept on purpose: `city-kerbside-rounds` stays after `ch1-mowers-keepers` (#4), not #18,
 because the Impound Run at #8 needs it; `nc-sky-spotting` after `ch2-sprinkler-gauntlet` (#18); `nc-tuft-and-tally`
 after `ch2-unmowed-tablet` (#23, the schedule row). Not built yet (no rows): `sq-hyssop-stairwell` (#5),
-`sq-chef-first-shift` (#13), `sq-pinwheel-linemen` (#42), `sq-trellisdown-pickers` (#51), `sq-hedgeworth-reseed` (#56),
+`sq-chef-first-shift` (#13), `sq-pinwheel-linemen` (#42, deferred (batch 4)), `sq-trellisdown-pickers` (#51, deferred (batch 4)), `sq-hedgeworth-reseed` (#56),
 `sq-fort-fence` (#61): add their rows with the quest.
 
 ## World changes (L68)

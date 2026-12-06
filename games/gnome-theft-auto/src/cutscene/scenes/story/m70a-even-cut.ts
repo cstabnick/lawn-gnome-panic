@@ -228,7 +228,7 @@ export const P1_INTRO: SceneScript = {
     { do: 'face', who: 'player', yaw: Math.PI, s: 0.6, async: true },
     { do: 'cam', shot: { kind: 'dolly', from: up(X_WIDE.pos[0] + 0.6, X_WIDE.pos[2] + 1.6, 1.0), to: X_WIDE.pos, look: X_WIDE.look, s: 4.2, fov: X_WIDE.fov } },
     { do: 'stinger', id: 'chapter' },
-    { do: 'title', text: 'CHAPTER 5 — THE EVEN CUT' },
+    { do: 'title', text: 'THE EVEN CUT' },
     { do: 'wait', s: 2.8 },
     { do: 'title', text: null },
   ],

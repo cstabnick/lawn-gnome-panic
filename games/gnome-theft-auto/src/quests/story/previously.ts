@@ -28,7 +28,7 @@ export const PREVIOUSLY: Readonly<Record<string, string>> = {
   'm19-squall-box-forecast': "The foreclosure team was gone and the farm was quiet. Only a rooster was still shouting.",
   'ch2-vespers-offer': "Rooster's barometer said a white hat was coming to the diner.",
   'm21-penthouse-viewing': "You refused Vesper at the diner, and he didn't threaten you, which was somehow worse.",
-  'm22-off-air': "You refused the penthouse and left the city.",
+  'm22-off-air': "You toured Vesper's penthouse, said no to living in it, and left the city.",
   'ch2-unmowed-tablet': "Sorrel played her rain on the air, and you followed it west.",
   'm24-the-burrow-door': "The Hollow was quiet, and Pip was still stung.",
   'm25-one-leg-to-stand-on': "You'd waved Driftwood off at the sprinklers. Now he was your client.",

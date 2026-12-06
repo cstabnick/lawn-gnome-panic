@@ -44,7 +44,9 @@ const clip = (s: string): string => (s.length <= SETUP_LINE_MAX ? s : `${s.slice
 function firstSpeaker(script: SceneScript): { id: string; preset?: string; name?: string; at: [number, number]; yaw: number } | null {
   for (const a of script.actors ?? []) {
     if (a.player || a.hidden || a.seatedIn) continue;
-    return { id: a.id, preset: a.preset, name: a.name, at: [a.at[0], a.at[1]], yaw: a.yaw ?? 0 };
+    // [x, z] on the ground; flyers give [x, y, z], so the ground position is x and the LAST entry (z).
+    const z = a.at.length >= 3 ? (a.at[2] ?? 0) : (a.at[1] ?? 0);
+    return { id: a.id, preset: a.preset, name: a.name, at: [a.at[0], z], yaw: a.yaw ?? 0 };
   }
   return null;
 }

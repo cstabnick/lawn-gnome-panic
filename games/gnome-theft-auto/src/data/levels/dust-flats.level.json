@@ -940,7 +940,7 @@
     {
       "id": "fuel-east-outer",
       "kind": "slot",
-      "x": 400,
+      "x": 450,
       "z": 31.5,
       "data": {
         "hw": 14,

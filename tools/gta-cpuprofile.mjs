@@ -137,7 +137,7 @@ const stats = await page.evaluate(() => {
     pixelRatio: g.renderer?.getPixelRatio(),
     frames: f.length, avg: f.reduce((a, b) => a + b, 0) / Math.max(1, f.length), p50: f[Math.floor(f.length * 0.5)] ?? 0, p95: f[Math.floor(f.length * 0.95)] ?? 0,
     live: live ? { cpuMs: live.cpuMs, systems: live.systems } : null,
-    frozen: g.frozenCount?.(), drift: g.frozenDrift?.(), driftSample: g.frozenDriftSample?.(20),
+    frozen: g.frozenCount?.(), drift: g.frozenDrift?.(), driftSample: g.frozenDriftSample?.(20), engine: g.engineResult?.(),
   };
 });
 await browser.close();
@@ -218,6 +218,7 @@ out.push('');
 out.push(`- frames ${stats.frames}, avg ${stats.avg.toFixed(1)} ms, p50 ${stats.p50.toFixed(1)}, p95 ${stats.p95.toFixed(1)}`);
 out.push(`- main thread busy ${((busy / total) * 100).toFixed(0)}% (${(busy / 1000).toFixed(0)} of ${(total / 1000).toFixed(0)} ms), ${(busy / 1000 / Math.max(1, stats.frames)).toFixed(1)} ms busy per frame`);
 out.push(`- scene: ${stats.nodes} nodes (${stats.auto} with matrixAutoUpdate), ${stats.meshes} meshes, ${stats.instancedMeshes} InstancedMesh (${stats.instances} instances), ${stats.geometries} geometries and ${stats.materials} materials in use`);
+if (stats.engine) { const e = stats.engine; out.push(`- engine (stage 1): ${e.compiled} of ${e.candidates} candidates compiled into ${e.batches} batches, ${e.kept} kept; nodes ${e.nodesBefore} -> ${e.nodesAfter}; triangles ${e.trianglesBefore} -> ${e.trianglesAfter}; skipped ${JSON.stringify(e.skipped)}; ${e.ms.toFixed(0)} ms`); }
 if (stats.frozen !== undefined) out.push(`- frozen (stage 0): ${stats.frozen} nodes, ${stats.drift} moved after freezing${stats.driftSample?.length ? ': ' + stats.driftSample.join('; ') : ''}`);
 out.push(`- of which: ${stats.gnomes} NPC gnomes = ${stats.gnomeNodes} nodes, ${stats.vehicles} vehicles = ${stats.vehicleNodes} nodes (riders included)`);
 out.push(`- render: ${stats.calls} draw calls, ${stats.tris} triangles, ${stats.gpuGeometries} GPU geometries, ${stats.textures} textures, ${stats.programs} programs, pixel ratio ${stats.pixelRatio}`);

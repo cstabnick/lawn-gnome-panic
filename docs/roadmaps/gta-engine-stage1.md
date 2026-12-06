@@ -150,4 +150,6 @@ Behaviour:
 
 ## Results of this epic
 
-Not run yet.
+Epic 1 landed (compileStatic, materialKey, tests). Epic 2 wiring behind ?engine=1 ran: the load-time pass covers
+2,346 of about 35,000 scene nodes and gives no measurable gain. Stop line hit; see
+docs/design/gnome-theft-auto/engine-spike/results/2026-12-06-stage1.md.

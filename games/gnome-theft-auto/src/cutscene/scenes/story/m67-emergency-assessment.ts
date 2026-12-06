@@ -35,7 +35,7 @@ export const M67_INTRO: SceneScript = {
   id: 'm67-emergency-assessment-intro',
   setup: {
     place: 'Turfton Park & Arts. City Hall.',
-    shot: spot(DESK, 'road'),
+    shot: { kind: 'cut', pos: [3, 1.5, -61], look: [14, 4, -73], fov: 54 },
     card: 'Hedda Galley, editor of the Turfton Tattler.',
   },
   stage: { kind: 'world' },

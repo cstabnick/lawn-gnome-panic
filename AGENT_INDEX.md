@@ -146,6 +146,7 @@ Online game IDs are the keys of `GAMES` in `packages/mp/src/protocol.ts`; a new 
 | `docs/roadmaps/gta-save-trainer.md` | Gnome Theft Auto: Save Trainer pop-out and its registry |
 | `docs/roadmaps/gta-performance-pass-2.md` | Gnome Theft Auto: two perf rounds with measurements |
 | `docs/roadmaps/gta-wasm-perf.md` | Gnome Theft Auto: WebAssembly (SIMD terrain/fields/chunk mesher, static batch packer, delta-stream culler) + scene-graph render plan |
+| `docs/design/gnome-theft-auto/engine-spike/` | Gnome Theft Auto engine spike: should the game become a WebAssembly-native engine (`README.md`: review, direction, rejected directions, proof-of-concept outline, recommendation), the measurements that decide it (`research-plan.md`, for a worker to run), and how the result generalises to the other games (`addendum-shared-engine.md`) |
 | `docs/roadmaps/gnomomia-wasm-perf.md` | Gnomes of Gnomomia: WebAssembly terrain, 3D A* pathfinding, chunk mesher & minimap tile kernel |
 | `docs/roadmaps/gta-birding.md` | Gnome Theft Auto: binoculars, 28 birds, the Reedwatch Hide |
 | `docs/roadmaps/gta-npc-planes.md` | Gnome Theft Auto: NPC sky traffic and the banner plane |
@@ -236,6 +237,7 @@ Not every task touches these; open the file only when the condition applies.
 | `gta-shots.mjs` | Gnome Theft Auto screenshot pass: one PNG per `name:x,z,yaw` spot, on foot (`node tools/gta-shots.mjs <url> <out-dir> name:x,z,yaw ... [--size 960x600] [--wait 6]`; add `?perf` to the url for the overlay) |
 | `gta-touch-check.mjs` | Gnome Theft Auto touch-layout check: PNG per spec with touch emulation, lists visible buttons and fails on any two overlapping button rects (`node tools/gta-touch-check.mjs <out-dir> "<name>|<query>|<WxH>|<touch 0|1>|<wait s>" ...`, dev server running; R1 FX03 activity mode `src/activityMode.ts`) |
 | `gta-perf.mjs` | Gnome Theft Auto phone-viewport frame-time, draw-call and triangle check, driving across every region, with a scene census and the profiler's CPU ms per system per leg (`node tools/gta-perf.mjs [url] [--cpu 4] [--query '&quality=low'] [--json out]`, dev server running) |
+| `gta-cpuprofile.mjs` | Gnome Theft Auto CPU profile while circling a point at a phone viewport: share of main-thread time in three.js, game source, packages, audio, GC and native code, inclusive three.js costs, and a scene census with nodes by owner (`node tools/gta-cpuprofile.mjs [url] [--at 60,-60] [--cpu 4] [--variant baseline|noshadow|nomatrix|nognomes|novehicles|lowdpr] [--out file.md] [--save]`; the variants are what-if switches that bound a gain before building it). Used by `docs/design/gnome-theft-auto/engine-spike/research-plan.md` |
 | `smoke.sh` | Headless console-error + DOM-marker check |
 | `zfight.mjs` | Headless z-fighting audit of a running three.js game (`npm run zfight -- <url>`): coplanar overlaps that flicker inside the camera's range |
 | `gnome-front-mp-e2e.mjs` | Two-page Gnome Front online test |

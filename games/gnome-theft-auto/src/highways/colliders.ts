@@ -167,6 +167,41 @@ export function skywayBents(): Bent[] {
   return out;
 }
 
+/** A bill pasted on the inside face of a bent column over a city street (the face the street sees). */
+export interface ColumnPoster {
+  skyway: string;
+  /** Column face centre at the land height (the prefab stands on y, its back on the face). */
+  x: number;
+  y: number;
+  z: number;
+  /** Yaw that turns the prefab's +z (its front) out across the street. */
+  yaw: number;
+  tint: 'red' | 'blue' | 'green' | 'orange';
+}
+
+const POSTER_TINTS: ColumnPoster['tint'][] = ['red', 'blue', 'green', 'orange'];
+
+/**
+ * FX01 carry: the columns of a skyway over a city street are bare grey; one bill per bent, alternating columns, pasted
+ * on the face that looks across the street. Highway and site bents (no street) stay bare.
+ */
+export function columnPosters(): ColumnPoster[] {
+  const out: ColumnPoster[] = [];
+  skywayBents().forEach((b, i) => {
+    if (!followedStreet({ x: b.x, z: b.z, dirX: b.dirX, dirZ: b.dirZ })) return;
+    const k = i % 2;
+    const c = b.columns[k], o = b.columns[1 - k];
+    const len = Math.hypot(o.x - c.x, o.z - c.z) || 1;
+    const dx = (o.x - c.x) / len, dz = (o.z - c.z) / len;
+    const face = SKYWAY.columnSize / 2;
+    out.push({
+      skyway: b.skyway, x: c.x + dx * face, y: b.land, z: c.z + dz * face,
+      yaw: Math.atan2(dx, dz), tint: POSTER_TINTS[i % POSTER_TINTS.length],
+    });
+  });
+  return out;
+}
+
 /**
  * Where the side-`side` rail line of a corner sample `p` meets the rail line of the next segment, i.e. the mitre point
  * of the corner. The incoming segment (unit dir d1) and the outgoing one (unit dir d2) each carry their rail offset

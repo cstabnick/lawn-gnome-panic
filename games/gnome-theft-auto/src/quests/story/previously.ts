@@ -60,7 +60,7 @@ export const PREVIOUSLY: Readonly<Record<string, string>> = {
   'm51-the-flock-stands': "The Flock had prophesied the Even Cut, and now they were ready to name the day.",
   'm52-the-test-cut': "The Flock, the moles and Peony were at Hedgeworth for the test, and the crew held the other three parts.",
   'ch3-tundra-drift-run': "The Combine cut its test line, and Vesper named the date.",
-  'm54-the-heist-board': "You got the Stopping Stone down to the Dust Flats uncracked. Tansy wanted air power, and the air was at Fort Sandpit.",
+  'm54-the-heist-board': "You got the Stopping Stone down to the Dust Flats uncracked. Tansy wanted air power: Wind-Sock Wally, who lent you the Crop Duster, was at Fort Sandpit.",
   'ch4-runway-flares': "You scouted the fort and fetched Wally.",
   'm56-mortar-for-a-mower': "You dropped the flares, and the Unmowed were in position.",
   'ch4-sandpit-drop': "Hogweed fitted the mortar and the parachute rig.",

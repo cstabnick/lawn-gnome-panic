@@ -3,10 +3,11 @@
 // what is drawn matches what the bodies collide with. Built in the game, not as a prefab (infrastructure, like roads).
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
+import { buildPrefab } from '@lawn/prefabs';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { heightAt } from '../terrain';
 import { undersideMat } from '../undersides';
-import { type Bent, skywayBents } from './colliders';
+import { type Bent, columnPosters, skywayBents } from './colliders';
 import { branchTrim, deckContactsAt, deckSamples, railGaps, skywayDefs, skywayLength } from './deck';
 import { footConnectors } from './roads';
 import { SKYWAY, kindOf, type SkywayDef } from './skyways';
@@ -429,6 +430,17 @@ export function buildSkywayMeshes(): THREE.Group {
     posts.name = 'skyway-barrier-posts';
     group.add(posts);
   }
+
+  // Bills pasted on the street-facing column faces (prefab 'skyway-column-poster').
+  const posters = new THREE.Group();
+  posters.name = 'skyway-column-posters';
+  for (const p of columnPosters()) {
+    const g = buildPrefab('skyway-column-poster', { tint: p.tint });
+    g.position.set(p.x, p.y, p.z);
+    g.rotation.y = p.yaw;
+    posters.add(g);
+  }
+  group.add(posters);
 
   return group;
 }

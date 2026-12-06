@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+import { createSim, DEFAULT_PARAMS, type SimParams } from './bridge';
+import { importScenarioJson } from './scenarios';
+
+const WATER = 0;
+const OPEN_PARAMS: SimParams = {
+  ...DEFAULT_PARAMS,
+  worldMode: 'open',
+  worldRegions: 4,
+  gridSize: 1024,
+  initialHumans: 600,
+  initialZombies: 1500,
+  initialAnimals: 300,
+  waterFlowRate: 0,
+  disasterRate: 0,
+};
+
+function countWater(tiles: Uint8Array): number {
+  let n = 0;
+  for (let i = 0; i < tiles.length; i++) if (tiles[i] === WATER) n++;
+  return n;
+}
+
+describe('open world: classic mode untouched', () => {
+  it('classic params keep the 512 grid and no open world', async () => {
+    const sim = await createSim(4242, {
+      ...DEFAULT_PARAMS,
+      initialHumans: 200,
+      initialZombies: 200,
+      initialAnimals: 100,
+    });
+    expect(sim.openWorld).toBeNull();
+    expect(sim.isOpenWorld).toBe(false);
+    expect(sim.gridW).toBe(512);
+  });
+});
+
+describe('open world: scenario import compatibility', () => {
+  it('an old-style scenario imports without the new fields', () => {
+    const old = JSON.stringify({
+      format: 'dead-grid.scenario/v1',
+      name: 'Old',
+      seed: 99,
+      params: { ...DEFAULT_PARAMS },
+    });
+    const { params } = importScenarioJson(old);
+    expect('worldMode' in params).toBe(false);
+    expect('worldRegions' in params).toBe(false);
+    expect('regionX' in params).toBe(false);
+    expect('regionY' in params).toBe(false);
+  });
+
+  it('an open scenario clamps worldRegions and regionX and forces gridSize 1024', () => {
+    const json = JSON.stringify({
+      format: 'dead-grid.scenario/v1',
+      name: 'Open',
+      seed: 5,
+      params: { ...DEFAULT_PARAMS, worldMode: 'open', worldRegions: 99, regionX: -3, regionY: 2 },
+    });
+    const { params } = importScenarioJson(json);
+    expect(params.worldMode).toBe('open');
+    expect(params.worldRegions).toBe(16);
+    expect(params.regionX).toBe(0);
+    expect(params.regionY).toBe(2);
+    expect(params.gridSize).toBe(1024);
+  });
+
+  it('a classic scenario with a bogus worldMode loses the key', () => {
+    const json = JSON.stringify({
+      format: 'dead-grid.scenario/v1',
+      name: 'Bogus',
+      seed: 5,
+      params: { ...DEFAULT_PARAMS, worldMode: 'bogus' },
+    });
+    const { params } = importScenarioJson(json);
+    expect('worldMode' in params).toBe(false);
+  });
+});
+
+describe('open world: loading a region', () => {
+  it('builds a 1024 region that matches the materialized tiles', async () => {
+    const sim = await createSim(2024, OPEN_PARAMS);
+    expect(sim.gridW).toBe(1024);
+    expect(sim.gridH).toBe(1024);
+    expect(sim.openWorld).not.toBeNull();
+    const ow = sim.openWorld!;
+    const n = 1024 * 1024;
+    for (let k = 0; k < 50; k++) {
+      const i = (k * 20011 + 7) % n;
+      expect(sim.tileType[i]).toBe(ow.region.tile[i]);
+    }
+    let max = 0;
+    for (let i = 0; i < n; i++) if (sim.tileType[i] > max) max = sim.tileType[i];
+    expect(max).toBeLessThanOrEqual(17);
+  });
+
+  it('runs 1500 ticks in the open world with valid tiles and agents', async () => {
+    const sim = await createSim(2024, OPEN_PARAMS);
+    const waterBefore = countWater(sim.tileType);
+
+    for (let t = 0; t < 375; t++) sim.step(4);
+
+    const stats = sim.readStats();
+    expect(stats.tick).toBe(1500);
+
+    let maxTile = 0;
+    for (let i = 0; i < 1024 * 1024; i++) if (sim.tileType[i] > maxTile) maxTile = sim.tileType[i];
+    expect(maxTile).toBeLessThanOrEqual(17);
+    expect(countWater(sim.tileType)).toBe(waterBefore);
+
+    for (let i = 0; i < stats.activeAgents; i++) {
+      if (sim.agKind[i] === 0) continue;
+      expect(Number.isFinite(sim.agX[i])).toBe(true);
+      expect(Number.isFinite(sim.agY[i])).toBe(true);
+      expect(sim.agX[i]).toBeGreaterThanOrEqual(0);
+      expect(sim.agX[i]).toBeLessThanOrEqual(1024);
+      expect(sim.agY[i]).toBeGreaterThanOrEqual(0);
+      expect(sim.agY[i]).toBeLessThanOrEqual(1024);
+    }
+  });
+
+  it('is deterministic for the same params', async () => {
+    const a = await createSim(2024, OPEN_PARAMS);
+    const b = await createSim(2024, OPEN_PARAMS);
+    expect(a.tileType.length).toBe(b.tileType.length);
+    let same = true;
+    for (let i = 0; i < a.tileType.length; i++) {
+      if (a.tileType[i] !== b.tileType[i]) {
+        same = false;
+        break;
+      }
+    }
+    expect(same).toBe(true);
+    for (let i = 0; i < 200; i++) expect(a.agX[i]).toBe(b.agX[i]);
+  });
+
+  it('reset with another regionX/regionY moves to that region', async () => {
+    const sim = await createSim(2024, OPEN_PARAMS);
+    sim.reset(2024, { ...OPEN_PARAMS, regionX: 1, regionY: 1 });
+    expect(sim.openWorld).not.toBeNull();
+    expect(sim.openWorld!.rx).toBe(1);
+    expect(sim.openWorld!.ry).toBe(1);
+  });
+});

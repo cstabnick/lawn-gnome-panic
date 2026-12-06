@@ -80,7 +80,7 @@ const FAC_IND_GREENHOUSE: usize = 0x00B7C0; // 32 * u8 (32 B) - Greenhouses
 const FAC_WAR_TARGET: usize  = 0x00B7E0; // 32 * u8 (32 B, 255 = at peace)
 const FAC_UNDER_SIEGE: usize = 0x00B800; // 32 * u8 (32 B)
 const FAC_CARAVAN_CD: usize  = 0x00B820; // 32 * u8 (32 B)
-const LOOT_TABLE_PTR: usize  = 0x00BC00; // 14 biomes * 4 f32 (food, water, gear, respawn)
+const LOOT_TABLE_PTR: usize  = 0x00BC00; // 18 tile rows * 4 f32 (food, water, gear, respawn); rows 14..17 = TREE, BUILDING, STREET, PARK (host-written, 288 B)
 
 const TILE_TYPE: usize      = 0x010000; // 1048576 * u8 (1 MB)
 const ELEVATION: usize      = 0x110000; // 1048576 * u8 (1 MB)
@@ -147,6 +147,9 @@ const AG_HOME_BASE: usize   = 0x1DE0000; // 262144 * i16 (512 KB -> 0x1E60000)
 const BASE_CELL: usize      = 0x1E60000; // 65536 * i16 (128 KB -> 0x1E80000)
 const AG_BIRTH_CD: usize    = 0x1E80000; // 262144 * u8 (256 KB -> 0x1EC0000)
 
+// Open-world herd hints (0x00C000 .. 0x00C180, low area unused in classic): 64 * { u16 x, u16 y, u8 species, u8 count }
+const HERD_HINT_PTR: usize  = 0x00C000;
+
 // ---- Tile types ----
 const TILE_WATER: u8      = 0;
 const TILE_BEACH: u8      = 1;
@@ -162,6 +165,10 @@ const TILE_MILITARY: u8   = 10;
 const TILE_FARM: u8       = 11;
 const TILE_INDUSTRIAL: u8 = 12;
 const TILE_WALL: u8       = 13;
+const TILE_TREE: u8       = 14; // open world: woodland (movement/habitat/fire like FOREST)
+const TILE_BUILDING: u8   = 15; // open world: built-up block (settlement like TOWN, never converts)
+const TILE_STREET: u8     = 16; // open world: paved street (ROAD-like bonus, never decays or burns)
+const TILE_PARK: u8       = 17; // open world: park (GRASS-like)
 
 // ---- Agent kinds & subkinds ----
 const KIND_DEAD: u8     = 0;
@@ -756,7 +763,7 @@ function spawnAgent(
 
 @inline function lootMult(t: u8, col: i32): f32 {
   const b = <i32>t;
-  if (b < 0 || b >= 14) return 1.0;
+  if (b < 0 || b >= 18) return 1.0;
   const v = load<f32>(LOOT_TABLE_PTR + (<usize>(b * 4 + col) << 2));
   return v >= 0.0 ? v : 1.0;
 }
@@ -770,7 +777,7 @@ function seedTileLoot(i: i32, t: u8): void {
     if (r < 95) f = 18 + (r & 31);
     if (r < 80) w = 16 + (r & 31);
     if (r < 70) g = 14 + (r & 31);
-  } else if (t == TILE_TOWN) {
+  } else if (t == TILE_TOWN || t == TILE_BUILDING) {
     if (r < 90) f = 20 + (r & 31);
     if (r < 85) w = 18 + (r & 31);
     if (r < 48) g = 10 + (r & 15);
@@ -785,8 +792,10 @@ function seedTileLoot(i: i32, t: u8): void {
   } else if (t == TILE_BEACH || t == TILE_SWAMP) {
     if (r < 110) w = 25 + (r & 31);
     if (r < 25) f = 10;
-  } else if (t == TILE_FOREST && r < 24) {
+  } else if ((t == TILE_FOREST || t == TILE_TREE) && r < 24) {
     f = 12;
+  } else if (t == TILE_PARK) {
+    if (r < 40) f = 10;
   }
   f = clampI(<i32>(<f32>f * lootMult(t, 0)), 0, 255);
   w = clampI(<i32>(<f32>w * lootMult(t, 1)), 0, 255);
@@ -809,13 +818,22 @@ function findNearestPassable(tx: i32, ty: i32): i32 {
   return -1;
 }
 
+@inline function prefTile(t: u8): u8 {
+  if (t == TILE_BUILDING) return TILE_CITY;
+  if (t == TILE_STREET) return TILE_ROAD;
+  if (t == TILE_PARK) return TILE_GRASS;
+  if (t == TILE_TREE) return TILE_FOREST;
+  return t;
+}
+
 function findSpawnTile(preferA: u8, preferB: u8): i32 {
   for (let attempt = 0; attempt < 36; attempt++) {
     const x = 4 + randInt(gridW - 8);
     const y = 4 + randInt(gridH - 8);
     const t = tileAt(x, y);
     if (!isPassable(t)) continue;
-    if (attempt < 24 && t != preferA && t != preferB) continue;
+    const pt = prefTile(t);
+    if (attempt < 24 && pt != preferA && pt != preferB) continue;
     return y * gridW + x;
   }
   for (let attempt = 0; attempt < 64; attempt++) {
@@ -827,7 +845,7 @@ function findSpawnTile(preferA: u8, preferB: u8): i32 {
   return near >= 0 ? near : (gridH >> 1) * gridW + (gridW >> 1);
 }
 
-export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
+function resetWorldState(seed: u32, size: i32): void {
   const dim = size >= 1024 ? 1024 : (size >= 768 ? 768 : (size <= 256 ? 256 : 512));
   gridW = dim;
   gridH = dim;
@@ -872,6 +890,11 @@ export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
 
   setStat(ST_GRID_W, gridW);
   setStat(ST_GRID_H, gridH);
+}
+
+export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
+  resetWorldState(seed, size);
+  const dim = gridW;
 
   // 1. Topography + Water Style generation
   const scale = <f32>dim / 4.5;
@@ -1004,6 +1027,11 @@ export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
     }
   }
 
+  populateWorld(0);
+}
+
+// Loot, spawns, stashes and the final stat pass. herdCount > 0 (open world only) spawns animals at the herd hints first.
+function populateWorld(herdCount: i32): void {
   // 4. Seed initial Food, Water, and Gear loot using LOOT_TABLE_PTR
   for (let i = 0; i < gridN; i++) {
     const t = load<u8>(TILE_TYPE + <usize>i);
@@ -1146,7 +1174,45 @@ export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
     }
   }
 
-  for (let i = 0; i < initA; i++) {
+  // Open world: animals at the herd hints first (classic: herdCount == 0, nothing spawned here).
+  let spawnedFromHints = 0;
+  for (let h = 0; h < herdCount; h++) {
+    const hp: usize = HERD_HINT_PTR + (<usize>h * 6);
+    const hx = clampI(<i32>load<u16>(hp), 1, gridW - 2);
+    const hy = clampI(<i32>load<u16>(hp + 2), 1, gridH - 2);
+    const species = load<u8>(hp + 4);
+    const count = <i32>load<u8>(hp + 5);
+    const sub: u8 = species == 1 ? ANI_WOLF : (species == 2 ? ANI_BOAR : ANI_DEER);
+    for (let k = 0; k < count; k++) {
+      let tx = hx;
+      let ty = hy;
+      for (let t = 0; t < 8; t++) {
+        const cx = clampI(hx + randInt(7) - 3, 1, gridW - 2);
+        const cy = clampI(hy + randInt(7) - 3, 1, gridH - 2);
+        if (isPassable(tileAt(cx, cy))) {
+          tx = cx;
+          ty = cy;
+          break;
+        }
+      }
+      const slot = spawnAgent(
+        KIND_ANIMAL,
+        sub,
+        <f32>tx + randF(),
+        <f32>ty + randF(),
+        <u8>(sub == ANI_BOAR ? 70 : 50),
+        <u8>(75 + randInt(25)),
+        <u8>(75 + randInt(25)),
+        0, 0, 0, 0, 0,
+        SOC_SOLO,
+        0xFFFF,
+        0,
+      );
+      if (slot >= 0) spawnedFromHints++;
+    }
+  }
+  const remainA = initA - spawnedFromHints;
+  for (let i = 0; i < (remainA > 0 ? remainA : 0); i++) {
     const pos = findSpawnTile(TILE_FOREST, TILE_GRASS);
     const ax = <f32>(pos % gridW) + randF();
     const ay = <f32>(pos / gridW) + randF();
@@ -1177,6 +1243,21 @@ export function generateWorld(seed: u32, size: i32, waterStyle: i32): void {
   }
 
   recountAll();
+}
+
+// ---- Open-world import ABI (host: src/sim/bridge.ts, built in TypeScript from a seed) ----
+const HERD_HINT_MAX: i32 = 64;
+
+// Starts a fresh world of `size` (1024 for open worlds). The host then writes TILE_TYPE, ELEVATION, WATER_DEPTH, ROAD_COND.
+export function beginImportWorld(size: i32, seed: u32): void {
+  resetWorldState(seed, size);
+}
+
+export function getHerdHintPtr(): usize { return HERD_HINT_PTR; }
+
+// Seeds loot, spawns agents (animals at the herd hints first) and stashes on the written grid.
+export function finishImportWorld(herdCount: i32): void {
+  populateWorld(clampI(herdCount, 0, HERD_HINT_MAX));
 }
 
 function rebuildSpatialHash(): void {
@@ -1305,7 +1386,7 @@ function findFreeGroupSlot(kind: u8, x: i32, y: i32): i32 {
   const idx = ty * gridW + tx;
   if (load<u8>(FACTION_CLAIM + <usize>idx) != 0) return false;
   const t = load<u8>(TILE_TYPE + <usize>idx);
-  return t == TILE_FOREST || t == TILE_GRASS || t == TILE_HILL || t == TILE_BEACH || t == TILE_FARM || t == TILE_SWAMP;
+  return t == TILE_FOREST || t == TILE_TREE || t == TILE_GRASS || t == TILE_PARK || t == TILE_HILL || t == TILE_BEACH || t == TILE_FARM || t == TILE_SWAMP;
 }
 
 function createBase(kind: u8, x: i32, y: i32, owner: i32, food: i32, water: i32, gear: i32, mats: i32): i32 {
@@ -2080,9 +2161,10 @@ function stepHuman(i: i32, tick: i32): void {
   let vx: f32 = load<f32>(AG_VX + (u << 2));
   let vy: f32 = load<f32>(AG_VY + (u << 2));
   let state: u8 = STATE_ROAM;
-  const rCond = curTile == TILE_ROAD ? <i32>load<u8>(ROAD_COND + tileIdx) : 0;
-  const roadMult: f32 = curTile == TILE_ROAD ? (rCond >= 200 ? 1.45 : 1.28) : 1.0;
-  const baseSpd = cfg(CFG_HUMAN_SPEED) * (curTile == TILE_ROAD ? roadMult : (curTile == TILE_FOREST || curTile == TILE_SWAMP ? 0.8 : 1.0));
+  const onRoad = curTile == TILE_ROAD || curTile == TILE_STREET;
+  const rCond = onRoad ? <i32>load<u8>(ROAD_COND + tileIdx) : 0;
+  const roadMult: f32 = onRoad ? (rCond >= 200 ? 1.45 : 1.28) : 1.0;
+  const baseSpd = cfg(CFG_HUMAN_SPEED) * (onRoad ? roadMult : (curTile == TILE_FOREST || curTile == TILE_SWAMP ? 0.8 : (curTile == TILE_TREE ? 0.6 : 1.0)));
   const spd = isChild ? baseSpd * 0.72 : baseSpd;
 
   let homeBase: i16 = load<i16>(AG_HOME_BASE + (u << 1));
@@ -2557,7 +2639,7 @@ function stepHuman(i: i32, tick: i32): void {
   } else {
     // Solo survivor stashes & hideouts (non-city)
     if (homeBase < 0 && zCount == 0 && (tick + i) % 40 == 0 && (food >= 4 || water >= 4 || gear >= 30) && isNonCityBaseTile(tx, ty)) {
-      const chance = (curTile == TILE_FOREST || curTile == TILE_HILL) ? 75 : 30;
+      const chance = (curTile == TILE_FOREST || curTile == TILE_TREE || curTile == TILE_HILL) ? 75 : 30;
       if (randInt(100) < chance) {
         const depF = food > 2 ? food - 2 : 0;
         const depW = water > 2 ? water - 2 : 0;
@@ -3149,7 +3231,7 @@ function stepAnimal(i: i32, tick: i32): void {
     }
   } else {
     const curTile = tileAt(tx, ty);
-    if (curTile == TILE_FOREST || curTile == TILE_GRASS) {
+    if (curTile == TILE_FOREST || curTile == TILE_TREE || curTile == TILE_GRASS || curTile == TILE_PARK) {
       if (((tick + i) & 31) == 0) {
         const maxHp = sub == ANI_BOAR ? 70 : 55;
         if (hp < maxHp) {
@@ -3374,6 +3456,7 @@ function stepFire(tick: i32): void {
         load<u8>(WATER_DEPTH + uIdx) > 2 ||
         t == TILE_WATER ||
         t == TILE_ROAD ||
+        t == TILE_STREET ||
         t == TILE_SWAMP ||
         t == TILE_BEACH ||
         t == TILE_MOUNTAIN
@@ -3382,7 +3465,7 @@ function stepFire(tick: i32): void {
         continue;
       }
 
-      if ((t == TILE_FOREST || t == TILE_FARM) && fh > 95 && (randU32() & 3) == 0) {
+      if ((t == TILE_FOREST || t == TILE_TREE || t == TILE_FARM) && fh > 95 && (randU32() & 3) == 0) {
         store<u8>(TILE_TYPE + uIdx, TILE_GRASS);
         store<u8>(BURN_COOLDOWN + uIdx, 200);
       }
@@ -3401,10 +3484,10 @@ function stepFire(tick: i32): void {
         ) {
           const nt = load<u8>(TILE_TYPE + nuIdx);
           let fuelFactor: f32 = 0.0;
-          if (nt == TILE_FOREST) fuelFactor = 0.58;
+          if (nt == TILE_FOREST || nt == TILE_TREE) fuelFactor = 0.58;
           else if (nt == TILE_FARM) fuelFactor = 0.42;
-          else if (nt == TILE_GRASS) fuelFactor = 0.30;
-          else if (nt == TILE_TOWN) fuelFactor = 0.25;
+          else if (nt == TILE_GRASS || nt == TILE_PARK) fuelFactor = 0.30;
+          else if (nt == TILE_TOWN || nt == TILE_BUILDING) fuelFactor = 0.25;
 
           if (fuelFactor > 0.0) {
             if (nx > 1 && ny > 1 && nx < gridW - 2 && ny < gridH - 2) {
@@ -4032,7 +4115,7 @@ function stepIndustry(f: i32): void {
             const wx = clampI(fx + dx, 1, gridW - 2);
             const wy = clampI(fy + dy, 1, gridH - 2);
             const wt = tileAt(wx, wy);
-            if (wt == TILE_GRASS || wt == TILE_FOREST || wt == TILE_BEACH) {
+            if (wt == TILE_GRASS || wt == TILE_PARK || wt == TILE_FOREST || wt == TILE_TREE || wt == TILE_BEACH) {
               setTile(wx, wy, TILE_INDUSTRIAL);
               break;
             }
@@ -4647,6 +4730,10 @@ export function stepTicks(count: i32): void {
     case TILE_FARM:       return 0xFF39594A;
     case TILE_INDUSTRIAL: return 0xFF4B4957;
     case TILE_WALL:       return 0xFF9AA3AD;
+    case TILE_TREE:       return 0xFF1A2E16;
+    case TILE_BUILDING:   return 0xFF7A6E62;
+    case TILE_STREET:     return 0xFF4A4D52;
+    case TILE_PARK:       return 0xFF3F6A38;
     default:              return 0xFF334C2F;
   }
 }
@@ -4747,7 +4834,7 @@ export function renderFrame(overlayMode: i32, drawAgents: i32): void {
       if (claim > 0 && claim <= MAX_FACTIONS) {
         col = blendABGR(col, load<u32>(FAC_COLOR + (<usize>(claim - 1) << 2)), 42);
       }
-      if (stat(ST_SEASON) == 3 && cfg(CFG_SEASONS) > 0.01 && (t == TILE_GRASS || t == TILE_FOREST || t == TILE_HILL || t == TILE_FARM)) {
+      if (stat(ST_SEASON) == 3 && cfg(CFG_SEASONS) > 0.01 && (t == TILE_GRASS || t == TILE_PARK || t == TILE_FOREST || t == TILE_TREE || t == TILE_HILL || t == TILE_FARM)) {
         col = blendABGR(col, 0xFFF5ECE6, 38);
       }
     }
@@ -4937,7 +5024,7 @@ export function disasterWildfire(cx: i32, cy: i32, radius: i32): void {
       const idx = <usize>(y * gridW + x);
       const t = load<u8>(TILE_TYPE + idx);
       if (
-        (t == TILE_FOREST || t == TILE_GRASS || t == TILE_FARM || t == TILE_TOWN) &&
+        (t == TILE_FOREST || t == TILE_TREE || t == TILE_GRASS || t == TILE_PARK || t == TILE_FARM || t == TILE_TOWN || t == TILE_BUILDING) &&
         load<u8>(WATER_DEPTH + idx) <= 2 &&
         load<u8>(BURN_COOLDOWN + idx) == 0
       ) {

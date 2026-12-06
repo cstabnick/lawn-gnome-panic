@@ -1,4 +1,7 @@
 import { SIM_WASM_BASE64 } from '../wasm/simBytes';
+import { buildMacroWorld, materializeRegion, type MacroWorld, type OpenWorldState } from '../world';
+// index.ts does not re-export pickStartRegion yet (foundation file), so import it directly.
+import { pickStartRegion } from '../world/materialize';
 
 export const MAX_AGENTS = 262144;
 export const MAX_FACTIONS = 32;
@@ -97,6 +100,10 @@ export const TILE_NAMES = [
   'Farmland',
   'Industrial',
   'Fortified Wall',
+  'Tree',
+  'Building',
+  'Street',
+  'Park',
 ] as const;
 
 export const HUMAN_ARCHETYPES = ['Scavenger', 'Builder', 'Guard', 'Trader', 'Raider', 'Nomad'] as const;
@@ -192,6 +199,11 @@ export interface SimParams {
   initialAnimals: number;
   cityDensity: number;
   lootTable: LootTable;
+  /** Open World (optional; classic when absent). */
+  worldMode?: 'classic' | 'open';
+  worldRegions?: number;
+  regionX?: number;
+  regionY?: number;
 }
 
 export const DEFAULT_PARAMS: SimParams = {
@@ -642,6 +654,9 @@ interface SimWasmExports extends WebAssembly.Exports {
   getFacKillsPtr(): number;
   getFacFoundedPtr(): number;
   getLootTablePtr(): number;
+  beginImportWorld(size: number, seed: number): void;
+  finishImportWorld(herdCount: number): void;
+  getHerdHintPtr(): number;
   getFacWealthPtr(): number;
   getFacTradeVolPtr(): number;
   getFacPriceFoodPtr(): number;
@@ -723,11 +738,36 @@ function abgrToCss(abgr: number): string {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
+// Last macro world built for Open World. Building one is not free, and a
+// reset with the same seed, region count and water style reuses it.
+let macroCache: { key: string; world: MacroWorld } | null = null;
+
+function getMacroWorld(seed: number, regions: number, waterStyle: number): MacroWorld {
+  const key = `${seed}|${regions}|${waterStyle}`;
+  if (macroCache && macroCache.key === key) return macroCache.world;
+  const world = buildMacroWorld({
+    seed,
+    regions,
+    regionSize: 1024,
+    metersPerTile: 4,
+    waterStyle: waterStyle as WaterStyle,
+  });
+  macroCache = { key, world };
+  return world;
+}
+
+function clampInt(v: number, lo: number, hi: number): number {
+  if (!Number.isFinite(v)) return lo;
+  return Math.min(hi, Math.max(lo, Math.round(v)));
+}
+
 export class DeadGridSim {
   private readonly ex: SimWasmExports;
   private readonly cfgView: Float32Array;
   private readonly statsView: Int32Array;
   private readonly eventsView: Int32Array;
+  /** Set when the sim runs an Open World region; null in classic mode. */
+  openWorld: OpenWorldState | null = null;
 
   readonly tileType: Uint8Array;
   readonly elevation: Uint8Array;
@@ -863,7 +903,7 @@ export class DeadGridSim {
     this.facColor = new Uint32Array(buf, ex.getFacColorPtr(), MAX_FACTIONS);
     this.facKills = new Uint32Array(buf, ex.getFacKillsPtr(), MAX_FACTIONS);
     this.facFounded = new Uint32Array(buf, ex.getFacFoundedPtr(), MAX_FACTIONS);
-    this.lootTableView = new Float32Array(buf, ex.getLootTablePtr(), 14 * 4);
+    this.lootTableView = new Float32Array(buf, ex.getLootTablePtr(), 18 * 4);
     this.facWealth = new Float32Array(buf, ex.getFacWealthPtr(), MAX_FACTIONS);
     this.facTradeVol = new Uint32Array(buf, ex.getFacTradeVolPtr(), MAX_FACTIONS);
     this.facPriceFood = new Float32Array(buf, ex.getFacPriceFoodPtr(), MAX_FACTIONS);
@@ -950,7 +990,7 @@ export class DeadGridSim {
   }
 
   applyLootTable(table: LootTable): void {
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 18; i++) {
       const r = table[i] ?? { food: 1, water: 1, gear: 1, respawn: 1 };
       const base = i * 4;
       this.lootTableView[base] = r.food;
@@ -960,13 +1000,59 @@ export class DeadGridSim {
     }
   }
 
+  get isOpenWorld(): boolean {
+    return this.openWorld !== null;
+  }
+
   reset(seed: number, params: SimParams): void {
     this.seed = seed >>> 0 || 1;
+    this.lastEventRead = 0;
+    if (params.worldMode === 'open') {
+      this.resetOpenWorld(params);
+      return;
+    }
+    this.openWorld = null;
     this.gridW = params.gridSize;
     this.gridH = params.gridSize;
-    this.lastEventRead = 0;
     this.applyParams(params);
     this.ex.generateWorld(this.seed, params.gridSize, params.waterStyle);
+  }
+
+  /** Builds the macro world, materializes one 1024x1024 region and loads it into the kernel. */
+  private resetOpenWorld(params: SimParams): void {
+    const regions = clampInt(params.worldRegions ?? 16, 2, 16);
+    const world = getMacroWorld(this.seed, regions, params.waterStyle);
+    let rx: number;
+    let ry: number;
+    if (params.regionX === undefined || params.regionY === undefined) {
+      ({ rx, ry } = pickStartRegion(world));
+    } else {
+      rx = clampInt(params.regionX, 0, regions - 1);
+      ry = clampInt(params.regionY, 0, regions - 1);
+    }
+    const region = materializeRegion(world, rx, ry);
+
+    this.gridW = 1024;
+    this.gridH = 1024;
+    this.applyParams(params);
+    this.ex.beginImportWorld(1024, this.seed);
+    this.tileType.set(region.tile);
+    this.elevation.set(region.elevation);
+    this.waterDepth.set(region.water);
+    this.roadCond.set(region.roadCond);
+
+    const herdCount = Math.min(region.herds.length, 64);
+    const hints = new DataView(this.ex.memory.buffer, this.ex.getHerdHintPtr(), 64 * 6);
+    for (let i = 0; i < herdCount; i++) {
+      const h = region.herds[i];
+      const off = i * 6;
+      hints.setUint16(off, clampInt(h.x, 0, 1023), true);
+      hints.setUint16(off + 2, clampInt(h.y, 0, 1023), true);
+      hints.setUint8(off + 4, h.species);
+      hints.setUint8(off + 5, clampInt(h.count, 0, 255));
+    }
+    this.ex.finishImportWorld(herdCount);
+    this.openWorld = { world, rx, ry, region };
   }
 
   step(ticks: number): void {

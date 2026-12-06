@@ -15,6 +15,7 @@ import { nearTrack } from './raceTrack/tracks';
 import { LANDSCAPE, featureHeightAt, macroMaskAt, type LandscapeFeature } from './landforms/macro';
 import { distToPolyline, valueNoise } from './landforms/noise';
 import { themeAt, themeSize, type RegionTheme } from './regionThemes';
+import { handTreeScale } from './trees/heights';
 
 /** One prefab of the countryside scenery. `y` is absolute (the ground under it plus any lift). */
 export interface SceneryPlacement { id: string; x: number; y: number; z: number; yaw: number; scale: number }
@@ -345,7 +346,7 @@ export function planScenery(existing: readonly Box[], stageKeep: readonly Box[] 
         if (slopeAt(x, z) >= 0.8) continue;
         if (theme.trees.every((t) => t === 'palm-tree')) {
           // Desert: palms at 40 % of the points, a sparse scatter of boulders at 20 %.
-          if (pick < 0.4) placeSolid('palm-tree', x, z, yaw, scaleFor('palm-tree') * (0.9 + 0.4 * sc), true);
+          if (pick < 0.4) placeSolid('palm-tree', x, z, yaw, handTreeScale('desert', x, z, scaleFor('palm-tree') * (0.9 + 0.4 * sc), localBox('palm-tree').max.y), true);
           else if (pick < 0.6) placeSolid('garden-rock', x, z, yaw, scaleFor('garden-rock') * (0.9 + 0.4 * sc), false);
           continue;
         }

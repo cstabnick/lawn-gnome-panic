@@ -38,6 +38,7 @@ import { buildPardonlinTown } from './pardonlin/town';
 import { buildCoast } from './coast';
 import { buildRootwell } from './campus';
 import { buildCountryside } from './country';
+import { buildGlen } from './lochMoss/build';
 import { buildSocieties } from './societies';
 import { buildUnmownGate } from './unmownGate';
 import { buildLivingWorld } from './living/build';
@@ -1345,7 +1346,7 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
   yield;
   // ---- Countryside landscaping (scenery.ts): tree belts on the hills, hedgerows and walls along the country roads --------
   // ---- Outer-region settlements (settlements.ts): house clusters along the outer roads, in each region's theme -------
-  buildSettlements(scene, boxes);
+  buildSettlements(scene, boxes, biomes.softPlants);
   buildScenery(scene, boxes);
   yield;
   // ---- Water (Epic 4): river, canal, loch and sea surfaces; bridges, docks, locks and their moored boats -------------
@@ -1375,6 +1376,8 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
   yield;
   // ---- E16: the countryside (country/): Even-Estates sites, Trellisdown Vineyard, Brassknock Manor, Windfall Croft, camps --
   buildCountryside(scene, boxes);
+  // W3-3: the Loch Moss glen village (lochMoss/).
+  buildGlen(scene, boxes);
 
   yield;
   // ---- Walk points on sidewalks (every 8 units, the middle of the strip) --------------------------------------------

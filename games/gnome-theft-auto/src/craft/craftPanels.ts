@@ -1,6 +1,5 @@
 // The Wingwright's Slipway tabs: Paint and Tune, as Pay 'n' Glaze Panels (glazeUi.ts) registered through glazePanels.ts
-// registerGlazePanel with appliesTo = isCraftKind, so the Glaze registry knows every tab.
-import { isCraftKind } from '../glazeStore';
+// registerGlazePanel with tags ('craft-paint', 'craft-tune' on the vehicle's `customize`), so the Glaze registry knows every tab.
 import { registerGlazePanel } from '../glazePanels';
 import { sectionLabel, swatchRow, type Panel, type PanelCtx } from '../glazeUi';
 import { VEHICLES } from '../config';
@@ -35,7 +34,7 @@ export const craftPaintPanel: Panel = {
   id: 'craft-paint',
   label: 'Paint',
   icon: '🎨',
-  appliesTo: isCraftKind,
+  tags: ['craft-paint'],
   build(ctx: PanelCtx): HTMLElement {
     const wrap = document.createElement('div');
     wrap.appendChild(sectionLabel('Hull & body colour'));
@@ -67,10 +66,6 @@ let tuneState: { ctx: PanelCtx; el: HTMLElement } | null = null;
 
 function regimeOf(kind: VehicleKind): 'sea' | 'air' {
   return VEHICLES[kind].boat === true ? 'sea' : 'air';
-}
-
-function tuneApplies(kind: VehicleKind): boolean {
-  return isCraftKind(kind) && (VEHICLES[kind].boat === true || !!VEHICLES[kind].air);
 }
 
 /** One stat: name, blurb, level pips (filled = the draft, green = owned), the effect and the 44 px − / + buttons. */
@@ -149,7 +144,7 @@ export const craftTunePanel: Panel = {
   id: 'craft-tune',
   label: 'Tune',
   icon: '🔧',
-  appliesTo: tuneApplies,
+  tags: ['craft-tune'],
   build(ctx: PanelCtx): HTMLElement {
     const el = document.createElement('div');
     tuneState = { ctx, el };

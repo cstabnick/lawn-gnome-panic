@@ -19,6 +19,8 @@ import { heightAt, waterAt, withGround } from './terrain';
 import { nearTrack } from './raceTrack/tracks';
 import { addGroundToGeometry, placeOnGround } from './terrainMesh';
 import { onWaterCourse } from './water';
+import { plantKindIndex } from './flora/kinds';
+import { variedTreeScale } from './trees/heights';
 import { deckContactsAt } from './highways/deck';
 
 export interface BiomeBuild {
@@ -30,6 +32,10 @@ export interface BiomeBuild {
   parked: ParkedSpot[];
   /** Shootable Black Dew barrels placed in biomes. */
   dewBarrels: DewBarrel[];
+  /** Footprints of the mowable plants placed without a collider (flora takes them): later builders keep colliders off them. */
+  softPlants: Rect[];
+  /** Every scattered tree as built: region, spot, final scale and height in metres (`drawnHeight` is before the region's variation). */
+  trees: { id: string; region: RegionId; x: number; z: number; scale: number; height: number; drawnHeight: number }[];
   /** Animate scenery (banners, windsock). Called every frame by world.update. */
   update(dt: number): void;
 }
@@ -172,6 +178,7 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
   const noRandom = (): number => { throw new Error('biomes: random numbers are only drawn inside a scatter generator'); };
   let rnd: () => number = noRandom;
   const boxes: Box[] = [];
+  const softPlants: Rect[] = [];
   const walkPoints: Pt[] = [];
   const parked: ParkedSpot[] = [];
   const banners: THREE.Group[] = [];
@@ -210,6 +217,9 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
   };
 
   const uni = (a: number, b: number): number => a + rnd() * (b - a);
+  /** The region whose scatter is running (for the tree height rules), and every tree built. */
+  let treeRegion: RegionId = 'turfton';
+  const treeLog: BiomeBuild['trees'] = [];
   // What the running generator sees of the world. Version 2 biome scatters first replay version 1 exactly, so for that
   // part startGenerator sets these from base.params: the old world half (600), the old fence line (595, which was a
   // collider then) and only the highways that existed (the first `roads` of LAYOUT.highways).
@@ -264,6 +274,7 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
   const drop = (batch: Batch, m: Measure, p: Pt, solid: boolean): void => {
     if (onWaterCourse(p.x, p.z, Math.max(m.hw, m.hd) + 3)) return;
     batch.push(withGround({ id: m.id, x: p.x + m.ox, z: p.z + m.oz, yaw: m.yaw, scale: m.s }));
+    if (!solid && plantKindIndex(m.id) >= 0) softPlants.push({ minX: p.x - m.hw, maxX: p.x + m.hw, minZ: p.z - m.hd, maxZ: p.z + m.hd });
     if (solid) addBox(boxAt({ minX: p.x - m.hw, maxX: p.x + m.hw, minZ: p.z - m.hd, maxZ: p.z + m.hd }, m.h));
   };
 
@@ -319,12 +330,21 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
   /** Trunk half-size. The giant oak's trunk radius is 0.225 per unit of scale (0.9 at its full scale of 4). */
   const trunkOf = (id: string, scale: number): number => (id === 'giant-oak' ? 0.225 * scale : 0.5);
   /** A tree is drawn at its trunk; only the trunk is solid (flyers pass over the crown). */
-  const tree = (batch: Batch, id: string, scale: number, p: Pt): void => {
+  const tree = (batch: Batch, id: string, drawn: number, p: Pt): void => {
+    // Height variation (W4-18): the region's range and cap, by a position hash (no random draw, so placement is unchanged).
+    const unitH = localBox(id).max.y;
+    let scale = variedTreeScale(treeRegion, p.x, p.z, drawn, unitH);
+    // A trunk wide enough to count as a building (BUILDING_SIDE) must stand on level ground: on a slope it stays under that width.
+    const wide = trunkOf(id, scale);
+    if (wide * 2 >= BUILDING_SIDE && !levelEnough({ minX: p.x - wide, maxX: p.x + wide, minZ: p.z - wide, maxZ: p.z + wide })) {
+      scale = Math.min(scale, (BUILDING_SIDE - 0.1) / 2 / (trunkOf(id, 1)));
+    }
     const t = trunkOf(id, scale);
     const yaw = uni(0, TWO_PI);
     if (onWaterCourse(p.x, p.z, t + 3)) return;
     batch.push(withGround({ id, x: p.x, z: p.z, yaw, scale }));
-    addBox(boxAt({ minX: p.x - t, maxX: p.x + t, minZ: p.z - t, maxZ: p.z + t }, localBox(id).max.y * scale));
+    treeLog.push({ id, region: treeRegion, x: p.x, z: p.z, scale, height: unitH * scale, drawnHeight: unitH * drawn });
+    addBox(boxAt({ minX: p.x - t, maxX: p.x + t, minZ: p.z - t, maxZ: p.z + t }, unitH * scale));
   };
   const treeAt = (batch: Batch, id: string, biome: BiomeId, scale: number, ok?: (p: Pt) => boolean): Pt | null => {
     const t = trunkOf(id, scale);
@@ -1017,6 +1037,7 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
     if (base.id !== want.id || base.version !== want.version) {
       throw new Error(`biomes: ${id} wants generator ${base.id} v${base.version}; this code is ${want.id} v${want.version}`);
     }
+    treeRegion = id;
     rnd = mulberry32(base.seed ?? 0);
     // The version 1 part of a version 2 scatter: the old world, as that code saw it.
     half = Number(base.params.half);
@@ -1030,6 +1051,7 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
     if (base.id !== want.id || base.version !== want.version) {
       throw new Error(`biomes: ${id} wants generator ${base.id} v${base.version}; this code is ${want.id} v${want.version}`);
     }
+    treeRegion = id;
     rnd = mulberry32(base.seed ?? 0);
     half = H;
     oldFence = null;
@@ -1041,6 +1063,7 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
    * (base.params.outerSeed).
    */
   const startOuter = (id: RegionId): void => {
+    treeRegion = id;
     half = Number(REGIONS[id].base.params.outerHalf ?? H);
     oldFence = null;
     genRoads = HIGHWAYS;
@@ -1417,6 +1440,8 @@ export function buildBiomes(scene: THREE.Scene): BiomeBuild {
   let time = 0;
   return {
     boxes,
+    trees: treeLog,
+    softPlants,
     walkPoints,
     parked,
     dewBarrels,

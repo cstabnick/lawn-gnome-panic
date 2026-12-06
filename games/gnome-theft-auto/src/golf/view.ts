@@ -19,6 +19,8 @@ export interface GolfView {
 }
 
 const BALL_PREFAB_R = 0.016; // radius of the golf-ball prefab at scale 1
+// Resting ball: its bottom sits this far above the ground, above the green (0.02 m), fringe and fairway lifts, so no course surface cuts through it.
+const RESTING_CLEAR = 0.03;
 const BALL_R = 0.06; // drawn radius up close, metres; it grows with camera distance (a real ball would vanish)
 const BALL_MAX_R = 0.35;
 const TEE_SCALE = 1.5;
@@ -242,7 +244,7 @@ export function createGolfView(scene: THREE.Scene, camera: THREE.PerspectiveCame
       const flying = s.phase === 'flight';
       const teeTop = 0.06 * TEE_SCALE;
       // Bottom of the ball: on the tee top, on the ground at rest, or r under the centre in the air.
-      const bottom = onTee ? gy + teeTop : flying ? b.y - r : b.y - 0.04;
+      const bottom = onTee ? gy + teeTop : flying ? b.y - r : gy + RESTING_CLEAR;
       ball.position.set(b.x, bottom, b.z);
       ball.visible = true;
       tee.position.set(b.x, gy, b.z);

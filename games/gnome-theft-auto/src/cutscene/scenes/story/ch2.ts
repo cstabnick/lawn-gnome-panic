@@ -43,7 +43,7 @@ export const DEW_RUN_INTRO: SceneScript = {
   ],
   steps: [
     // 1. Hook: the Ride-On comes down the highway; the convoy rumbles past the other way, road level, horn blaring.
-    { do: 'cam', shot: { kind: 'track', pos: up(8, 186, 1.4), who: 'tanker', fov: 50 } },
+    { do: 'cam', shot: { kind: 'track', pos: up(8, 186, 3.2), who: 'tanker', fov: 50 } },
     { do: 'drive', vehicle: 'ride', path: [[-2.5, 196], [-2.5, 236], ...DEW_APPROACH.slice(1)], speed: 10, async: true },
     { do: 'drive', vehicle: 'convoy', path: [[2.5, 236], [2.5, 120]], speed: 14, async: true },
     { do: 'drive', vehicle: 'tanker', path: [[2.5, 262], [2.5, 120]], speed: 12, async: true },

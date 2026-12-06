@@ -58,7 +58,7 @@ export function buildGlazeBody(prefabId: string, opts: GlazeBodyOptions = {}): T
  * Dress `root` (from buildGlazeBody) in `loadout` and return the rig. `prefabId` is the BASE prefab id (mounts are looked up by it).
  * The rig re-applies everything in `apply()`; call it after setPrefabDamage(root, level) because that rebuilds the root's children.
  */
-export function attachLoadout(root: THREE.Group, prefabId: string, loadout: Loadout): GlazeRig {
+export function attachLoadout(root: THREE.Group, prefabId: string, loadout: Loadout, opts: { pulse?: boolean } = {}): GlazeRig {
   let current = normalizeLoadout(loadout);
   const lights = new THREE.Group();
   lights.visible = false;
@@ -147,7 +147,7 @@ export function attachLoadout(root: THREE.Group, prefabId: string, loadout: Load
     }
     shell.add(lights);
 
-    const fit = buildFittings(mounts, current);
+    const fit = buildFittings(mounts, current, opts);
     fit.ground.name = GROUND;
     shell.add(fit.group);
     owned.push(fit.group);

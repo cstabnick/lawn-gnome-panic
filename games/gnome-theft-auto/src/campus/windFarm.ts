@@ -348,6 +348,7 @@ export function installWindFarm(deps: JobsDeps): RootwellPart {
   });
   ragwort.object.name = 'ragwort';
   registerCull(ragwort.object, 'gnome');
+  ragwort.object.position.set(start[0], heightAt(start[0], start[1]), start[1]); // W4-1: at his door from the start, not at (0, 0)
 
   /** Position along the route at distance s. */
   const at = (s: number): { x: number; z: number; yaw: number } => {

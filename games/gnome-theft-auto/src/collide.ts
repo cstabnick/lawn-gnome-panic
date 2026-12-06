@@ -76,6 +76,9 @@ function gridOf(boxes: readonly Box[]): Grid {
   return g;
 }
 
+/** How tall a body is for passing under a hanging box (`Box.y0`): the tallest vehicle that fits the Double Pot tunnel's 8 m clearance. */
+export const BODY_CLEARANCE = 5;
+
 /**
  * Push a circle (x, z, radius r) out of every box. Boxes whose top `h` is at or below `y` are ignored (flyers above
  * them, or a gnome standing on top). Returns the corrected position and whether anything was hit.
@@ -89,6 +92,7 @@ export function pushOutOfBoxes(x: number, z: number, r: number, boxes: readonly 
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
    for (const b of g.cells.get(cellKey(i, j)) ?? EMPTY) {
     if (b.h <= y) continue;
+    if (b.y0 !== undefined && y + BODY_CLEARANCE <= b.y0) continue;
     if (b.shape === 'round') {
       // Cylinder: circle vs circle.
       const ox = (b.minX + b.maxX) / 2, oz = (b.minZ + b.maxZ) / 2;
@@ -298,7 +302,7 @@ export function wallBounce(vx: number, vz: number, nx: number, nz: number, resti
 /** True when the point is inside a box taller than y. */
 export function insideBox(x: number, y: number, z: number, boxes: readonly Box[]): boolean {
   for (const b of gridOf(boxes).cells.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL))) ?? EMPTY) {
-    if (y < b.h && overlaps(b, x, z, 0)) return true;
+    if (y < b.h && (b.y0 === undefined || y + BODY_CLEARANCE > b.y0) && overlaps(b, x, z, 0)) return true;
   }
   return false;
 }

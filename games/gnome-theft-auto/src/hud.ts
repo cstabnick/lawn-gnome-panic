@@ -17,6 +17,7 @@ import { setToastRect } from './bubbleClamp';
 import { activityHidesGun, currentTouchActivity } from './activityMode';
 import { currentInterior } from './interiors/runtime';
 import { paintGridBytes } from './terrainPaint';
+import { groundMapColour, REGION_MAP } from './map/palette';
 import { GROUND_KIND } from './terrainMesh';
 import { PAINT_KINDS, type PaintKind } from './landforms';
 import { PIT_LANE, TRACK, trackSamples } from './raceTrack/track';
@@ -422,13 +423,10 @@ const averagePoint = (pts: [number, number][]): [number, number] => {
   return [x / pts.length, z / pts.length];
 };
 
-/** Minimap colours: their own palette, pushed apart so areas and objects read at a glance (the 3D world keeps its own). */
+/** Minimap colours for roads, water, buildings: pushed apart so objects read at a glance. Region colours come from the ground, in src/map/palette.ts. */
 const MAP = {
-  city: 0x4a5560, desert: 0xe9bd62, forest: 0x1d5a33, tundra: 0xd3e9f5, farmland: 0x9ccb3c,
   road: 0x23272e, roadEdge: 0xfff1c2, sand: 0xf3dc98, wall: 0x3b2f14, runway: 0x23272e, runwayEdge: 0xffffff,
-  building: 0x9aa6b4, outline: 0x0c0f13, loch: 0x3f7f6a, parkland: 0xb6e05a, water: 0x3d8fd6,
-  highland: 0x8fa77a, coast: 0xeedc9e, campus: 0x7fbf5e, estate: 0x5e9e4a,
-  continental: 0xc9b48a, preserve: 0x6f8f3a,
+  building: 0x9aa6b4, outline: 0x0c0f13, water: 0x3d8fd6,
 } as const;
 const OUTLINE = hexColor(MAP.outline);
 const PIN = '#ffd23f';
@@ -837,8 +835,9 @@ function drawHillshade(g: CanvasRenderingContext2D, H: number, W: number, r: Map
 
 /** Map colour per painted ground kind. Thin kinds (trail dirt, shingle, bank mud) are left out: at a map cell they are noise. */
 const PAINT_MAP: Partial<Record<PaintKind, number>> = {
-  snow: 0xeef3f7, ice: 0xbfe2f0, sand: MAP.sand, rock: 0x8d8b84, grass: 0x7fbf5e, meadow: 0x9fcd5a,
-  forest: MAP.forest, moss: MAP.loch, farm: MAP.farmland,
+  snow: groundMapColour('snow'), ice: groundMapColour('ice'), sand: groundMapColour('sand'), rock: groundMapColour('rock'),
+  grass: groundMapColour('grass'), meadow: groundMapColour('meadow'), forest: groundMapColour('forest'),
+  moss: groundMapColour('moss'), farm: groundMapColour('farm'),
 };
 /** Painted-ground picture cell, world units (a multiple of TERRAIN.step). */
 const PAINT_CELL = 8;
@@ -1006,14 +1005,14 @@ function paintWorld(g: CanvasRenderingContext2D, world: World, s: number, ox: nu
     }
   };
 
-  g.fillStyle = hexColor(MAP.city);
+  g.fillStyle = hexColor(REGION_MAP.city);
   g.fillRect(0, 0, W, W);
   // Regions from their border polygons (data.border in the region documents), drawn as a hand-drawn chart (G9 N1): the
   // straight sector edges wander (wobblyBorder: the same wobble on both sides of a shared edge, so no gaps), and a
   // feathered pass on top softens where two regions meet. The hard pass stays under it so the world's rim stays crisp.
   for (const id of REGION_IDS) {
     if (id === 'turfton') continue;
-    poly(wobblyBorder(REGIONS[id].border, H), MAP[REGIONS[id].data.region]);
+    poly(wobblyBorder(REGIONS[id].border, H), REGION_MAP[REGIONS[id].data.region]);
   }
   g.save();
   // The blur is in canvas px: about REGION_FEATHER world units at this zoom.
@@ -1021,11 +1020,11 @@ function paintWorld(g: CanvasRenderingContext2D, world: World, s: number, ox: nu
   g.globalAlpha = 0.8;
   for (const id of REGION_IDS) {
     if (id === 'turfton') continue;
-    poly(wobblyBorder(REGIONS[id].border, H), MAP[REGIONS[id].data.region]);
+    poly(wobblyBorder(REGIONS[id].border, H), REGION_MAP[REGIONS[id].data.region]);
   }
   g.restore();
   // Turfton on top.
-  g.fillStyle = hexColor(MAP.city);
+  g.fillStyle = hexColor(REGION_MAP.city);
   g.fillRect(...rect(-CITY_HALF, CITY_HALF, -CITY_HALF, CITY_HALF));
 
   // Painted ground (G4#5, G3#25): where the terrain paint lays a ground other than the region's own (the snow on Snowcap
@@ -1696,6 +1695,18 @@ export function createHud(ui: HTMLElement): Hud {
         if (bigLast && bigOpen) drawBig(bigLast);
       });
       kids.push(all);
+    }
+    // All off: hide every legend row, so one or two can be switched back on by tapping them.
+    if (rows.some((r) => !hiddenKinds.has(rowKey(r)))) {
+      const none = el('button', 'gta-chip alloff', 'All off');
+      none.type = 'button';
+      none.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        hiddenKinds = new Set(rows.map((r) => rowKey(r)));
+        if (bigLast && bigOpen) drawBig(bigLast);
+      });
+      kids.push(none);
     }
     for (const g of groups) {
       const box = el('div', 'gta-lgroup');

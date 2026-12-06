@@ -21,7 +21,7 @@ const STEPS = 'long-shelf-steps';
 // ---- 1. Intro: the letter at the rail ---------------------------------------------------------------------------------------
 const R_YOU = markOf(RAIL, 'player');
 /** The pier head is a deck at this height (coast/config.ts ship.deckY), a little above the sand: props and the player stand on it. */
-const DECK_Y = -3.0;
+const DECK_Y = -2.25;
 /** The mooring post that perches the pigeon, a pace to the player's left; the letter lies on its top beside the bird. */
 const POST: Vec2 = [298.6, 1172.4];
 const POST_H = 1.2;

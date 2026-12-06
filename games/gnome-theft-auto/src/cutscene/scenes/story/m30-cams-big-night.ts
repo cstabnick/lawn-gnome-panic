@@ -55,6 +55,11 @@ const HANDOVER = coverage('cam', 'player', -1);
  */
 export const M30_CAMS_BIG_NIGHT_INTRO: SceneScript = {
   id: 'm30-cams-big-night-intro',
+  setup: {
+    place: 'Old Brick Quarter. The Speedway apron.',
+    shot: spot(APRON, 'apron-wide'),
+    card: 'Turncoat Cam, Side-Valve sweeper.',
+  },
   stage: { kind: 'world' },
   sky: 'golden',
   music: 'turfton-dusk',

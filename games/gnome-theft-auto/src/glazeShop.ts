@@ -2,9 +2,13 @@
 import { defaultLoadout, loadoutCost, loadoutCostLines, normalizeLoadout, sameLoadout, type Loadout } from '@lawn/glaze';
 import { GLAZE_CSS, type Panel, type PanelCtx } from './glazeUi';
 import { glazePanelsFor } from './glazePanels';
+import { offers } from './glaze/tags';
 import { clientOrderFor, type ClientOrder } from './glazeClient';
 import { ownedLoadout, saveOwnedLoadout } from './glazeStore';
 import { resprayQuote } from './glazePanelRepair';
+import { glazePurchase, quipFor, quipToast } from './shops/quips';
+import { staffOf } from './shops/staff';
+import { GLAZE_THEME, glazeSheetCss } from './glazeShopTheme';
 import type { Hud, Sfx, Vehicle, VehicleKind } from './types';
 
 export interface GlazeShopDeps {
@@ -44,6 +48,7 @@ const CLIENT_STYLE_ID = 'gta-glaze-client-css';
 // Client mode (a mechanic work order): a pink WORK ORDER ribbon on the head.
 const CLIENT_CSS = `
 .gz-frame.gz-client .gz-head { box-shadow: inset 0 -3px 0 #ff5fa2; }
+.gz-frame.gz-client .pg-staff{display:none;}
 .gz-frame.gz-client .gz-title::after {
   content: 'WORK ORDER'; margin-left: 8px; padding: 2px 6px; border-radius: 4px; vertical-align: middle;
   font-size: 10px; letter-spacing: 0.06em; background: #ff5fa2; color: #fff;
@@ -53,7 +58,7 @@ function injectStyle(): void {
   if (!document.getElementById(STYLE_ID)) {
     const style = document.createElement('style');
     style.id = STYLE_ID;
-    style.textContent = GLAZE_CSS;
+    style.textContent = GLAZE_CSS + glazeSheetCss();
     document.head.appendChild(style);
   }
   if (!document.getElementById(CLIENT_STYLE_ID)) {
@@ -81,11 +86,12 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
   const head = document.createElement('div');
   head.className = 'gz-head';
   const titleWrap = document.createElement('div');
+  titleWrap.className = 'pg-brand';
   const title = document.createElement('h2');
   title.className = 'gz-title';
   title.textContent = "Pay 'n' Glaze";
   const slogan = document.createElement('div');
-  slogan.style.cssText = 'font-size:12px;opacity:0.78;margin-top:2px;';
+  slogan.className = 'pg-slogan';
   slogan.textContent = 'New Coat. Who Dis?';
   titleWrap.append(title, slogan);
   const closeBtn = document.createElement('button');
@@ -93,9 +99,45 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
   closeBtn.className = 'gz-btn gz-btn-ghost';
   closeBtn.setAttribute('aria-label', "Close Pay 'n' Glaze");
   closeBtn.textContent = '✕';
-  head.append(titleWrap, closeBtn);
+  // Staff block: Cass's face from the staff look colours, name/role and the latest quip.
+  const staff = staffOf('pay-n-glaze');
+  const staffEl = document.createElement('div');
+  staffEl.className = 'pg-staff';
+  const hex = (n: number): string => '#' + n.toString(16).padStart(6, '0');
+  const face = document.createElement('div');
+  face.className = 'pg-face';
+  const parts: Array<[string, string | null]> = [
+    ['pg-hat', hex(staff.look.hat)], ['pg-skin', null], ['pg-beard', hex(staff.look.beard)],
+    ['pg-eye l', null], ['pg-eye r', null], ['pg-coat', hex(staff.look.shirt)],
+  ];
+  for (const [cls, color] of parts) {
+    const d = document.createElement('div');
+    d.className = cls;
+    if (color) d.style.background = color;
+    face.appendChild(d);
+  }
+  const says = document.createElement('div');
+  says.className = 'pg-says';
+  const staffName = document.createElement('div');
+  staffName.className = 'pg-name';
+  staffName.textContent = `${staff.name} · ${staff.role}`;
+  const quipEl = document.createElement('div');
+  quipEl.className = 'pg-quip';
+  quipEl.textContent = staff.runningGag[0] ?? '';
+  says.append(staffName, quipEl);
+  staffEl.append(face, says);
+  head.append(titleWrap, staffEl, closeBtn);
 
-  // Tabs: the panel tabs are rebuilt on every open (glazePanelsFor(kind)); the Handling tab stays last.
+  // Turntable plate: a slowly spinning chrome ring labelled with the vehicle kind (the 3D car shows behind the sheet).
+  const turntable = document.createElement('div');
+  turntable.className = 'pg-turntable';
+  const ring = document.createElement('div');
+  ring.className = 'pg-ring';
+  const plate = document.createElement('div');
+  plate.className = 'pg-plate';
+  turntable.append(ring, plate);
+
+  // Tabs: the panel tabs are rebuilt on every open (glazePanelsFor(spec)); the Handling tab stays last.
   const tabsEl = document.createElement('div');
   tabsEl.className = 'gz-tabs';
   let tabButtons: HTMLButtonElement[] = [];
@@ -103,6 +145,7 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
   handlingBtn.type = 'button';
   handlingBtn.className = 'gz-tab';
   handlingBtn.textContent = '⚙️ Handling';
+  handlingBtn.style.setProperty('--pg-dot', GLAZE_THEME.accent);
   handlingBtn.addEventListener('click', () => {
     if (current) deps.openHandling(current.v);
   });
@@ -142,7 +185,7 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
   btnRow.append(quickBtn, resetBtn, buyBtn);
   foot.append(priceWrap, btnRow);
 
-  frame.append(head, tabsEl, bodyEl, foot);
+  frame.append(head, turntable, tabsEl, bodyEl, foot);
   root.appendChild(frame);
   ui.appendChild(root);
 
@@ -238,6 +281,7 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
   function makeCtx(st: OpenState): PanelCtx {
     return {
       kind: st.v.kind,
+      offers: (tag) => offers(st.v.spec, tag),
       draft: () => st.draft,
       owned: () => st.owned,
       patch,
@@ -256,6 +300,7 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
       btn.type = 'button';
       btn.className = 'gz-tab';
       btn.textContent = `${p.icon} ${p.label}`;
+      btn.style.setProperty('--pg-dot', GLAZE_THEME.palette[i % GLAZE_THEME.palette.length]);
       btn.addEventListener('click', () => showPanel(i));
       tabButtons.push(btn);
       tabsEl.insertBefore(btn, handlingBtn);
@@ -316,12 +361,14 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
       ? normalizeLoadout(order.start)
       : normalizeLoadout(deps.ownLook?.(v) ?? ownedLoadout(v.kind) ?? v.look ?? defaultLoadout(v.tint));
     // Client mode: no Repair tab (players do not pay for repairs on a client's car).
-    const panels = glazePanelsFor(v.kind).filter((p) => !order || p.id !== 'repair');
+    const panels = glazePanelsFor(v.spec).filter((p) => !order || p.id !== 'repair');
     const st: OpenState = {
       v, owned, draft: normalizeLoadout(owned), panels, built: new Map(), active: 0, client: order, handed: false,
     };
     current = st;
     applyClientChrome(order);
+    plate.replaceChildren('On the turntable: ', Object.assign(document.createElement('b'), { textContent: String(v.kind) }));
+    quipEl.textContent = staff.runningGag[0] ?? '';
     bodyEl.innerHTML = '';
     buildTabs(panels);
     deps.setLook(v, st.draft);
@@ -386,7 +433,9 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
       return;
     }
     if (!deps.spend(cost, "Pay 'n' Glaze")) {
-      hud.toast("Pay 'n' Glaze: not enough Acorns.");
+      const poor = quipFor('pay-n-glaze', null);
+      quipEl.textContent = poor;
+      hud.toast(quipToast(staff.name, poor));
       deps.play('alarm');
       return;
     }
@@ -395,7 +444,11 @@ export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps):
     if (!deps.keepOwnLook?.(st.v, st.draft)) saveOwnedLoadout(st.v.kind, st.draft);
     st.owned = normalizeLoadout(st.draft);
     deps.play('door');
-    hud.toast(changed ? "PAY 'N' GLAZE: New coat. Who dis?" : 'Nothing to change.');
+    const bought = changed ? glazePurchase(before, st.owned) : null;
+    const boughtLine = bought ? quipFor('pay-n-glaze', bought) : null;
+    if (boughtLine) quipEl.textContent = boughtLine;
+    hud.toast(boughtLine ? quipToast(staff.name, boughtLine)
+      : changed ? "PAY 'N' GLAZE: New coat. Who dis?" : 'Nothing to change.');
     refreshAll();
     deps.onPurchase({ kind: st.v.kind, before, after: st.owned, spent: cost });
   });

@@ -45,6 +45,11 @@ const COT = coverage('granny', 'player', 1);
  */
 export const M31_GRANNY_CRACKS_INTRO: SceneScript = {
   id: 'm31-granny-cracks-intro',
+  setup: {
+    place: 'Cloverfield Farms. The cellar.',
+    shot: shot('bramble', 'ws', { toward: 'player', side: 40, height: 'high' }),
+    card: 'Farmer Bramble, Cloverfield grower.',
+  },
   stage: { kind: 'world' },
   sky: 'noon',
   music: 'tension',

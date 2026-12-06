@@ -38,6 +38,11 @@ const FORECOURT = coverage('juniper', 'player', 1);
  */
 export const M28_INTRO: SceneScript = {
   id: 'm28-sibling-rivalry-intro',
+  setup: {
+    place: 'Downtown Turfton. The forecourt.',
+    shot: pushIn('juniper', 'ws', 3, { to: 'ms', toward: 'player' }),
+    card: 'Councilwoman Juniper Vance, City Council.',
+  },
   stage: { kind: 'world' },
   sky: 'noon',
   music: 'turfton',

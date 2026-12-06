@@ -329,6 +329,12 @@ export interface SceneScript {
   stage: SceneStage;
   /** Title card shown at the start (the quest title for quest scenes). */
   title?: string;
+  /**
+   * W4-10d: hand-written setup for a returning player (tier-1 scenes). `place` is the where line, `shot` the one
+   * establishing shot before the first line, `card` the who-card line for the first speaker (at most 70 characters).
+   * Absent: the setup module derives all three.
+   */
+  setup?: { place: string; shot: CamShot; card: string };
   actors?: ScriptActor[];
   vehicles?: ScriptVehicle[];
   props?: ScriptProp[];

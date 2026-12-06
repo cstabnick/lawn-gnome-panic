@@ -45,7 +45,8 @@ describe('mowable plants in the built world', () => {
   it('takes their colliders out of world.boxes', () => {
     expect(removed).toBeGreaterThanOrEqual(200);
     // E28 grew the map (Pardonlin's box balls and the bigger bands): more mowable plants with colliders.
-    expect(removed).toBeLessThanOrEqual(400);
+    // W4-14 planted Pardonlin's open ground (fill.data.ts): about 1,900 more flower and geranium beds, all mowable.
+    expect(removed).toBeLessThanOrEqual(2500);
     expect(boxes.length).toBe(before - removed);
   });
 

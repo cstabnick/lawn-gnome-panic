@@ -11,8 +11,8 @@ import { carMark, markOf } from './kit';
 const DECK = 'm44-queen-deck';
 const BARGE = 'm44-barge-night';
 
-/** The Queen's deck is a rooftop at y -3.0 (E11 coast/config.ts COAST.ship.deckY): a deck point is [x, -3, z]. */
-const DECK_Y = -3.0;
+/** The Queen's deck is a rooftop at y -2.25 (E11 coast/config.ts COAST.ship.deckY): a deck point is [x, -2.25, z]. */
+const DECK_Y = -2.25;
 const deck = (p: Vec2, dy = 0): Vec3 => [p[0], DECK_Y + dy, p[1]];
 /** The main mast stands at about x 301.6, z 1268 (pirateShip.ts); flags fly on a halyard just east of it. */
 const MAST_X = 303.2;
@@ -39,6 +39,12 @@ const B3 = coverage('samphire', 't3', 1);
  */
 export const M44_INTRO: SceneScript = {
   id: 'm44-the-bathtub-queen-intro',
+  // W4-10e: the deck coordinates are three-part (x, y, z), so the derived place read the height as z and said Dust Flats.
+  setup: {
+    place: "Saltbucket Shore. Captain Bilge's tour board.",
+    shot: { kind: 'dolly', from: [291, 5.5, 1278], to: [291, 3.5, 1274], look: [291, -0.8, 1265.2], s: 3.6 },
+    card: 'Captain Samphire Bilge, Captain of the Bathtub Queen.',
+  },
   stage: { kind: 'world' },
   sky: 'golden',
   music: 'turfton',

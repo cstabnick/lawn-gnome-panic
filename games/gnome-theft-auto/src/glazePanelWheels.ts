@@ -31,6 +31,7 @@ const note = (text: string): HTMLElement => {
 
 export const wheelsPanel: Panel = {
   id: 'wheels',
+  tags: ['wheels', 'ride-height'],
   label: 'Wheels',
   icon: '🛞',
   build(c: PanelCtx): HTMLElement {
@@ -113,14 +114,16 @@ export const wheelsPanel: Panel = {
     refs = { ride, tyre, rim, rimColor, size, camberFront, camberRear };
 
     const root = document.createElement('div');
-    root.append(
-      sectionLabel('Tyres'), tyre.el,
-      sectionLabel('Rims'), rim.el,
-      sectionLabel('Rim colour'), rimColor.el, note('Rim colour: 10 🌰'),
-      sectionLabel('Wheel size'), size.el,
-      sectionLabel('Ride height'), ride.el,
-      sectionLabel('Camber'), camberFront.el, camberRear.el,
-    );
+    if (c.offers('wheels')) {
+      root.append(
+        sectionLabel('Tyres'), tyre.el,
+        sectionLabel('Rims'), rim.el,
+        sectionLabel('Rim colour'), rimColor.el, note('Rim colour: 10 🌰'),
+        sectionLabel('Wheel size'), size.el,
+      );
+    }
+    if (c.offers('ride-height')) root.append(sectionLabel('Ride height'), ride.el);
+    if (c.offers('wheels')) root.append(sectionLabel('Camber'), camberFront.el, camberRear.el);
     return root;
   },
   refresh(): void {

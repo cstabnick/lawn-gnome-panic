@@ -192,7 +192,7 @@ export const STAGES: readonly Stage[] = [
       mark('hogweed', [695.6, -1685.4], [697.4, -1688.4], 'work', 'stacks kindling into the beacon basket, goggles up'),
     ],
     cameras: [
-      cam('wide', [710, 6, -1672], [695, 1.6, -1688], 'establishing: the summit dome from the south-east, the beacon tripod on the skyline', 52),
+      cam('wide', [710, 20, -1672], [695, 3, -1688], 'establishing: the summit dome from the south-east, the beacon tripod on the skyline', 52),
     ],
     walks: [],
     vehicles: [],

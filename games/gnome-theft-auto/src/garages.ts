@@ -35,7 +35,8 @@ export interface Garages {
   openTuningModal(kind?: VehicleKind): void;
   closeTuningModal(): void;
   /** Open the Pay 'n' Glaze shop on a ground vehicle (default: the one the player drives). */
-  openGlaze(v?: Vehicle): void;
+  /** `onFoot`: opened from the Pay 'n' Glaze counter, so the player stands beside the ride instead of driving it. */
+  openGlaze(v?: Vehicle, onFoot?: boolean): void;
   closeGlaze(): void;
   isOpen(): boolean;
   prompt(player: Player): string | null;
@@ -188,6 +189,7 @@ export function createGarages(
   let lastPlayer: Player | null = null;
   let lastWatch: Watch | null = null;
   let shopVehicle: Vehicle | null = null;
+  let shopOnFoot = false;
 
   const sliderMap = new Map<TuningParamId, { input: HTMLInputElement; valEl: HTMLElement }>();
 
@@ -401,17 +403,19 @@ export function createGarages(
     backdrop.classList.remove('open');
   }
 
-  function openGlaze(v?: Vehicle): void {
+  function openGlaze(v?: Vehicle, onFoot = false): void {
     if (modalOpen) return;
     const target = v ?? currentGroundVehicle();
     if (!isGroundVehicle(target)) return;
     shopVehicle = target;
+    shopOnFoot = onFoot;
     shop.open(target);
   }
 
   function closeGlaze(): void {
     shop.close();
     shopVehicle = null;
+    shopOnFoot = false;
   }
 
   /** The Pay 'n' Glaze bay (Turfton's or the Speedway's) within `extra` metres of its edge, or null. */
@@ -451,7 +455,7 @@ export function createGarages(
     update(dt: number, player: Player, watch: Watch): void {
       lastPlayer = player;
       lastWatch = watch;
-      if (shop.isOpen() && (player.vehicle !== shopVehicle || !isGroundVehicle(shopVehicle))) closeGlaze();
+      if (shop.isOpen() && ((!shopOnFoot && player.vehicle !== shopVehicle) || !isGroundVehicle(shopVehicle))) closeGlaze();
       const shopOpen = shop.isOpen();
       fab.style.display = !modalOpen && !shopOpen && nearSideValve(player) ? 'inline-flex' : 'none';
       const driven = currentGroundVehicle();

@@ -28,6 +28,11 @@ const LOU_P = coverage('lou', 'player', 1);
 /** Row 63 intro, noon: a doorman with his arms crossed, four taps in slow time, and a postcard. */
 const INTRO: SceneScript = {
   id: 'four-taps-intro',
+  setup: {
+    place: 'Downtown Turfton. The Gnomecino door.',
+    shot: pushIn('lou', 'ws', 3, { to: 'ms', toward: 'player' }),
+    card: 'Big Lou, door of the Gnomecino.',
+  },
   stage: { kind: 'world' },
   music: 'heist',
   ambience: 'street',

@@ -22,8 +22,6 @@ export const GUN_STORE_BLIP = '#ff7a1a';
 const STAGE = { x: 4000, z: 900 } as const;
 /** Height of the display gun's centre above the stage floor. */
 const DISPLAY_Y = 1.75;
-/** How far the counter's serve point sits from the store's origin, in prefab units. */
-const SERVE_RANGE = 2.4;
 
 export interface GunStoreDeps {
   scene: THREE.Scene;
@@ -46,10 +44,10 @@ export interface GunStore {
   readonly boxes: readonly Box[];
   /** Where the map pin goes. */
   readonly blip: Blip;
-  /** 'Shop mods at Ammu-Gnation' while the player stands on foot at the counter, else null. */
+  /** Retired (W4-5): the world counter prompt is gone, the counter is inside the walk-in interior (shops/interiors.ts). Always null. */
   prompt(player: Player): string | null;
-  /** Open the shop (E or the touch button at the counter). A wanted gnome gets a toast instead. */
-  interact(player: Player): void;
+  /** Open the shop from the counter spot inside the interior. A wanted gnome gets a toast instead. */
+  openAtCounter(): void;
   isOpen(): boolean;
   close(): void;
   /** Every frame (turns the display while open). */
@@ -254,21 +252,11 @@ export function createGunStore(deps: GunStoreDeps): GunStore {
         if (stage) stage.group.visible = false;
         deps.showroom(null);
       },
-    });
+    }, { quipShop: 'ammu-gnation' });
     return shop;
   }
 
   const isOpen = (): boolean => shop?.isOpen() ?? false;
-
-  /** The counter's serve point in world coordinates (prefab-local (0, -0.1)). */
-  const serve = localToWorld(0, -0.1);
-
-  /** 'Shop mods at Ammu-Gnation' while the player stands on foot at the counter with the shop shut, else null. */
-  function prompt(player: Player): string | null {
-    if (player.vehicle || player.airborne || isOpen()) return null;
-    if (Math.hypot(player.x - serve.x, player.z - serve.z) > SERVE_RANGE) return null;
-    return 'Shop mods at Ammu-Gnation';
-  }
 
   function open(): void {
     const st = ensureStage();
@@ -286,9 +274,9 @@ export function createGunStore(deps: GunStoreDeps): GunStore {
   return {
     boxes,
     blip: { x: GUN_STORE.x, z: GUN_STORE.z, color: GUN_STORE_BLIP, kind: 'shop' },
-    prompt,
-    interact(player: Player): void {
-      if (prompt(player) === null) return;
+    prompt: () => null,
+    openAtCounter(): void {
+      if (isOpen()) return;
       if (deps.heat() >= 1) {
         deps.hud.toast('Ammu-Gnation: "Not with the Hat Watch on your tail, pal. Come back clean."');
         deps.play('alarm');

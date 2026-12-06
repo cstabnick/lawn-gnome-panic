@@ -453,6 +453,10 @@ export interface QuestDeps {
   npcs: Npcs;
   hud: Hud;
   cutscene: CutsceneHandle;
+  /** W4-10: the returning-player setup before a giver's quest intro (setup/prelude.ts). Absent: no setup. */
+  setupGate?: import('../setup/prelude').SetupGate;
+  /** A quest was just finished (its payout ran). */
+  onQuestFinished?(q: QuestDef): void;
   /** Put the player (on foot) back in the world at the giver's exit. */
   placePlayer(x: number, z: number, yaw: number): void;
   unlock(achievementId: string): void;

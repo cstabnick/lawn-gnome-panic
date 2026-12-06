@@ -1333,6 +1333,18 @@ function shiftPlane(base: usize, dx: i32, dy: i32): void {
 // deactivated. The host exports the evicted strip first, so the count is normally 0.
 // Per-cell planes, agent positions and window-local tables are moved; the host writes the
 // incoming strip afterwards. Spatial hashes and the base cell index are rebuilt.
+// Streaming visit (E7): empties the window so another 2x2 chunk block can be admitted. The host has
+// already evicted every resident chunk (agents, bases and factions are frozen in the store first).
+// Kills all agents, and clears bases, roving groups, factions and republics.
+export function clearWindow(): void {
+  for (let i = 0; i < activeLimit; i++) store<u8>(AG_KIND + <usize>i, KIND_DEAD);
+  freeCursor = 0;
+  memory.fill(BASE_KIND, BASE_NONE, MAX_BASES);
+  memory.fill(GRP_ACTIVE, 0, MAX_GROUPS);
+  memory.fill(FAC_ACTIVE, 0, MAX_FACTIONS);
+  memory.fill(REP_ACTIVE, 0, MAX_REPUBLICS);
+}
+
 export function shiftWindow(dx: i32, dy: i32): i32 {
   if (!isShiftStep(dx) || !isShiftStep(dy)) return -1;
   if (dx == 0 && dy == 0) return 0;

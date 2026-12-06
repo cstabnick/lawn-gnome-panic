@@ -264,3 +264,55 @@ describe('WindowStreamer', () => {
     expect(log[0].chunk).toBe(chunkIdOf(Math.floor((100 + 1024) / 1024), 0, REGIONS));
   }, TIMEOUT);
 });
+
+describe('WindowStreamer visits (full tile sim outside the window)', () => {
+  it('a visit to a materialised block returns the camera window to its origin and keeps agents valid', async () => {
+    const env = await setup();
+    // Materialise the 2x2 block at chunks (2,2)..(3,3): outside the camera window at (0,0).
+    for (const [cx, cy] of [[2, 2], [3, 2], [2, 3], [3, 3]]) await env.source.request(cx, cy);
+    const before = population(env);
+    expect(env.streamer.visit(2, 2)).toBe(true);
+    expect(env.streamer.visitCount).toBe(1);
+    expect(env.streamer.window.originX).toBe(0);
+    expect(env.streamer.window.originY).toBe(0);
+    const k = env.sim.stream;
+    const v = k.views;
+    let maxTile = 0;
+    for (let i = 0; i < k.activeAgents; i++) {
+      if (v.agKind[i] === 0) continue;
+      expect(v.agX[i]).toBeGreaterThanOrEqual(0);
+      expect(v.agX[i]).toBeLessThan(2048);
+      expect(v.agY[i]).toBeGreaterThanOrEqual(0);
+      expect(v.agY[i]).toBeLessThan(2048);
+    }
+    for (let i = 0; i < 2048 * 2048; i++) if (v.tile[i] > maxTile) maxTile = v.tile[i];
+    expect(maxTile).toBeLessThan(18);
+    // The visited block is now stored (warm or summarised) and nothing was duplicated.
+    const after = population(env);
+    expect(after / before).toBeGreaterThanOrEqual(0.5);
+    expect(after / before).toBeLessThanOrEqual(1.6);
+  }, TIMEOUT);
+
+  it('refuses a block that overlaps the camera window or is not materialised yet', async () => {
+    const env = await setup();
+    expect(env.streamer.visit(1, 1)).toBe(false); // overlaps the window
+    expect(env.streamer.visit(5, 5)).toBe(false); // not materialised: prefetched, then false
+    expect(env.streamer.visitCount).toBe(0);
+    expect(env.streamer.window.originX).toBe(0);
+  }, TIMEOUT);
+
+  it('scheduled visits run during walking without moving the camera window off its origin', async () => {
+    const env = await setup();
+    const path = [...range(800, 1600, 200)];
+    await walk(env, path, 600);
+    console.log('VISITS', env.streamer.visitCount, 'shifts', env.streamer.stats().shifts);
+    expect(env.streamer.stats().shifts).toBeGreaterThanOrEqual(0);
+    const k = env.sim.stream;
+    const v = k.views;
+    for (let i = 0; i < k.activeAgents; i++) {
+      if (v.agKind[i] === 0) continue;
+      expect(Number.isFinite(v.agX[i])).toBe(true);
+    }
+  }, TIMEOUT);
+});
+

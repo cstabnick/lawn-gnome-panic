@@ -107,7 +107,7 @@ describe('materializeRegion', () => {
   });
 
   // Loose because terrain (~0.6 s per region) dominates and the full suite runs in parallel.
-  it('materialises a region in under 4000 ms', () => {
+  it('materialises a region in under 8000 ms (2048 tiles, 2 m)', () => {
     expect(elapsed).toBeLessThan(8000); // 2048 region = four 1024 chunks at 2 m tiles
   });
 });

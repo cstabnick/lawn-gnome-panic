@@ -54,6 +54,8 @@ export interface StreamKernel {
   /** Upper bound of agent slots to scan (the kernel's active agent count, from the stats block). */
   readonly activeAgents: number;
   shiftWindow(dx: number, dy: number): number;
+  /** Kills every agent and clears bases, groups, factions and republics. Call only after eviction. */
+  clearWindow(): void;
   exportAgents(x0: number, y0: number, x1: number, y1: number): Uint8Array;
   importAgents(recs: Uint8Array, ox: number, oy: number): number;
   exportBases(x0: number, y0: number, x1: number, y1: number): Uint8Array;
@@ -81,6 +83,7 @@ export interface StreamExports {
   getRngState?(): number;
   setRngState?(s: number): void;
   shiftWindow?(dx: number, dy: number): number;
+  clearWindow?(): void;
   seedLootRect?(x0: number, y0: number, w: number, h: number, salt: number): void;
   exportAgentsInRect?(x0: number, y0: number, x1: number, y1: number, max: number): number;
   importAgents?(n: number, ox: number, oy: number): number;
@@ -171,6 +174,10 @@ export function createStreamKernel(ex: StreamExports): StreamKernel {
 
     shiftWindow(dx, dy) {
       return req(ex, 'shiftWindow')(dx, dy);
+    },
+
+    clearWindow() {
+      req(ex, 'clearWindow')();
     },
 
     exportAgents(x0, y0, x1, y1) {

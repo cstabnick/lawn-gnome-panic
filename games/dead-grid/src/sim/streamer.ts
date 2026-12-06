@@ -7,7 +7,7 @@ import { mixSeed } from '../world/rng';
 import { applyDeltaLoot, applyDeltaTiles, encodeDelta } from '../world/stream/delta';
 import { awakeChunks, sweepDue, sweepSummaries } from '../world/stream/summary';
 import {
-  CHUNK, WINDOW, SWEEP_TICKS, chunkIdOf,
+  CHUNK, WINDOW, SWEEP_TICKS, chunkIdOf, chunkXY, chunksPerSide,
   type ChunkDelta, type ChunkId, type ChunkPlanes, type ChunkSource, type ChunkStore,
   type PopulationDensity, type StreamCommand, type StreamStats, type WindowState, type WindowView,
 } from '../world/stream/types';
@@ -20,6 +20,9 @@ const CELLS = CHUNK * CHUNK;
 const AGENT_BYTES = 56;
 const MAX_LOG = 4096;
 const NEAR = 256;
+const VISIT_TICKS = 8; // full tile sim ticks per visit to a chunk block outside the camera window
+const VISIT_EVERY = 16; // one visit per this many sweeps (a visit stalls the frame ~0.85 s on this machine)
+const VISIT_TRIES = 6; // due chunks tried per visit slot before giving up
 const HI = (WINDOW * 3) / 4; // window-local: camera past this pushes the window forward (1536)
 const LO = WINDOW / 4; // window-local: camera before this pulls it back (512)
 
@@ -85,6 +88,9 @@ export class WindowStreamer {
   private readonly warmIds = new Set<ChunkId>();
   private readonly log: StreamCommand[] = [];
   private shifts = 0;
+  private visits = 0;
+  private lastSweepIdx = -1;
+  private pendingVisit: { cx: number; cy: number } | null = null;
   private epoch = 0;
   private lastTick = 0;
   private pending = false;
@@ -145,12 +151,132 @@ export class WindowStreamer {
 
   onTicks(tick: number): void {
     this.lastTick = tick;
-    if (tick % SWEEP_TICKS !== 0) return;
+    // One sweep per SWEEP_TICKS window. Frames advance by any tick count, so test the window index, not tick % 64.
+    const idx = Math.floor(tick / SWEEP_TICKS);
+    if (idx <= this.lastSweepIdx) return;
+    this.lastSweepIdx = idx;
+    tick = idx * SWEEP_TICKS;
     const k = this.sim.stream;
     this.ledger.sync(k);
     sweepSummaries(this.store, this.world, tick, sweepDue(this.regions, this.win, tick, this.warmIds));
     emigrate(k, this.store, this.regions, this.win, tick);
     immigrate(k, this.store, this.regions, this.win, tick, this.seed);
+    if ((tick / SWEEP_TICKS) % VISIT_EVERY === 0) this.scheduleVisit(tick);
+  }
+
+  /**
+   * Full tile sim for chunks outside the camera window, in rotation (E7). Picks a due chunk (same tiers as
+   * the sweep: far chunks are visited less often) and tries it. A visit evicts the window, admits the chunk's
+   * 2x2 block at its own origin, steps VISIT_TICKS ticks, evicts it again and restores the camera window.
+   * Chunks whose 2x2 block is not materialised yet are prefetched and skipped this time.
+   */
+  private scheduleVisit(tick: number): void {
+    // The block prefetched last slot goes first, so it is used as soon as its chunks are ready.
+    const pending = this.pendingVisit;
+    if (pending !== null && this.visitable(pending.cx, pending.cy)) {
+      const block = this.blockOf(pending.cx, pending.cy);
+      if (block.every((p) => this.source.peek(p.cx, p.cy) !== null)) {
+        this.pendingVisit = null;
+        if (this.visit(pending.cx, pending.cy)) return;
+      } else {
+        return; // still materialising: wait for the next slot rather than starting another block
+      }
+    }
+    this.pendingVisit = null;
+    const due = sweepDue(this.regions, this.win, tick, this.warmIds);
+    if (due.length === 0) return;
+    const start = (tick / SWEEP_TICKS / VISIT_EVERY) % due.length;
+    const tries = Math.min(VISIT_TRIES, due.length);
+    let toPrefetch: { cx: number; cy: number; block: ChunkPos[] } | null = null;
+    for (let i = 0; i < tries; i++) {
+      const { cx, cy } = chunkXY(due[(start + i) % due.length], this.regions);
+      if (!this.visitable(cx, cy)) continue;
+      const block = this.blockOf(cx, cy);
+      if (block.every((p) => this.source.peek(p.cx, p.cy) !== null)) {
+        if (this.visit(cx, cy)) return;
+      } else if (toPrefetch === null) {
+        toPrefetch = { cx, cy, block };
+      }
+    }
+    // Nothing ready: warm the first candidate's block for the next slot.
+    if (toPrefetch !== null) {
+      for (const p of toPrefetch.block) this.source.prefetch(p.cx, p.cy);
+      this.pendingVisit = { cx: toPrefetch.cx, cy: toPrefetch.cy };
+    }
+  }
+
+  private blockOf(cx: number, cy: number): ChunkPos[] {
+    return [{ cx, cy }, { cx: cx + 1, cy }, { cx, cy: cy + 1 }, { cx: cx + 1, cy: cy + 1 }];
+  }
+
+  /** In bounds, and not overlapping the camera window. */
+  private visitable(cx: number, cy: number): boolean {
+    const side = chunksPerSide(this.regions);
+    if (cx < 0 || cy < 0 || cx + 1 >= side || cy + 1 >= side) return false;
+    const cx0 = this.win.originX / CHUNK, cy0 = this.win.originY / CHUNK;
+    return !(cx <= cx0 + 1 && cx + 1 >= cx0 && cy <= cy0 + 1 && cy + 1 >= cy0);
+  }
+
+  /** Simulates the 2x2 chunk block at (cx, cy) in the kernel for VISIT_TICKS, then restores the camera window. */
+  visit(cx: number, cy: number): boolean {
+    if (!this.visitable(cx, cy)) return false;
+    const block = this.blockOf(cx, cy);
+    for (const p of block) {
+      if (this.source.peek(p.cx, p.cy) === null) {
+        this.source.prefetch(p.cx, p.cy);
+        return false;
+      }
+    }
+    const k = this.sim.stream;
+    const camX = this.win.originX, camY = this.win.originY;
+    this.ledger.sync(k);
+    this.evictWindow();
+    k.clearWindow();
+    this.ledger.sync(k);
+    this.win.originX = cx * CHUNK;
+    this.win.originY = cy * CHUNK;
+    this.admitSorted(block);
+    this.sim.step(VISIT_TICKS);
+    this.ledger.sync(k);
+    this.evictWindow();
+    k.clearWindow();
+    this.ledger.sync(k);
+    this.win.originX = camX;
+    this.win.originY = camY;
+    this.admitSorted(this.windowChunks());
+    this.visits++;
+    return true;
+  }
+
+  get visitCount(): number {
+    return this.visits;
+  }
+
+  private evictWindow(): void {
+    for (const { p, rect } of this.windowRects()) this.evict(p.cx, p.cy, rect);
+  }
+
+  private windowRects(): Array<{ p: ChunkPos; rect: Rect }> {
+    const cx0 = this.win.originX / CHUNK, cy0 = this.win.originY / CHUNK;
+    const out: Array<{ p: ChunkPos; rect: Rect }> = [];
+    for (let dy = 0; dy < 2; dy++) {
+      for (let dx = 0; dx < 2; dx++) {
+        out.push({
+          p: { cx: cx0 + dx, cy: cy0 + dy },
+          rect: { x0: dx * CHUNK, y0: dy * CHUNK, x1: dx * CHUNK + CHUNK, y1: dy * CHUNK + CHUNK },
+        });
+      }
+    }
+    return out.sort((a, b) => chunkIdOf(a.p.cx, a.p.cy, this.regions) - chunkIdOf(b.p.cx, b.p.cy, this.regions));
+  }
+
+  private admitSorted(chunks: ChunkPos[]): void {
+    const k = this.sim.stream;
+    const sorted = [...chunks].sort((a, b) => chunkIdOf(a.cx, a.cy, this.regions) - chunkIdOf(b.cx, b.cy, this.regions));
+    const rng = k.getRngState();
+    for (const p of sorted) this.admit(p.cx, p.cy);
+    reattachAllegiances(k, this.ledger, this.store);
+    k.setRngState(rng);
   }
 
   get window(): WindowState {

@@ -7,7 +7,7 @@ import { AGENT_REC_BYTES, CHUNK, FACTION_REC_BYTES, KIND_ANIMAL, KIND_HUMAN, KIN
 import type { RegionTiles } from '../types';
 
 const N = CHUNK * CHUNK;
-const world = buildMacroWorld({ seed: 11, regions: 4, regionSize: 1024, metersPerTile: 4, waterStyle: 0 });
+const world = buildMacroWorld({ seed: 11, regions: 4, regionSize: 2048, metersPerTile: 2, waterStyle: 0 });
 const density: PopulationDensity = { humans: 10, zombies: 5, animals: 3 };
 
 /** Builds kernel-style agent records (56 bytes each): kind at 32, subkind at 33, infection at 47. */

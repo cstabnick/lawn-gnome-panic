@@ -7,7 +7,7 @@ const OPEN_PARAMS: SimParams = {
   ...DEFAULT_PARAMS,
   worldMode: 'open',
   worldRegions: 4,
-  gridSize: 1024,
+  gridSize: 2048,
   initialHumans: 600,
   initialZombies: 1500,
   initialAnimals: 300,
@@ -50,7 +50,7 @@ describe('open world: scenario import compatibility', () => {
     expect('regionY' in params).toBe(false);
   });
 
-  it('an open scenario clamps worldRegions and regionX and forces gridSize 1024', () => {
+  it('an open scenario clamps worldRegions and regionX and forces gridSize 2048', () => {
     const json = JSON.stringify({
       format: 'dead-grid.scenario/v1',
       name: 'Open',
@@ -62,7 +62,7 @@ describe('open world: scenario import compatibility', () => {
     expect(params.worldRegions).toBe(64);
     expect(params.regionX).toBe(0);
     expect(params.regionY).toBe(2);
-    expect(params.gridSize).toBe(1024);
+    expect(params.gridSize).toBe(2048);
   });
 
   it('a classic scenario with a bogus worldMode loses the key', () => {
@@ -78,13 +78,13 @@ describe('open world: scenario import compatibility', () => {
 });
 
 describe('open world: loading a region', () => {
-  it('builds a 1024 region that matches the materialized tiles', async () => {
+  it('builds a 2048 region that matches the materialized tiles', async () => {
     const sim = await createSim(2024, OPEN_PARAMS);
-    expect(sim.gridW).toBe(1024);
-    expect(sim.gridH).toBe(1024);
+    expect(sim.gridW).toBe(2048);
+    expect(sim.gridH).toBe(2048);
     expect(sim.openWorld).not.toBeNull();
     const ow = sim.openWorld!;
-    const n = 1024 * 1024;
+    const n = 2048 * 2048;
     for (let k = 0; k < 50; k++) {
       const i = (k * 20011 + 7) % n;
       expect(sim.tileType[i]).toBe(ow.region.tile[i]);
@@ -104,7 +104,7 @@ describe('open world: loading a region', () => {
     expect(stats.tick).toBe(1500);
 
     let maxTile = 0;
-    for (let i = 0; i < 1024 * 1024; i++) if (sim.tileType[i] > maxTile) maxTile = sim.tileType[i];
+    for (let i = 0; i < 2048 * 2048; i++) if (sim.tileType[i] > maxTile) maxTile = sim.tileType[i];
     expect(maxTile).toBeLessThanOrEqual(17);
     expect(countWater(sim.tileType)).toBe(waterBefore);
 
@@ -113,9 +113,9 @@ describe('open world: loading a region', () => {
       expect(Number.isFinite(sim.agX[i])).toBe(true);
       expect(Number.isFinite(sim.agY[i])).toBe(true);
       expect(sim.agX[i]).toBeGreaterThanOrEqual(0);
-      expect(sim.agX[i]).toBeLessThanOrEqual(1024);
+      expect(sim.agX[i]).toBeLessThanOrEqual(2048);
       expect(sim.agY[i]).toBeGreaterThanOrEqual(0);
-      expect(sim.agY[i]).toBeLessThanOrEqual(1024);
+      expect(sim.agY[i]).toBeLessThanOrEqual(2048);
     }
   });
 
@@ -146,7 +146,7 @@ describe('open world: loading a region', () => {
 describe('open world: streaming hooks', () => {
   it('a worldRegions 8 reset records the window origin of the loaded region', async () => {
     const sim = await createSim(2024, { ...OPEN_PARAMS, worldRegions: 8, regionX: 3, regionY: 5 });
-    expect(sim.openWorld!.window).toEqual({ originX: 3 * 1024, originY: 5 * 1024 });
+    expect(sim.openWorld!.window).toEqual({ originX: 3 * 2048, originY: 5 * 2048 });
   });
 
   it('every brush and disaster method fires onCommand once with its name and numbers', async () => {

@@ -1,4 +1,4 @@
-// WindowStreamer (E6b): slides the 1024x1024 kernel window over the world in 512-tile strips.
+// WindowStreamer (E6b): slides the 2048x2048 kernel window over the world in 1024-tile strips.
 // Leaving chunks are saved as planes + delta + agent records; incoming chunks are rebuilt from the
 // baseline, the delta, the warm records (or synthesized from summary counts). Between ticks only.
 import type { MacroWorld, Lot, RegionTiles } from '../world/types';
@@ -19,7 +19,9 @@ import { emigrate, immigrate, synthesizeRecords, type SynthCounts } from './stre
 const CELLS = CHUNK * CHUNK;
 const AGENT_BYTES = 56;
 const MAX_LOG = 4096;
-const NEAR = 128;
+const NEAR = 256;
+const HI = (WINDOW * 3) / 4; // window-local: camera past this pushes the window forward (1536)
+const LO = WINDOW / 4; // window-local: camera before this pulls it back (512)
 
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 interface ChunkPos { cx: number; cy: number }
@@ -32,7 +34,7 @@ function newPlanes(): ChunkPlanes {
   };
 }
 
-/** Copies a 512x512 window rect out of a 1024-wide kernel plane (row by row). */
+/** Copies a 1024x1024 window rect out of a 2048-wide kernel plane (row by row). */
 function getRows(plane: Uint8Array, ox: number, oy: number): Uint8Array {
   const out = new Uint8Array(CELLS);
   for (let r = 0; r < CHUNK; r++) {
@@ -42,7 +44,7 @@ function getRows(plane: Uint8Array, ox: number, oy: number): Uint8Array {
   return out;
 }
 
-/** Writes a chunk-local 512x512 plane into a 1024-wide kernel plane at a window-local origin. */
+/** Writes a chunk-local 1024x1024 plane into a 2048-wide kernel plane at a window-local origin. */
 function putRows(plane: Uint8Array, src: Uint8Array, ox: number, oy: number): void {
   for (let r = 0; r < CHUNK; r++) {
     const d = (oy + r) * WINDOW + ox;
@@ -114,10 +116,10 @@ export class WindowStreamer {
     const ox = this.win.originX, oy = this.win.originY;
     const lx = camWx - ox, ly = camWy - oy;
     let dx = 0, dy = 0;
-    if (lx >= 768 && ox + WINDOW < this.worldSize) dx = CHUNK;
-    else if (lx < 256 && ox > 0) dx = -CHUNK;
-    else if (ly >= 768 && oy + WINDOW < this.worldSize) dy = CHUNK;
-    else if (ly < 256 && oy > 0) dy = -CHUNK;
+    if (lx >= HI && ox + WINDOW < this.worldSize) dx = CHUNK;
+    else if (lx < LO && ox > 0) dx = -CHUNK;
+    else if (ly >= HI && oy + WINDOW < this.worldSize) dy = CHUNK;
+    else if (ly < LO && oy > 0) dy = -CHUNK;
 
     if (dx !== 0 || dy !== 0) {
       const incoming = this.incomingChunks(dx, dy);
@@ -219,10 +221,10 @@ export class WindowStreamer {
 
   private nearStrip(lx: number, ly: number): ChunkPos[] | null {
     const ox = this.win.originX, oy = this.win.originY;
-    if (lx >= 768 - NEAR && lx < 768 && ox + WINDOW < this.worldSize) return this.incomingChunks(CHUNK, 0);
-    if (lx >= 256 && lx < 256 + NEAR && ox > 0) return this.incomingChunks(-CHUNK, 0);
-    if (ly >= 768 - NEAR && ly < 768 && oy + WINDOW < this.worldSize) return this.incomingChunks(0, CHUNK);
-    if (ly >= 256 && ly < 256 + NEAR && oy > 0) return this.incomingChunks(0, -CHUNK);
+    if (lx >= HI - NEAR && lx < HI && ox + WINDOW < this.worldSize) return this.incomingChunks(CHUNK, 0);
+    if (lx >= LO && lx < LO + NEAR && ox > 0) return this.incomingChunks(-CHUNK, 0);
+    if (ly >= HI - NEAR && ly < HI && oy + WINDOW < this.worldSize) return this.incomingChunks(0, CHUNK);
+    if (ly >= LO && ly < LO + NEAR && oy > 0) return this.incomingChunks(0, -CHUNK);
     return null;
   }
 

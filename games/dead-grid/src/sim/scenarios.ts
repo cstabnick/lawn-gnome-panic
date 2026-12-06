@@ -105,7 +105,7 @@ function normaliseOpenWorldFields(p: SimParams): void {
     }
   }
   if (p.worldMode === 'open') {
-    p.gridSize = 1024;
+    p.gridSize = 2048;
   }
 }
 
@@ -119,7 +119,7 @@ export function importScenarioJson(jsonText: string): { name: string; seed: numb
     ...data.params,
     lootTable: cloneLootTable(data.params.lootTable ?? DEFAULT_LOOT_TABLE),
   };
-  if (merged.gridSize !== 512 && merged.gridSize !== 768 && merged.gridSize !== 1024) {
+  if (merged.gridSize !== 512 && merged.gridSize !== 768 && merged.gridSize !== 1024 && merged.gridSize !== 2048) {
     merged.gridSize = 512;
   }
   normaliseOpenWorldFields(merged);

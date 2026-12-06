@@ -6,15 +6,15 @@ import { hash2, mixSeed } from './rng';
 
 /** Tree cap for a 1024-tile region; scaled by the chunk's area. */
 const REF_TREES = 90000;
-const REF_AREA = 1024 * 1024;
+const REF_AREA = 2048 * 2048; // one region, in tiles
 const ELEV_PINE = 120;
 
 /** One pass per biome: the tile id it targets, its jitter cell size, and the acceptance probability. */
 const PASSES: ReadonlyArray<{ tile: number; cell: number; prob: number }> = [
-  { tile: T.FOREST, cell: 2, prob: 0.85 },
-  { tile: T.HILL, cell: 8, prob: 0.2 },
-  { tile: T.SWAMP, cell: 5, prob: 0.4 },
-  { tile: T.GRASS, cell: 6, prob: 0.08 },
+  { tile: T.FOREST, cell: 4, prob: 0.85 },
+  { tile: T.HILL, cell: 16, prob: 0.2 },
+  { tile: T.SWAMP, cell: 10, prob: 0.4 },
+  { tile: T.GRASS, cell: 12, prob: 0.08 },
 ];
 
 /** Species per source tile. FOREST is pine on high ground, birch otherwise. */

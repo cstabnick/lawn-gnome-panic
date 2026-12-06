@@ -58,7 +58,7 @@ export function encodeDelta(
   }
   const roadCond = Uint8Array.from(road);
 
-  // loot: 8x8 block means, three planes
+  // loot: LOOT_BLOCK x LOOT_BLOCK block means, three planes
   const loot = new Uint8Array(3 * LOOT_BLOCKS * LOOT_BLOCKS);
   const planes = [live.lootFood, live.lootWater, live.lootGear];
   for (let p = 0; p < 3; p++) {
@@ -70,7 +70,7 @@ export function encodeDelta(
           const row = (by * LOOT_BLOCK + dy) * CHUNK + bx * LOOT_BLOCK;
           for (let dx = 0; dx < LOOT_BLOCK; dx++) sum += src[row + dx];
         }
-        loot[p * LOOT_BLOCKS * LOOT_BLOCKS + by * LOOT_BLOCKS + bx] = Math.floor(sum / 64);
+        loot[p * LOOT_BLOCKS * LOOT_BLOCKS + by * LOOT_BLOCKS + bx] = Math.floor(sum / (LOOT_BLOCK * LOOT_BLOCK));
       }
     }
   }
@@ -146,7 +146,7 @@ export function applyDeltaLoot(seeded: { lootFood: Uint8Array; lootWater: Uint8A
             sum += arr[row + dx];
           }
         }
-        const m = Math.floor(sum / 64);
+        const m = Math.floor(sum / (LOOT_BLOCK * LOOT_BLOCK));
         const t = d.loot[p * LOOT_BLOCKS * LOOT_BLOCKS + by * LOOT_BLOCKS + bx];
         if (m > 0 && t < m) {
           for (const i of cells) arr[i] = Math.floor((arr[i] * t) / m);

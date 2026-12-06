@@ -4,9 +4,9 @@ import { makeRng, mixSeed } from './rng';
 import { ROAD_WIDTH, forEachRoadTile } from './tiles';
 import type { CityLayout, Lot, MacroWorld, RoadClass, RoadEdge, SettlementKind, Zone } from './types';
 
-const BLOCK_MAX: Record<SettlementKind, number> = { hamlet: 12, town: 16, city: 20, military: 22, industrial: 22 };
-const MIN_LOT = 5;
-const CLEARANCE = 2; // tiles between a block edge and its lots (street clearance)
+const BLOCK_MAX: Record<SettlementKind, number> = { hamlet: 24, town: 32, city: 40, military: 44, industrial: 44 };
+const MIN_LOT = 10;
+const CLEARANCE = 4; // tiles between a block edge and its lots (street clearance)
 
 /** Rectangle with inclusive start and exclusive end (x1, y1 exclusive). */
 interface Rect { x0: number; y0: number; x1: number; y1: number }
@@ -90,7 +90,7 @@ export function layoutCity(w: MacroWorld, nodeId: number): CityLayout {
       let cur = ax0;
       while (ax1 - cur >= MIN_LOT) {
         const rem = ax1 - cur;
-        const lw = Math.min(Math.round(rng.range(7, 13)), rem);
+        const lw = Math.min(Math.round(rng.range(14, 26)), rem);
         pending.push({ x: cur, y: ay0, w: lw, h: ah, block: b });
         cur += lw;
       }
@@ -98,7 +98,7 @@ export function layoutCity(w: MacroWorld, nodeId: number): CityLayout {
       let cur = ay0;
       while (ay1 - cur >= MIN_LOT) {
         const rem = ay1 - cur;
-        const lh = Math.min(Math.round(rng.range(7, 13)), rem);
+        const lh = Math.min(Math.round(rng.range(14, 26)), rem);
         pending.push({ x: ax0, y: cur, w: aw, h: lh, block: b });
         cur += lh;
       }

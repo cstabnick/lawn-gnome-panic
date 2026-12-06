@@ -1,8 +1,8 @@
-// Settlement spatial index: 1024-tile buckets over node centres. Pure and deterministic.
+// Settlement spatial index: 2048-tile (one region) buckets over node centres. Pure and deterministic.
 // Signatures are shared with roads.ts and macro.ts; the internals are a bucket grid.
 import type { MacroWorld, SettlementNode } from './types';
 
-const BUCKET = 1024;
+const BUCKET = 2048;
 
 export interface NodeGrid { readonly nodes: SettlementNode[]; maxRadius: number }
 

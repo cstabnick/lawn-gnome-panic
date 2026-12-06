@@ -3,7 +3,7 @@ import { buildMacroWorld } from '../macro';
 import { makeRng } from '../rng';
 import type { RegionTiles } from '../types';
 import { applyDeltaLoot, applyDeltaTiles, encodeDelta, rleDecode, rleEncode } from './delta';
-import { CHUNK, type ChunkPlanes } from './types';
+import { LOOT_BLOCK, CHUNK, type ChunkPlanes } from './types';
 
 const N = CHUNK * CHUNK;
 
@@ -64,9 +64,9 @@ describe('rle', () => {
     expect(sameBytes(rleDecode(enc, a.length), a)).toBe(true);
   });
 
-  it('encodes an all-zero 512x512 plane in under 20 bytes', () => {
+  it('encodes an all-zero 1024x1024 plane in under 64 bytes', () => {
     const enc = rleEncode(new Uint8Array(N));
-    expect(enc.length).toBeLessThan(20);
+    expect(enc.length).toBeLessThan(64);
     expect(sameBytes(rleDecode(enc, N), new Uint8Array(N))).toBe(true);
   });
 
@@ -77,7 +77,7 @@ describe('rle', () => {
 });
 
 describe('delta codec', () => {
-  const w = buildMacroWorld({ seed: 11, regions: 4, regionSize: 1024, metersPerTile: 4, waterStyle: 0 });
+  const w = buildMacroWorld({ seed: 11, regions: 4, regionSize: 2048, metersPerTile: 2, waterStyle: 0 });
   void w;
   const base = randomBase(21);
 
@@ -159,7 +159,7 @@ describe('delta codec', () => {
       lootWater: seeded.lootWater.slice(), lootGear: seeded.lootGear.slice(), claim: new Uint8Array(N),
     };
     // zero out block (2,3) of the food plane; everything else is unchanged
-    for (let dy = 0; dy < 8; dy++) for (let dx = 0; dx < 8; dx++) live.lootFood[(3 * 8 + dy) * CHUNK + 2 * 8 + dx] = 0;
+    for (let dy = 0; dy < LOOT_BLOCK; dy++) for (let dx = 0; dx < LOOT_BLOCK; dx++) live.lootFood[(3 * LOOT_BLOCK + dy) * CHUNK + 2 * LOOT_BLOCK + dx] = 0;
     const d = encodeDelta(base, live, { id: 0, tick: 0, slotToWid: identity, bases: new Uint8Array(0), factions: [] });
 
     const target = {
@@ -177,7 +177,7 @@ describe('delta codec', () => {
     // the zeroed block is zero, a block the chunk never touched is unchanged
     const block = (plane: Uint8Array, bx: number, by: number) => {
       const out: number[] = [];
-      for (let dy = 0; dy < 8; dy++) for (let dx = 0; dx < 8; dx++) out.push(plane[(by * 8 + dy) * CHUNK + bx * 8 + dx]);
+      for (let dy = 0; dy < LOOT_BLOCK; dy++) for (let dx = 0; dx < LOOT_BLOCK; dx++) out.push(plane[(by * LOOT_BLOCK + dy) * CHUNK + bx * LOOT_BLOCK + dx]);
       return out;
     };
     expect(block(target.lootFood, 2, 3).every((v) => v === 0)).toBe(true);

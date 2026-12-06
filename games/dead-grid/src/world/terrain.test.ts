@@ -28,7 +28,7 @@ function blank(rx: number, ry: number): RegionTiles {
 }
 
 function worldFor(waterStyle: 0 | 1 | 2 | 3): MacroWorld {
-  const spec: WorldSpec = { seed: 99, regions: 16, regionSize: 1024, metersPerTile: 4, waterStyle };
+  const spec: WorldSpec = { seed: 99, regions: 16, regionSize: 2048, metersPerTile: 2, waterStyle };
   return { spec, nodes: [], roads: [], regionBiome: new Uint8Array(256) };
 }
 

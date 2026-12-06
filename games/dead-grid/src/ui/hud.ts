@@ -382,13 +382,13 @@ export class Hud {
     this.cb.onBrushChange(tool, this.brushRadius, this.brushCount);
   }
 
-  /** Shows the Open World controls only in Open World, and locks the grid to 1024×1024 there. */
+  /** Shows the Open World controls only in Open World, and locks the grid to 2048×2048 there. */
   private applyWorldModeUi(): void {
     const open = this.params.worldMode === 'open';
     if (this.worldModeSelect) this.worldModeSelect.value = open ? 'open' : 'classic';
     if (this.gridSelect) {
       this.gridSelect.disabled = open;
-      this.gridSelect.value = open ? '1024' : String(this.params.gridSize);
+      this.gridSelect.value = open ? '2048' : String(this.params.gridSize);
     }
     if (this.regionsSelect) {
       this.regionsSelect.value = String(this.params.worldRegions ?? 16);
@@ -542,7 +542,7 @@ export class Hud {
         if (this.params.worldMode !== 'open') this.classicGridSize = this.params.gridSize;
         this.params.worldMode = 'open';
         this.params.worldRegions = this.params.worldRegions ?? 16;
-        this.params.gridSize = 1024;
+        this.params.gridSize = 2048;
       } else {
         if (this.classicGridSize !== null) this.params.gridSize = this.classicGridSize;
         this.classicGridSize = null;

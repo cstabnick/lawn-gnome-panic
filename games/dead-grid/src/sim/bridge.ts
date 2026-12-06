@@ -12,7 +12,7 @@ export const MAX_BASES = 512;
 export const MAX_EVENTS = 64;
 export const CHILD_MATURITY_AGE = 250;
 
-export type GridSize = 256 | 512 | 768 | 1024;
+export type GridSize = 256 | 512 | 768 | 1024 | 2048; // 2048 is Open World only
 export type WaterStyle = 0 | 1 | 2 | 3; // 0=Coastal, 1=River Valleys, 2=Archipelago, 3=Arid Basin
 export type OverlayMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7; // 0=Standard, 1=Territory, 2=Loot, 3=Noise, 4=Topography, 5=Nations, 6=Water, 7=Industry & Trade
 export const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
@@ -750,8 +750,8 @@ function getMacroWorld(seed: number, regions: number, waterStyle: number): Macro
   const world = buildMacroWorld({
     seed,
     regions,
-    regionSize: 1024,
-    metersPerTile: 4,
+    regionSize: 2048,
+    metersPerTile: 2,
     waterStyle: waterStyle as WaterStyle,
   });
   macroCache = { key, world };
@@ -874,7 +874,7 @@ export class DeadGridSim {
     this.statsView = new Int32Array(buf, ex.getStatsPtr(), 64);
     this.eventsView = new Int32Array(buf, ex.getEventsPtr(), MAX_EVENTS * 4);
 
-    const maxGridN = 1024 * 1024;
+    const maxGridN = 2048 * 2048;
     this.tileType = new Uint8Array(buf, ex.getTileTypePtr(), maxGridN);
     this.elevation = new Uint8Array(buf, ex.getElevationPtr(), maxGridN);
     this.lootFood = new Uint8Array(buf, ex.getLootFoodPtr(), maxGridN);
@@ -1037,7 +1037,7 @@ export class DeadGridSim {
     this.ex.generateWorld(this.seed, params.gridSize, params.waterStyle);
   }
 
-  /** Builds the macro world, materializes one 1024x1024 region and loads it into the kernel. */
+  /** Builds the macro world, materializes one 2048x2048 region and loads it into the kernel. */
   private resetOpenWorld(params: SimParams): void {
     const regions = clampInt(params.worldRegions ?? 16, 2, 64);
     const world = getMacroWorld(this.seed, regions, params.waterStyle);
@@ -1051,10 +1051,10 @@ export class DeadGridSim {
     }
     const region = materializeRegion(world, rx, ry);
 
-    this.gridW = 1024;
-    this.gridH = 1024;
+    this.gridW = 2048;
+    this.gridH = 2048;
     this.applyParams(params);
-    this.ex.beginImportWorld(1024, this.seed);
+    this.ex.beginImportWorld(2048, this.seed);
     this.tileType.set(region.tile);
     this.elevation.set(region.elevation);
     this.waterDepth.set(region.water);
@@ -1065,13 +1065,13 @@ export class DeadGridSim {
     for (let i = 0; i < herdCount; i++) {
       const h = region.herds[i];
       const off = i * 6;
-      hints.setUint16(off, clampInt(h.x, 0, 1023), true);
-      hints.setUint16(off + 2, clampInt(h.y, 0, 1023), true);
+      hints.setUint16(off, clampInt(h.x, 0, 2047), true);
+      hints.setUint16(off + 2, clampInt(h.y, 0, 2047), true);
       hints.setUint8(off + 4, h.species);
       hints.setUint8(off + 5, clampInt(h.count, 0, 255));
     }
     this.ex.finishImportWorld(herdCount);
-    this.openWorld = { world, rx, ry, region, window: { originX: rx * 1024, originY: ry * 1024 } };
+    this.openWorld = { world, rx, ry, region, window: { originX: rx * 2048, originY: ry * 2048 } };
   }
 
   step(ticks: number): void {

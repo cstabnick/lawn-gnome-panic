@@ -47,7 +47,7 @@ function bruteRect(nodes: SettlementNode[], x0: number, y0: number, x1: number, 
 }
 
 function worldOf(nodes: SettlementNode[]): MacroWorld {
-  const spec: WorldSpec = { seed: 1, regions: 64, regionSize: 1024, metersPerTile: 4, waterStyle: 0 };
+  const spec: WorldSpec = { seed: 1, regions: 64, regionSize: 2048, metersPerTile: 2, waterStyle: 0 };
   return { spec, nodes, roads: [], regionBiome: new Uint8Array(0) };
 }
 

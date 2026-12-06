@@ -3,19 +3,19 @@
 import { makeRng, mixSeed, type Rng } from './rng';
 import { terrainField } from './noise';
 import { buildRoadGraph } from './roads';
-import { Biome } from './tiles';
+import { Biome, REGION_SIZE } from './tiles';
 import { buildNodeGrid, gridAdd, nodesNearPoint, type NodeGrid } from './spatial';
 import type { MacroWorld, SettlementKind, SettlementNode, WorldSpec } from './types';
 
-const EDGE_MARGIN = 80;
+const EDGE_MARGIN = 160; // tiles (2 m each), same physical margin as before
 const ATTEMPTS = 60;
 
 const RADIUS: Record<SettlementKind, [number, number]> = {
-  city: [40, 70],
-  military: [20, 30],
-  industrial: [18, 28],
-  town: [16, 28],
-  hamlet: [8, 14],
+  city: [80, 140],
+  military: [40, 60],
+  industrial: [36, 56],
+  town: [32, 56],
+  hamlet: [16, 28],
 };
 
 function placeNode(
@@ -32,10 +32,10 @@ function placeNode(
     if (f.elev < f.waterLevel + 0.06) continue;
     let ok = true;
     // Any node that could conflict lies within this centre distance; the exact test below decides.
-    const reach = Math.ceil((grid.maxRadius + radius) * 1.6 + 24);
+    const reach = Math.ceil((grid.maxRadius + radius) * 1.6 + 48);
     for (const id of nodesNearPoint(grid, x, y, reach)) {
       const n = grid.nodes[id];
-      const need = (n.radius + radius) * 1.6 + 24;
+      const need = (n.radius + radius) * 1.6 + 48;
       const dx = n.x - x;
       const dy = n.y - y;
       if (dx * dx + dy * dy < need * need) {
@@ -51,7 +51,7 @@ function placeNode(
 /** Settlement node placement (Poisson-disk style). Draws only from `rng`. */
 export function placeSettlementNodes(spec: WorldSpec, rng: Rng): SettlementNode[] {
   const R = spec.regions;
-  const size = R * 1024;
+  const size = R * REGION_SIZE;
 
   // Largest kinds first, so they get room before the small ones fill in.
   const counts: Array<[SettlementKind, number]> = [
@@ -92,15 +92,15 @@ export function buildMacroWorld(spec: WorldSpec): MacroWorld {
   const regionBiome = new Uint8Array(R * R);
   const offsets: Array<[number, number]> = [
     [0, 0],
-    [256, 0],
-    [-256, 0],
-    [0, 256],
-    [0, -256],
+    [512, 0],
+    [-512, 0],
+    [0, 512],
+    [0, -512],
   ];
   for (let ry = 0; ry < R; ry++) {
     for (let rx = 0; rx < R; rx++) {
-      const cx = rx * 1024 + 512;
-      const cy = ry * 1024 + 512;
+      const cx = rx * REGION_SIZE + REGION_SIZE / 2;
+      const cy = ry * REGION_SIZE + REGION_SIZE / 2;
       let elev = 0;
       let moisture = 0;
       let waterLevel = 0;

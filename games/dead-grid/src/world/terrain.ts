@@ -6,7 +6,7 @@ import { mixSeed } from './rng';
 import { T } from './tiles';
 import type { MacroWorld, RegionTiles } from './types';
 
-const RIVER_SCALE = 700;
+const RIVER_SCALE = 1400; // tiles (2 m each): same physical river width as 700 at 4 m
 
 /** Fills out.tile, out.elevation and out.water for the region at out.originX/originY. roadCond, lots, trees, herds are untouched. */
 export function sampleTerrain(w: MacroWorld, out: RegionTiles): void {

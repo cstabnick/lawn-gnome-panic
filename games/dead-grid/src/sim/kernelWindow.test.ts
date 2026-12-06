@@ -24,7 +24,7 @@ interface WindowKernel extends Kernel {
   getLootGearPtr(): number;
 }
 
-const N = 1024;
+const N = 2048;
 const MAX_AGENTS = 262144;
 const KIND_DEAD = 0;
 const ST_HUMANS = 2;
@@ -92,7 +92,7 @@ describe('kernel window: uids', () => {
   it('gives every live agent a unique non-zero uid below the counter, deterministically', async () => {
     const ex = await kernel();
     setCfg(ex, DEFAULT_CFG);
-    ex.generateWorld(4242, 512, 0);
+    ex.generateWorld(4242, 2048, 0);
 
     const v = views(ex);
     const live: number[] = [];
@@ -108,7 +108,7 @@ describe('kernel window: uids', () => {
     expect(ex.getUidCounter()).toBeGreaterThan(maxUid);
 
     const first = new Uint32Array(v.uid).slice();
-    ex.generateWorld(4242, 512, 0);
+    ex.generateWorld(4242, 2048, 0);
     const second = new Uint32Array(views(ex).uid);
     expect(second.length).toBe(first.length);
     expect(second.every((u, i) => u === first[i])).toBe(true);
@@ -116,7 +116,7 @@ describe('kernel window: uids', () => {
 
   it('exposes the staging buffer at SCENT_SCRATCH with 1 MB size', async () => {
     const ex = await kernel();
-    expect(ex.getStagingPtr()).toBe(0x710000);
+    expect(ex.getStagingPtr()).toBe(0x1c10000);
     expect(ex.getStagingBytes()).toBe(1048576);
   });
 });
@@ -126,7 +126,7 @@ describe('kernel window: rng and loot rect seeding', () => {
     const ex = await kernel();
     setCfg(ex, [...DEFAULT_CFG.slice(0, 12), 0, 0, 0, ...DEFAULT_CFG.slice(15)]);
     setLootTable(ex);
-    loadGrassWindow(ex, 7, { agents: 200 });
+    loadGrassWindow(ex, 7, { agents: 200, size: N });
 
     ex.setRngState(123);
     expect(ex.getRngState()).toBe(123);
@@ -172,11 +172,11 @@ describe('kernel window: rng and loot rect seeding', () => {
 });
 
 describe('kernel window: shiftWindow', () => {
-  it('rejects steps other than 0 or +-512 without changing anything', async () => {
+  it('rejects steps other than 0 or +-1024 without changing anything', async () => {
     const ex = await kernel();
     setCfg(ex, [...DEFAULT_CFG.slice(0, 12), 0, 0, 0, ...DEFAULT_CFG.slice(15)]);
     setLootTable(ex);
-    loadGrassWindow(ex, 11, { agents: 100 });
+    loadGrassWindow(ex, 11, { agents: 100, size: N });
     const before = snapshotAgents(ex);
     expect(ex.shiftWindow(256, 0)).toBe(-1);
     expect(ex.shiftWindow(0, -100)).toBe(-1);
@@ -184,14 +184,14 @@ describe('kernel window: shiftWindow', () => {
   });
 
   for (const [dx, dy] of [
-    [512, 0],
-    [0, 512],
+    [1024, 0],
+    [0, 1024],
   ] as const) {
     it(`moves survivors, tiles and back again for shift (${dx}, ${dy})`, async () => {
       const ex = await kernel();
       setCfg(ex, [...DEFAULT_CFG.slice(0, 12), 0, 0, 0, ...DEFAULT_CFG.slice(15)]);
       setLootTable(ex);
-      loadGrassWindow(ex, 99, { agents: 300 });
+      loadGrassWindow(ex, 99, { agents: 300, size: N });
 
       const before = snapshotAgents(ex);
       const oldTiles = views(ex).tiles.slice();
@@ -236,13 +236,13 @@ describe('kernel window: shiftWindow', () => {
     const ex = await kernel();
     setCfg(ex, [...DEFAULT_CFG.slice(0, 12), 0, 0, 0, ...DEFAULT_CFG.slice(15)]);
     setLootTable(ex);
-    loadGrassWindow(ex, 2024, { agents: 400 });
+    loadGrassWindow(ex, 2024, { agents: 400, size: N });
 
     const steps: [number, number][] = [
-      [512, 0],
-      [0, 512],
-      [-512, 0],
-      [0, -512],
+      [1024, 0],
+      [0, 1024],
+      [-1024, 0],
+      [0, -1024],
     ];
     for (const [dx, dy] of steps) {
       ex.shiftWindow(dx, dy);

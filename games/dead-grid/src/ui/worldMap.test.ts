@@ -56,17 +56,17 @@ describe('stepSelection', () => {
 describe('worldToMap', () => {
   it('maps world tile corners to canvas corners', () => {
     expect(worldToMap(0, 0, 480, 16)).toEqual({ x: 0, y: 0 });
-    expect(worldToMap(16 * 1024, 16 * 1024, 480, 16)).toEqual({ x: 480, y: 480 });
+    expect(worldToMap(16 * 2048, 16 * 2048, 480, 16)).toEqual({ x: 480, y: 480 });
   });
 
-  it('scales world tiles linearly by canvasSize / (regions * 1024)', () => {
-    const p = worldToMap(1024, 512, 480, 16);
+  it('scales world tiles linearly by canvasSize / (regions * 2048)', () => {
+    const p = worldToMap(2048, 1024, 480, 16);
     expect(p.x).toBeCloseTo(30, 9);
     expect(p.y).toBeCloseTo(15, 9);
   });
 
   it('keeps region origins on the grid cell edges', () => {
-    const p = worldToMap(2 * 1024, 3 * 1024, 480, 16);
+    const p = worldToMap(2 * 2048, 3 * 2048, 480, 16);
     expect(p.x).toBeCloseTo(2 * 30, 9);
     expect(p.y).toBeCloseTo(3 * 30, 9);
   });
@@ -146,7 +146,7 @@ describe('cellFromView', () => {
 
 describe('windowRectOnMap', () => {
   it('places the window at its world position on a 16-region map', () => {
-    expect(windowRectOnMap({ originX: 1024, originY: 2048 }, 480, 16, { zoom: 1, panX: 0, panY: 0 })).toEqual({
+    expect(windowRectOnMap({ originX: 2048, originY: 4096 }, 480, 16, { zoom: 1, panX: 0, panY: 0 })).toEqual({
       x: 30,
       y: 60,
       w: 30,
@@ -155,7 +155,7 @@ describe('windowRectOnMap', () => {
   });
 
   it('follows the view', () => {
-    const r = windowRectOnMap({ originX: 1024, originY: 2048 }, 480, 16, { zoom: 2, panX: -30, panY: -60 });
+    const r = windowRectOnMap({ originX: 2048, originY: 4096 }, 480, 16, { zoom: 2, panX: -30, panY: -60 });
     expect(r.x).toBeCloseTo(30, 9);
     expect(r.y).toBeCloseTo(60, 9);
     expect(r.w).toBeCloseTo(60, 9);

@@ -1,6 +1,14 @@
 # Dead Grid: 2 m tiles, full tile sim in chunks
 
-Status: plan only. No workers launched. Scope confirmed with the user.
+Status (update when merged):
+
+- Done: 2 m tiles, kernel window 2048^2 with a re-laid-out memory map (generated from the old map, `src/sim/kernelLayout.test.ts` keeps the JS copies in sync), world generation at the new scale (regions 2048 tiles, chunks 1024, bands 32), the streamer at 2048, tiered population sweep over every chunk (`sweepDue`).
+- Found and fixed along the way: herd hints were clamped to 1023 (animals spawned on water); kernel shift step was hard-coded to 512; loot block means divided by 64 (an 8x8 assumption).
+- Not done: full tile-level simulation (water, fire, roads, loot, claims) for chunks outside the window, in rotation. The kernel only simulates its one window; a visit needs window shifts plus baseline materialisation (about 1.5 s per 1024 chunk on this machine), so rotation needs a budget and a visit scheduler. Scope confirmed with the user; not started.
+- Known costs: region creation about 6 s (terrain noise), chunk materialisation about 1.4 s, kernel per-tick work scales with cell count (4x the 1024 grid); measured 100 ticks at 811 agents on 2048^2 took about 0.45 s, not compared against 1024.
+- Known gap: agent speeds, sight and interaction radii are in tiles and were not doubled, so agents cover half the physical distance per tick.
+
+Original plan:
 
 ## Decisions (from the user)
 

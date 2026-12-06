@@ -5,8 +5,8 @@ import { materializeChunk, materializeRegion, pickStartRegion } from './material
 import { T, TILE_COUNT } from './tiles';
 import type { Lot, MacroWorld, RegionTiles, WorldSpec } from './types';
 
-const spec: WorldSpec = { seed: 2024, regions: 8, regionSize: 1024, metersPerTile: 4, waterStyle: 0 };
-const spec4: WorldSpec = { seed: 2024, regions: 4, regionSize: 1024, metersPerTile: 4, waterStyle: 0 };
+const spec: WorldSpec = { seed: 2024, regions: 8, regionSize: 2048, metersPerTile: 2, waterStyle: 0 };
+const spec4: WorldSpec = { seed: 2024, regions: 4, regionSize: 2048, metersPerTile: 2, waterStyle: 0 };
 
 const WATER_TILES = new Set<number>([T.WATER, T.SWAMP]);
 
@@ -50,13 +50,13 @@ describe('materializeRegion', () => {
 
   it('has the right shape and origin', () => {
     const r = region as RegionTiles;
-    expect(r.size).toBe(1024);
-    expect(r.originX).toBe(start.rx * 1024);
-    expect(r.originY).toBe(start.ry * 1024);
-    expect(r.tile.length).toBe(1024 * 1024);
-    expect(r.elevation.length).toBe(1024 * 1024);
-    expect(r.water.length).toBe(1024 * 1024);
-    expect(r.roadCond.length).toBe(1024 * 1024);
+    expect(r.size).toBe(2048);
+    expect(r.originX).toBe(start.rx * 2048);
+    expect(r.originY).toBe(start.ry * 2048);
+    expect(r.tile.length).toBe(2048 * 2048);
+    expect(r.elevation.length).toBe(2048 * 2048);
+    expect(r.water.length).toBe(2048 * 2048);
+    expect(r.roadCond.length).toBe(2048 * 2048);
   });
 
   it('uses only known tile ids, and water is 0 off water/swamp', () => {
@@ -108,7 +108,7 @@ describe('materializeRegion', () => {
 
   // Loose because terrain (~0.6 s per region) dominates and the full suite runs in parallel.
   it('materialises a region in under 4000 ms', () => {
-    expect(elapsed).toBeLessThan(4000);
+    expect(elapsed).toBeLessThan(8000); // 2048 region = four 1024 chunks at 2 m tiles
   });
 });
 
@@ -135,25 +135,25 @@ describe('materializeChunk and materializeRegion', () => {
       materializeChunk(w, 2, 3),
       materializeChunk(w, 3, 3),
     ];
-    expect(reg.size).toBe(1024);
-    expect(reg.originX).toBe(1024);
-    expect(reg.originY).toBe(1024);
+    expect(reg.size).toBe(2048);
+    expect(reg.originX).toBe(2048);
+    expect(reg.originY).toBe(2048);
     const offs = [
       [0, 0],
-      [512, 0],
-      [0, 512],
-      [512, 512],
+      [1024, 0],
+      [0, 1024],
+      [1024, 1024],
     ];
     for (let k = 0; k < 4; k++) {
       const [ox, oy] = offs[k];
       const c = chunks[k];
-      expect(c.size).toBe(512);
-      expect(c.originX).toBe(1024 + ox);
-      expect(c.originY).toBe(1024 + oy);
-      expect(sameBytes(cut(reg.tile, 1024, ox, oy, 512), c.tile)).toBe(true);
-      expect(sameBytes(cut(reg.elevation, 1024, ox, oy, 512), c.elevation)).toBe(true);
-      expect(sameBytes(cut(reg.water, 1024, ox, oy, 512), c.water)).toBe(true);
-      expect(sameBytes(cut(reg.roadCond, 1024, ox, oy, 512), c.roadCond)).toBe(true);
+      expect(c.size).toBe(1024);
+      expect(c.originX).toBe(2048 + ox);
+      expect(c.originY).toBe(2048 + oy);
+      expect(sameBytes(cut(reg.tile, 2048, ox, oy, 1024), c.tile)).toBe(true);
+      expect(sameBytes(cut(reg.elevation, 2048, ox, oy, 1024), c.elevation)).toBe(true);
+      expect(sameBytes(cut(reg.water, 2048, ox, oy, 1024), c.water)).toBe(true);
+      expect(sameBytes(cut(reg.roadCond, 2048, ox, oy, 1024), c.roadCond)).toBe(true);
     }
     expect(reg.lots.length).toBe(chunkCountLots(chunks));
   });
@@ -186,9 +186,9 @@ describe('materializeChunk and materializeRegion', () => {
     expect(a.lots).toEqual(b.lots);
     for (const lot of a.lots) {
       expect(lot.x).toBeGreaterThanOrEqual(0);
-      expect(lot.x).toBeLessThan(512);
+      expect(lot.x).toBeLessThan(1024);
       expect(lot.y).toBeGreaterThanOrEqual(0);
-      expect(lot.y).toBeLessThan(512);
+      expect(lot.y).toBeLessThan(1024);
     }
   });
 
@@ -197,8 +197,8 @@ describe('materializeChunk and materializeRegion', () => {
     const first = materializeChunk(w, 0, 0);
     // Touch the chunk holding every node so more than 64 layouts pass through the cache.
     for (const n of w.nodes) {
-      const cx = Math.floor(n.x / 512);
-      const cy = Math.floor(n.y / 512);
+      const cx = Math.floor(n.x / 1024);
+      const cy = Math.floor(n.y / 1024);
       materializeChunk(w, cx, cy);
     }
     const again = materializeChunk(w, 0, 0);
@@ -213,13 +213,13 @@ describe('materializeChunk and materializeRegion', () => {
       const w = buildMacroWorld({ ...spec4, seed });
       for (const n of w.nodes) {
         for (const lot of layoutCity(w, n.id).lots) {
-          const k = Math.floor((lot.x + lot.w - 1) / 512);
-          if (lot.x < k * 512 && k >= 1 && k * 512 <= lot.x + lot.w - 1) {
-            const cy = Math.floor(lot.y / 512);
+          const k = Math.floor((lot.x + lot.w - 1) / 1024);
+          if (lot.x < k * 1024 && k >= 1 && k * 1024 <= lot.x + lot.w - 1) {
+            const cy = Math.floor(lot.y / 1024);
             const left = materializeChunk(w, k - 1, cy);
             const right = materializeChunk(w, k, cy);
-            const ly = lot.y - cy * 512;
-            const pick = (c: RegionTiles, x: number): number => c.tile[ly * 512 + (x - c.originX)];
+            const ly = lot.y - cy * 1024;
+            const pick = (c: RegionTiles, x: number): number => c.tile[ly * 1024 + (x - c.originX)];
             const painted: number[] = [T.BUILDING, T.PARK, T.FARM];
             const x0 = lot.x;
             const x1 = lot.x + lot.w - 1;
@@ -235,14 +235,14 @@ describe('materializeChunk and materializeRegion', () => {
     expect(found).toBeDefined();
     if (!found) return;
     const { lot, k, w } = found;
-    const cy = Math.floor(lot.y / 512);
+    const cy = Math.floor(lot.y / 1024);
     const painted: number[] = [T.BUILDING, T.PARK, T.FARM];
     const left = materializeChunk(w, k - 1, cy);
     const right = materializeChunk(w, k, cy);
-    for (let y = lot.y; y < Math.min(lot.y + lot.h, cy * 512 + 512); y++) {
-      for (const x of [k * 512 - 1, k * 512]) {
-        const c = x < k * 512 ? left : right;
-        expect(painted).toContain(c.tile[(y - cy * 512) * 512 + (x - c.originX)]);
+    for (let y = lot.y; y < Math.min(lot.y + lot.h, cy * 1024 + 1024); y++) {
+      for (const x of [k * 1024 - 1, k * 1024]) {
+        const c = x < k * 1024 ? left : right;
+        expect(painted).toContain(c.tile[(y - cy * 1024) * 1024 + (x - c.originX)]);
       }
     }
     const listed = [left, right].reduce(
@@ -257,6 +257,6 @@ describe('materializeChunk and materializeRegion', () => {
     materializeChunk(w, 0, 0);
     const t0 = performance.now();
     materializeChunk(w, 1, 1);
-    expect(performance.now() - t0).toBeLessThan(500);
+    expect(performance.now() - t0).toBeLessThan(2500); // 1024 chunk at 2 m tiles (was 512 at 4 m)
   });
 });

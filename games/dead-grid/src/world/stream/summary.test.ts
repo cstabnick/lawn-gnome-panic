@@ -6,7 +6,7 @@ import { CHUNK, chunkIdOf, chunksPerSide, chunkXY } from './types';
 import type { ChunkId, ChunkStore, ChunkSummary, PopulationDensity } from './types';
 import type { MacroWorld } from '../types';
 
-const SPEC = { seed: 7, regions: 8, regionSize: 1024 as const, metersPerTile: 4 as const, waterStyle: 0 as const };
+const SPEC = { seed: 7, regions: 8, regionSize: 2048 as const, metersPerTile: 2 as const, waterStyle: 0 as const };
 
 // Tiny in-test store: a Map of touched summaries over a lazily-computed baseline cache.
 function fakeStore(w: MacroWorld, density: PopulationDensity): ChunkStore {

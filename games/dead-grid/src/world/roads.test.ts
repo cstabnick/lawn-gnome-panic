@@ -30,7 +30,7 @@ function regionNodes(count: number, regions: number, seed: number): SettlementNo
   return gridNodes(count, (regions * 1024) / side, seed);
 }
 
-const spec = (regions: number): WorldSpec => ({ seed: 7, regions, regionSize: 1024, metersPerTile: 4, waterStyle: 1 });
+const spec = (regions: number): WorldSpec => ({ seed: 7, regions, regionSize: 2048, metersPerTile: 2, waterStyle: 1 });
 
 function worldOf(regions: number, nodes: SettlementNode[], roads: RoadEdge[]): MacroWorld {
   return { spec: spec(regions), nodes, roads, regionBiome: new Uint8Array(regions * regions) };

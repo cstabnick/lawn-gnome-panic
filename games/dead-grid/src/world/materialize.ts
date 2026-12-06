@@ -10,8 +10,8 @@ import { sampleTerrain } from './terrain';
 import { ROAD_WIDTH, T, forEachRoadTile } from './tiles';
 import type { CityLayout, Lot, MacroWorld, RegionTiles, RoadEdge, SettlementKind, SettlementNode } from './types';
 
-const CHUNK = 512;
-const REGION = 1024;
+const CHUNK = 1024;
+const REGION = 2048;
 /** Max city layouts kept per world (LRU). */
 const LAYOUT_CACHE_MAX = 64;
 

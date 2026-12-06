@@ -8,7 +8,7 @@ const PARAMS: SimParams = {
   ...DEFAULT_PARAMS,
   worldMode: 'open',
   worldRegions: 4,
-  gridSize: 1024,
+  gridSize: 2048,
   initialHumans: 2500,
   initialZombies: 1500,
   initialAnimals: 300,
@@ -65,9 +65,9 @@ async function worldWithFaction(): Promise<{ sim: DeadGridSim; slot: number }> {
 }
 
 function chunkRectOf(x: number, y: number) {
-  const x0 = Math.floor(x / 512) * 512;
-  const y0 = Math.floor(y / 512) * 512;
-  return { x0, y0, x1: x0 + 512, y1: y0 + 512 };
+  const x0 = Math.floor(x / 1024) * 1024;
+  const y0 = Math.floor(y / 1024) * 1024;
+  return { x0, y0, x1: x0 + 1024, y1: y0 + 1024 };
 }
 
 function membersOf(k: StreamKernel, slot: number): number[] {
@@ -333,9 +333,9 @@ describe('freeze and restore strips', () => {
       if (v.agKind[i] === 0) continue;
       expect(Number.isFinite(v.agX[i])).toBe(true);
       expect(v.agX[i]).toBeGreaterThanOrEqual(0);
-      expect(v.agX[i]).toBeLessThanOrEqual(1024);
+      expect(v.agX[i]).toBeLessThanOrEqual(2048);
       expect(v.agY[i]).toBeGreaterThanOrEqual(0);
-      expect(v.agY[i]).toBeLessThanOrEqual(1024);
+      expect(v.agY[i]).toBeLessThanOrEqual(2048);
     }
   });
 });

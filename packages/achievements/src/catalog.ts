@@ -2614,6 +2614,37 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     title: 'Heckler', description: 'Play 10 soundboard sounds for an online room.', target: 10,
     reward: { slot: 'back', prefabId: 'boombox-pack', label: 'Boombox Pack' },
   },
+  // ---- Gnome Pop ----
+  {
+    id: 'gnome-pop-first-wave', game: 'gnome-pop', gameTitle: 'Gnome Pop',
+    title: 'First Pop', description: 'Clear your first wave of Drifters.',
+    reward: { slot: 'head', prefabId: 'acorn-hard-hat', label: 'Acorn Hard Hat' },
+  },
+  {
+    id: 'gnome-pop-clean-ten', game: 'gnome-pop', gameTitle: 'Gnome Pop',
+    title: 'Not One Packet', description: 'Clear waves 1 to 10 without letting a single Drifter through.',
+    reward: { slot: 'hand', prefabId: 'water-filter', label: 'Water Filter' },
+  },
+  {
+    id: 'gnome-pop-big-float', game: 'gnome-pop', gameTitle: 'Gnome Pop',
+    title: 'Down Comes the Big Float', description: 'Pop a top-tier Drifter.',
+    reward: { slot: 'hand', prefabId: 'party-popper', label: 'Party Popper' },
+  },
+  {
+    id: 'gnome-pop-max-gnome', game: 'gnome-pop', gameTitle: 'Gnome Pop',
+    title: 'Fully Fired', description: 'Upgrade a gnome tower to its top level.',
+    reward: { slot: 'head', prefabId: 'tweed-flat-cap', label: 'Tweed Flat Cap' },
+  },
+  {
+    id: 'gnome-pop-popper', game: 'gnome-pop', gameTitle: 'Gnome Pop',
+    title: 'Ten Thousand Pops', description: 'Pop 10,000 layers of Drifters.', target: 10000,
+    reward: { slot: 'head', prefabId: 'hp-turf-helmet', label: 'Turf Helmet' },
+  },
+  {
+    id: 'gnome-pop-win', game: 'gnome-pop', gameTitle: 'Gnome Pop',
+    title: 'Seed Shed Saved', description: 'Survive every wave and keep the Seed Shed standing.',
+    reward: { slot: 'hand', prefabId: 'shield-grate-key', label: 'Shield-Grate Key', exclusive: true },
+  },
 ];
 
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));

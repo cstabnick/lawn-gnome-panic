@@ -178,21 +178,32 @@ export const SIM_AIR = {
 /**
  * Ground-following at a grade break (W4-4). A chassis that rolls over a crest or the foot of a slope at 8 m/s leaves the
  * ground by a few centimetres: that is a bump in the road, not a jump, and it must not fly off the slope and slam back down.
- * While a wheel is off the ground, the body is within `maxGap` of the ground and its vertical speed differs from the ground's
- * (rise of the terrain along its heading, per second) by less than `maxRel`, the vertical speed is eased toward the ground's
- * at `rate` per second. A ramp jump leaves the ground faster than `maxRel`, so it is untouched.
+ * While the body is within `maxGap` of the ground and its vertical speed differs from the ground's by less than `maxRel`,
+ * the vertical speed is eased toward the ground's at `rate` per second, on every frame, not only once a wheel has left the
+ * ground (that was too late: the wheels lift while the body still carries the old grade's climb rate). The ground's rate is
+ * the mean of the grades under the two axles (read over +-`probe` m along the heading) times the ground speed. A ramp jump
+ * leaves the ground faster than `maxRel`, so it is untouched.
  */
-export const SIM_HUG = { maxGap: 0.45, maxRel: 3, rate: 12 };
+export const SIM_HUG = { maxGap: 0.45, maxRel: 3, rate: 18, probe: 0.3 };
 
 /** Extra pull while airborne, and the short settle after a jump lands (SIM_AIR, SIM_HUG). */
 function applyAir(sd: SimDrive, dt: number): void {
   const body = sd.ctrl.body;
   const wheels = sd.ctrl.telemetry.groundedWheels;
-  if (wheels < 4 && !terrainFlat()) {
+  if (!terrainFlat()) {
     const g = groundAt(body.pos.x, body.pos.z, body.pos.y);
     if (body.pos.y - g < SIM_HUG.maxGap) {
-      const ahead = groundAt(body.pos.x + body.vel.x * 0.1, body.pos.z + body.vel.z * 0.1, body.pos.y);
-      const groundVy = (ahead - g) * 10;
+      // The ground's rise rate under the body is the mean of the grades under its two axles times its ground speed (a rigid body
+      // on a grade break rises at half the new grade while only the front axle is on it), not the grade 0.1 s ahead of the centre.
+      const hs = Math.hypot(body.vel.x, body.vel.z);
+      let groundVy = 0;
+      if (hs > 0.5) {
+        const hx = body.vel.x / hs, hz = body.vel.z / hs;
+        const half = sd.ctrl.cfg.chassis.wheelbaseM / 2;
+        const grade = (cx: number, cz: number): number =>
+          (groundAt(cx + hx * SIM_HUG.probe, cz + hz * SIM_HUG.probe, body.pos.y) - groundAt(cx - hx * SIM_HUG.probe, cz - hz * SIM_HUG.probe, body.pos.y)) / (2 * SIM_HUG.probe);
+        groundVy = hs * (grade(body.pos.x + hx * half, body.pos.z + hz * half) + grade(body.pos.x - hx * half, body.pos.z - hz * half)) / 2;
+      }
       if (Math.abs(body.vel.y - groundVy) < SIM_HUG.maxRel) body.vel.y += (groundVy - body.vel.y) * Math.min(1, SIM_HUG.rate * dt);
     }
   }

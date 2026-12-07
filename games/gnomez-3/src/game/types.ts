@@ -58,9 +58,29 @@ export interface AgentSnap {
   uid: number; kind: number; sub: number; folk: number; x: number; y: number; vx: number; vy: number;
   hp: number; state: number; infection: number; faction: number; ctrl: number;
 }
+/**
+ * The on-foot player. E5 contract change: `pos` and `vel` are SCENE-LOCAL (window-local metres: X = local tile x * 2,
+ * Z = local tile y * 2, the space of terrain.heightAt and building colliders), not world metres; the play loop shifts
+ * `pos` when the streamer shifts the window. Forward = (sin yaw, 0, cos yaw). `pos.y` is ground height (plus the vault arc).
+ */
 export interface PlayerState {
   uid: number; pos: Vec3; vel: Vec3; yaw: number; stance: 'walk' | 'jog' | 'sprint' | 'crouch';
   loadKg: number; inVehicle: number; /* -1 or vehicle id */
+  /** Horizontal speed, m/s (stepMove writes it). */
+  speed: number;
+  /** Signed yaw rate, rad/s (stepMove writes it; positive = turning toward larger yaw). */
+  turnRate: number;
+  /** 0 = not vaulting; otherwise progress 0..1 of the current vault hop (stepMove owns it). */
+  vaultT: number;
+  /** Seconds left of a stumble (set by stepMove on a hard turn at sprint; 0 = none). */
+  stumbleT: number;
+}
+
+export function newPlayer(uid: number, x: number, z: number, yaw = 0): PlayerState {
+  return {
+    uid, pos: { x, y: 0, z }, vel: { x: 0, y: 0, z: 0 }, yaw, stance: 'jog', loadKg: 0, inVehicle: -1,
+    speed: 0, turnRate: 0, vaultT: 0, stumbleT: 0,
+  };
 }
 export interface InputFrame {
   moveX: number; moveY: number; lookX: number; lookY: number;

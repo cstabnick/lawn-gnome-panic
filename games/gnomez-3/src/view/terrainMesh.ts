@@ -23,7 +23,7 @@ const TILE_M = 2;
 const SKIRT_M = 5;
 /** Water bed sits this far below the lowest neighbouring land. */
 const BED_DROP_M = 1.5;
-/** Water plane sits this far above the highest water tile of its chunk. */
+/** Water surface sits this far above its tile's level. */
 const WATER_LIFT_M = 0.05;
 /** Per-vertex colour noise, +- this share. */
 const NOISE = 0.04;
@@ -138,17 +138,10 @@ function samples(a: number, b: number, step: number): number[] {
   return out;
 }
 
-interface WaterInfo {
-  level: number;
-  x0: number;
-  z0: number;
-  w: number;
-  h: number;
-}
 
 interface ChunkGeo {
   geometry: THREE.BufferGeometry;
-  water: WaterInfo | null;
+  water: THREE.BufferGeometry | null;
   /** Local origin of the chunk in tiles (window-local). */
   loX: number;
   loZ: number;
@@ -247,17 +240,31 @@ function buildChunk(views: KernelViews, ox: number, oy: number, lo: number, mo: 
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geometry.setIndex(index);
 
-  // Water: one rectangle per chunk, at the highest water tile here.
-  let level = -Infinity;
+  // Water: row runs of water tiles, each run at its own tile level (E5: one plane per chunk flooded low-lying land).
+  const wp: number[] = [];
+  const quad = (t0: number, t1: number, m: number, lvl: number): void => {
+    const x0 = (t0 - loX) * TILE_M, x1 = (t1 - loX) * TILE_M, z0 = (m - loZ) * TILE_M, z1 = z0 + TILE_M, y = lvl + WATER_LIFT_M;
+    wp.push(x0, y, z0, x0, y, z1, x1, y, z0, x1, y, z0, x0, y, z1, x1, y, z1);
+  };
   for (let m = loZ; m < hiZ; m++) {
-    for (let t = loX; t < hiX; t++) {
+    let runStart = -1;
+    let runLevel = 0;
+    for (let t = loX; t <= hiX; t++) {
       const i = m * REGION_SIZE + t;
-      if (views.tile[i] !== WATER_RAW_TILE) continue;
-      level = Math.max(level, (views.elevation[i] / 255) * WORLD3D.elevationM);
+      const isW = t < hiX && views.tile[i] === WATER_RAW_TILE;
+      const lvl = isW ? (views.elevation[i] / 255) * WORLD3D.elevationM : 0;
+      if (runStart >= 0 && (!isW || lvl !== runLevel)) { quad(runStart, t, m, runLevel); runStart = -1; }
+      if (isW && runStart < 0) { runStart = t; runLevel = lvl; }
     }
   }
-  const water: WaterInfo | null =
-    level === -Infinity ? null : { level: level + WATER_LIFT_M, x0: loX, z0: loZ, w: hiX - loX, h: hiZ - loZ };
+  let water: THREE.BufferGeometry | null = null;
+  if (wp.length > 0) {
+    water = new THREE.BufferGeometry();
+    water.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
+    const up: number[] = [];
+    for (let k = 0; k < wp.length; k += 3) up.push(0, 1, 0);
+    water.setAttribute('normal', new THREE.Float32BufferAttribute(up, 3));
+  }
   return { geometry, water, loX, loZ };
 }
 
@@ -321,11 +328,8 @@ export function createTerrain(scene: THREE.Scene): {
 
     let water: THREE.Mesh | null = null;
     if (built.water) {
-      const w = built.water;
-      const plane = new THREE.PlaneGeometry(w.w * TILE_M, w.h * TILE_M);
-      plane.rotateX(-Math.PI / 2);
-      water = new THREE.Mesh(plane, waterMat);
-      water.position.set(w.x0 * TILE_M + (w.w * TILE_M) / 2, w.level, w.z0 * TILE_M + (w.h * TILE_M) / 2);
+      water = new THREE.Mesh(built.water, waterMat);
+      water.position.set(built.loX * TILE_M, 0, built.loZ * TILE_M);
       water.updateMatrix();
       water.matrixAutoUpdate = false;
       water.frustumCulled = true;

@@ -347,6 +347,11 @@ export class WindowStreamer {
     return this.win;
   }
 
+  /** Asks the chunk source for every window chunk not cached yet (the start window is materialised without it, so its lots are missing until this runs). */
+  prefetchWindow(): void {
+    for (const p of this.windowChunks()) if (this.source.peek(p.cx, p.cy) === null) this.source.prefetch(p.cx, p.cy);
+  }
+
   windowView(): WindowView {
     const lots: Lot[] = [];
     for (const p of this.windowChunks()) {

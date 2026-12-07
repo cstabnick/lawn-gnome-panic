@@ -1,0 +1,200 @@
+import { describe, expect, it } from 'vitest';
+import type { KernelViews } from '../sim/kernelStream';
+import { newPlayer, type PlayerState } from '../game/types';
+import { NEAR } from '../config';
+import { createNearTier, playerNoiseRadius, type NearEnv } from './near';
+
+const DT = 1 / 30;
+const KIND_HUMAN = 1, KIND_ZOMBIE = 2, KIND_ANIMAL = 3;
+const ST_ROAM = 0, ST_FIGHT = 3, ST_SHAMBLE = 7;
+
+function makeViews(n = 64): KernelViews {
+  const v = {
+    tile: new Uint8Array(2048 * 2048).fill(3),
+    agUid: new Uint32Array(n), agKind: new Uint8Array(n), agSubkind: new Uint8Array(n),
+    agX: new Float32Array(n), agY: new Float32Array(n), agVx: new Float32Array(n), agVy: new Float32Array(n),
+    agTargetX: new Uint16Array(n), agTargetY: new Uint16Array(n), agState: new Uint8Array(n),
+    agHp: new Uint8Array(n), agInfection: new Uint8Array(n), agMissionFac: new Uint8Array(n),
+    ctrl: new Uint8Array(n), folk: new Uint8Array(n),
+  };
+  return v as unknown as KernelViews;
+}
+
+/** Places an agent at scene metres (x, z) with its kernel target on its own tile. */
+function place(v: KernelViews, i: number, uid: number, kind: number, x: number, z: number, state = ST_ROAM, sub = 0): void {
+  v.agUid[i] = uid;
+  v.agKind[i] = kind;
+  v.agSubkind[i] = sub;
+  v.agState[i] = state;
+  v.agHp[i] = 100;
+  v.agX[i] = x / 2;
+  v.agY[i] = z / 2;
+  v.agTargetX[i] = Math.floor(x / 2);
+  v.agTargetY[i] = Math.floor(z / 2);
+}
+
+function player(uid: number, x: number, z: number, speed = 0, stance: PlayerState['stance'] = 'walk'): PlayerState {
+  const p = newPlayer(uid, x, z);
+  p.speed = speed;
+  p.stance = stance;
+  return p;
+}
+
+function run(tier: ReturnType<typeof createNearTier>, secs: number, players: PlayerState[], v: KernelViews, env?: NearEnv) {
+  let snaps = tier.step(0, players, v, 0, 0, env);
+  const steps = Math.round(secs / DT);
+  for (let i = 0; i < steps; i++) snaps = tier.step(DT, players, v, 0, 0, env);
+  return snaps;
+}
+
+describe('near tier promotion', () => {
+  it('promotes a human 100 m away and leaves one at 400 m alone', () => {
+    const v = makeViews();
+    place(v, 0, 1001, KIND_HUMAN, 100, 0);
+    place(v, 1, 1002, KIND_HUMAN, 400, 0);
+    const tier = createNearTier();
+    const snaps = tier.step(DT, [player(1, 0, 0)], v, 0, 0);
+    expect(v.ctrl[0]).toBe(1);
+    expect(v.ctrl[1]).toBe(0);
+    const s = snaps.find((sn) => sn.uid === 1001);
+    expect(s).toBeDefined();
+    expect(s!.ctrl).toBe(1);
+    expect(s!.x).toBeCloseTo(v.agX[0] * 2, 3);
+    expect(tier.promotedCount()).toBe(1);
+  });
+
+  it('demotes an agent once it is more than demoteRadiusM from every player', () => {
+    const v = makeViews();
+    place(v, 0, 2001, KIND_HUMAN, 100, 0);
+    const tier = createNearTier();
+    run(tier, 0.5, [player(1, 0, 0)], v);
+    expect(v.ctrl[0]).toBe(1);
+    run(tier, 1, [player(1, -250, 0)], v);
+    expect(v.ctrl[0]).toBe(0);
+    expect(tier.promotedCount()).toBe(0);
+  });
+
+  it('never touches an agent the player controls (ctrl 2)', () => {
+    const v = makeViews();
+    place(v, 0, 3001, KIND_HUMAN, 100, 0);
+    v.ctrl[0] = 2;
+    const tier = createNearTier();
+    run(tier, 2, [player(1, 0, 0, 5.4, 'sprint')], v);
+    expect(v.ctrl[0]).toBe(2);
+    expect(v.agX[0]).toBe(50);
+    expect(tier.promotedCount()).toBe(0);
+  });
+
+  it('caps promotion at maxPromoted and keeps the nearest', () => {
+    const v = makeViews(512);
+    for (let i = 0; i < 450; i++) place(v, i, 10000 + i, KIND_HUMAN, 1 + i * 0.5, 0);
+    const tier = createNearTier();
+    tier.step(DT, [player(1, 0, 0)], v, 0, 0);
+    expect(NEAR.maxPromoted).toBe(400);
+    expect(tier.promotedCount()).toBe(400);
+    for (let i = 0; i < 400; i++) expect(v.ctrl[i]).toBe(1);
+    for (let i = 400; i < 450; i++) expect(v.ctrl[i]).toBe(0);
+  });
+});
+
+describe('near tier behaviour', () => {
+  it('a Hatless 30 m from a sprinting player moves toward it; a still player is not heard', () => {
+    expect(playerNoiseRadius(player(1, 0, 0, 0, 'walk'))).toBe(3);
+    expect(playerNoiseRadius(player(1, 0, 0, 5.4, 'sprint'))).toBe(40);
+
+    const v = makeViews();
+    place(v, 0, 4001, KIND_ZOMBIE, 30, 0, ST_SHAMBLE);
+    const tier = createNearTier();
+    run(tier, 1, [player(1, 0, 0, 5.4, 'sprint')], v);
+    expect(30 - v.agX[0] * 2).toBeGreaterThan(0.5);
+
+    const v2 = makeViews();
+    place(v2, 0, 4002, KIND_ZOMBIE, 30, 0, ST_ROAM);
+    const tier2 = createNearTier();
+    run(tier2, 1, [player(1, 0, 0, 0, 'walk')], v2);
+    expect(30 - v2.agX[0] * 2).toBeLessThan(0.6);
+  });
+
+  it('a human 8 m from a Hatless moves away from it', () => {
+    const v = makeViews();
+    place(v, 0, 5001, KIND_HUMAN, 100, 0);
+    place(v, 1, 5002, KIND_ZOMBIE, 108, 0);
+    const tier = createNearTier();
+    run(tier, 1, [player(1, 0, 0, 0, 'walk')], v);
+    expect(v.agX[0] * 2).toBeLessThan(99);
+  });
+
+  it('writes positions back to the kernel views in tiles', () => {
+    const v = makeViews();
+    place(v, 0, 6001, KIND_HUMAN, 100, 0);
+    v.agTargetX[0] = 100; // target 201 m
+    const tier = createNearTier();
+    const snaps = run(tier, 1, [player(1, 0, 0)], v);
+    const s = snaps.find((sn) => sn.uid === 6001)!;
+    expect(s.x).toBeGreaterThan(100);
+    expect(v.agX[0] * 2).toBeCloseTo(s.x, 2);
+    expect(v.agY[0] * 2).toBeCloseTo(s.y, 2);
+  });
+
+  it('a blocked tile stops a human seeking a target beyond it', () => {
+    const v = makeViews();
+    place(v, 0, 7001, KIND_HUMAN, 50, 0);
+    v.agTargetX[0] = 100;
+    const env: NearEnv = { boxes: [], tileBlocked: (tx) => tx >= 60 };
+    const tier = createNearTier();
+    run(tier, 50, [player(1, 0, 0)], v, env);
+    const x = v.agX[0] * 2;
+    expect(x).toBeLessThan(120);
+    expect(x).toBeGreaterThan(115);
+  });
+
+  it('flush returns every promoted agent to the kernel', () => {
+    const v = makeViews();
+    place(v, 0, 8001, KIND_HUMAN, 100, 0);
+    place(v, 1, 8002, KIND_ANIMAL, 60, 10, ST_ROAM, 0);
+    const tier = createNearTier();
+    tier.step(DT, [player(1, 0, 0)], v, 0, 0);
+    expect(tier.promotedCount()).toBe(2);
+    tier.flush(v);
+    expect(v.ctrl[0]).toBe(0);
+    expect(v.ctrl[1]).toBe(0);
+    expect(tier.promotedCount()).toBe(0);
+  });
+
+  it('is deterministic for identical inputs', () => {
+    const run1 = () => {
+      const v = makeViews();
+      place(v, 0, 9001, KIND_ZOMBIE, 40, 0, ST_SHAMBLE);
+      place(v, 1, 9002, KIND_HUMAN, 60, 5, ST_ROAM);
+      place(v, 2, 9003, KIND_ANIMAL, 30, -20, ST_ROAM, 1);
+      const snaps = run(createNearTier(), 2, [player(1, 0, 0, 5.4, 'sprint')], v);
+      return snaps.map((s) => [s.uid, s.x, s.y, s.vx, s.vy]);
+    };
+    expect(run1()).toEqual(run1());
+  });
+
+  it('drops a slot re-used by another uid without writing to it', () => {
+    const v = makeViews();
+    place(v, 0, 1100, KIND_HUMAN, 100, 0);
+    const tier = createNearTier();
+    tier.step(DT, [player(1, 0, 0)], v, 0, 0);
+    expect(tier.promotedCount()).toBe(1);
+    v.agUid[0] = 1200;
+    v.agX[0] = 42;
+    v.ctrl[0] = 1;
+    tier.step(DT, [player(1, 0, 0)], v, 0, 0);
+    expect(tier.promotedCount()).toBe(0);
+    expect(v.agX[0]).toBe(42);
+    expect(v.ctrl[0]).toBe(1);
+  });
+
+  it('steps 400 promoted agents for 300 substeps quickly', () => {
+    const v = makeViews(512);
+    for (let i = 0; i < 400; i++) place(v, i, 20000 + i, i % 3 === 0 ? KIND_ZOMBIE : KIND_HUMAN, 20 + (i % 20) * 3, Math.floor(i / 20) * 3);
+    const tier = createNearTier();
+    const t0 = Date.now();
+    for (let i = 0; i < 300; i++) tier.step(DT, [player(1, 0, 0, 3.4, 'jog')], v, 0, 0);
+    expect(Date.now() - t0).toBeLessThan(3000);
+    expect(tier.promotedCount()).toBe(400);
+  });
+});

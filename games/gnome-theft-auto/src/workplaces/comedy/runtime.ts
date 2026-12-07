@@ -19,7 +19,7 @@ import { BOO_CROWD, BOO_LEVEL, BOO_TOMATO_CHANCE, DOUBLE_DOWN_LINES, HECKLERS, H
 import { createShow, type Show } from './show';
 import { openStageUi } from './stageUi';
 import { CLUB, COMEDY_CLUB_ID, COMEDY_START_EVENT, type CrowdReaction, type ShowEvent, type StageUi } from './types';
-import { notifySaveChanged } from '../../save/saveHook';
+import { defineStore } from '../../save/store';
 import { flag } from '../../core/flags';
 
 const SAVE_KEY = 'gta-comedy-v1';
@@ -53,14 +53,20 @@ const REACT_SOUND: Partial<Record<CrowdReaction, string>> = {
   cricket: 'cricket', walkout: 'crowd-cough',
 };
 
+const playedStore = defineStore<{ played: number }>({
+  key: SAVE_KEY,
+  sync: 'cloud',
+  fallback: () => ({ played: 0 }),
+  parse: (v) => {
+    const n = (v as { played?: unknown } | null)?.played;
+    return { played: typeof n === 'number' && n >= 0 ? n : 0 };
+  },
+});
 function loadPlayed(): number {
-  try {
-    const v = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}') as { played?: number };
-    return typeof v.played === 'number' && v.played >= 0 ? v.played : 0;
-  } catch { return 0; }
+  return playedStore.load().played;
 }
 function savePlayed(n: number): void {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ played: n })); notifySaveChanged(); } catch { /* storage off */ }
+  playedStore.save({ played: n });
 }
 
 export function installComedy(deps: WorkDeps): WorkJobRuntime {

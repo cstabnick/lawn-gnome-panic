@@ -18,6 +18,7 @@
 import type { ScriptActor, ScriptProp, SceneScript, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 type Look = NonNullable<ScriptActor['look']>;
 
@@ -48,7 +49,6 @@ const SPADE: Look = { hat: 0x4b6329, shirt: 0x556b2f, beard: 0x5c3e24 };
 /** A Hat Watch spotter: the black hat and the tan shirt. */
 const SPOTTER: Look = { hat: 0x18181e, shirt: 0xc9b99b };
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 const pt = (p: Vec2, h: number): Vec3 => up(p[0], p[1], h);
 
 // ---- 1. Intro: the dune ----------------------------------------------------------------------------------------------------

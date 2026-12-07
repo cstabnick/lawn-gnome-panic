@@ -3,7 +3,7 @@
 import type { JobsDeps } from '../jobs/types';
 import { onStuntLanded } from '../services/stunts';
 import { aboveGround } from '../terrain/terrain';
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore, type Store, type StoreStorage } from '../save/store';
 import { CAMPUS, CAMPUS_BUILDINGS, OBSERVATORY, PINWHEEL_SIZE, ROOTWELL_ACH, ROOTWELL_FIELD, ROOTWELL_SAVE_KEY, TELESCOPE_EVENT, WIND_FARM } from './types';
 import type { RootwellPart } from './types';
 
@@ -43,31 +43,34 @@ function resolveStorage(): StorageLike {
   }
 }
 
+interface RootwellSave {
+  v: 1;
+  doors: string[];
+}
+
+/** The tour store. A null storage (no localStorage) is a no-op store, so nothing is read or written. */
+function tourStore(storage: StorageLike): Store<RootwellSave> {
+  const none: StoreStorage = { getItem: () => null, setItem: () => {} };
+  return defineStore<RootwellSave>({
+    key: ROOTWELL_SAVE_KEY,
+    sync: 'cloud',
+    fallback: () => ({ v: 1, doors: [] }),
+    parse: (parsed) => {
+      const doors = parsed && typeof parsed === 'object' ? (parsed as { doors?: unknown }).doors : undefined;
+      return { v: 1, doors: Array.isArray(doors) ? doors.filter((d): d is string => typeof d === 'string') : [] };
+    },
+    storage: storage ?? none,
+  });
+}
+
 /** The campus doors visited so far. Missing, broken or unreadable storage is an empty tour. */
 export function loadTour(storage: StorageLike): Set<string> {
-  try {
-    const raw = storage?.getItem(ROOTWELL_SAVE_KEY);
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object' && Array.isArray((parsed as { doors?: unknown }).doors)) {
-        const doors = (parsed as { doors: unknown[] }).doors;
-        return new Set(doors.filter((d): d is string => typeof d === 'string'));
-      }
-    }
-  } catch {
-    // broken save: start the tour again
-  }
-  return new Set();
+  return new Set(tourStore(storage).load().doors);
 }
 
 /** Write the doors visited; never throws. */
 export function saveTour(storage: StorageLike, doors: Set<string>): void {
-  try {
-    storage?.setItem(ROOTWELL_SAVE_KEY, JSON.stringify({ v: 1, doors: [...doors] }));
-    notifySaveChanged();
-  } catch {
-    // storage full or blocked: the tour still counts for this session
-  }
+  tourStore(storage).save({ v: 1, doors: [...doors] });
 }
 
 /** Rootwell places as rectangles; the update loop idles when the player is far from all of them. */

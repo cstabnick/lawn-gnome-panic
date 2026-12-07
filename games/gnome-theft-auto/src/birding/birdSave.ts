@@ -1,5 +1,5 @@
 // Birding: the save. localStorage key BIRD_KEY, in GTA_SAVE_KEYS (cloud save).
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 import { MILESTONES, OPTICS } from './types';
 import type { BirdSaveData, BirdSighting, Milestone } from './types';
 
@@ -57,6 +57,11 @@ export function parseBirdSave(raw: string | null): BirdSaveData {
   } catch {
     return emptyBirdSave();
   }
+  return parseBirdJson(parsed);
+}
+
+/** The same tolerant parse, from already-parsed JSON (what defineStore hands its parse hook). */
+export function parseBirdJson(parsed: unknown): BirdSaveData {
   if (!isRecord(parsed)) return emptyBirdSave();
 
   const out = emptyBirdSave();
@@ -135,14 +140,6 @@ function resolveDefaultStorage(): BirdStorage {
   };
 }
 
-function loadData(storage: BirdStorage): BirdSaveData {
-  try {
-    return parseBirdSave(storage.getItem(BIRD_KEY));
-  } catch {
-    return emptyBirdSave();
-  }
-}
-
 function insertSorted(list: string[], id: string): void {
   let i = 0;
   while (i < list.length && list[i] < id) i++;
@@ -150,17 +147,17 @@ function insertSorted(list: string[], id: string): void {
 }
 
 export function createBirdStore(storage?: Pick<Storage, 'getItem' | 'setItem'>): BirdStore {
-  const store = storage ?? resolveDefaultStorage();
-  const d = loadData(store);
+  // The registry store (key 'gta-birding-v1'); it swallows storage errors.
+  const store = defineStore<BirdSaveData>({
+    key: 'gta-birding-v1',
+    sync: 'cloud',
+    fallback: emptyBirdSave,
+    parse: parseBirdJson,
+    storage: storage ?? resolveDefaultStorage(),
+  });
+  const d = store.load();
 
-  const persist = (): void => {
-    try {
-      store.setItem(BIRD_KEY, JSON.stringify(d));
-      notifySaveChanged();
-    } catch {
-      // Storage quota or private-mode failure is non-fatal.
-    }
-  };
+  const persist = (): void => store.save(d);
 
   const seenCount = (): number => Object.keys(d.seen).length;
 

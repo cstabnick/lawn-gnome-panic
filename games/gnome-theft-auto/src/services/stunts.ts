@@ -4,7 +4,7 @@ import { aboveGround, heightAt } from '../terrain/terrain';
 import { attachRampGround, pushOutOfRampSides, rampContactAt, rampSlope } from '../worldBuild/ramps';
 import { buildRampMeshes } from '../worldBuild/rampSkins';
 import type { BiomeId, Blip, Fx, Hud, Player, Sfx, Vehicle } from '../types';
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 
 export const STUNTS_STORAGE_KEY = 'gta-stunts-v1';
 
@@ -101,27 +101,24 @@ function resolveStorage(): StuntStorage | undefined {
   }
 }
 
+function stuntStore(storage: StuntStorage) {
+  return defineStore<string[]>({
+    key: STUNTS_STORAGE_KEY,
+    sync: 'cloud',
+    fallback: () => [],
+    parse: (raw) => (Array.isArray(raw) ? [...new Set(raw.filter((v): v is string => typeof v === 'string'))] : []),
+    storage,
+  });
+}
+
 function loadCompleted(storage: StuntStorage | undefined): Set<string> {
   if (!storage) return new Set();
-  try {
-    const raw = storage.getItem(STUNTS_STORAGE_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return new Set();
-    return new Set(parsed.filter((v): v is string => typeof v === 'string'));
-  } catch {
-    return new Set();
-  }
+  return new Set(stuntStore(storage).load());
 }
 
 function saveCompleted(storage: StuntStorage | undefined, completed: Set<string>): void {
   if (!storage) return;
-  try {
-    storage.setItem(STUNTS_STORAGE_KEY, JSON.stringify([...completed]));
-    notifySaveChanged();
-  } catch {
-    /* ignore storage quota/privacy errors */
-  }
+  stuntStore(storage).save([...completed]);
 }
 
 function wrapAngleDelta(delta: number): number {

@@ -2,6 +2,7 @@
 // 'gta-racing-v1' is in the save export (saveIO.ts) and cloud-saved (cloudSave.ts MERGES: mergeRacingSaves).
 // Tolerant parse like winter/save.ts: anything broken is dropped field by field; a fully broken save is an empty one.
 import { TRACK_IDS, type TrackId } from '../raceTrack/tracks';
+import { defineStore } from '../save/store';
 
 export const RACING_SAVE_KEY = 'gta-racing-v1';
 
@@ -55,6 +56,11 @@ export function parseRacingSave(raw: string | null): RacingSave {
   } catch {
     return emptyRacingSave();
   }
+  return racingFromJson(parsed);
+}
+
+/** The validation half of parseRacingSave, on the already-parsed JSON (what defineStore hands its parse). */
+function racingFromJson(parsed: unknown): RacingSave {
   if (!isRecord(parsed)) return emptyRacingSave();
 
   const out = emptyRacingSave();
@@ -110,22 +116,19 @@ function resolveDefaultStorage(): RacingStorage | null {
 
 /** The store over localStorage (or the given storage; null = memory only, for tests). */
 export function createRacingStore(storage: RacingStorage | null = resolveDefaultStorage()): RacingStore {
-  let s: RacingSave = emptyRacingSave();
-  if (storage) {
-    try {
-      s = parseRacingSave(storage.getItem(RACING_SAVE_KEY));
-    } catch {
-      s = emptyRacingSave();
-    }
-  }
+  // Stored with `v` first (the text is unchanged). No storage: an empty store that writes nowhere.
+  const backing = defineStore<RacingSave & { v: 1 }>({
+    key: RACING_SAVE_KEY,
+    sync: 'cloud',
+    fallback: () => ({ v: 1, ...emptyRacingSave() }),
+    parse: (json) => ({ v: 1, ...racingFromJson(json) }),
+    storage: storage ?? { getItem: () => null, setItem: () => {} },
+  });
+  let s: RacingSave & { v: 1 } = backing.load();
 
   const save = (): void => {
     if (!storage) return;
-    try {
-      storage.setItem(RACING_SAVE_KEY, JSON.stringify({ v: 1, ...s }));
-    } catch {
-      // Storage quota or private-mode access failure is non-fatal.
-    }
+    backing.save(s);
   };
 
   return {

@@ -2,7 +2,7 @@
 // balls found, molehills patted. `best` has one entry per HOLES index (nine). `bestNine` is the best nine-hole round
 // total; `bestRound` is the legacy four-hole best from E15 (kept, merged, no longer written). Tolerant parse like
 // winter/save.ts: anything broken falls back field by field to the empty save.
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 import { GOLF_SAVE_KEY, HOLES, LOST_BALLS, MOLEHILLS, type GolfSave, type GolfStore } from './types';
 
 export { GOLF_SAVE_KEY };
@@ -40,6 +40,11 @@ export function parseGolfSave(raw: string | null): GolfSave {
   } catch {
     return emptyGolfSave();
   }
+  return golfFromJson(parsed);
+}
+
+/** The validation half of parseGolfSave, on the already-parsed JSON (what defineStore hands its parse). */
+function golfFromJson(parsed: unknown): GolfSave {
   if (!isRecord(parsed)) return emptyGolfSave();
 
   const out = emptyGolfSave();
@@ -102,27 +107,18 @@ function memoryStorage(): GolfStorage {
   };
 }
 
-function loadData(storage: GolfStorage): GolfSave {
-  try {
-    return parseGolfSave(storage.getItem(GOLF_SAVE_KEY));
-  } catch {
-    return emptyGolfSave();
-  }
-}
-
 /** Hedgeworth's store. Reads the save once, keeps it in memory, writes it back after every change. */
 export function createGolfStore(storage?: Pick<Storage, 'getItem' | 'setItem'>): GolfStore {
-  const store: GolfStorage = storage ?? resolveDefaultStorage() ?? memoryStorage();
-  const d = loadData(store);
+  const backing = defineStore<GolfSave>({
+    key: GOLF_SAVE_KEY,
+    sync: 'cloud',
+    fallback: emptyGolfSave,
+    parse: golfFromJson,
+    storage: storage ?? resolveDefaultStorage() ?? memoryStorage(),
+  });
+  const d = backing.load();
 
-  const save = (): void => {
-    try {
-      store.setItem(GOLF_SAVE_KEY, JSON.stringify(d));
-    } catch {
-      // Storage quota or private-mode access failure is non-fatal.
-    }
-    notifySaveChanged();
-  };
+  const save = (): void => backing.save(d);
 
   const addOnce = (list: string[], table: readonly { id: string }[], id: string): boolean => {
     if (!table.some((e) => e.id === id) || list.includes(id)) return false;

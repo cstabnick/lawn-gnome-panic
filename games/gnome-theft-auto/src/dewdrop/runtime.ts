@@ -8,7 +8,7 @@ import { createVehicle, removeVehicle } from '../vehicle/vehicles';
 import { addInteractSpot } from '../services/interactables';
 import { UNDERSPAN } from '../societies/config';
 import { DEWDROP_ACH, DEWDROP_BAY, DEWDROP_KIND, DEWDROP_PRICE, HAMSTER_HOUR_SECONDS, bubbleUnlocked } from './config';
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 
 export interface Dewdrop {
   update(dt: number): void;
@@ -48,21 +48,19 @@ const TOAST_MS = 3500;
 /** Save key: { owed: true } while the player's ball is wrecked and not yet replaced. */
 const SAVE_KEY = 'gta-dewdrop-v1';
 
+const owedStore = defineStore<{ owed: boolean }>({
+  key: SAVE_KEY,
+  sync: 'cloud',
+  fallback: () => ({ owed: false }),
+  parse: (v) => ({ owed: (v as { owed?: unknown } | null)?.owed === true }),
+});
+
 function loadOwed(): boolean {
-  try {
-    return JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}')?.owed === true;
-  } catch {
-    return false;
-  }
+  return owedStore.load().owed;
 }
 
 function saveOwed(owed: boolean): void {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ owed }));
-    notifySaveChanged();
-  } catch {
-    // Storage off: the wreck is forgotten on reload, which is the old (free) behaviour.
-  }
+  owedStore.save({ owed });
 }
 
 function wrecked(v: Vehicle): boolean {

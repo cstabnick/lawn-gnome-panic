@@ -1,7 +1,7 @@
 // W4-1: collects every placed object that sits within 1 m of the world origin (0, 0) after the game's load-time builds.
 // A mesh left at its default position is the classic bug ("a bunch of things spawn at 0,0"): a model made by a module
 // that only positions it in update(), which skips while the player is far away. Shared by origin.probe.test.ts (prints
-// the list) and origin.test.ts (asserts it is empty). Callers must mock '@lawn/prefabs' and '../engine/cull' with
+// the list) and origin.test.ts (asserts it is empty). Callers must mock '@lawn/prefabs' and '../../engine/cull' with
 // testing/auditWorld wrappers first (see origin.test.ts).
 import * as THREE from 'three';
 
@@ -53,8 +53,8 @@ export function scanScene(scene: THREE.Object3D, source: string, add: (source: s
 
 /** The world as app.ts builds it, plus the runtime modules whose models used to wait at (0, 0) for their first update. */
 export async function collectOrigin(): Promise<OriginHit[]> {
-  const { buildAuditWorld } = await import('../testing/auditWorld');
-  const { installFakeDom } = await import('../testing/fakeDom');
+  const { buildAuditWorld } = await import('../auditWorld');
+  const { installFakeDom } = await import('../fakeDom');
   installFakeDom();
   const { scene, world, batches } = await buildAuditWorld();
   const hits: OriginHit[] = [];
@@ -69,15 +69,15 @@ export async function collectOrigin(): Promise<OriginHit[]> {
 
   // 2. Runtime spawns with the player far from the origin and from the module's own site (no update has run yet, then
   //    ~10 s at three player spots): anything at (0, 0) was left there by mistake.
-  const { createFx } = await import('../engine/fx');
-  const { createNpcs } = await import('../npc/npcs');
-  const { createTraffic } = await import('../traffic/traffic');
-  const { createAmbientGnomes } = await import('../npc/ambientGnomes');
+  const { createFx } = await import('../../engine/fx');
+  const { createNpcs } = await import('../../npc/npcs');
+  const { createTraffic } = await import('../../traffic/traffic');
+  const { createAmbientGnomes } = await import('../../npc/ambientGnomes');
   const fx = createFx(scene);
   const npcs = createNpcs(scene, world, fx);
   const traffic = createTraffic(scene, world);
   const ambient = createAmbientGnomes(scene);
-  const vehicles: import('../types').Vehicle[] = [];
+  const vehicles: import('../../types').Vehicle[] = [];
   const seen = new Set<unknown>();
   const sweep = (tag: string): void => {
     for (const v of vehicles) if (!seen.has(v) && near(v.x, v.z)) { seen.add(v); add(`runtime:vehicle@${tag}`, `${v.kind} driver=${v.driver}`, v.x, v.z); }
@@ -98,11 +98,11 @@ export async function collectOrigin(): Promise<OriginHit[]> {
   const part = new THREE.Scene();
   const far = { x: 300, z: 300 };
   const jobDeps = { scene: part, player: far, timeLabel: () => 'Noon' } as never;
-  const { installCampusLife } = await import('../campus/life');
-  const { installFieldLife } = await import('../campus/field');
-  const { installWindFarm } = await import('../campus/windFarm');
-  const { buildCourtLife } = await import('../court/life');
-  const { createJobVisuals } = await import('../jobs/visuals');
+  const { installCampusLife } = await import('../../campus/life');
+  const { installFieldLife } = await import('../../campus/field');
+  const { installWindFarm } = await import('../../campus/windFarm');
+  const { buildCourtLife } = await import('../../court/life');
+  const { createJobVisuals } = await import('../../jobs/visuals');
   installCampusLife(jobDeps);
   installFieldLife(jobDeps);
   installWindFarm(jobDeps);
@@ -110,7 +110,7 @@ export async function collectOrigin(): Promise<OriginHit[]> {
   createJobVisuals(part).buildDepots(world);
   scanScene(part, 'scene:installers', add);
 
-  const { SITES } = await import('../worldBuild/sites');
+  const { SITES } = await import('../../worldBuild/sites');
   for (const h of hits) h.inTurfton = SITES.some((s) => s.region === 'turfton' && Math.abs(h.x - s.x) <= s.hw && Math.abs(h.z - s.z) <= s.hd);
   return hits;
 }

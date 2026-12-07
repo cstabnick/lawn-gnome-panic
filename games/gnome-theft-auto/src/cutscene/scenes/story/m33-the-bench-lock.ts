@@ -6,10 +6,10 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 const BENCH = 'side-valve-bench';
 const UNDERSPAN = 'hogweed';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- 1. Intro: the old lock ---------------------------------------------------------------------------------------------------
 const B_TANSY = markOf(BENCH, 'tansy');

@@ -1,7 +1,7 @@
 // The player's home layout (E10, L22): pure rules for placing, moving, rotating and storing furniture in Flat 3B, plus
 // load/save under HOME_KEY and a change event. No DOM, no three.js (tests run it headless). Every function that
 // changes a layout mutates it in place and returns whether it changed; callers then saveLayout() and emitHomeChange().
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore, type Store } from '../save/store';
 import {
   FLAT_ROOM, FLOOR_COLOURS, FURNITURE_SHOP, HOME_KEY, STARTER_ITEMS, WALL_COLOURS,
   type FurnitureStock, type HomeLayout, type PlacedPiece,
@@ -40,15 +40,21 @@ const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.
 
 /** Parse saved JSON; anything missing or broken falls back to the starter layout's values. Unknown prefabs are dropped. */
 export function parseLayout(raw: string | null | undefined): HomeLayout {
-  const base = starterLayout();
-  if (!raw) return base;
-  let o: Partial<HomeLayout>;
+  if (!raw) return starterLayout();
+  let json: unknown;
   try {
-    o = JSON.parse(raw) as Partial<HomeLayout>;
+    json = JSON.parse(raw);
   } catch {
-    return base;
+    return starterLayout();
   }
-  if (!o || typeof o !== 'object' || o.v !== 1) return base;
+  return parseLayoutJson(json);
+}
+
+/** The same tolerant parse, from already-parsed JSON (what defineStore hands its parse hook). */
+export function parseLayoutJson(json: unknown): HomeLayout {
+  const base = starterLayout();
+  if (!json || typeof json !== 'object' || (json as Partial<HomeLayout>).v !== 1) return base;
+  const o = json as Partial<HomeLayout>;
   const items: PlacedPiece[] = [];
   for (const it of Array.isArray(o.items) ? o.items : []) {
     if (!it || typeof it.prefab !== 'string' || !stockOf(it.prefab) || typeof it.uid !== 'string') continue;
@@ -75,28 +81,22 @@ export function parseLayout(raw: string | null | undefined): HomeLayout {
 
 let cached: HomeLayout | null = null;
 
+/** The layout's registry store (cloud, key 'gta-home-v1'); it swallows storage errors (a private window keeps it for this session). */
+function layoutStore(storage: HomeStorage | undefined): Store<HomeLayout> {
+  return defineStore<HomeLayout>({ key: 'gta-home-v1', sync: 'cloud', fallback: starterLayout, parse: parseLayoutJson, storage });
+}
+
 /** The current layout (loaded once from storage, then kept in memory). */
 export function loadLayout(storage: HomeStorage | undefined = defaultStorage()): HomeLayout {
   if (cached) return cached;
-  let raw: string | null = null;
-  try {
-    raw = storage?.getItem(HOME_KEY) ?? null;
-  } catch {
-    raw = null;
-  }
-  cached = parseLayout(raw);
+  cached = layoutStore(storage).load();
   return cached;
 }
 
 /** Store the layout (and mark the cloud save dirty). */
 export function saveLayout(l: HomeLayout, storage: HomeStorage | undefined = defaultStorage()): void {
   cached = l;
-  try {
-    storage?.setItem(HOME_KEY, JSON.stringify(l));
-  } catch {
-    /* private window: the layout lives for this session only */
-  }
-  notifySaveChanged();
+  layoutStore(storage).save(l);
 }
 
 /** Tests and save imports: forget the in-memory copy so the next loadLayout reads storage again. */

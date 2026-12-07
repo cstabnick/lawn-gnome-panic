@@ -7,8 +7,9 @@ import { heightAt } from '../terrain/terrain';
 import { districtAt, DISTRICTS } from './layout';
 import { createPlatzQueue } from './queueLine';
 import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 import {
-  QUEUE_POINTS, ROUND_DROPS, deliverAt, parseVisited, roundComplete, roundReward, startPortrait, startQueue, startRound,
+  QUEUE_POINTS, ROUND_DROPS, deliverAt, roundComplete, roundReward, startPortrait, startQueue, startRound,
   stepPortrait, stepQueue, tickRound, visitDistrict, type PortraitState, type QueueState, type RoundState,
 } from './activityLogic';
 
@@ -39,6 +40,14 @@ const FLANEUR_KEY = 'gta-pl-flaneur-v1';
 const QUEUE_KEY = 'gta-pl-queue-v1';
 const QUEUE_LOOK_BASE_Y = 1.2;
 const BAGUETTE_Y = 1.5;
+
+// Flaneur's districts: a JSON array, so it is a plain store. The queue flag below stays raw: it holds the text '1'.
+const flaneurStore = defineStore<string[]>({
+  key: FLANEUR_KEY,
+  sync: 'cloud',
+  fallback: () => [],
+  parse: (v) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []),
+});
 
 function readStore(key: string): string | null {
   try {
@@ -163,7 +172,7 @@ export function createPardonlinActivities(deps: PardonlinActivityDeps): Pardonli
   });
 
   // ---- Flaneur ----
-  let visited = parseVisited(readStore(FLANEUR_KEY));
+  let visited = flaneurStore.load();
 
   return {
     update(dt: number, p: PlayerView): void {
@@ -251,7 +260,7 @@ export function createPardonlinActivities(deps: PardonlinActivityDeps): Pardonli
           const next = visitDistrict(visited, d);
           if (next) {
             visited = next;
-            writeStore(FLANEUR_KEY, JSON.stringify(visited));
+            flaneurStore.save(visited);
             increment('gta-pl-flaneur', 1);
             const name = DISTRICTS.find((x) => x.id === d)?.name ?? d;
             toast(`Flâneur: ${name} (${visited.length}/${DISTRICTS.length})`);

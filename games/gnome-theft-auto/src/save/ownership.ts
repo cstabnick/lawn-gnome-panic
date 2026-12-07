@@ -5,7 +5,7 @@
 // Saved under OWNERSHIP_KEY (saveIO.ts GTA_SAVE_KEYS, cloudSave.ts MERGES). Loans themselves live in economy.ts.
 import type { Economy } from './economy';
 import type { StoredVehicle } from '../lockup/types';
-import { notifySaveChanged } from './saveHook';
+import { defineStore } from './store';
 
 export const OWNERSHIP_KEY = 'gta-ownership-v1';
 
@@ -166,59 +166,48 @@ function hasOwn(o: object, key: string): boolean {
 }
 
 /** Load the saved ownership data; anything malformed is dropped field by field (never throws). */
-function loadOwnershipSave(storage: OwnershipStorage | undefined): OwnershipSave {
-  if (!storage) return defaultOwnershipSave();
-  try {
-    const raw = storage.getItem(OWNERSHIP_KEY);
-    if (!raw) return defaultOwnershipSave();
-    const parsed = JSON.parse(raw) as Record<string, unknown> | null;
-    if (!parsed || typeof parsed !== 'object') return defaultOwnershipSave();
-
-    const out = defaultOwnershipSave();
-    if (Array.isArray(parsed.properties)) {
-      out.properties = parsed.properties.filter((id): id is string => typeof id === 'string');
-    }
-    if (parsed.policies && typeof parsed.policies === 'object') {
-      for (const [uid, value] of Object.entries(parsed.policies as Record<string, unknown>)) {
-        const p = value as Partial<Policy> | null;
-        if (p && typeof p === 'object' && isFiniteNumber(p.value) && isFiniteNumber(p.since) && isFiniteNumber(p.lastReclaim)) {
-          out.policies[uid] = { value: p.value, since: p.since, lastReclaim: p.lastReclaim };
-        }
-      }
-    }
-    if (Array.isArray(parsed.wrecks)) {
-      out.wrecks = parsed.wrecks.filter(
-        (w): w is StoredVehicle => !!w && typeof w === 'object' && typeof (w as StoredVehicle).uid === 'string',
-      );
-    }
-    if (parsed.bought && typeof parsed.bought === 'object') {
-      for (const [uid, price] of Object.entries(parsed.bought as Record<string, unknown>)) {
-        if (isFiniteNumber(price) && price >= 0) out.bought[uid] = price;
-      }
-    }
-    return out;
-  } catch {
-    return defaultOwnershipSave();
+function parseOwnershipSave(raw: unknown): OwnershipSave {
+  if (!raw || typeof raw !== 'object') return defaultOwnershipSave();
+  const parsed = raw as Record<string, unknown>;
+  const out = defaultOwnershipSave();
+  if (Array.isArray(parsed.properties)) {
+    out.properties = parsed.properties.filter((id): id is string => typeof id === 'string');
   }
+  if (parsed.policies && typeof parsed.policies === 'object') {
+    for (const [uid, value] of Object.entries(parsed.policies as Record<string, unknown>)) {
+      const p = value as Partial<Policy> | null;
+      if (p && typeof p === 'object' && isFiniteNumber(p.value) && isFiniteNumber(p.since) && isFiniteNumber(p.lastReclaim)) {
+        out.policies[uid] = { value: p.value, since: p.since, lastReclaim: p.lastReclaim };
+      }
+    }
+  }
+  if (Array.isArray(parsed.wrecks)) {
+    out.wrecks = parsed.wrecks.filter(
+      (w): w is StoredVehicle => !!w && typeof w === 'object' && typeof (w as StoredVehicle).uid === 'string',
+    );
+  }
+  if (parsed.bought && typeof parsed.bought === 'object') {
+    for (const [uid, price] of Object.entries(parsed.bought as Record<string, unknown>)) {
+      if (isFiniteNumber(price) && price >= 0) out.bought[uid] = price;
+    }
+  }
+  return out;
 }
 
 export function createOwnership(deps: OwnershipDeps): Ownership {
   const economy = deps.economy;
-  const storage = deps.storage ?? resolveDefaultOwnershipStorage();
+  const store = defineStore<OwnershipSave>({
+    key: OWNERSHIP_KEY,
+    sync: 'cloud',
+    fallback: defaultOwnershipSave,
+    parse: parseOwnershipSave,
+    storage: deps.storage ?? resolveDefaultOwnershipStorage(),
+  });
   const now = deps.now ?? (() => Date.now());
-  const data = loadOwnershipSave(storage);
+  const data = store.load();
   const listeners = new Set<(id: string) => void>();
 
-  const persist = (): void => {
-    if (storage) {
-      try {
-        storage.setItem(OWNERSHIP_KEY, JSON.stringify(data));
-      } catch {
-        // Storage quota or private-mode access failure is non-fatal.
-      }
-    }
-    notifySaveChanged();
-  };
+  const persist = (): void => store.save(data);
 
   const feeFor = (value: number): number => Math.max(INSURANCE.minFee, Math.round(value * INSURANCE.feeRate));
   const deductibleFor = (value: number): number =>

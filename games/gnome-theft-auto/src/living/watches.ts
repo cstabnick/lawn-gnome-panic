@@ -3,7 +3,7 @@
 // LIVING_KEY so a counted hide, place or ride is never counted twice.
 import { BOARDWALK, HIDE_INSIDE_R, NEW_RIDES, OFF_BEATEN_PLACES, UNMOWN_HIDES } from './config';
 import type { VehicleKind } from '../types';
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 
 export const LIVING_KEY = 'gta-living-v1';
 
@@ -15,22 +15,34 @@ export interface LivingProgress {
   add(list: keyof LivingSave, id: string): boolean;
 }
 
+function emptyLiving(): LivingSave {
+  return { hides: [], places: [], rides: [], birds: [] };
+}
+
 export function createLivingProgress(storage?: Pick<Storage, 'getItem' | 'setItem'> | null): LivingProgress {
-  const d: LivingSave = { hides: [], places: [], rides: [], birds: [] };
-  try {
-    const raw = storage?.getItem(LIVING_KEY);
-    const o = raw ? (JSON.parse(raw) as Partial<Record<keyof LivingSave, unknown>>) : {};
-    for (const k of Object.keys(d) as (keyof LivingSave)[]) {
-      const v = o[k];
-      if (Array.isArray(v)) d[k] = v.filter((x): x is string => typeof x === 'string');
-    }
-  } catch { /* garbage: start empty */ }
+  // No storage (null or undefined): memory only, writes go nowhere.
+  const backing = defineStore<LivingSave>({
+    key: LIVING_KEY,
+    sync: 'cloud',
+    fallback: emptyLiving,
+    parse: (json) => {
+      const d = emptyLiving();
+      const o = (json && typeof json === 'object' ? json : {}) as Partial<Record<keyof LivingSave, unknown>>;
+      for (const k of Object.keys(d) as (keyof LivingSave)[]) {
+        const v = o[k];
+        if (Array.isArray(v)) d[k] = v.filter((x): x is string => typeof x === 'string');
+      }
+      return d;
+    },
+    storage: storage ?? { getItem: () => null, setItem: () => {} },
+  });
+  const d = backing.load();
   return {
     data: () => d,
     add(list, id) {
       if (d[list].includes(id)) return false;
       d[list].push(id);
-      try { storage?.setItem(LIVING_KEY, JSON.stringify(d)); notifySaveChanged(); } catch { /* memory only */ }
+      backing.save(d);
       return true;
     },
   };

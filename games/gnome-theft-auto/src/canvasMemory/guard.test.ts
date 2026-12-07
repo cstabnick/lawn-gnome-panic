@@ -64,6 +64,8 @@ const SMALL: Record<string, string> = {
   'worldBuild/districts.ts': '512 x 128 welcome boards (65 k px)',
   'fire/view.ts': '64 x 64 soft flame',
   'hud.ts': 'reads (pointer: coarse) itself: minimap picture capped at 2048 px, 512 px tiles, small shade grids',
+  'hud/paintWorld.ts': 'moved out of hud.ts (epic 5A): the minimap picture, capped at 2048 px (MAP_BG_MAX_PX) in hud.ts',
+  'hud/worldLayers.ts': 'moved out of hud.ts (epic 5A): small shade and paint grids',
   'pardonlin/nightGlow.ts': '128 x 128 pool, 64 x 128 pane',
   'quests/cutscene.ts': '128 x 168 poster',
   'quests/quests.ts': '64 x 64 letter badges',

@@ -4,7 +4,7 @@
 import { GUN_ORDER } from '../config';
 import { decodeGunLoadout, encodeGunLoadout, getMod, modFits, normalizeGunLoadout, type GunLoadout } from './gunMods';
 import type { GunKind } from '../types';
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 
 /** The localStorage key (also exported by the save bundle, see saveIO.ts). */
 export const GUNMOD_SAVE_KEY = 'gta-gunmods-v1';
@@ -30,20 +30,22 @@ let backend: ModStorage | null = defaultStorage();
 
 const isGun = (k: string): k is GunKind => (GUN_ORDER as readonly string[]).includes(k);
 
+/** The mod store over one backend. Parse keeps a plain object; owned and fitted are checked in load(). */
+function modStore(s: ModStorage) {
+  return defineStore<Record<string, unknown>>({
+    key: GUNMOD_SAVE_KEY,
+    sync: 'cloud',
+    fallback: () => ({}),
+    parse: (raw) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}),
+    storage: s,
+  });
+}
+
 function load(): void {
   owned.clear();
   fitted.clear();
   if (!backend) return;
-  let parsed: unknown;
-  try {
-    const raw = backend.getItem(GUNMOD_SAVE_KEY);
-    if (raw === null) return;
-    parsed = JSON.parse(raw);
-  } catch {
-    return;
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
-  const o = parsed as { owned?: unknown; fitted?: unknown };
+  const o: { owned?: unknown; fitted?: unknown } = modStore(backend).load();
   if (o.owned && typeof o.owned === 'object') {
     for (const [gun, ids] of Object.entries(o.owned as Record<string, unknown>)) {
       if (!isGun(gun) || !Array.isArray(ids)) continue;
@@ -69,12 +71,7 @@ function persist(): void {
   const out: { owned: Partial<Record<GunKind, string[]>>; fitted: Partial<Record<GunKind, string>> } = { owned: {}, fitted: {} };
   for (const [gun, set] of owned) out.owned[gun] = [...set];
   for (const [gun, l] of fitted) out.fitted[gun] = encodeGunLoadout(l);
-  try {
-    backend.setItem(GUNMOD_SAVE_KEY, JSON.stringify(out));
-    notifySaveChanged();
-  } catch {
-    // storage may be full or blocked: the change still holds for this visit
-  }
+  modStore(backend).save(out);
 }
 
 /** Only the mods the player owns for this gun. */

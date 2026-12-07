@@ -13,6 +13,7 @@ import type { JobsDeps } from '../jobs/types';
 import { playAt } from '../sound/bus';
 import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
+import { defineStore } from '../save/store';
 import { speakAt } from '../voice/speech';
 import { voiceFor } from '../voice/voices';
 import { CAMPS } from './camps';
@@ -196,21 +197,19 @@ function fireWorld(c: CampDef): { x: number; y: number; z: number } {
   return { x: p.x, y: heightAt(p.x, p.z), z: p.z };
 }
 
+const lootStore = defineStore<Record<string, number>>({
+  key: LOOT_KEY,
+  sync: 'cloud',
+  fallback: () => ({}),
+  parse: (v) => (v && typeof v === 'object' ? (v as Record<string, number>) : {}),
+});
+
 function readTaken(): Record<string, number> {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(LOOT_KEY) ?? '{}');
-    return v && typeof v === 'object' ? (v as Record<string, number>) : {};
-  } catch {
-    return {};
-  }
+  return lootStore.load();
 }
 
 function writeTaken(taken: Record<string, number>): void {
-  try {
-    localStorage.setItem(LOOT_KEY, JSON.stringify(taken));
-  } catch {
-    // Private window or blocked storage: the loot simply refills on reload.
-  }
+  lootStore.save(taken);
 }
 
 interface Sleeper {

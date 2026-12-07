@@ -12,7 +12,7 @@ import type { WorkDeps, WorkJobRuntime } from '../types';
 import { SAGE_LINES, DISHES, isRush, makeTickets } from './menu';
 import { openKitchen } from './kitchenUi';
 import { CHEF_KITCHEN_ID, CHEF_START_EVENT, DISH_IDS, dishItemId, type KitchenSession, type ShiftSummary } from './types';
-import { notifySaveChanged } from '../../save/saveHook';
+import { defineStore } from '../../save/store';
 import { flag } from '../../core/flags';
 
 /** Localstorage key: the dish ids the player has ever served (The Whole Menu). */
@@ -54,23 +54,19 @@ function chefView(): ChefView {
 const pick = (a: readonly string[]): string => a[Math.floor(Math.random() * a.length)] ?? '';
 
 /** Dish ids served before (localStorage; empty when unavailable). */
+const menuStore = defineStore<string[]>({
+  key: MENU_KEY,
+  sync: 'cloud',
+  fallback: () => [],
+  parse: (arr) => (Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string') : []),
+});
+
 function loadMenu(): Set<string> {
-  try {
-    const raw = localStorage.getItem(MENU_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(arr) ? arr.filter((x) => typeof x === 'string') : []);
-  } catch {
-    return new Set();
-  }
+  return new Set(menuStore.load());
 }
 
 function saveMenu(s: Set<string>): void {
-  try {
-    localStorage.setItem(MENU_KEY, JSON.stringify([...s]));
-    notifySaveChanged();
-  } catch {
-    // Storage is full or blocked: the achievement just cannot remember this time.
-  }
+  menuStore.save([...s]);
 }
 
 export function installChef(deps: WorkDeps): WorkJobRuntime {

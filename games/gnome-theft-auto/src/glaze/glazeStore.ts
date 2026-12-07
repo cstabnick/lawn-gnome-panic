@@ -2,7 +2,7 @@
 // Saved as one JSON object under GLAZE_SAVE_KEY: { [kind]: encodeLoadout code }. Blocked storage or a corrupt save gives an empty store.
 import { decodeLoadout, encodeLoadout, normalizeLoadout, type Loadout } from '@lawn/glaze';
 import type { VehicleKind } from '../types';
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 
 export { GLAZE_KINDS, isGlazeKind, CRAFT_GLAZE_KINDS, isCraftKind } from '../vehicle/kinds';
 import { GLAZE_KINDS, CRAFT_GLAZE_KINDS } from '../vehicle/kinds';
@@ -32,20 +32,22 @@ function isSavedKind(kind: string): kind is VehicleKind {
   return (GLAZE_KINDS as readonly string[]).includes(kind) || (CRAFT_GLAZE_KINDS as readonly string[]).includes(kind);
 }
 
+/** The glaze store over one backend. Parse keeps a plain object; each entry is checked in load(). */
+function glazeStore(s: GlazeStorage) {
+  return defineStore<Record<string, unknown>>({
+    key: GLAZE_SAVE_KEY,
+    sync: 'cloud',
+    fallback: () => ({}),
+    parse: (raw) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}),
+    storage: s,
+  });
+}
+
 /** Fill `owned` from the backend. Never throws: unreadable or garbage data leaves the store empty for that part. */
 function load(): void {
   owned.clear();
   if (!backend) return;
-  let parsed: unknown;
-  try {
-    const raw = backend.getItem(GLAZE_SAVE_KEY);
-    if (raw === null) return;
-    parsed = JSON.parse(raw);
-  } catch {
-    return;
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
-  for (const [kind, code] of Object.entries(parsed as Record<string, unknown>)) {
+  for (const [kind, code] of Object.entries(glazeStore(backend).load())) {
     if (!isSavedKind(kind) || typeof code !== 'string') continue;
     const l = decodeLoadout(code);
     if (l) owned.set(kind, l);
@@ -55,14 +57,9 @@ function load(): void {
 /** Write `owned` to the backend. Storage may be blocked: a failed write is ignored (the change still holds this visit). */
 function persist(): void {
   if (!backend) return;
-  const out: Partial<Record<VehicleKind, string>> = {};
+  const out: Record<string, string> = {};
   for (const [kind, l] of owned) out[kind] = encodeLoadout(l);
-  try {
-    backend.setItem(GLAZE_SAVE_KEY, JSON.stringify(out));
-    notifySaveChanged();
-  } catch {
-    // storage may be full or blocked
-  }
+  glazeStore(backend).save(out);
 }
 
 load();

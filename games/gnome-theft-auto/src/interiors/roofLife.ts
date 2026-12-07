@@ -1,7 +1,7 @@
 // Rooftop life (E05, L75): notices landings and roof visits and unlocks the rooftop achievements.
 import type { Hud, Player } from '../types';
 import { rooftopAt } from './rooftops';
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 
 export interface RoofLifeDeps {
   player: Player;
@@ -21,24 +21,19 @@ const CHECK_EVERY = 0.25;
 /** Roofs lower than this are not "rooftops" (ground-level pads and low slabs). */
 const MIN_ROOF_Y = 3;
 
+const visitedStore = defineStore<string[]>({
+  key: VISITED_KEY,
+  sync: 'cloud',
+  fallback: () => [],
+  parse: (list) => (Array.isArray(list) ? list.filter((s): s is string => typeof s === 'string') : []),
+});
+
 function loadVisited(): Set<string> {
-  try {
-    const raw = globalThis.localStorage?.getItem(VISITED_KEY);
-    if (!raw) return new Set();
-    const list = JSON.parse(raw);
-    return new Set(Array.isArray(list) ? list.filter((s): s is string => typeof s === 'string') : []);
-  } catch {
-    return new Set();
-  }
+  return new Set(visitedStore.load());
 }
 
 function saveVisited(visited: Set<string>): void {
-  try {
-    globalThis.localStorage?.setItem(VISITED_KEY, JSON.stringify([...visited]));
-    notifySaveChanged();
-  } catch {
-    // Storage blocked or missing (tests): the set still lives for this session.
-  }
+  visitedStore.save([...visited]);
 }
 
 export function createRoofLife(deps: RoofLifeDeps): RoofLife {

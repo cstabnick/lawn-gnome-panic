@@ -3,15 +3,14 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { carMark, markOf, pathOf, rideOf, spot, up } from './kit';
+import { towards, HOA_LOOK } from '../looks';
 
 const PIP = markOf('bus-stop', 'pip');
 const SV = 'side-valve-bay';
 const MCD = 'mulch-club-door';
 const PB = 'picnic-median';
 const GUARD_LOOK = { hat: 0x18181e, shirt: 0x23262e };
-const HOA_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 const DON_LOOK = { hat: 0x141414, shirt: 0xefe6d2, beard: 0xdddddd };
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- Prologue intro ----------------------------------------------------------------------------------------------------
 

@@ -21,28 +21,16 @@
 import type { ScriptActor, ScriptProp, SceneScript, Step, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, pathOf, rideOf, spot, up } from './kit';
+import { towards } from '../looks';
+import { combineProp, deckProps, HULL_TOP } from './combineProps';
 
 const NOTES = 'docs/design/gnome-theft-auto/direction/scenes/';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
+// local on purpose: `as const` (a readonly look); the shared HOA_LOOK in looks.ts is not
 const HOA_LOOK = { hat: 0x18181e, shirt: 0xc9b99b } as const;
 
 // ---- The machine on the meridian --------------------------------------------------------------------------------------
-/** The boss runner draws grand-combine-boss at scale 5: about 12.4 m across the intake. */
-const COMBINE_SIZE = 12.4;
-/** Height of the rear hull's top at scale 5 (hull 3.6 + 2.2), where the shield grates sit and the deck opens. */
-const HULL_TOP = 5.8;
-/** The Combine (nose +z, rolling south) with its centre at z; hidden until combineAt() spawns it. */
-function combineProp(z: number, hidden = false): ScriptProp {
-  return { id: 'combine', prefab: 'grand-combine-boss', at: [0, z], yaw: 0, size: COMBINE_SIZE, by: 'w', hidden };
-}
 /** Move the Combine to z (between cuts only). */
 const combineAt = (z: number): Step => ({ do: 'spawn', id: 'combine', at: [0, z], yaw: 0 });
-/** The open deck: two beige deck segments on the rear hull, behind the bridge (the hull runs z-6.3 .. z+3.9). */
-function deckProps(z: number, hidden: boolean): ScriptProp[] {
-  return [-1.9, 1.9].map((x, i) => ({
-    id: `deck-${i}`, prefab: 'combine-test-deck', at: up(x, z - 3.6, HULL_TOP), yaw: 0, size: 3.6, by: 'w' as const, hidden,
-  }));
-}
 
 // ---- Places ---------------------------------------------------------------------------------------------------------
 const BOB = 'e70a-bobble-dawn';

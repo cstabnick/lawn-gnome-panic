@@ -4,11 +4,11 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, insert, reaction, shot } from '../../direct';
 import { carMark, markOf, up } from './kit';
+import { towards } from '../looks';
 
 const SV = 'side-valve-bay';
 const BANK = 'first-kiln-bank-front';
 const SAUCER = 'saucer-court-stairs';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 const MABEL_LOOK = { hat: 0xf2c200, shirt: 0x222222, glasses: true };
 

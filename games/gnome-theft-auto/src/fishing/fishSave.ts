@@ -1,6 +1,6 @@
 // Fishing save (key 'gta-fishing-v1'): rods owned, bait, the journal of species landed, catch cards to sell, totals.
 // Tolerant parse like huntSave.ts: anything broken is dropped, a fully broken save is an empty one.
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 import { BAITS, DEFAULT_BAIT, RODS, baitById, rodById } from './tackle';
 import { catchValue, fishById } from './species';
 import { FISH } from './types';
@@ -101,6 +101,11 @@ export function parseFishSave(raw: string | null): FishSaveData {
   } catch {
     return emptyFishSave();
   }
+  return parseFishJson(parsed);
+}
+
+/** The same tolerant parse, from already-parsed JSON (what defineStore hands its parse hook). */
+export function parseFishJson(parsed: unknown): FishSaveData {
   if (!isRecord(parsed)) return emptyFishSave();
 
   const out = emptyFishSave();
@@ -167,27 +172,19 @@ function memoryStorage(): FishStorage {
   };
 }
 
-function loadData(storage: FishStorage): FishSaveData {
-  try {
-    return parseFishSave(storage.getItem(FISH_SAVE_KEY));
-  } catch {
-    return emptyFishSave();
-  }
-}
-
 export function createFishStore(storage?: Pick<Storage, 'getItem' | 'setItem'>): FishStore {
-  const store: FishStorage = storage ?? resolveDefaultStorage() ?? memoryStorage();
-  const d = loadData(store);
+  // The registry store (key FISH_SAVE_KEY); it swallows storage errors.
+  const store = defineStore<FishSaveData>({
+    key: 'gta-fishing-v1',
+    sync: 'cloud',
+    fallback: emptyFishSave,
+    parse: parseFishJson,
+    storage: storage ?? resolveDefaultStorage() ?? memoryStorage(),
+  });
+  const d = store.load();
   const dough: BaitDef = baitById(DEFAULT_BAIT) ?? BAITS[0];
 
-  const save = (): void => {
-    try {
-      store.setItem(FISH_SAVE_KEY, JSON.stringify(d));
-    } catch {
-      // Storage quota or private-mode access failure is non-fatal.
-    }
-    notifySaveChanged();
-  };
+  const save = (): void => store.save(d);
 
   const baitCount = (id: string): number => {
     if (id === DEFAULT_BAIT) return Infinity;

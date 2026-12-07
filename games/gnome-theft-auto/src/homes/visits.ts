@@ -5,7 +5,7 @@ import { HOMES } from './data';
 import { FLAT_ID } from '../home/types';
 import { ownsProperty } from '../save/ownership';
 import { PLACE_STYLE } from '../map/mapIcons';
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 
 export const VISITS_KEY = 'gta-homes-visited-v1';
 
@@ -37,16 +37,6 @@ function defaultStorage(): HomeVisitsDeps['storage'] {
   }
 }
 
-function readVisits(storage: HomeVisitsDeps['storage']): string[] {
-  try {
-    const raw = storage?.getItem(VISITS_KEY);
-    const list: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
 /** 'mayor-mulch' -> 'Mayor Mulch'. */
 function displayName(characterId: string): string {
   return characterId.split('-').map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
@@ -58,16 +48,19 @@ function capitalise(text: string): string {
 
 export function createHomeVisits(deps: HomeVisitsDeps): HomeVisits {
   const storage = deps.storage ?? defaultStorage();
-  const seen = new Set<string>(readVisits(storage));
+  // The visited ids (cloud, key 'gta-homes-visited-v1'); a full or blocked storage loses the visit only after this session.
+  const store = defineStore<string[]>({
+    key: 'gta-homes-visited-v1',
+    sync: 'cloud',
+    fallback: () => [],
+    parse: (list) => (Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : []),
+    storage,
+  });
+  const seen = new Set<string>(store.load());
   let calls = 0;
 
   function save(): void {
-    try {
-      storage?.setItem(VISITS_KEY, JSON.stringify([...seen]));
-    } catch {
-      // a full or blocked storage loses the visit only after this session
-    }
-    notifySaveChanged();
+    store.save([...seen]);
   }
 
   return {

@@ -10,6 +10,7 @@
 import type { SceneScript, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 const RAIL = 'm64a-overlook-rail';
 const THRONE = 'brenda-throne';
@@ -24,7 +25,6 @@ const summitWide = (): ReturnType<typeof spot> => {
   return { ...s, pos: [s.pos[0], s.pos[1] + 9, s.pos[2]], look: [(s.look as Vec3)[0], (s.look as Vec3)[1] + 2, (s.look as Vec3)[2]] };
 };
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** Pip's look in act IV (cast.ts preset), Underspanners in goggle-grey and grease, Brenda's pink gang. */
 const UNDERSPAN_A = { hat: 0x6f86a3, shirt: 0x5a4a3a, pants: 0x2e2a26, glasses: true };

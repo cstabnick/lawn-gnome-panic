@@ -58,4 +58,33 @@ describe('save key guard', () => {
       .toEqual({ hides: ['x', 'y'], places: ['p'], rides: [], birds: [] });
     expect(mergeEntry('gta-pl-queue-v1', at('1'), at('0'))!.raw).toBe('1');
   });
+  it('every defineStore cloud key is in GTA_SAVE_KEYS, and every device key is not', async () => {
+    const fs = (await import(/* @vite-ignore */ NODE_FS)) as Fs;
+    const cloud = new Set<string>(GTA_SAVE_KEYS);
+    const bad: string[] = [];
+    let seen = 0;
+    for (const file of sources(fs, new URL('./', import.meta.url))) {
+      const text = fs.readFileSync(file, 'utf8');
+      // key: 'gta-x-v1' literal, or key: SOME_CONST where the same file has const SOME_CONST = 'gta-x-v1'.
+      // Each defineStore( call is read as the next 1200 characters (fallback / parse bodies hold braces of their own).
+      for (const at of text.matchAll(/defineStore(?:<[^>]*>)?\(\{/g)) {
+        const chunk = text.slice(at.index, at.index + 1200);
+        const k = /key:\s*('gta-[a-z0-9-]+'|[A-Za-z_][\w.]*)/.exec(chunk);
+        const s = /sync:\s*'(cloud|device)'/.exec(chunk);
+        if (!k || !s) continue;
+        const m = [chunk, k[1], s[1]];
+        let key = m[1].replace(/'/g, '');
+        if (!key.startsWith('gta-')) {
+          const c = new RegExp(String.raw`(?:const|let)\s+${key.replace('.', String.raw`\.`)}(?![\w])[^=]*=\s*'(gta-[a-z0-9-]+)'`).exec(text);
+          if (!c) continue; // key computed elsewhere: the runtime registry (cloudStoreKeys) covers it
+          key = c[1];
+        }
+        seen++;
+        if (m[2] === 'cloud' && !cloud.has(key)) bad.push(`${key} is sync 'cloud' but not in GTA_SAVE_KEYS (${file.pathname.split('/src/')[1]})`);
+        if (m[2] === 'device' && cloud.has(key)) bad.push(`${key} is in GTA_SAVE_KEYS but sync 'device'`);
+      }
+    }
+    expect(seen).toBeGreaterThan(25);
+    expect(bad).toEqual([]);
+  });
 });

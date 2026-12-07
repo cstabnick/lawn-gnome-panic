@@ -1,7 +1,7 @@
 # W4-1 origin audit: things placed at (0, 0)
 
-Probe: `games/gnome-theft-auto/src/audit/origin.probe.test.ts` (collector `originCollect.ts`; run with
-`npx vitest run src/audit/origin.probe.test.ts --silent=false`). It builds the world as `app.ts` does (`buildWorld` plus
+Probe: `games/gnome-theft-auto/src/testing/audit/origin.probe.test.ts` (collector `originCollect.ts`; run with
+`npx vitest run src/testing/audit/origin.probe.test.ts --silent=false`). It builds the world as `app.ts` does (`buildWorld` plus
 skyways), the runtime spawners (traffic, pedestrians, ambient gnomes, 10 s of game time at three player spots far from the
 origin), and the installers whose models used to wait for their first `update()` (campus life, field life, wind farm,
 Drainpipe Court, job depots). It lists every visible mesh part whose world centre is within 1 m of (0, 0), plus colliders,

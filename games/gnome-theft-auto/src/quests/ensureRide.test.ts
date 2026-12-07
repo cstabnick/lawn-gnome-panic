@@ -62,3 +62,13 @@ describe('ensureRideNear', () => {
     expect(ensureRideNear(0, 0, q('visit'), mk({ spawnLoaner: () => null }))).toBe('failed');
   });
 });
+
+describe('objectiveFlags (epic 8A)', () => {
+  it('keeps the kinds the old hand-kept sets named', async () => {
+    const { OBJECTIVE_FLAGS } = await import('./objectiveFlags');
+    const noRide = Object.entries(OBJECTIVE_FLAGS).filter(([, f]) => !f.needsRide).map(([k]) => k).sort();
+    expect(noRide).toEqual(['crack', 'choice', 'steal-deliver', 'air-drop', 'boss-combine', 'race', 'checkpoints', 'tessie-sightings', 'tessie-buoys', 'tessie-escort', 'tessie-ride'].sort());
+    const shoot = Object.entries(OBJECTIVE_FLAGS).filter(([, f]) => f.shootout).map(([k]) => k).sort();
+    expect(shoot).toEqual(['boss-combine', 'convoy-ambush', 'survive-derby']);
+  });
+});

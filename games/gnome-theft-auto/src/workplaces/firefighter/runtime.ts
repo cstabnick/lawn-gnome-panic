@@ -30,7 +30,7 @@ import { createHoseView } from './hoseView';
 import { openHoseUi, type HoseUi } from './hoseUi';
 import { buildStation, cityHydrants, updateStation, type Station } from './station';
 import { FIRE_JOB, FIRE_START_EVENT, PUMPER, type CallPlace, type FireCall } from './types';
-import { notifySaveChanged } from '../../save/saveHook';
+import { defineStore } from '../../save/store';
 import { flag } from '../../core/flags';
 
 const KINDS_KEY = 'gta-fire-kinds-v1';
@@ -114,22 +114,19 @@ interface HoseSession {
 // local on purpose: Math.max(lo, Math.min(hi, v)) nests the other way round from the shared clamp
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
+const kindsStore = defineStore<string[]>({
+  key: KINDS_KEY,
+  sync: 'cloud',
+  fallback: () => [],
+  parse: (raw) => (Array.isArray(raw) ? raw.filter((k): k is string => typeof k === 'string') : []),
+});
+
 function loadKinds(): Set<string> {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KINDS_KEY) ?? '[]');
-    return new Set(Array.isArray(raw) ? raw.filter((k): k is string => typeof k === 'string') : []);
-  } catch {
-    return new Set();
-  }
+  return new Set(kindsStore.load());
 }
 
 function saveKinds(s: Set<string>): void {
-  try {
-    localStorage.setItem(KINDS_KEY, JSON.stringify([...s]));
-    notifySaveChanged();
-  } catch {
-    // storage blocked: the achievement just counts again next time
-  }
+  kindsStore.save([...s]);
 }
 
 export function installFirefighter(deps: WorkDeps): WorkJobRuntime {

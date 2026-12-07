@@ -1,4 +1,4 @@
-import { notifySaveChanged } from './saveHook';
+import { defineStore } from './store';
 export const ECONOMY_KEY = 'gta-economy-v1';
 export const STARTING_ACORNS = 50;
 export const STARTING_DEBT = 5000;
@@ -121,40 +121,23 @@ function parseLoans(raw: unknown): Loan[] {
   return out;
 }
 
-function loadState(storage: EconomyStorage | undefined): EconomyState {
-  if (!storage) return defaultState();
-  try {
-    const raw = storage.getItem(ECONOMY_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw) as Partial<EconomyState> | null;
-    if (!parsed || typeof parsed !== 'object') return defaultState();
+function parseEconomy(raw: unknown): EconomyState {
+  if (!raw || typeof raw !== 'object') return defaultState();
+  const parsed = raw as Partial<EconomyState>;
 
-    const acorns =
-      typeof parsed.acorns === 'number' && Number.isFinite(parsed.acorns) && parsed.acorns >= 0
-        ? Math.round(parsed.acorns)
-        : STARTING_ACORNS;
-    const debtRemaining =
-      typeof parsed.debtRemaining === 'number' &&
-      Number.isFinite(parsed.debtRemaining) &&
-      parsed.debtRemaining >= 0
-        ? Math.round(parsed.debtRemaining)
-        : STARTING_DEBT;
-    const debtPaidOff = debtRemaining <= 0 || parsed.debtPaidOff === true;
+  const acorns =
+    typeof parsed.acorns === 'number' && Number.isFinite(parsed.acorns) && parsed.acorns >= 0
+      ? Math.round(parsed.acorns)
+      : STARTING_ACORNS;
+  const debtRemaining =
+    typeof parsed.debtRemaining === 'number' &&
+    Number.isFinite(parsed.debtRemaining) &&
+    parsed.debtRemaining >= 0
+      ? Math.round(parsed.debtRemaining)
+      : STARTING_DEBT;
+  const debtPaidOff = debtRemaining <= 0 || parsed.debtPaidOff === true;
 
-    return { acorns, debtRemaining, debtPaidOff, loans: parseLoans((parsed as { loans?: unknown }).loans) };
-  } catch {
-    return defaultState();
-  }
-}
-
-function saveState(storage: EconomyStorage | undefined, state: EconomyState): void {
-  if (!storage) return;
-  try {
-    storage.setItem(ECONOMY_KEY, JSON.stringify(state));
-    notifySaveChanged();
-  } catch {
-    // Storage quota or private-mode access failure is non-fatal.
-  }
+  return { acorns, debtRemaining, debtPaidOff, loans: parseLoans((parsed as { loans?: unknown }).loans) };
 }
 
 /**
@@ -162,11 +145,17 @@ function saveState(storage: EconomyStorage | undefined, state: EconomyState): vo
  * Glaze Clinic billing, and Kiln-Shield ragdoll fraud tracker.
  */
 export function createEconomy(storage?: EconomyStorage): Economy {
-  const store = storage ?? resolveDefaultStorage();
-  const current = loadState(store);
+  const store = defineStore<EconomyState>({
+    key: ECONOMY_KEY,
+    sync: 'cloud',
+    fallback: defaultState,
+    parse: parseEconomy,
+    storage: storage ?? resolveDefaultStorage(),
+  });
+  const current = store.load();
   let receiptCursor = 0;
 
-  const persist = (): void => saveState(store, current);
+  const persist = (): void => store.save(current);
 
   const earn = (amount: number, _reason?: string): void => {
     if (!Number.isFinite(amount) || amount <= 0) return;

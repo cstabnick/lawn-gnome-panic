@@ -1,6 +1,6 @@
 // The saved list of owned vehicles per storage kind (the Lock-Up's 5 slots, later a hangar and a boathouse). Pure data +
 // localStorage; no three.js, no DOM. Loading never throws: garbage or bad records are dropped quietly.
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 import { LOCKUP } from './config';
 import { STORAGE_KINDS, type LockupStorage, type LockupStore, type StorageKind, type StoredVehicle, type VehicleSnapshot } from './types';
 
@@ -61,18 +61,9 @@ function emptySlots(): Slots {
   return { ground: [], air: [], water: [] };
 }
 
-/** Read the saved slots. Never throws: unreadable data gives empty slots, bad records are skipped. */
-function loadSlots(storage: LockupStorage | null, capacity: Record<StorageKind, number>): Slots {
+/** Validate the parsed save. Garbage gives empty slots; bad records are skipped. */
+function parseSlots(parsed: unknown, capacity: Record<StorageKind, number>): Slots {
   const slots = emptySlots();
-  if (!storage) return slots;
-  let parsed: unknown;
-  try {
-    const raw = storage.getItem(LOCKUP.saveKey);
-    if (raw === null) return slots;
-    parsed = JSON.parse(raw);
-  } catch {
-    return slots;
-  }
   if (!isObj(parsed) || parsed.v !== 1 || !isObj(parsed.slots)) return slots;
   const seen = new Set<string>();
   for (const kind of STORAGE_KINDS) {
@@ -113,7 +104,15 @@ export function createLockupStore(
   now: () => number = Date.now,
   rand: () => number = Math.random,
 ): LockupStore {
-  const slots = loadSlots(storage, capacity);
+  // No storage (null) persists nothing; otherwise the save goes through the registry store (key 'gta-lockup-v1').
+  const store = storage ? defineStore<{ v: 1; slots: Slots }>({
+    key: 'gta-lockup-v1',
+    sync: 'cloud',
+    fallback: () => ({ v: 1, slots: emptySlots() }),
+    parse: (json) => ({ v: 1, slots: parseSlots(json, capacity) }),
+    storage,
+  }) : null;
+  const slots = store ? store.load().slots : emptySlots();
   const listeners = new Set<() => void>();
 
   const cap = (kind: StorageKind): number => capacity[kind] ?? 0;
@@ -130,14 +129,8 @@ export function createLockupStore(
 
   /** Write the slots (when there is storage), tell the save hook, then call the listeners. */
   function persist(): void {
-    if (storage) {
-      try {
-        storage.setItem(LOCKUP.saveKey, JSON.stringify({ v: 1, slots }));
-        notifySaveChanged();
-      } catch {
-        // storage may be full or blocked: the change still holds this visit
-      }
-    }
+    // store.save swallows storage errors: the change still holds this visit.
+    store?.save({ v: 1, slots });
     for (const cb of listeners) cb();
   }
 

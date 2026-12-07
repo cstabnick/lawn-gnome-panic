@@ -7,6 +7,7 @@
 import type { SceneScript, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf } from './kit';
+import { towards } from '../looks';
 
 const DECK = 'm44-queen-deck';
 const BARGE = 'm44-barge-night';
@@ -17,7 +18,6 @@ const deck = (p: Vec2, dy = 0): Vec3 => [p[0], DECK_Y + dy, p[1]];
 /** The main mast stands at about x 301.6, z 1268 (pirateShip.ts); flags fly on a halyard just east of it. */
 const MAST_X = 303.2;
 const MAST_Z = 1268;
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- 1. Intro: the tour -----------------------------------------------------------------------------------------------------
 const I_BILGE = markOf(DECK, 'samphire');

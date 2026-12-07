@@ -3,12 +3,15 @@
 import type { CraftTune } from './model';
 import type { VehicleKind } from '../types';
 import { VEHICLES } from '../config';
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore, type Store } from '../save/store';
 import { NO_TUNE, clampTune } from './tuning';
 
 export const CRAFT_TUNE_KEY = 'gta-craft-tune-v1';
 
 export interface TuneStorage { getItem(key: string): string | null; setItem(key: string, value: string): void }
+
+/** The saved shape: only the models with a non-stock tune. */
+type TuneSave = Partial<Record<VehicleKind, CraftTune>>;
 
 const owned = new Map<VehicleKind, CraftTune>();
 const listeners = new Set<(kind: VehicleKind) => void>();
@@ -31,37 +34,46 @@ function isZeroTune(t: CraftTune): boolean {
   return t.engine === 0 && t.topSpeed === 0 && t.handling === 0 && t.lift === 0;
 }
 
-/** Fill `owned` from the backend. Never throws: unreadable or garbage data leaves the store empty for that part. */
-function load(): void {
-  owned.clear();
-  if (!backend) return;
-  let parsed: unknown;
-  try {
-    const raw = backend.getItem(CRAFT_TUNE_KEY);
-    if (raw === null) return;
-    parsed = JSON.parse(raw);
-  } catch {
-    return;
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+/** Validate the parsed save: unknown models and stock tunes are dropped, the rest clamped. Garbage gives no tunes. */
+function parseTunes(parsed: unknown): TuneSave {
+  const out: TuneSave = {};
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return out;
   for (const [kind, t] of Object.entries(parsed as Record<string, unknown>)) {
     if (!isTuneKind(kind) || !t || typeof t !== 'object') continue;
     const c = clampTune(t);
-    if (!isZeroTune(c)) owned.set(kind, c);
+    if (!isZeroTune(c)) out[kind] = c;
+  }
+  return out;
+}
+
+/** The registry store on the current backend (null = no storage at all). */
+function tuneStore(): Store<TuneSave> | null {
+  if (!backend) return null;
+  return defineStore<TuneSave>({
+    key: 'gta-craft-tune-v1',
+    sync: 'cloud',
+    fallback: () => ({}),
+    parse: parseTunes,
+    storage: backend,
+  });
+}
+
+/** Fill `owned` from the backend. Never throws: unreadable or garbage data leaves the store empty for that part. */
+function load(): void {
+  owned.clear();
+  const saved = tuneStore()?.load() ?? {};
+  for (const [kind, t] of Object.entries(saved)) {
+    if (isTuneKind(kind) && t) owned.set(kind, t);
   }
 }
 
 /** Write `owned` to the backend. Storage may be blocked: a failed write is ignored (the change still holds this visit). */
 function persist(): void {
-  if (!backend) return;
-  const out: Partial<Record<VehicleKind, CraftTune>> = {};
+  const store = tuneStore();
+  if (!store) return;
+  const out: TuneSave = {};
   for (const [kind, t] of owned) out[kind] = { ...t };
-  try {
-    backend.setItem(CRAFT_TUNE_KEY, JSON.stringify(out));
-    notifySaveChanged();
-  } catch {
-    // storage may be full or blocked
-  }
+  store.save(out);
 }
 
 load();

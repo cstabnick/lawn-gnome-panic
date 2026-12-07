@@ -1,12 +1,12 @@
 // W4-1 probe: prints everything the load-time builds place within 1 m of (0, 0). Run it to see the list:
-//   npx vitest run src/audit/origin.probe.test.ts --silent=false
+//   npx vitest run src/testing/audit/origin.probe.test.ts --silent=false
 // The asserting test is origin.test.ts; both use collectOrigin (originCollect.ts).
-import '../questSim/globals';
+import '../../questSim/globals';
 import { describe, expect, it, vi } from 'vitest';
 import { collectOrigin, poolSkips } from './originCollect';
 
-vi.mock('@lawn/prefabs', async (orig) => (await import('../testing/auditWorld')).wrapPrefabs(await orig()));
-vi.mock('../engine/cull', async (orig) => (await import('../testing/auditWorld')).wrapCull(await orig()));
+vi.mock('@lawn/prefabs', async (orig) => (await import('../auditWorld')).wrapPrefabs(await orig()));
+vi.mock('../../engine/cull', async (orig) => (await import('../auditWorld')).wrapCull(await orig()));
 
 describe('origin probe', () => {
   it('lists', async () => {

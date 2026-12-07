@@ -14,13 +14,14 @@
 import type { ScriptActor, SceneScript, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, rideOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 type Look = NonNullable<ScriptActor['look']>;
 
 /** HOA raiders and the foreman: the black hat and the tan shirt (the final's raiders wear the same). */
+// local on purpose: typed as Look (the shared HOA_LOOK in looks.ts is an untyped literal)
 const HOA_LOOK: Look = { hat: 0x18181e, shirt: 0xc9b99b };
 const HOA_TINT = 0x222226;
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- p1: the storeroom door ----------------------------------------------------------------------------------------
 const STORE = 'side-valve-storeroom';

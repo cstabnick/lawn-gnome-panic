@@ -109,9 +109,17 @@ export function spotsOf(q: QuestDef, world?: World): Spot[] {
       case 'probe':
         if (o.at) add(step, 'probe.at', o.at[0], o.at[1], 1);
         break;
-      default:
-        // 'race' has no positions of its own (its grid and track come from races.ts).
+      case 'race': // no positions of its own (its grid and track come from races.ts)
+      case 'passenger':
+      case 'passenger-shoot':
+      case 'inspect':
         break;
+      default: {
+        // Exhaustive: a new objective kind fails to compile here until it says what spots it has.
+        const unhandled: never = o;
+        void unhandled;
+        break;
+      }
     }
   });
   return out;

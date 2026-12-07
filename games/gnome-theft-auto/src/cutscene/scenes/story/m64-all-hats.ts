@@ -31,11 +31,11 @@
 import type { SceneKeyLight, ScriptActor, ScriptProp, SceneScript, Step, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, pathOf, rideOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 type Look = NonNullable<ScriptActor['look']>;
 
 const NOTES = 'docs/design/gnome-theft-auto/direction/scenes/';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** The three Carburettors who stayed (R-233), dressed as in the Capwood Run (m40-the-capwood-run.ts). */
 const BERTHA_LOOK: Look = { hat: 0xff6a00, shirt: 0x3a2a2a, beard: 0xd8d0c0, dress: true };

@@ -6,6 +6,7 @@
 import type { SceneScript, ScriptActor, Vec2 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, pathOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 type Look = NonNullable<ScriptActor['look']>;
 
@@ -38,7 +39,6 @@ const LINE_SWEEP: Vec2[] = [[735.6, -359.2], [735.6, -362.4]];
 const VEST_START: Vec2 = [-170, 77];
 const VEST_STOP: Vec2 = [-157.4, 73.4];
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** Cam and the player on the apron: one side of the line. */
 const ASK = coverage('cam', 'player', 1);

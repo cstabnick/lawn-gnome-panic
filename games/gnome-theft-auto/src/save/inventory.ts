@@ -3,7 +3,7 @@
 // out of the bag and tells the onItemUse listeners; the game (bag/runtime.ts) applies the effect.
 // Saved under INVENTORY_KEY (saveIO.ts GTA_SAVE_KEYS, cloudSave.ts MERGES). Icons: @lawn/prefabs ids (def.prefab).
 
-import { notifySaveChanged } from './saveHook';
+import { defineStore } from './store';
 
 export const INVENTORY_KEY = 'gta-inventory-v1';
 /** Most of one item the bag holds. */
@@ -119,48 +119,40 @@ function resolveDefaultInventoryStorage(): InventoryStorage | undefined {
   }
 }
 
-function loadInventory(store: InventoryStorage | undefined): { items: Map<string, number>; quick: string | null } {
-  const empty = { items: new Map<string, number>(), quick: null };
-  if (!store) return empty;
-  try {
-    const raw = store.getItem(INVENTORY_KEY);
-    if (!raw) return empty;
-    const parsed = JSON.parse(raw) as Partial<InventorySave> | null;
-    if (!parsed || typeof parsed !== 'object') return empty;
-    const items = new Map<string, number>();
-    if (parsed.items && typeof parsed.items === 'object') {
-      for (const [id, n] of Object.entries(parsed.items)) {
-        if (typeof n !== 'number' || !Number.isFinite(n)) continue;
-        const r = Math.round(n);
-        if (r <= 0) continue;
-        items.set(id, Math.min(STACK_MAX, r));
-      }
+function parseInventory(raw: unknown): InventorySave {
+  const empty: InventorySave = { v: 1, items: {}, quick: null };
+  if (!raw || typeof raw !== 'object') return empty;
+  const parsed = raw as Partial<InventorySave>;
+  const items: Record<string, number> = {};
+  if (parsed.items && typeof parsed.items === 'object') {
+    for (const [id, n] of Object.entries(parsed.items)) {
+      if (typeof n !== 'number' || !Number.isFinite(n)) continue;
+      const r = Math.round(n);
+      if (r <= 0) continue;
+      items[id] = Math.min(STACK_MAX, r);
     }
-    const quick = typeof parsed.quick === 'string' ? parsed.quick : null;
-    return { items, quick };
-  } catch {
-    return empty;
   }
+  const quick = typeof parsed.quick === 'string' ? parsed.quick : null;
+  return { v: 1, items, quick };
 }
 
 /** The bag: counts, the quick-use slot, and listeners. Saved under INVENTORY_KEY after every change. */
 export function createInventory(storage?: InventoryStorage): Inventory {
-  const store = storage ?? resolveDefaultInventoryStorage();
-  const loaded = loadInventory(store);
-  const counts = loaded.items;
+  const store = defineStore<InventorySave>({
+    key: INVENTORY_KEY,
+    sync: 'cloud',
+    fallback: () => ({ v: 1, items: {}, quick: null }),
+    parse: parseInventory,
+    storage: storage ?? resolveDefaultInventoryStorage(),
+  });
+  const loaded = store.load();
+  const counts = new Map<string, number>(Object.entries(loaded.items));
   let quickId: string | null = loaded.quick;
   const useListeners = new Set<(def: ItemDef) => void>();
   const changeListeners = new Set<() => void>();
 
   const persist = (): void => {
-    if (!store) return;
-    try {
-      const save: InventorySave = { v: 1, items: Object.fromEntries(counts), quick: quickId };
-      store.setItem(INVENTORY_KEY, JSON.stringify(save));
-      notifySaveChanged();
-    } catch {
-      // Storage quota or private-mode access failure is non-fatal.
-    }
+    store.save({ v: 1, items: Object.fromEntries(counts), quick: quickId });
   };
 
   const emitChange = (): void => {

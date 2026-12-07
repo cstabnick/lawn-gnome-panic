@@ -7,7 +7,7 @@ import { showCharacterIntro } from '../cutscene/introCard';
 import { SHOP } from '../fishing/types';
 import { LODGE } from '../hunting/species';
 import { HIDE } from '../birding/types';
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 
 export interface HobbyIntrosDeps {
   /** The player's position. */
@@ -37,21 +37,19 @@ const SPOTS = [
   { key: 'dunnock', x: HIDE.x, z: HIDE.z },
 ] as const;
 
+const shownStore = defineStore<string[]>({
+  key: STORAGE_KEY,
+  sync: 'cloud',
+  fallback: () => [],
+  parse: (arr) => (Array.isArray(arr) ? arr.filter((k): k is string => typeof k === 'string') : []),
+});
+
 function loadShown(): Set<string> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const arr: unknown = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(arr) ? arr.filter((k): k is string => typeof k === 'string') : []);
-  } catch {
-    return new Set();
-  }
+  return new Set(shownStore.load());
 }
 
 function saveShown(shown: Set<string>): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...shown]));
-    notifySaveChanged();
-  } catch { /* storage blocked: the card may show again next visit */ }
+  shownStore.save([...shown]);
 }
 
 export function installHobbyIntros(deps: HobbyIntrosDeps): HobbyIntros {

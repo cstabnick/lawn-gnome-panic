@@ -1,6 +1,6 @@
 // Tuft hunting: the save. License, game bag, journal of species taken, lifetime sales. localStorage key HUNT_KEY
 // (in GTA_SAVE_KEYS, so it rides the cloud save; newer side wins on merge).
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore } from '../save/store';
 import { HUNT, SPECIES, speciesById } from './species';
 import type { HuntSpecies, SpeciesId } from './species';
 
@@ -81,6 +81,11 @@ export function parseHuntSave(raw: string | null): HuntSaveData {
   } catch {
     return emptyHuntSave();
   }
+  return parseHuntJson(parsed);
+}
+
+/** The same tolerant parse, from already-parsed JSON (what defineStore hands its parse hook). */
+export function parseHuntJson(parsed: unknown): HuntSaveData {
   if (!isRecord(parsed)) return emptyHuntSave();
 
   const out = emptyHuntSave();
@@ -141,28 +146,18 @@ function resolveDefaultStorage(): HuntStorage | undefined {
   }
 }
 
-function loadData(storage: HuntStorage | undefined): HuntSaveData {
-  if (!storage) return emptyHuntSave();
-  try {
-    return parseHuntSave(storage.getItem(HUNT_KEY));
-  } catch {
-    return emptyHuntSave();
-  }
-}
-
 export function createHuntStore(storage?: Pick<Storage, 'getItem' | 'setItem'>): HuntStore {
-  const store = storage ?? resolveDefaultStorage();
-  const d = loadData(store);
+  // The registry store (key HUNT_KEY); it swallows storage errors and a missing storage loads as empty.
+  const store = defineStore<HuntSaveData>({
+    key: 'gta-hunting-v1',
+    sync: 'cloud',
+    fallback: emptyHuntSave,
+    parse: parseHuntJson,
+    storage: storage ?? resolveDefaultStorage(),
+  });
+  const d = store.load();
 
-  const persist = (): void => {
-    if (!store) return;
-    try {
-      store.setItem(HUNT_KEY, JSON.stringify(d));
-      notifySaveChanged();
-    } catch {
-      // Storage quota or private-mode access failure is non-fatal.
-    }
-  };
+  const persist = (): void => store.save(d);
 
   const bagCount = (): number => Object.values(d.bag).reduce((sum, n) => sum + n, 0);
 

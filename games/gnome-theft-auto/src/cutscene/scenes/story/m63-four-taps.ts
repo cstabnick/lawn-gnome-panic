@@ -11,8 +11,8 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- The Mulch Club's side door (intro, outro): the stage row 11 drew (quests/stages/turfton.ts) ------------------------------
 const MCD = 'mulch-club-door';

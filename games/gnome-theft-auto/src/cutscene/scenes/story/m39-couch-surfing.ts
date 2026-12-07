@@ -7,6 +7,7 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 const BUS = 'bus-stop-bin';
 const LANDING = 'saucer-court-landing';
@@ -172,7 +173,6 @@ const MEET_TANSY: Vec2 = [-7.2, -8.6];
 const MEET_PIP: Vec2 = [-5.7, -8.5];
 /** The player stands off to the side of the reunion (not between the camera and the two of them). */
 const PLAYER_AT: Vec2 = [-4.4, -5.6];
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 const TP = coverage('tansy', 'pip', -1, 40);
 const SAL_TP = coverage('sal', 'tansy', -1);
 const SOCKS = coverage('sal', 'pip', -1);

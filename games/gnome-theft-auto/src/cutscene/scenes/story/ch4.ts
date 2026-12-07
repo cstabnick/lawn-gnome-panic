@@ -6,8 +6,8 @@ import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { rideOf, up } from './kit';
 import { CH4B_SCENES } from './ch4b';
 import { CH4C_SCENES } from './ch4c';
+import { towards } from '../looks';
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** Spade Guard look (no preset in cast.ts). */
 const SPADE = { hat: 0x4b6329, shirt: 0x556b2f, beard: 0x5c3e24 };

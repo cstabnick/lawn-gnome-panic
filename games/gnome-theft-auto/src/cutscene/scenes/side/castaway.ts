@@ -5,6 +5,7 @@
 import type { CamShot, SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { above, markOf, stageCut, walkOf } from './kit';
+import { towards } from '../looks';
 
 const TRAILER = 'driftwood-trailer';
 const RAFT = 'canal-raft';
@@ -13,7 +14,6 @@ const TRAILER_WALK = walkOf(TRAILER, 'driftwood');
 const RAFT_PLAYER = markOf(RAFT, 'player');
 const RAFT_DRIFT = markOf(RAFT, 'driftwood');
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** Driftwood rings his bell on the trailer's clover side; the player walks up to him from the hitch. */
 const DRIFT_AT: Vec2 = [18, 452];

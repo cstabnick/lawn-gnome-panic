@@ -26,24 +26,14 @@ import type { GnomeLook } from '@lawn/gnome';
 import type { ScriptProp, SceneScript, Step, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
+import { combineProp, deckProps, HULL_TOP } from './combineProps';
 
 const NOTES = 'docs/design/gnome-theft-auto/direction/scenes/';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- The machine and its throne ---------------------------------------------------------------------------------------
-/** The boss runner draws grand-combine-boss at scale 5: about 12.4 m across the intake. */
-export const COMBINE_SIZE = 12.4;
-/** Heights at scale 5: the rear hull's top (the deck) and the bridge's crown plate (where the throne comes up). */
-const HULL_TOP = 5.8;
+/** Height at scale 5 of the bridge's crown plate (where the throne comes up). The Combine and its deck are in combineProps.ts. */
 const CROWN = 8.5;
-/** The Combine (nose +z) with its centre at z. */
-export function combineProp(z: number, hidden = false): ScriptProp {
-  return { id: 'combine', prefab: 'grand-combine-boss', at: [0, z], yaw: 0, size: COMBINE_SIZE, by: 'w', hidden };
-}
-/** The open deck behind the bridge (as p2 left it): two beige deck segments on the rear hull. */
-function deckProps(z: number): ScriptProp[] {
-  return [-1.9, 1.9].map((x, i) => ({ id: `deck-${i}`, prefab: 'combine-test-deck', at: up(x, z - 3.6, HULL_TOP), yaw: 0, size: 3.6, by: 'w' as const }));
-}
 /**
  * The Gilded Lawn-Throne on the bridge of a Combine centred at z, `drop` metres below its full height (it rises out of
  * the crown plate), and the crown of Vesper's top hat just over its back (he is never seen up there: the hat is enough).

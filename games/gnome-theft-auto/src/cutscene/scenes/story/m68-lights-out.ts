@@ -10,6 +10,7 @@
 import type { SceneScript, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, exchangeLooks, pullOut, pushIn, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 const STAIR = 'm68-stair-dusk';
 const JUN = 'm68-door-juniper';
@@ -19,7 +20,6 @@ const FARM = 'm68-door-farm';
 const ROOF = 'm68-roof';
 const NOTES = 'docs/design/gnome-theft-auto/direction/scenes/';
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- 1. Intro: six on the stairs ---------------------------------------------------------------------------------------------
 const S_HYSSOP = markOf(STAIR, 'hyssop');

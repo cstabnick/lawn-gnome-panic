@@ -6,7 +6,7 @@ import { GNOMA_TRUCK, VIEW } from '../config';
 import { aboveGround, heightAt } from '../terrain/terrain';
 import { placeOnGround } from '../terrain/terrainMesh';
 import type { Blip, Hud, Player, Vehicle, World } from '../types';
-import { notifySaveChanged } from '../save/saveHook';
+import { defineStore, type StoreStorage } from '../save/store';
 
 export const COLLECTIBLES_KEY = 'gta-collectibles-v1';
 
@@ -119,53 +119,37 @@ function toStringArray(v: unknown): string[] {
   return out;
 }
 
-function defaultReadStorage(): Pick<Storage, 'getItem'> | undefined {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : undefined;
-  } catch {
-    return undefined;
-  }
+function parseCollected(raw: unknown): CollectedSave {
+  if (!raw || typeof raw !== 'object') return emptySave();
+  const parsed = raw as Partial<CollectedSave>;
+  return {
+    acorns: toStringArray(parsed.acorns),
+    shards: toStringArray(parsed.shards),
+    signs: toStringArray(parsed.signs),
+  };
 }
 
-function defaultWriteStorage(): Pick<Storage, 'setItem'> | undefined {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : undefined;
-  } catch {
-    return undefined;
-  }
+/** The collectibles store; `storage` undefined falls back to localStorage (see defineStore). */
+function collectedStore(storage: StoreStorage | undefined) {
+  return defineStore<CollectedSave>({
+    key: COLLECTIBLES_KEY,
+    sync: 'cloud',
+    fallback: emptySave,
+    parse: parseCollected,
+    storage,
+  });
 }
 
 export function loadCollected(storage?: Pick<Storage, 'getItem'>): CollectedSave {
-  const store = storage ?? defaultReadStorage();
-  if (!store) return emptySave();
-  try {
-    const raw = store.getItem(COLLECTIBLES_KEY);
-    if (!raw) return emptySave();
-    const parsed = JSON.parse(raw) as Partial<CollectedSave> | null;
-    if (!parsed || typeof parsed !== 'object') return emptySave();
-    return {
-      acorns: toStringArray(parsed.acorns),
-      shards: toStringArray(parsed.shards),
-      signs: toStringArray(parsed.signs),
-    };
-  } catch {
-    return emptySave();
-  }
+  return collectedStore(storage as StoreStorage | undefined).load();
 }
 
 export function saveCollected(save: CollectedSave, storage?: Pick<Storage, 'setItem'>): void {
-  const store = storage ?? defaultWriteStorage();
-  if (!store) return;
-  try {
-    store.setItem(COLLECTIBLES_KEY, JSON.stringify({
-      acorns: toStringArray(save.acorns),
-      shards: toStringArray(save.shards),
-      signs: toStringArray(save.signs),
-    }));
-    notifySaveChanged();
-  } catch {
-    /* storage may be full or disabled */
-  }
+  collectedStore(storage as StoreStorage | undefined).save({
+    acorns: toStringArray(save.acorns),
+    shards: toStringArray(save.shards),
+    signs: toStringArray(save.signs),
+  });
 }
 
 function dist2d(ax: number, az: number, bx: number, bz: number): number {

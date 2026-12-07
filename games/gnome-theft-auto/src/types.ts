@@ -1,8 +1,4 @@
-//
-/** What most modules need from the HUD (epics 3O, 5F): take `hud: HudToast` instead of the whole Hud when only toast is used. */
-export type HudToast = Pick<Hud, 'toast'>;
-export type Toast = Hud['toast'];
- Shared types for Gnome Theft Auto. Every module imports its contracts from here.
+// Shared types for Gnome Theft Auto. Every module imports its contracts from here.
 // Coordinates: y is up, 1 unit = one gnome's height. Yaw 0 faces +z; forward = (sin yaw, 0, cos yaw).
 // Turning right (clockwise seen from above) DECREASES yaw. The camera sits behind, so screen-right is the gnome's right.
 import type * as THREE from 'three';
@@ -906,5 +902,9 @@ export interface Hud {
   /** The big map: open / close it, or open it centred on a world point at `scale` screen px per world unit (clamped). */
   bigMap?: { open(): void; close(): void; isOpen(): boolean; zoomTo(x: number, z: number, scale: number): void };
 }
+
+/** What most modules need from the HUD (epics 3O, 5F): take `hud: HudToast` instead of the whole Hud when only toast is used. */
+export type HudToast = Pick<Hud, 'toast'>;
+export type Toast = Hud['toast'];
 
 export type Sfx = 'squirt' | 'crack' | 'steal' | 'door' | 'alarm' | 'whistle' | 'washed' | 'bump' | 'gunshot' | 'shotgun' | 'reload' | 'chute' | 'handbrake' | 'handbrake-release' | 'boom' | 'boost' | 'stunt' | 'splash' | 'shutter' | 'smash' | 'drink' | 'hoa-shot' | 'gnome-hit' | 'player-crack';

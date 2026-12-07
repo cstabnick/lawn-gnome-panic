@@ -154,6 +154,8 @@ export interface StreamKernel {
   /** Host: stamps repel `strength` (0..255) in a disc of `radiusTiles` round window tile (x, y); the field decays by itself. */
   placeRepel(x: number, y: number, radiusTiles: number, strength: number): void;
   setUidCounter(v: number): void;
+  /** Host: puts the kernel clock at world tick `t` (E12: resume and new windows). */
+  setTick(t: number): void;
   /** Host: writes site def `s` (survives clearWindow). */
   setSiteDef(s: number, siteId: number, bonusKind: number, bonusPerDay: number, warWeight: number, hatlessPull: number): void;
   takeUid(): number;
@@ -173,6 +175,7 @@ export interface StreamExports {
   setSerum?(i: number, units: number): void;
   placeRepel?(x: number, y: number, r: number, strength: number, gridW: number, gridH: number): void;
   setUidCounter?(v: number): void;
+  setTick?(t: number): void;
   setSiteDef?(s: number, siteId: number, bonusKind: number, bonusPerDay: number, warWeight: number, hatlessPull: number): void;
   getRngState?(): number;
   setRngState?(s: number): void;
@@ -412,6 +415,10 @@ export function createStreamKernel(ex: StreamExports): StreamKernel {
 
     setUidCounter(v) {
       req(ex, 'setUidCounter')(v >>> 0);
+    },
+
+    setTick(t) {
+      req(ex, 'setTick')(Math.max(0, Math.round(t)));
     },
 
     setSerum(slot, units) {

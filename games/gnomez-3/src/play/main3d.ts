@@ -84,6 +84,11 @@ import type { HostWindowView, NetHost, OnlineMenu, PlayerPoint, PrimaryWindow, S
 import type { Session } from './session';
 import type { VehicleStore } from '../game/vehicles';
 import type { WorldClock } from '../game/types';
+import { createWarp, type Warp } from '../sim/warp';
+import { mountWatch, type WatchHandle } from '../watch';
+import { showChronicle, type ChronicleScreen } from '../ui/chronicle';
+import { catchUp, elapsedTicks } from '../sim/catchup';
+import { createVotePanel, type VotePanel } from '../ui/votePanel';
 
 interface CurLife { uid: number; name: string; bornTick: number; spawn: SpawnKind; searched: number; putDown: number; faction: number }
 
@@ -126,6 +131,12 @@ declare global {
       playerWorld: () => { x: number; y: number; z: number; uid: number; alive: boolean };
       remoteCount: () => number;
       saveNow: () => Promise<boolean>;
+      /** E12 test hooks. */
+      watch: () => void;
+      unwatch: () => void;
+      warp: () => Warp;
+      watching: () => boolean;
+      chronicle: () => void;
     };
   }
 }
@@ -246,6 +257,7 @@ export async function startPlay(): Promise<void> {
     seed = resumeData.seed; preset = resumeData.preset; regionsOverride = resumeData.regions;
     sessionOpts = { storeBytes: resumeData.store, tickBase: resumeData.tick };
   }
+  let awayNote = '';
 
   let session: Session;
   try {
@@ -261,6 +273,24 @@ export async function startPlay(): Promise<void> {
     const st = shapeInfo(session.sim.openWorld?.world.spec as Parameters<typeof shapeInfo>[0])?.start;
     const tx = rp ? rp.wx / 2 : st ? st.x : 1024, ty = rp ? rp.wz / 2 : st ? st.y : 1024;
     const cx0 = Math.min(Math.max(0, Math.floor((tx - 512) / 1024)), side - 2), cy0 = Math.min(Math.max(0, Math.floor((ty - 512) / 1024)), side - 2);
+    // E12.8: the world moved on while the host was away (solo room: no guests exist yet). ?catchup=0 turns it off.
+    const away = resumeData ? elapsedTicks(resumeData.savedAt, Date.now()) : 0;
+    if (resumeData && q.get('catchup') !== '0' && away >= 1440) {
+      const ow = session.sim.openWorld;
+      if (ow) {
+        const totalDays = Math.min(14, Math.max(1, Math.floor(away / 1440)));
+        loading.textContent = `The world moved on without you... day 0 of ${totalDays}`;
+        try {
+          const res = await catchUp({
+            store: session.shared.store, world: ow.world, regions: session.shared.regions,
+            fromTick: resumeData.tick, toTick: resumeData.tick + away, maxDays: 14,
+            onProgress: (p) => { loading.textContent = `The world moved on without you... day ${Math.min(totalDays, Math.floor(p * totalDays))} of ${totalDays}`; },
+          });
+          session.sim.stream.setTick(resumeData.tick + res.ticks);
+          awayNote = `${res.days.toFixed(1)} days passed while you were away.`;
+        } catch (e) { console.warn('[play] catch-up failed:', e); }
+      }
+    }
     loading.textContent = 'Opening the saved world...';
     let placed = false;
     for (let i = 0; i < 1200 && !placed; i++) {
@@ -497,7 +527,9 @@ export async function startPlay(): Promise<void> {
           // A brazier is set down ahead of the player, not under their feet.
           const ahead = item === 'brazier' ? 1.6 : 0;
           const wx = origin.x * 2 + player.pos.x + Math.sin(player.yaw) * ahead, wz = origin.y * 2 + player.pos.z + Math.cos(player.yaw) * ahead;
-          lights.add({ id: `${item}:${Math.round(wx)},${Math.round(wz)}`, kind: item, wx, wz, untilTick: worldTick() + FIELD_BURN_TICKS });
+          const lw = { id: `${item}:${Math.round(wx)},${Math.round(wz)}`, kind: item, wx, wz, untilTick: worldTick() + FIELD_BURN_TICKS };
+          lights.add(lw);
+          netHost?.addLight(lw);
           audio.event(item);
         } else if (item === 'torch' || item === 'sourgrass') audio.event('torch');
         else if (item === 'food') audio.event('eat');
@@ -545,7 +577,7 @@ export async function startPlay(): Promise<void> {
     onReveal: () => { for (const st of world.sites ?? []) hearSite(st.id, 0.5, false); },
   });
   // Guests have no Talk / Fac UI: society is host-only for now (the stubs keep the shared code paths simple).
-  const noopPanel = { isOpen: () => false, refresh: () => undefined, setNearby: () => undefined, open: () => undefined, dispose: () => undefined };
+  const noopPanel = { isOpen: () => false, close: () => undefined, refresh: () => undefined, setNearby: () => undefined, open: () => undefined, dispose: () => undefined };
   const talkPanel = guest ? (noopPanel as unknown as ReturnType<typeof createTalk>) : createTalk(ui, society.talk, {
     onClose: () => { if (state === 'alive' && !driving) input.setMode('foot'); },
     onTalk: (uid) => openTalk(uid),
@@ -560,6 +592,14 @@ export async function startPlay(): Promise<void> {
     if (c) openTalk(c.uid); else prompts.say('No one is near enough to talk to.', 1500);
   };
   let societyAt = -Infinity;
+  /** Closes the bag, talk, board, map and note panels (death, watch). */
+  const closePanels = (): void => {
+    if (panel.isOpen()) panel.toggle();
+    if (talkPanel.isOpen()) talkPanel.close();
+    if (boardPanel.isOpen()) boardPanel.close();
+    if (crudeMap.isOpen()) crudeMap.hide();
+    if (noteReader.isOpen()) noteReader.hide();
+  };
 
   const startLife = (kind: SpawnKind, difficulty: Difficulty = 'normal', takeOverUid?: number): boolean => {
     if (state === 'alive') return false;
@@ -661,7 +701,7 @@ export async function startPlay(): Promise<void> {
       state = 'choosing';
       input.setMode('menu');
       spawnScreen = showSpawnScreen(ui, {
-        candidates: () => [], kilnAvailable: () => false, note,
+        candidates: () => [], kilnAvailable: () => false, note, ...extraOpts(),
         onChoose: (c) => { spawnScreen = null; void guestSpawn(c.kind, c.difficulty); },
       });
       return;
@@ -671,7 +711,7 @@ export async function startPlay(): Promise<void> {
     input.setMode('menu');
     spawnScreen = showSpawnScreen(ui, {
       candidates: () => listTakeOverCandidates(spawnCtx(), tx, ty),
-      kilnAvailable: () => kilnSpawnAvailable(spawnCtx(), lastFaction),
+      kilnAvailable: () => kilnSpawnAvailable(spawnCtx(), lastFaction), ...extraOpts(),
       note,
       onChoose: (c) => {
         spawnScreen = null;
@@ -685,7 +725,7 @@ export async function startPlay(): Promise<void> {
     if (!p) return;
     pendingDeath = null;
     const risen = riseAsHatless(sim.stream.views, p.uid, p.wasInfected);
-    showDeathScreen(ui, { life: p.rec, all: lives(), risen, onContinue: () => openSpawn(epitaph(p.rec)) });
+    showDeathScreen(ui, { life: p.rec, all: lives(), risen, onContinue: () => openSpawn(epitaph(p.rec)), ...extraOpts() });
   };
 
   const die = (info: DeathInfo): void => {
@@ -701,6 +741,7 @@ export async function startPlay(): Promise<void> {
     recordLife(rec);
     const uid = cur.uid;
     exitVehicle(true);
+    closePanels();
     const wasInfected = needs.infection > 0;
     // The kernel does not turn a hp 0 gnome into a corpse by itself (it healed ours back to life): do it here.
     if (slot >= 0 && views.agKind[slot] === 1) { views.agHp[slot] = 0; views.agKind[slot] = 0; }
@@ -919,12 +960,13 @@ export async function startPlay(): Promise<void> {
     if (ev.k === 'say') prompts.say(ev.text, ev.ms);
     else if (ev.k === 'bite') { audio.event('bite'); fightUntil = performance.now() + 6000; prompts.bite(); prompts.say(ev.infected ? 'Bitten. The moss is in you.' : 'Ouch!', 1500); }
     else if (ev.k === 'audio') audio.event(ev.name, ev.arg);
-    else if (ev.k === 'light') lights.add({ id: ev.id, kind: ev.kind, wx: ev.wx, wz: ev.wz, untilTick: ev.untilTick });
+    else if (ev.k === 'light') { if (!seenLights.has(ev.id)) { seenLights.set(ev.id, ev.untilTick); lights.add({ id: ev.id, kind: ev.kind, wx: ev.wx, wz: ev.wz, untilTick: ev.untilTick }); } }
     else if (ev.k === 'window') { if (ev.kind === 'light') prompts.say('The air is hazy here: walk toward the others.', 5000); }
     else if (ev.k === 'kick') showLost('The host removed you: ' + ev.reason);
     else if (ev.k === 'died') {
       if (state !== 'alive') return;
       recordLife(ev.rec);
+      closePanels();
       exitVehicle(true);
       audio.event('death');
       state = 'dead';
@@ -935,7 +977,7 @@ export async function startPlay(): Promise<void> {
       panel.refresh();
       prompts.setHint(null);
       prompts.setProgress(null);
-      showDeathScreen(ui, { life: ev.rec, all: lives(), risen: ev.risen, onContinue: () => openSpawn(epitaph(ev.rec)) });
+      showDeathScreen(ui, { life: ev.rec, all: lives(), risen: ev.risen, onContinue: () => openSpawn(epitaph(ev.rec)), ...extraOpts() });
     }
   };
   /** Full-screen "connection lost" message with a Reload button (guest). */
@@ -960,6 +1002,175 @@ export async function startPlay(): Promise<void> {
   link?.onStatus((s) => { if (s === 'lost' || s === 'ended') showLost('Connection to the host lost'); });
   let guestAttackAt = 0;
 
+  // ---- E12: kernel hooks shared by play and watch, time warp, the watch view, votes, guest lights ----
+  const seenLights = new Map<string, number>();
+  const votePanel: VotePanel | null = guest && link ? createVotePanel(ui, { onVote: (topic, yes) => link?.vote(topic, yes) }) : null;
+  /** Per-tick hooks: streamer bookkeeping, the once-a-second life/society work, the window manager and the seats. */
+  const kernelTick = (): void => {
+    guard('kernel', () => { streamer.onTicks(sim.readStats().tick); perSecond(); });
+    guard('host-tick', () => { manager?.tick(); primarySeats?.perSecond(); });
+  };
+  /** n kernel ticks for the warp: hooks on every tick for n <= 2, else only on ticks divisible by 60 (daily effects and politics align to that). */
+  const runTicks = (n: number): void => {
+    if (n <= 2) {
+      for (let i = 0; i < n; i++) { guard('kernel', () => sim.step(1)); kernelTick(); }
+      return;
+    }
+    let left = n;
+    while (left > 0) {
+      const chunk = Math.max(1, Math.min(30, left, 60 - (worldTick() % 60)));
+      guard('kernel', () => sim.step(chunk));
+      left -= chunk;
+      if (worldTick() % 60 === 0) kernelTick();
+    }
+  };
+  const warp = createWarp({ step: runTicks, tick: worldTick });
+  let watching = false;
+  let watchHandle: WatchHandle | null = null;
+  let watchedAlive = false;
+  let watchStartTick = 0;
+  let watchDay = 0;
+  let votePending = false;
+  const WATCHED_KEY = 'gnomez-3.watchedDays';
+  const addWatchedDays = (d: number): void => {
+    if (d <= 0) return;
+    const total = (Number(store.get(WATCHED_KEY)) || 0) + d;
+    store.set(WATCHED_KEY, String(total));
+    ach.watched(total);
+  };
+  warp.onSkipEnd((days) => {
+    if (!watching) return;
+    addWatchedDays(days);
+    watchDay = Math.floor(worldTick() / 1440);
+    netHost?.setWarp(warp.speed());
+  });
+  const guestsPresent = (): boolean => !!netHost && netHost.guestIds().length > 0;
+  const propose = (label: string, go: () => void): void => {
+    if (!netHost || votePending) return;
+    votePending = true;
+    void netHost.propose('warp', label).then((ok) => {
+      votePending = false;
+      if (ok) go(); else prompts.say('Not everyone agreed.', 3000);
+    }).catch(() => { votePending = false; });
+  };
+  const setWarpSpeed = (s: number): void => { warp.setSpeed(s); netHost?.setWarp(warp.speed()); };
+  /** What the watch bar sees: with guests in the room, going faster than x1 or skipping days is put to a vote first. */
+  const watchWarp: Warp = {
+    setSpeed(s) {
+      if (s <= 1 || !guestsPresent()) { setWarpSpeed(s); return; }
+      propose(`The host wants to run time at x${s}.`, () => setWarpSpeed(s));
+    },
+    speed: () => warp.speed(),
+    skip(d) {
+      if (!guestsPresent()) { warp.skip(d); return; }
+      propose(`The host wants to skip ${d} days.`, () => warp.skip(d));
+    },
+    cancelSkip: () => warp.cancelSkip(),
+    frame: (dt, budgetMs) => warp.frame(dt, budgetMs),
+    state: () => warp.state(),
+    onSkipEnd: (fn) => warp.onSkipEnd(fn),
+  };
+
+  let chronicleScreen: ChronicleScreen | null = null;
+  const openChronicle = (): void => {
+    chronicleScreen?.dispose();
+    chronicleScreen = showChronicle(ui, { lives: lives(), onClose: () => { const c = chronicleScreen; chronicleScreen = null; c?.dispose(); } });
+  };
+  const extraOpts = (): { onWatch: () => void; onChronicle: () => void } => ({ onWatch: () => enterWatch(), onChronicle: () => openChronicle() });
+
+  /** The window may have moved while watching: re-base everything that lives in scene metres (as the streamer branch of the frame does). */
+  const applyShift = (): void => {
+    const o = sessionOrigin(session);
+    if (o.x === origin.x && o.y === origin.y) return;
+    const dx = (origin.x - o.x) * 2, dz = (origin.y - o.y) * 2;
+    player.pos.x += dx; player.pos.z += dz;
+    vehicleStore.rebase(dx, dz);
+    primarySeats?.rebase(dx, dz);
+    origin = o;
+    lotsAt = -Infinity;
+    near.flush(sim.stream.views);
+    snapper.force();
+  };
+
+  const jumpIn = (): void => {
+    if (!watching) return;
+    if (warp.state().skipping) warp.cancelSkip(); // counts the days run so far
+    watchHandle?.dispose();
+    watchHandle = null;
+    watching = false;
+    if (watchCanvas) watchCanvas.style.display = 'none';
+    streamer.setVisitsEnabled(false);
+    warp.setSpeed(1);
+    netHost?.setWarp(1);
+    votePending = false;
+    last = performance.now();
+    acc = 0;
+    if (watchedAlive && cur) {
+      guard('jump-in', () => {
+        const slot = playerSlot(sim.stream.views, cur!.uid);
+        if (slot < 0) { die({ cause: 'gone while watching', turned: false, hpZero: false }); return; }
+        lotsAt = -Infinity;
+        restoreInput();
+      });
+      return;
+    }
+    // Not alive: the kernel window may have moved. Walk it back to the spawn anchor as at start-up, then offer the spawn screen.
+    guard('jump-in', () => {
+      applyShift();
+      state = 'choosing';
+      const st = shapeInfo(world.spec as Parameters<typeof shapeInfo>[0])?.start;
+      const a = spawnAnchor(world, st ? { x: st.x, y: st.y } : { x: origin.x + 1024, y: origin.y + 1024 });
+      if (a) {
+        anchorDone = () => { prompts.say('', 1); openSpawn(); };
+        anchor = a;
+        prompts.say('Choosing a spawn...', 600000);
+      } else openSpawn();
+    });
+  };
+  const enterWatch = (): void => {
+    if (watching) return;
+    if (guest) { prompts.say('Only the host can watch the world.', 3000); return; }
+    if (anchor || state === 'dead' && pendingDeath) return; // a window walk or a death in progress
+    closePanels();
+    chronicleScreen?.dispose(); chronicleScreen = null;
+    watchedAlive = state === 'alive';
+    input.setMode('menu');
+    prompts.setHint(null);
+    prompts.setProgress(null);
+    acc = 0;
+    watching = true;
+    setWarpSpeed(1);
+    watchStartTick = worldTick();
+    watchDay = Math.floor(watchStartTick / 1440);
+    watchHandle = mountWatch({
+      ui, canvas: watchCanvas as HTMLCanvasElement, sim, streamer, warp: watchWarp, onJumpIn: jumpIn, openChronicle,
+      voteText: () => (votePending ? 'Waiting for the other players...' : null),
+      canJumpIn: () => !votePending,
+      visits: state !== 'alive', lockWindow: state === 'alive',
+    });
+  };
+  void watchStartTick;
+  const watchBtn = document.createElement('button');
+  watchBtn.type = 'button';
+  watchBtn.id = 'gz3-watch-btn';
+  watchBtn.textContent = 'Watch';
+  watchBtn.setAttribute('aria-label', 'Watch the world');
+  watchBtn.style.cssText = 'position:fixed;z-index:40;top:calc(58px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));width:48px;height:48px;min-width:44px;min-height:44px;padding:0;box-sizing:border-box;border:2px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(40,52,30,.88);color:#f3efe2;font:600 11px ui-sans-serif,system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8);cursor:pointer;pointer-events:auto;touch-action:manipulation';
+  watchBtn.style.display = guest ? 'none' : '';
+  watchBtn.addEventListener('click', () => enterWatch());
+  ui.appendChild(watchBtn);
+  // The faction board docks over the top right: its header and close button must not sit under these round buttons.
+  const boardStyle = document.createElement('style');
+  boardStyle.textContent = 'html[data-gz3-board="open"] .gz3on-btn,html[data-gz3-board="open"] #gz3-watch-btn,html[data-gz3-board="open"] .gz3-inv-bag{display:none !important}';
+  document.head.appendChild(boardStyle);
+  const onWatchKey = (e: KeyboardEvent): void => {
+    if (e.code !== 'KeyK' || e.repeat || guest || watching || menu) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    if (state === 'alive' || (state === 'choosing' && !anchor)) enterWatch();
+  };
+  addEventListener('keydown', onWatchKey);
+
   const frame = (): void => {
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
@@ -972,6 +1183,19 @@ export async function startPlay(): Promise<void> {
       });
     }
 
+    if (guest && link) {
+      const lk = link;
+      guard('guest-extras', () => {
+        votePanel?.update(lk.proposal(), lk.warp());
+        const tk = worldTick();
+        for (const l of lk.lights()) {
+          if (l.untilTick <= tk || seenLights.has(l.id)) continue;
+          seenLights.set(l.id, l.untilTick);
+          lights.add(l);
+        }
+        for (const [id, until] of seenLights) if (until <= tk) seenLights.delete(id);
+      });
+    }
     const inp0 = input.frame();
     if (inp0.map && state === 'alive') { if (crudeMap.isOpen()) crudeMap.hide(); else openMap(); }
     const mapOpen = crudeMap.isOpen();
@@ -980,7 +1204,7 @@ export async function startPlay(): Promise<void> {
     refreshColliders();
     useNow = inp.use;
     let useConsumed = false;
-    guard('site-scripts', () => { useConsumed = scripts.step(dt).consumedUse; });
+    if (!watching) guard('site-scripts', () => { useConsumed = scripts.step(dt).consumedUse; });
 
     // Walk: weighted movement, then collisions, then the kernel sees where we are. Driving replaces it (E8).
     guard('move', () => {
@@ -1014,13 +1238,26 @@ export async function startPlay(): Promise<void> {
       if (key !== rosterKey) { rosterKey = key; remotePlayersView.setRoster(netHost.roster()); }
     });
 
+    if (watching) {
+      // Watch mode owns the kernel clock (warp.frame in its own loop) and the screen; play only keeps the room and the music alive.
+      guard('watch-days', () => {
+        const d = Math.floor(worldTick() / 1440);
+        if (d > watchDay) {
+          if (warp.speed() >= 5 && !warp.state().skipping) addWatchedDays(d - watchDay);
+          watchDay = d;
+        }
+      });
+      guard('audio', () => { audioState.engine = 0; audio.update(audioState, dt); });
+      return;
+    }
+
     // Kernel clock, 1 Hz (a guest never steps: the host's kernel is the world).
     if (!guest) acc += dt * speed;
     let steps = 0;
     while (acc >= 1 && steps < 3) {
       acc -= 1; steps++;
-      guard('kernel', () => { sim.step(1); streamer.onTicks(sim.readStats().tick); perSecond(); });
-      guard('host-tick', () => { manager?.tick(); primarySeats?.perSecond(); });
+      guard('kernel', () => { sim.step(1); });
+      kernelTick();
     }
     if (acc > 3) acc = 0;
 
@@ -1240,6 +1477,8 @@ export async function startPlay(): Promise<void> {
             panelOpen: panel.isOpen(), menu: state !== 'alive', fightRecent: now < fightUntil,
           }, 0.25);
         }
+        audioState.engine = driving && !driving.v.wreck && driving.v.fuel > 0
+          ? Math.max(0.03, Math.min(1, Math.abs(driving.v.speed) / VEHICLE_SPECS[driving.v.kind].maxSpeed)) : 0;
         audio.update(audioState, dt);
       });
     });
@@ -1540,6 +1779,11 @@ export async function startPlay(): Promise<void> {
     playerWorld: () => ({ x: player.pos.x + 2 * origin.x, y: player.pos.y, z: player.pos.z + 2 * origin.y, uid: player.uid, alive: state === 'alive' }),
     remoteCount: () => lastRemote,
     saveNow: () => saveWorld(),
+    watch: () => enterWatch(),
+    unwatch: () => jumpIn(),
+    warp: () => warp,
+    watching: () => watching,
+    chronicle: () => openChronicle(),
     teleportWorld: (wx, wz) => new Promise<void>((resolveP) => {
       const lx = wx / 2 - origin.x, ly = wz / 2 - origin.y;
       const place = (): void => {
@@ -1569,6 +1813,7 @@ export async function startPlay(): Promise<void> {
   };
   const afterAnchor = (): void => {
     prompts.say('', 1);
+    if (awayNote) { prompts.say(awayNote, 5000); awayNote = ''; }
     const kind = q.get('spawn');
     const dq = q.get('difficulty');
     const diff: Difficulty = dq === 'easy' || dq === 'hard' ? dq : 'normal';
@@ -1580,6 +1825,24 @@ export async function startPlay(): Promise<void> {
     else if (kind === 'fresh' || kind === 'takeover' || kind === 'kiln') {
       if (!startLife(kind, diff)) openSpawn('No gnome could be found. Choose again.');
     } else openSpawn();
+    // Demo and test param: `?vehicle=golf-cart` puts a running vehicle of that kind a few metres ahead of the first life.
+    // Test param: `?site=the-tall-glasshouse` walks the window to that site and starts a life 40 tiles from it (zfight, screenshots).
+    const demoSite = q.get('site');
+    if (demoSite && !guest) {
+      const iv2 = window.setInterval(() => {
+        if (state !== 'alive') return;
+        window.clearInterval(iv2);
+        void window.__gz3?.gotoSite(demoSite as SiteId);
+      }, 500);
+    }
+    const demoVehicle = q.get('vehicle');
+    if (demoVehicle && demoVehicle in VEHICLE_SPECS) {
+      const iv = window.setInterval(() => {
+        if (state !== 'alive') return;
+        window.clearInterval(iv);
+        window.__gz3?.spawnVehicle(demoVehicle as VehicleKind, 6);
+      }, 500);
+    }
   };
   {
     // A guest needs no settlement walk: its window goes wherever the host puts it. A resumed host starts at its saved spot.
@@ -1597,6 +1860,8 @@ export async function startPlay(): Promise<void> {
     netHost?.dispose(); manager?.dispose(); primarySeats?.dispose();
     link?.leave(); link?.dispose();
     remotePlayersView.dispose(); onlineBtn.dispose(); menu?.dispose();
+    watchHandle?.dispose(); chronicleScreen?.dispose(); votePanel?.dispose(); watchBtn.remove(); boardStyle.remove();
+    removeEventListener('keydown', onWatchKey);
     removeEventListener('resize', resize);
     input.dispose();
     hud.dispose();

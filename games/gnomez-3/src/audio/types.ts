@@ -39,6 +39,8 @@ export interface AudioState {
   panelOpen: boolean;
   /** A menu (spawn, death) is open: the Lantern Hymn plays. */
   menu: boolean;
+  /** Vehicle engine: 0 or undefined = off, 0.02..1 = how fast the vehicle goes as a fraction of its top speed. */
+  engine?: number;
 }
 
 export const QUIET_STATE: AudioState = {

@@ -100,8 +100,8 @@ export const CRASH_MIN = 5;
 export const CRASH_SCALE = 45;
 
 const MOWER_TINTS = [0xd94a3a, 0x3a7bd9, 0x3ad98a, 0xd9c23a] as const;
-/** Share of lots that start with a wreck in their yard. */
-const WRECK_CHANCE = 0.4;
+/** Share of lots that start with a wreck in their yard. E12.11: was 0.4 (two yards in five: a mower in every street, too many to be a find); about one yard in five still puts a wreck within a block of any house, and each needs mats to run. */
+const WRECK_CHANCE = 0.2;
 /** Spawn weights by kind (out of 100). */
 const KIND_WEIGHTS: readonly [VehicleKind, number][] = [
   ['ride-on', 25], ['push-bike', 20], ['golf-cart', 15], ['pot-rod', 12], ['ranger-buggy', 10], ['zero-turn', 8], ['euro-hatch', 6], ['hoa-van', 4],

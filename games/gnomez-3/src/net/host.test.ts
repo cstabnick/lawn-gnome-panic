@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ServerMsg } from '@lawn/mp/protocol';
 import type { HostWindowView, SeatRuntime, WindowManager, NetHostDeps } from './api';
 import { unpackAgents } from './codec';
@@ -53,11 +53,13 @@ function setup(opts: { light?: number[]; localPose?: boolean } = {}) {
     manager, localId: 1, tick: () => 42,
     localPose: () => (opts.localPose === false ? null : { pose: pose(30, 30), uid: 5, alive: true }),
   };
+  const clock = { tick: 42 };
+  deps.tick = () => clock.tick;
   const host = createNetHost(deps);
   const push = (m: ServerMsg<GzMsg> | unknown) => listener(m as ServerMsg<GzMsg>);
   const relay = (from: number, d: unknown) => push({ t: 'relay', from, d });
   const snaps = (to: number) => sent.filter((s) => s.to === to && s.d.t === 'snap').map((s) => s.d as Extract<GzMsg, { t: 'snap' }>);
-  return { host, sent, relay, push, poses, removed, added, events, lightIds, snaps, expiredNext };
+  return { host, clock, sent, relay, push, poses, removed, added, events, lightIds, snaps, expiredNext };
 }
 
 const hi = { t: 'hi', v: GZ_PROTOCOL, name: 'x' };
@@ -199,5 +201,75 @@ describe('createNetHost', () => {
     s.relay(2, { t: 'pose', n: 1, at: 0, p: pose(0, 0) });
     s.host.frame(0.1, 1000);
     expect(JSON.stringify(s.snaps(2)[0]).length).toBeLessThan(64_000);
+  });
+
+  describe('E12 lights, warp and proposals', () => {
+    const light = (id: string, wx: number, wz: number, untilTick = 2000) => ({ id, kind: 'brazier' as const, wx, wz, untilTick });
+
+    it('a brazier placed by seat A reaches guest B within 400 m, not 2 km away', () => {
+      const s = setup();
+      for (const id of [2, 3]) s.relay(id, hi);
+      s.relay(2, { t: 'pose', n: 1, at: 0, p: pose(0, 0) });
+      s.relay(3, { t: 'pose', n: 1, at: 0, p: pose(2000, 0) });
+      s.events.set(2, [{ k: 'light', ...light('brazier:100,0', 100, 0) }]);
+      s.host.frame(0.1, 10_000);
+      expect(s.snaps(2)[0].lights?.map((l) => l.id)).toEqual(['brazier:100,0']);
+      expect(s.snaps(3)[0].lights).toBeUndefined();
+      s.host.frame(0.1, 10_300);
+      expect(s.snaps(2)[1].lights).toHaveLength(1);
+    });
+
+    it('addLight replaces the same id, expires by tick and is capped at 64', () => {
+      const s = setup();
+      s.relay(2, hi);
+      s.relay(2, { t: 'pose', n: 1, at: 0, p: pose(0, 0) });
+      s.host.addLight(light('a', 10, 0, 100));
+      s.host.addLight(light('a', 20, 0, 100));
+      s.host.frame(0.1, 10_000);
+      expect(s.snaps(2)[0].lights).toMatchObject([{ id: 'a', wx: 20 }]);
+      s.clock.tick = 100;
+      s.host.frame(0.1, 10_300);
+      expect(s.snaps(2)[1].lights).toBeUndefined();
+      s.clock.tick = 0;
+      for (let i = 0; i < 80; i++) s.host.addLight(light(`l${i}`, 1, 1, 500));
+      s.host.frame(0.1, 10_600);
+      expect(s.snaps(2)[2].lights).toHaveLength(64);
+    });
+
+    it('carries warp in snapshots only when it is not 1', () => {
+      const s = setup();
+      s.relay(2, hi);
+      s.host.frame(0.1, 10_000);
+      expect(s.snaps(2)[0].warp).toBeUndefined();
+      s.host.setWarp(15);
+      s.host.frame(0.1, 10_300);
+      expect(s.snaps(2)[1].warp).toBe(15);
+    });
+
+    it('propose with no guests resolves true at once', async () => {
+      const s = setup();
+      expect(await s.host.propose('warp:5', 'Skip time?')).toBe(true);
+    });
+
+    it('propose resolves true when the guest says yes, false on no, false on timeout, false when the guest leaves', async () => {
+      const s = setup();
+      s.relay(2, hi);
+      const p1 = s.host.propose('warp:5', 'Skip time?');
+      expect(s.sent.filter((m) => m.d.t === 'votes').pop()?.d).toMatchObject({ topic: 'warp:5', label: 'Skip time?', open: true });
+      s.relay(2, { t: 'vote', topic: 'warp:5', yes: true });
+      expect(await p1).toBe(true);
+      expect(s.sent.filter((m) => m.d.t === 'votes').pop()?.d).toMatchObject({ open: false });
+      const p2 = s.host.propose('warp:15', 'More?');
+      s.relay(2, { t: 'vote', topic: 'warp:15', yes: false });
+      expect(await p2).toBe(false);
+      vi.useFakeTimers();
+      const p3 = s.host.propose('warp:40', 'Lots?', 1000);
+      vi.advanceTimersByTime(1100);
+      expect(await p3).toBe(false);
+      const p4 = s.host.propose('warp:1', 'Again?', 1000);
+      s.push({ t: 'left', id: 2 });
+      expect(await p4).toBe(false);
+      vi.useRealTimers();
+    });
   });
 });

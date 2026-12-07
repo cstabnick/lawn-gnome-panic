@@ -11,6 +11,8 @@ export interface NearEnv {
   boxes: Box[]; tileBlocked: (tx: number, ty: number) => boolean; activeCount?: number;
   /** A promoted Hatless reached a player (on foot) and bit: called once per zombie per BITE_CD seconds. No hook = no bites. */
   onBite?: (zombieUid: number, player: PlayerState) => void;
+  /** Society members the host must keep steering (the player's bound agent, someone being talked to). Default: none. */
+  keepNear?: (uid: number) => boolean;
 }
 
 const TILE_M = 2;
@@ -248,6 +250,16 @@ function desire(nr: Near, views: KernelViews, players: PlayerState[], hatless: N
   w.x = 0; w.z = 0;
 }
 
+/** A human society member (agSocial 2 with a faction) with no active order: the kernel, not the host, steers it (work policies). */
+function idleMember(views: KernelViews, i: number, env?: NearEnv): boolean {
+  if (views.agKind[i] !== KIND_HUMAN || !views.agSocial || views.agSocial[i] !== 2) return false;
+  const g = views.agGroup ? views.agGroup[i] : 0xffff;
+  if (g === 0xffff || g >= 32) return false;
+  const os = views.order ? views.order[i] : 0;
+  if (os > 0 && views.orders && views.orders[(os - 1) * 16 + 2] === 1) return false;
+  return !env?.keepNear?.(views.agUid[i]);
+}
+
 export function createNearTier(): {
   /**
    * Advance every promoted agent by dt (promoting and demoting as players move). Positions are scene-local metres
@@ -343,7 +355,7 @@ export function createNearTier(): {
   }
 
   /** Demote, forget or keep every promoted agent; then promote the nearest candidates in range. */
-  function scan(players: PlayerState[], views: KernelViews): void {
+  function scan(players: PlayerState[], views: KernelViews, env?: NearEnv): void {
     scanned = true;
     nextScan = simTime + SCAN_EVERY;
 
@@ -351,6 +363,8 @@ export function createNearTier(): {
       if (!claim(uid, nr, views)) { near.delete(uid); continue; }
       const s = nr.slot;
       if (views.agKind[s] === 0 || views.agHp[s] === 0) { views.ctrl[s] = 0; near.delete(uid); continue; }
+      // A society member with no order goes back to the kernel so the work policies decide for it.
+      if (idleMember(views, s, env)) { views.ctrl[s] = 0; near.delete(uid); continue; }
       const np = nearestPlayer(players, nr.x, nr.z);
       if (!np.p || np.d2 > NEAR.demoteRadiusM * NEAR.demoteRadiusM) { views.ctrl[s] = 0; near.delete(uid); }
     }
@@ -369,6 +383,7 @@ export function createNearTier(): {
       if (near.size >= NEAR.maxPromoted) break;
       const uid = views.agUid[c.i];
       if (near.has(uid)) continue;
+      if (idleMember(views, c.i, env)) continue;
       const nr: Near = {
         uid, slot: c.i,
         x: views.agX[c.i] * TILE_M, z: views.agY[c.i] * TILE_M,
@@ -518,9 +533,9 @@ export function createNearTier(): {
       accum = Math.min(accum + dt, MAX_ACCUM);
       const n = Math.min(MAX_SUBSTEPS, Math.floor(accum / STEP + 1e-9));
       accum = Math.max(0, accum - n * STEP);
-      if (!scanned) scan(players, views);
+      if (!scanned) scan(players, views, env);
       for (let k = 0; k < n; k++) {
-        if (simTime >= nextScan) scan(players, views);
+        if (simTime >= nextScan) scan(players, views, env);
         substep(views, players, env);
         simTime += STEP;
       }

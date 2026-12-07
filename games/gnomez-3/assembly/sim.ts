@@ -269,7 +269,7 @@ const RATE_SCALE: f32 = 200.0 / 1440.0;
 // headless on 4 seeds (see clock.test.ts). Change them together, with RATE_SCALE in mind.
 const ZOMBIE_DETECT: f32 = 0.08;     // chance per scan (every other tick) that an idle zombie looks for prey; a chasing zombie always looks
 const BITE_CHANCE: f32 = 0.5;        // chance per tick that a zombie in reach with its cooldown at 0 bites
-const STRIKE_CHANCE: f32 = 0.11;     // same for a human striking a zombie (cooldown 6)
+const STRIKE_CHANCE: f32 = 0.06;     // same for a human striking a zombie (cooldown 6)
 const ANIMAL_BITE_CHANCE: f32 = 0.25; // zombie biting an animal (animals regrow only per day)
 const FIGHT_COOLDOWN_SCALE: i32 = 7;   // human attacks on caravans and enemy humans (cooldown 8 ticks * 7), about 1 / RATE_SCALE
 const ENCOUNTER_SCALE: i32 = 10;     // human-human encounter (prisoner's dilemma) cooldown: 16 ticks * 10 (u8: keep base * scale <= 255)
@@ -2323,7 +2323,20 @@ function birthChild(
   return slot;
 }
 
+// E12.11: NPC societies stop forming at this many live factions, so slots stay free for the player's own faction, breakaways and
+// coups (Dead Grid filled all 32 slots on day 1). Slots freed by a fall are refilled up to the cap.
+const NPC_FACTION_CAP: i32 = 20;
+
+/** E12.11: is agent i the recorded leader of faction f (FAC_LEADER holds a uid, 0 = none)? */
+@inline function isFactionLeader(i: i32, f: i32): bool {
+  const lu = load<u32>(FAC_LEADER + (<usize>f << 2));
+  return lu != 0 && load<u32>(AG_UID + (<usize>i << 2)) == lu;
+}
+
 function tryFoundSociety(leaderIdx: i32, x: i32, y: i32): void {
+  let live = 0;
+  for (let f = 0; f < MAX_FACTIONS; f++) if (load<u8>(FAC_ACTIVE + <usize>f) != 0) live++;
+  if (live >= NPC_FACTION_CAP) return;
   for (let f = 0; f < MAX_FACTIONS; f++) {
     if (load<u8>(FAC_ACTIVE + <usize>f) == 0) continue;
     const fx = <i32>load<u16>(FAC_X + (<usize>f << 1));
@@ -2422,6 +2435,8 @@ function tryFoundSociety(leaderIdx: i32, x: i32, y: i32): void {
   store<u16>(AG_GROUP + (<usize>leaderIdx << 1), <u16>slot);
   claimTerritory(slot, x, y, 7, false);
   onFactionFounded(slot, leaderIdx);
+  // E12.11: an NPC faction runs on Auto (Dead Grid rules). The record was zeroed, which read as war stance 'never' and kept every NPC war from starting.
+  store<u8>(FAC_POLICY + (u << 5), 0xFF);
   pushEvent(EVT_FOUNDED, slot, (x << 11) | y);
 }
 
@@ -4804,7 +4819,7 @@ function stepDiplomacyAndRepublics(tick: i32): void {
       const repB = load<u8>(FAC_REPUBLIC + <usize>b);
       if (warInt > 0.01 && rel <= -35 && d2 < 180 * 180 && (repA == 255 || repA != repB)) {
         if (load<u8>(FAC_WAR_TARGET + <usize>a) == 255 && load<u8>(FAC_WAR_TARGET + <usize>b) == 255 && policyWarAllowed(a, b) &&
-          randF() < 0.08 * warInt * (1.0 + <f32>max(siteWarWeight(a, b), siteWarWeight(b, a)) / 255.0)) {
+          randF() < 0.25 * warInt * (1.0 + <f32>max(siteWarWeight(a, b), siteWarWeight(b, a)) / 255.0)) {
           store<u8>(FAC_WAR_TARGET + <usize>a, <u8>b);
           store<u8>(FAC_WAR_TARGET + <usize>b, <u8>a);
           pushEvent(EVT_WAR_DECLARED, a, b);
@@ -5602,6 +5617,8 @@ function stepSocieties(tick: i32): void {
         const ua = <usize>ai;
         if (load<u8>(AG_KIND + ua) != KIND_HUMAN || load<u8>(AG_SOCIAL + ua) != SOC_SOCIETY) continue;
         if (<i32>load<u16>(AG_GROUP + (ua << 1)) != f) continue;
+        // E12.11: the leader stays home (the loop takes the lowest slots first, which are the founders: every war cost its faction its leader).
+        if (isFactionLeader(ai, f)) continue;
         if (<i32>load<u8>(AG_MISSION_FAC + ua) < MAX_FACTIONS || load<u8>(AG_STATE + ua) == STATE_TRADE) continue;
         store<u8>(AG_STATE + ua, STATE_RAID);
         store<u8>(AG_MISSION_FAC + ua, warTgt);
@@ -5621,6 +5638,7 @@ function stepSocieties(tick: i32): void {
           const ua = <usize>ai;
           if (load<u8>(AG_KIND + ua) != KIND_HUMAN || load<u8>(AG_SOCIAL + ua) != SOC_SOCIETY) continue;
           if (<i32>load<u16>(AG_GROUP + (ua << 1)) != ally) continue;
+          if (isFactionLeader(ai, ally)) continue;
           if (<i32>load<u8>(AG_MISSION_FAC + ua) < MAX_FACTIONS || load<u8>(AG_STATE + ua) == STATE_TRADE) continue;
           store<u8>(AG_STATE + ua, STATE_GUARD);
           store<u8>(AG_MISSION_FAC + ua, <u8>f);
@@ -5974,6 +5992,13 @@ function recountAll(): void {
  * encounter cadences (stepHuman encounter 4, steer 75, zombie retarget 50, graze 60), combat cooldowns
  * (AG_COOLDOWN). Per-contact combat knobs are scaled by the balance constants at the top of this file.
  */
+/** Host: puts the kernel clock at world tick `t` (a resumed world or a new window), so day and season rules (tick % 1440) follow the world. */
+export function setTick(t: i32): void {
+  setStat(ST_TICK, t);
+  setStat(ST_DAY, t / DAY_TICKS);
+  setStat(ST_SEASON, currentSeason(t));
+}
+
 export function stepTicks(count: i32): void {
   for (let s = 0; s < count; s++) {
     const tick = stat(ST_TICK) + 1;

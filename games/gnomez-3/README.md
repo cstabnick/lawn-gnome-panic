@@ -2,6 +2,55 @@
 
 Online 3D zombie-gnome survival in the Fencelands, on a mass-scale WASM simulation. Design: [docs/design/gnomez-3/README.md](../../docs/design/gnomez-3/README.md). Plan: [docs/roadmaps/gnomez-3.md](../../docs/roadmaps/gnomez-3.md).
 
+## How to play
+
+```bash
+npm run dev -w games/gnomez-3      # http://localhost:5213/ (play)
+```
+
+You are a gnome in the Fencelands, a fenced basin with seven key sites, goblins, Hatless (zombie gnomes) and a few hundred thousand NPCs on a mass-scale simulation. Nothing carries over between lives except the chronicle and your achievements. There is no win screen: survive, find the sites, found a society, and watch what happens.
+
+### Modes
+
+- **Play** (default): a third-person 3D view. Pick a life on the spawn screen (fresh gnome with an easy, normal or hard start, take over any living gnome nearby, or a gnome fired at a Kiln your society holds).
+- **Watch**: the forked Dead Grid 2D view over the same live world, with time warp. Open it with the Watch button, the `K` key, or from the spawn and death screens. Speeds: pause, 1x, 5x, 15x, 40x (ticks per real second; one in-game day is 1440 ticks), and Skip 1 day / 7 days (a week, one season) / 28 days (a year) at the kernel's top speed with a progress bar and Cancel. Jump in when you want a life again. Only the host of an online room can watch; with guests present every speed above 1x and every skip needs all of them to agree.
+- `?mode=watch`: the standalone Dead Grid sandbox UI (no player), kept as the balance lab together with `npm run sim`.
+
+### Controls
+
+| Action | Desktop | Touch |
+|---|---|---|
+| Move | `WASD` or arrows, mouse look (click to lock the pointer; drag looks when it is not locked) | left stick, drag the right side to look |
+| Run, crouch, walk | `Shift`, `C` (toggle), hold `X` | Run and Crouch buttons |
+| Vault | `Space` | Vault button |
+| Use, search, board, pick up | `E` (hold to search), `F` boards or leaves a vehicle | Use button, Board / Exit button |
+| Attack, aim | left and right mouse button | Attack button |
+| Bag | Bag button | Bag button |
+| Map (crude paper map) | `M` | Map button |
+| Radio | `R` | Radio button |
+| Talk to a gnome | `T` | Talk button |
+| Faction board | `G` | Fac button |
+| Watch the world | `K` | Watch button |
+| Drive | `W` gas, `S` brake, `A` `D` steer, `Space` handbrake, `F` exit | `<` `>` steer, Gas, Brake, Hand, Exit |
+
+Gamepad: `@lawn/gamepad` (sticks, triggers drive).
+
+### Society
+
+Talk to an NPC, give gifts, cooperate or betray to move their trust, then recruit them with an offer they value. With 3 followers near you, found a faction by paying 8 mats, 10 food and 10 water. The faction board (Overview, Policies with an Auto switch per section, People, Orders) sets how the society grows; officers recruit for you when the recruiting policy says so. Claim sites for bonuses (births at the Kiln, trade at the Fence Gate, reveal at the Mast). A Reckoning, a coup or a breakaway can change who leads.
+
+### Online
+
+One desktop browser hosts through `@lawn/mp` (game `gnomez-3`, room code only, 16 players): press Online > Host. Friends join with `?online=join&room=CODE`; phones can join but not host. The host keeps the world: it saves every 60 seconds and on leave to IndexedDB (`?online=resume&room=CODE` loads it again; the days that passed are caught up at the world tier, at most 14, `?catchup=0` turns that off). Far-apart players get their own kernel window (up to 4, then light windows).
+
+### URL parameters
+
+`?seed=N`, `?shape=fenced-basin|...`, `?regions=8` (smaller world), `?hour=N` (pin the time of day), `?weather=fog`, `?speed=N` (kernel ticks per second in play), `?spawn=fresh|takeover|kiln&difficulty=easy|normal|hard` (skip the spawn screen), `?online=join|resume&room=CODE`, `?catchup=0`, `?mode=watch`. Test hooks live on `window.__gz3`.
+
+### Balance lab
+
+`npm run sim -w games/gnomez-3 -- --days 5 --seed 1337` runs a world headless and prints the targets (populations, factions, wars per season, coups, danger share) against their ranges. The Lab ML optimizer in Watch has a "GnomeZ 3 targets" objective.
+
 ## The forked Dead Grid core
 
 Forked from Dead Grid; the text below documents the kernel as forked.

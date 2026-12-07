@@ -83,10 +83,10 @@ function ctxLimit(ctx: SocietyCtx): number { return agentLimit(ctx.views, ctx.ac
 function findUid(ctx: SocietyCtx, uid: number): number { return indexOfUid(ctx.views, uid, ctxLimit(ctx)); }
 function isLiveHuman(v: KernelViews, i: number): boolean { return i >= 0 && v.agKind[i] === KIND_HUMAN && v.agHp[i] > 0; }
 /** A live human that is not under a player's control (ctrl 0). */
-function isLiveNpc(v: KernelViews, i: number): boolean { return isLiveHuman(v, i) && v.ctrl[i] !== CTRL_PLAYER; }
+export function isLiveNpc(v: KernelViews, i: number): boolean { return isLiveHuman(v, i) && v.ctrl[i] !== CTRL_PLAYER; }
 
 /** Faction slot of agent i (agSocial 2 with an active faction), else -1. */
-function factionOfIdx(v: KernelViews, i: number): number {
+export function factionOfIdx(v: KernelViews, i: number): number {
   if (i < 0 || v.agSocial[i] !== SOC_SOCIETY) return -1;
   const g = v.agGroup[i];
   if (g === NO_GROUP || !validFaction(g) || v.facActive[g] === 0) return -1;
@@ -269,18 +269,23 @@ export function recruit(ctx: SocietyCtx, s: SocietyState, playerUid: number, tar
     const recruiter = v.facPolicy[pf * POLICY_BYTES + 6];
     const allowed = rank >= RANK_LEADER || (recruiter === 0 ? false : recruiter === 1 ? rank >= 2 : rank >= 1);
     if (!allowed) return fail('Your policy does not let you recruit.');
-    v.agSocial[ti] = SOC_SOCIETY;
-    v.agGroup[ti] = pf;
-    v.rank[ti] = 0;
-    v.standing[ti] = MEMBER_STANDING;
-    v.loyal[ti] = playerUid;
-    v.facPop[pf] = Math.min(0xffff, v.facPop[pf] + 1);
+    joinFaction(v, ti, pf, playerUid);
     s.trust[targetUid] = 100;
     return { ok: true, message: `${name} joins your society.`, joined: 'faction' };
   }
   s.followers.push(targetUid);
   s.trust[targetUid] = 100;
   return { ok: true, message: `${name} follows you.`, joined: 'follower' };
+}
+
+/** Agent idx joins faction f as a plain member, loyal to loyalUid (shared by the player's recruit and delegated recruiting). */
+export function joinFaction(v: KernelViews, idx: number, f: number, loyalUid: number): void {
+  v.agSocial[idx] = SOC_SOCIETY;
+  v.agGroup[idx] = f;
+  v.rank[idx] = 0;
+  v.standing[idx] = MEMBER_STANDING;
+  v.loyal[idx] = loyalUid;
+  v.facPop[f] = Math.min(0xffff, v.facPop[f] + 1);
 }
 
 /** TypeScript copy of the kernel's policyAllowsRecruit (assembly/policy.ts) for agent idx and faction f. */

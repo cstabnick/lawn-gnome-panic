@@ -37,6 +37,8 @@ const CSS = `
 .gz3sp-bar.bad i u{background:#c4553d}
 .gz3sp-hint{margin:6px 0 10px;color:#c9ccb8;font-size:13px}
 .gz3sp-empty{padding:16px 4px;color:#c9ccb8}
+.gz3sp-foot{display:flex;gap:8px;padding:8px 14px 12px;border-top:1px solid #5b6644}
+.gz3sp-alt{flex:1;min-height:48px;padding:8px;border:1px solid #c9a23a;border-radius:8px;background:#2f3724;color:#f0c060;font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation}
 `;
 
 type Tab = SpawnKind;
@@ -74,6 +76,9 @@ export function showSpawnScreen(
     kilnAvailable: () => boolean;
     onChoose: (c: SpawnChoice) => void;
     note?: string;
+    /** E12: shows a Watch button (Watch mode); shows a Chronicle button when onChronicle is given. */
+    onWatch?: () => void;
+    onChronicle?: () => void;
   },
 ): SpawnScreen {
   if (!document.getElementById(STYLE_ID)) {
@@ -94,6 +99,27 @@ export function showSpawnScreen(
   tabs.setAttribute('role', 'tablist');
   const body = el('div', 'gz3sp-body');
   card.append(head, tabs, body);
+  if (opts.onWatch || opts.onChronicle) {
+    const foot = el('div', 'gz3sp-foot');
+    if (opts.onChronicle) {
+      const chr = el('button', 'gz3sp-alt', 'Chronicle');
+      chr.type = 'button';
+      // The chronicle opens above this screen; the choice stays open behind it.
+      chr.addEventListener('click', () => opts.onChronicle!());
+      foot.appendChild(chr);
+    }
+    if (opts.onWatch) {
+      const watch = el('button', 'gz3sp-alt', 'Watch the world');
+      watch.type = 'button';
+      watch.addEventListener('click', () => {
+        if (disposed) return;
+        dispose();
+        opts.onWatch!();
+      });
+      foot.appendChild(watch);
+    }
+    card.appendChild(foot);
+  }
   root.appendChild(card);
 
   let disposed = false;

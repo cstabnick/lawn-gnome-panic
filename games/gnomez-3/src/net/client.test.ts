@@ -145,4 +145,23 @@ describe('GuestLink', () => {
     expect(link.status).toBe('ended');
     expect(seen).toEqual(['ended']);
   });
+
+  it('E12: lights, warp and the open proposal', async () => {
+    const { link, relay } = await setup();
+    relay({ t: 'world', w: WORLD, you: 2 });
+    expect(link.lights()).toEqual([]);
+    expect(link.warp()).toBe(1);
+    expect(link.proposal()).toBeNull();
+    const l = { id: 'candle:1,1', kind: 'candle' as const, wx: 1, wz: 1, untilTick: 999 };
+    relay(snap(1, 10, [], [], { lights: [l], warp: 15 }));
+    expect(link.lights()).toEqual([l]);
+    expect(link.warp()).toBe(15);
+    relay(snap(2, 210, [], []));
+    expect(link.lights()).toEqual([]);
+    expect(link.warp()).toBe(1);
+    relay({ t: 'votes', topic: 'warp:5', yes: 1, no: 0, of: 2, label: 'Skip?', open: true });
+    expect(link.proposal()).toEqual({ topic: 'warp:5', label: 'Skip?', yes: 1, no: 0, of: 2 });
+    relay({ t: 'votes', topic: 'warp:5', yes: 2, no: 0, of: 2, open: false });
+    expect(link.proposal()).toBeNull();
+  });
 });

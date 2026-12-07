@@ -20,6 +20,8 @@ export interface PoliticsState {
   lastPop?: Record<number, number>;
   /** E10.4: decaying count of recent deaths and desertions per faction (approval term). */
   grief?: Record<number, number>;
+  /** E12.11: tick of the last leader change (succession, NPC Reckoning or coup) per faction: a new leader gets a grace period. */
+  lastChange?: Record<number, number>;
 }
 
 export type PoliticsEvent = {
@@ -47,7 +49,9 @@ const DAY = CLOCK.dayTicks;
 const NEUTRAL_PER_HEAD = 1;
 /** NPC Council coup: chance per hour (percent) when approval is below this. */
 const COUP_APPROVAL = 32;
-const COUP_PERCENT = 2;
+const COUP_PERCENT = 1;
+/** E12.11: after a leader change the faction runs on without an automatic Reckoning or NPC coup for this many days (a chronic low approval used to unseat a leader every day or two). */
+const GRACE_DAYS = 6;
 /** Below this approval, NPC members drift their loyalty to the strongest Council challenger (percent per hour each). */
 const DRIFT_APPROVAL = 40;
 const DRIFT_PERCENT = 6;
@@ -317,6 +321,8 @@ export function stepPolitics(views: KernelViews, tick: number, state: PoliticsSt
     updateGrief(state, slot, members.length);
     if (members.length === 0) continue;
 
+    const inGrace = tick - ((state.lastChange ??= {})[slot] ?? -Infinity) < GRACE_DAYS * DAY;
+
     // 1. Succession when the leader is dead, turned or gone from the faction.
     let leaderUid = views.facLeader[slot];
     if (!members.some((m) => m.uid === leaderUid)) {
@@ -324,6 +330,7 @@ export function stepPolitics(views: KernelViews, tick: number, state: PoliticsSt
       const nextUid = next ? next.uid : 0;
       views.facLeader[slot] = nextUid;
       events.push({ kind: 'succession', faction: slot, uid: nextUid, other: leaderUid });
+      state.lastChange![slot] = tick;
       leaderUid = nextUid;
     }
     const leader = members.find((m) => m.uid === leaderUid);
@@ -367,9 +374,9 @@ export function stepPolitics(views: KernelViews, tick: number, state: PoliticsSt
       const since = state.lowApprovalSince[slot];
       if (since === undefined) {
         state.lowApprovalSince[slot] = tick;
-      } else if (tick - since >= POLITICS.reckoningDays * DAY) {
+      } else if (tick - since >= POLITICS.reckoningDays * DAY && !inGrace) {
         const callers = members.filter((m) => councilEligible(state, slot, m, tick)).sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0));
-        if (callers[0]) events.push(...runReckoning(views, state, slot, members, callers[0], tick));
+        if (callers[0]) { events.push(...runReckoning(views, state, slot, members, callers[0], tick)); state.lastChange![slot] = tick; }
       }
     } else {
       delete state.lowApprovalSince[slot];
@@ -393,12 +400,14 @@ export function stepPolitics(views: KernelViews, tick: number, state: PoliticsSt
     }
 
     // 5. NPC Council members may attempt a coup when approval is very low (deterministic roll, one try per faction).
-    if (approval < COUP_APPROVAL) {
+    if (approval < COUP_APPROVAL && !inGrace) {
       const cands = members.filter((m) => !m.player && m.uid !== views.facLeader[slot]).sort((a, b) => a.uid - b.uid);
       for (const cand of cands) {
         if (hash2(tick, cand.uid) % 100 >= COUP_PERCENT) continue;
         if (!councilEligible(state, slot, cand, tick)) continue;
-        events.push(...coupWith(views, state, slot, members, cand, tick));
+        const coup = coupWith(views, state, slot, members, cand, tick);
+        events.push(...coup);
+        if (coup.length > 0) state.lastChange![slot] = tick;
         break;
       }
     }

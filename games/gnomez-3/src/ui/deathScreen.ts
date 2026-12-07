@@ -23,6 +23,8 @@ const CSS = `
 #gnomez-death li { background: rgba(255, 255, 255, 0.06); border-radius: 6px; padding: 8px 10px; font-size: 14px; line-height: 1.35; }
 #gnomez-death button { min-height: 48px; width: 100%; border: 0; border-radius: 8px; background: #f0c060; color: #1a1a10;
   font-size: 18px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+#gnomez-death .gd-row { display: flex; gap: 8px; }
+#gnomez-death button.gd-alt { flex: 1; background: #2f3724; color: #f0c060; border: 1px solid #f0c060; font-size: 16px; }
 `;
 
 function ensureStyle(): void {
@@ -45,7 +47,7 @@ function spawnLabel(life: LifeRecord): string {
 
 export function showDeathScreen(
   ui: HTMLElement,
-  opts: { life: LifeRecord; all: LifeRecord[]; risen: boolean; onContinue: () => void },
+  opts: { life: LifeRecord; all: LifeRecord[]; risen: boolean; onContinue: () => void; onWatch?: () => void; onChronicle?: () => void },
 ): DeathScreen {
   const { life, all, risen, onContinue } = opts;
   ensureStyle();
@@ -78,6 +80,30 @@ export function showDeathScreen(
     list.appendChild(li);
   }
   panel.appendChild(list);
+
+  if (opts.onChronicle || opts.onWatch) {
+    const row = el('div');
+    row.className = 'gd-row';
+    if (opts.onChronicle) {
+      const chr = el('button', 'Chronicle');
+      chr.type = 'button';
+      chr.className = 'gd-alt';
+      // The chronicle opens above this screen; this screen stays until the player picks a life.
+      chr.addEventListener('click', () => opts.onChronicle!());
+      row.appendChild(chr);
+    }
+    if (opts.onWatch) {
+      const watch = el('button', 'Watch the world');
+      watch.type = 'button';
+      watch.className = 'gd-alt';
+      watch.addEventListener('click', () => {
+        dispose();
+        opts.onWatch!();
+      });
+      row.appendChild(watch);
+    }
+    panel.appendChild(row);
+  }
 
   const btn = el('button', 'Choose another life');
   btn.type = 'button';

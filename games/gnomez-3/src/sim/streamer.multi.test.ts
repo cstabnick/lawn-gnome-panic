@@ -120,7 +120,8 @@ describe('multi-window streamer', () => {
     expect(() => deserializeChunkStore(bytes, a.sim.openWorld!.world, a.sim.density)).not.toThrow();
 
     const c = await createSession(2024, 'peninsula', REGIONS, { storeBytes: bytes, tickBase: 99 });
-    expect(c.tickBase).toBe(99);
+    expect(c.sim.readStats().tick).toBe(99); // E12: the kernel clock is the world tick
+    expect(c.tickBase).toBe(0);
     expect(c.streamer.residentChunks()).toEqual([]);
     expect(liveCount(c)).toBe(0);
     expect(await relocateSettled(c, acx, acy)).toBe('ok');

@@ -11,20 +11,25 @@ import { createResidencyRegistry, type SharedWorld } from '../sim/sharedWorld';
 export interface Session {
   sim: DeadGridSim;
   streamer: WindowStreamer;
-  /** World clock = kernel tick + tickBase (a resumed world, or a secondary window whose kernel started at tick 0). */
+  /** World clock = kernel tick + tickBase. */
   clock(): WorldClock;
   player: PlayerState | null;
   /** E11: store, source and residency shared by every window of this world. */
   shared: SharedWorld;
   /** Window id: 0 = the primary window; secondary windows get 1, 2, ... */
   id: number;
-  /** World tick = sim.readStats().tick + tickBase. */
+  /**
+   * World tick = sim.readStats().tick + tickBase. E12.7: the kernel clock is set to the world tick on resume and in new
+   * windows (sim.stream.setTick), so tickBase is 0 for a host session. It only matters for a guest, whose kernel never steps
+   * (its tickBase is the host's tick).
+   */
   tickBase: number;
 }
 
 /**
  * Secondary window (E11.2): a fresh, EMPTY kernel window over the parent's shared store and source. The streamer starts
- * parked: call session.streamer.relocate(cx0, cy0) to put it somewhere. Its kernel starts at tick 0; tickBase carries the world tick.
+ * parked: call session.streamer.relocate(cx0, cy0) to put it somewhere. E12.7: its kernel clock is set to the parent's
+ * world tick (sim.stream.setTick), so tickBase is 0.
  */
 export async function createWindowSession(parent: Session): Promise<Session> {
   const shared = parent.shared;
@@ -34,12 +39,13 @@ export async function createWindowSession(parent: Session): Promise<Session> {
   const ow = sim.openWorld;
   if (!ow) throw new Error('createWindowSession: the sim did not load an open world');
   sim.stream.clearWindow();
+  sim.stream.setTick(parent.sim.readStats().tick + parent.tickBase);
   const id = shared.nextWindowId ?? 1;
   shared.nextWindowId = id + 1;
   const streamer = new WindowStreamer({ sim, world: ow.world, source: shared.source, store: shared.store, density: sim.density, shared, id, parked: true });
   const session: Session = {
     sim, streamer, clock: () => tickClock(sim.readStats().tick + session.tickBase), player: null, shared, id,
-    tickBase: parent.sim.readStats().tick + parent.tickBase,
+    tickBase: 0,
   };
   return session;
 }
@@ -105,7 +111,10 @@ export async function createSession(
   }
   const streamer = new WindowStreamer({ sim, world, source, store, density: sim.density, shared, id: 0, parked: loaded });
   if (loaded) { sim.stream.clearWindow(); } // the world lives in the store: the caller relocates to where the player is
-  const session: Session = { sim, streamer, clock: () => tickClock(sim.readStats().tick + session.tickBase), player: null, shared, id: 0, tickBase: opts?.tickBase ?? 0 };
+  // E12.7: a resumed world starts its kernel clock at the saved world tick (opts.tickBase), so tickBase stays 0.
+  const startTick = opts?.tickBase ?? 0;
+  if (startTick > 0) sim.stream.setTick(startTick);
+  const session: Session = { sim, streamer, clock: () => tickClock(sim.readStats().tick + session.tickBase), player: null, shared, id: 0, tickBase: 0 };
   return session;
 }
 

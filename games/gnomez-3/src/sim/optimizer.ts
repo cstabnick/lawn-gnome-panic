@@ -1,4 +1,5 @@
-import { createSim, DeadGridSim, type GridSize, type SimParams, type SimStats } from './bridge';
+import { createSim, DEFAULT_PARAMS, DeadGridSim, type GridSize, type SimParams, type SimStats } from './bridge';
+import { TARGETS, rangeScore } from './targets';
 import { createSurrogateScorer, type SurrogateScorer } from './gpuSurrogate';
 import { createWorkerPool, getDefaultWorkerCount, type SimEvalJob, type SimEvalRunner } from './workerPool';
 
@@ -68,7 +69,7 @@ export const TUNABLE_PARAMS: TunableParamDef[] = [
   { key: 'initialAnimals', label: 'Init Animals', min: 200, max: 30000, step: 500, isInt: true },
 ];
 
-export type FitnessObjectiveId = 'balanced' | 'thriving' | 'republics' | 'chaotic' | 'custom';
+export type FitnessObjectiveId = 'balanced' | 'thriving' | 'republics' | 'chaotic' | 'custom' | 'gz3-targets';
 export type SearchStrategy = 'surrogate-evo' | 'adaptive-es' | 'lhs-random';
 
 export interface CustomWeights {
@@ -100,8 +101,30 @@ export const FITNESS_OBJECTIVES: { id: FitnessObjectiveId; label: string; desc: 
   { id: 'thriving', label: 'Thriving Civilization', desc: 'Maximizes human population, societies, farms & roads' },
   { id: 'republics', label: 'Utopian Republics', desc: 'Maximizes Republics, PD cooperation & territory' },
   { id: 'chaotic', label: 'Chaotic Survival', desc: 'Maximizes combat, disasters, zombies & narrow survival' },
+  { id: 'gz3-targets', label: 'GnomeZ 3 targets', desc: 'Population curves, factions and wars scored against the balance-lab target ranges (0..1000)' },
   { id: 'custom', label: 'Custom Weights', desc: 'User-defined multi-metric objective weights' },
 ];
+
+/**
+ * The fast proxy of the balance-lab targets (src/sim/targets.ts) for one finished run: only the final SimStats exist, so it scores
+ * humans / zombies / animals against the Play start counts, and the faction (settlement) and war counts, each 0..1, mean x 1000.
+ * The curve metric picked depends on how many days the run covered (day 2+: humans, 5+: zombies, 6+: animals).
+ */
+function gz3TargetsFitness(s: SimStats): number {
+  const range = (id: string): { min: number; max: number } => TARGETS.find((t) => t.id === id)!;
+  const parts: number[] = [];
+  const d = s.day;
+  const score = (id: string, v: number): number => rangeScore(v, range(id).min, range(id).max);
+  if (d >= 2) parts.push(score(d >= 10 ? 'humans.d10' : d >= 5 ? 'humans.d5' : 'humans.d2', s.humans / Math.max(1, DEFAULT_PARAMS.initialHumans)));
+  if (d >= 5) parts.push(score(d >= 30 ? 'zombies.d30' : d >= 10 ? 'zombies.d10' : 'zombies.d5', s.zombies / Math.max(1, DEFAULT_PARAMS.initialZombies)));
+  if (d >= 6) parts.push(score('animals.d6', s.animals / Math.max(1, DEFAULT_PARAMS.initialAnimals)));
+  if (d >= 5) parts.push(score(d >= 30 ? 'factions.d30' : d >= 10 ? 'factions.d10' : 'factions.d5', s.settlements));
+  // Wars should be occasional: one or two running at a time is fine.
+  parts.push(rangeScore(s.warsActive, 0, 2));
+  // A run too short for any curve still prefers living populations.
+  if (d < 2) parts.push(Math.min(1, (s.humans + s.zombies) / Math.max(1, DEFAULT_PARAMS.initialHumans + DEFAULT_PARAMS.initialZombies)));
+  return (parts.reduce((a, b) => a + b, 0) / parts.length) * 1000;
+}
 
 export function computeFitness(
   s: SimStats,
@@ -112,6 +135,8 @@ export function computeFitness(
   const pdCoopPct = pdTotal > 0 ? (s.pdCoops / pdTotal) * 100 : 50;
   const industry = s.indWater + s.indWorkshops + s.indClinics + s.indGenerators + s.indTowers + s.indRadios + s.indGreenhouses;
   const infra = s.roadsBuilt + s.farmsBuilt * 2 + s.terraforms * 3 + industry * 4 + s.caravansCompleted * 3;
+
+  if (objective === 'gz3-targets') return gz3TargetsFitness(s);
 
   if (objective === 'custom') {
     const w = customWeights ?? DEFAULT_CUSTOM_WEIGHTS;

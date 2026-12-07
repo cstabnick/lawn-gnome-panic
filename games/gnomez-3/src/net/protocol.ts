@@ -41,6 +41,8 @@ export const NETCFG = {
   seatTimeoutS: 20,
   /** Largest believable guest speed (m/s, vehicles included); poses farther than this per second are rejected. */
   maxSpeedMps: 60,
+  /** E12: lights (braziers, candles) are sent to a guest within this many metres. */
+  lightRadiusM: 400,
 } as const;
 
 // ---------------------------------------------------------------- shared records
@@ -92,6 +94,12 @@ export interface WorldAgent {
   x: number; z: number; vx: number; vz: number;
   hp: number; state: number; infection: number; faction: number; ctrl: number;
 }
+
+/** A brazier or candle somebody set down (E12: every player sees it, not only the one who placed it). */
+export interface LightWire { id: string; kind: 'brazier' | 'candle'; wx: number; wz: number; untilTick: number }
+
+/** A time-warp (or other) proposal the host put to the room (E12). */
+export interface GuestProposal { topic: string; label: string; yes: number; no: number; of: number }
 
 export interface VehicleWire {
   id: number; kind: VehicleKind;
@@ -177,9 +185,13 @@ export type GzMsg =
       vehicles: VehicleWire[];
       events: EventWire[];
       light: 0 | 1;
+      /** E12: active lights within NETCFG.lightRadiusM of the guest. */
+      lights?: LightWire[];
+      /** E12: the host's time-warp speed (1 normal, 0 paused, 5/15/40 warp). */
+      warp?: number;
     }
   | { t: 'res'; id: number; r: ActionResult }
-  | { t: 'votes'; topic: string; yes: number; no: number; of: number };
+  | { t: 'votes'; topic: string; yes: number; no: number; of: number; label?: string; open?: boolean };
 
 // ---------------------------------------------------------------- joining a room (client.ts)
 
@@ -230,6 +242,12 @@ export interface GuestLink {
   vehicles(): VehicleWire[];
   /** Latest `you`, or null before the first snapshot. */
   you(): YouWire | null;
+  /** E12: active lights near me from the latest snapshot. */
+  lights(): LightWire[];
+  /** E12: the host's time-warp speed (1 = normal). */
+  warp(): number;
+  /** E12: the proposal the host has open (a `votes` message with open: true), or null. Answer with vote(topic, yes). */
+  proposal(): GuestProposal | null;
   /** True when the host says my window is a light one. */
   light(): boolean;
   /** Events received since the last call. */

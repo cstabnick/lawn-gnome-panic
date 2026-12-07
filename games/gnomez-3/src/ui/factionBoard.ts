@@ -1,11 +1,12 @@
 // Faction board (E10.1): a notebook-style panel for leading a society. Desktop: side panel docked right (~420 px).
 // Phone (max-width 600px): full-screen sheet. One container (#gz3-board) appended to the shared #ui; #ui itself is
-// never restyled. A round "Fac" button toggles it, as does the F key; Escape closes. DOM is built with createElement
+// never restyled. A round "Fac" button toggles it, as does the G key (F boards and leaves vehicles); Escape closes. DOM is built with createElement
 // and textContent only. Pure helpers (approvalLabel, describeMask, policySummary, nextStepper) are exported for tests.
 import type { FactionPolicy } from '../game/types';
 import type { BoardHost, BoardView, MemberRow } from './societyHost';
 import { ARCHETYPES, LEVEL_NAMES, ORDER_LABELS, POLICY_SECTIONS } from '../game/society';
 import type { OrderSpec, PayItem, PolicySection } from '../game/society';
+import { PANEL_EVENT } from './talk';
 
 export interface FactionBoard {
   open(): void;
@@ -159,6 +160,13 @@ export function createFactionBoard(ui: HTMLElement, host: BoardHost, opts?: { on
   panel.append(head, body);
   root.append(style, fab, panel);
   ui.append(root);
+
+  // Panel coordination: opening the board closes the talk panel (and vice versa). The document attribute lets the
+  // achievement toast stack step aside from the board header.
+  const onPanel = (e: Event): void => {
+    if ((e as CustomEvent).detail === 'talk' && opened) close();
+  };
+  document.addEventListener(PANEL_EVENT, onPanel);
 
   const say = (msg: string): void => { toast = msg; render(); };
   const mkBtn = (label: string, fn: () => void, o?: { sel?: boolean; disabled?: boolean; cls?: string }): HTMLButtonElement => {
@@ -473,6 +481,8 @@ export function createFactionBoard(ui: HTMLElement, host: BoardHost, opts?: { on
     opened = true;
     panel.classList.add('fb-open');
     fab.classList.add('fb-on');
+    document.documentElement.dataset.gz3Board = 'open';
+    document.dispatchEvent(new CustomEvent(PANEL_EVENT, { detail: 'board' }));
     render();
     timer = setInterval(() => {
       // Skip the tick while the player is mid-interaction with a select.
@@ -487,6 +497,7 @@ export function createFactionBoard(ui: HTMLElement, host: BoardHost, opts?: { on
     confirm = null;
     panel.classList.remove('fb-open');
     fab.classList.remove('fb-on');
+    delete document.documentElement.dataset.gz3Board;
     if (timer) { clearInterval(timer); timer = null; }
     opts?.onClose?.();
   };
@@ -497,7 +508,7 @@ export function createFactionBoard(ui: HTMLElement, host: BoardHost, opts?: { on
   const onKey = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Escape' || e.key === 'Escape') { if (opened) close(); return; }
-    if ((e.code === 'KeyF' || e.key === 'f' || e.key === 'F') && !e.repeat && !isTypingTarget(e.target)) toggle();
+    if ((e.code === 'KeyG' || e.key === 'g' || e.key === 'G') && !e.repeat && !isTypingTarget(e.target)) toggle();
   };
   window.addEventListener('keydown', onKey);
 
@@ -508,6 +519,8 @@ export function createFactionBoard(ui: HTMLElement, host: BoardHost, opts?: { on
     dispose() {
       if (timer) { clearInterval(timer); timer = null; }
       window.removeEventListener('keydown', onKey);
+      document.removeEventListener(PANEL_EVENT, onPanel);
+      delete document.documentElement.dataset.gz3Board;
       root.remove();
       opened = false;
     },

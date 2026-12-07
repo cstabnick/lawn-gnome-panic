@@ -10,6 +10,7 @@ import {
   readPolicy, recruit, recruitCandidates, setPolicy, setSectionAuto, trustOf,
   type Candidate, type Offer, type PayItem, type PolicySection, type SocietyCtx, type SocietyState, type Wallet,
 } from '../game/society';
+import { createDelegateState, stepDelegates } from '../game/delegate';
 import { createPlayerPolitics, type PlayerPolitics } from '../game/politicsPlayer';
 import { RANK, scanRoster, type PoliticsEvent } from '../politics/politics';
 import { nameOfFaction, exportFactionNames, setFactionNames } from '../game/factionNames';
@@ -64,6 +65,12 @@ export function createSocietyAdapter(deps: AdapterDeps): SocietyAdapter {
   const fxState = createSiteEffectsState();
   let last = -1;
   let recruited = 0;
+  const delegateState = createDelegateState();
+  let rngSeed = 0x2f6e2b1;
+  const delegateRng = (): number => {
+    rngSeed = (Math.imul(rngSeed, 1664525) + 1013904223) >>> 0;
+    return rngSeed / 4294967296;
+  };
   let sitesHeld = 0;
   let nearestCache: { at: number; c: Candidate | null } = { at: -1, c: null };
   const orderSeen = new Map<number, number>(); // order slot -> last status we handled
@@ -143,6 +150,15 @@ export function createSocietyAdapter(deps: AdapterDeps): SocietyAdapter {
     if (f >= 0) last = f;
     guardRun(() => handleEvents(pol.step(v, tick)));
     if (f >= 0) guardRun(() => claimFinishedOrders(f));
+    guardRun(() => {
+      if (f < 0 || tick % 10 !== 0) return;
+      const c = { ...ctx(), tick };
+      for (const j of stepDelegates(c, f, delegateState, delegateRng, soc)) {
+        recruited++;
+        deps.say(`${nameOf(j.byUid)} recruited ${nameOf(j.uid)} for the society.`, 3500);
+        deps.ach.recruited(recruited);
+      }
+    });
     guardRun(() => {
       const fx = stepSiteEffects(fxState, deps.spawnCtx(), tick, f, deps.sites() as PlacedSite[]);
       if (fx.reveal) deps.onReveal?.();

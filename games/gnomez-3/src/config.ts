@@ -61,3 +61,8 @@ export const SOCIETY = {
   tribute: [5, 10, 15],
   orderDefaultTicks: 720,
 } as const;
+
+/** Delegated recruiting (E12.6, src/game/delegate.ts): officers of the player's faction recruit by themselves within its policy. */
+export const DELEGATE = {
+  everyTicks: 120, perDayMax: 4, radiusTiles: 14, foodCost: 2, trustNeeded: 45, chance: 0.35, trustBump: 8,
+} as const;

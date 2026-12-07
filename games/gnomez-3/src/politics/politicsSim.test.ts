@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_CFG, instantiate, setCfg, setLootTable } from '../sim/kernelTestUtil';
 import { createStreamKernel, type StreamExports } from '../sim/kernelStream';
 import { createPlayerPolitics } from '../game/politicsPlayer';
+import { foundFactionWith } from '../game/society';
 import { CLOCK, POLITICS } from '../config';
 import type { PoliticsEvent } from './politics';
 
@@ -10,6 +11,7 @@ const GRID = 512;
 const SEED = 4242;
 const CHUNK = POLITICS.approvalEveryTicks;
 const ST_TICK = 0;
+const ST_ACTIVE_AGENTS = 22;
 const MAX_FACTIONS = 32;
 
 describe('politics over a long headless run', () => {
@@ -21,8 +23,25 @@ describe('politics over a long headless run', () => {
     setLootTable(ex);
     ex.generateWorld(SEED, GRID, 0);
     const k = createStreamKernel(ex as unknown as StreamExports);
-    const politics = createPlayerPolitics({ foundRival: () => ({ ok: false, slot: -1 }) });
     const stats = new Int32Array(ex.memory.buffer, ex.getStatsPtr(), 64);
+    // A coup splits the faction the way play does (E12.11: the old stub never founded the rival, so coups repeated in one faction).
+    const politics = createPlayerPolitics({
+      foundRival: (spec) => {
+        const v = k.views;
+        const n = stats[ST_ACTIVE_AGENTS];
+        let idx = -1;
+        for (let i = 0; i < n; i++) if (v.agUid[i] === spec.leaderUid) { idx = i; break; }
+        if (idx < 0) return { ok: false, slot: -1 };
+        const r = foundFactionWith(
+          { views: v, kernel: k, originX: 0, originY: 0, tick: stats[ST_TICK], activeAgents: n },
+          {
+            leaderUid: spec.leaderUid, memberUids: [spec.leaderUid, ...spec.memberUids.filter((u) => u !== spec.leaderUid)],
+            x: Math.floor(v.agX[idx]), y: Math.floor(v.agY[idx]), stores: { mats: 2, food: 6, water: 6 }, hostileTo: spec.hostileTo,
+          },
+        );
+        return { ok: r.ok, slot: r.slot };
+      },
+    });
 
     const counts: Record<string, number> = {};
     const factions = new Set<number>();

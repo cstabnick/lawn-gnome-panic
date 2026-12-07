@@ -4,7 +4,7 @@ import type { AchievementDef } from './types';
 const STYLE_ID = 'la-toast-style';
 const CONTAINER_ID = 'la-toast-stack';
 
-const CSS = `
+export const TOAST_CSS = `
 #${CONTAINER_ID} {
   position: fixed;
   top: 16px;
@@ -90,13 +90,24 @@ const CSS = `
   .la-toast-title { font-size: 13px; }
   .la-toast-desc, .la-toast-rare { display: none; }
 }
+/* The faction board (gz3-board) sets html[data-gz3-board="open"] while it is open. Desktop: it is a 420 px panel docked
+   right, so the toasts stop short of it. Phone: it is full width, so the toasts sit below its header and close button. */
+html[data-gz3-board="open"] #${CONTAINER_ID} {
+  right: calc(420px + 16px);
+}
+@media (max-width: 600px) {
+  html[data-gz3-board="open"] #${CONTAINER_ID} {
+    top: calc(env(safe-area-inset-top, 0px) + 108px);
+    right: calc(env(safe-area-inset-right, 0px) + 8px);
+  }
+}
 `;
 
 function ensureContainer(ui: HTMLElement): HTMLElement {
   if (!document.getElementById(STYLE_ID)) {
     const style = document.createElement('style');
     style.id = STYLE_ID;
-    style.textContent = CSS;
+    style.textContent = TOAST_CSS;
     document.head.appendChild(style);
   }
   let stack = document.getElementById(CONTAINER_ID);

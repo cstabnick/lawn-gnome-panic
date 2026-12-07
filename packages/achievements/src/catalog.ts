@@ -2802,6 +2802,22 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     description: 'Leave a faction and found your own.',
     reward: { slot: 'back', prefabId: 'gz3-split-cloak', label: 'Split Cloak' },
   },
+  {
+    id: 'gz3-watcher',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Watcher',
+    description: 'Skip or watch 7 days in Watch mode.',
+    reward: { slot: 'neck', prefabId: 'gz3-watch-lens', label: "Watcher's Lens" },
+  },
+  {
+    id: 'gz3-long-view',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'The Long View',
+    description: 'Skip or watch 28 days in Watch mode.',
+    reward: { slot: 'hand', prefabId: 'gz3-long-spyglass', label: 'Long Spyglass', exclusive: true },
+  },
 ];
 
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));

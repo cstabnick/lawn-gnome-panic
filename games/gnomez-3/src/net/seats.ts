@@ -148,6 +148,18 @@ export function createSeatRuntime(env: SeatEnv): SeatRuntime {
     r.death.reset();
   };
 
+  /** A gnome lost in a window crossing: a death record like any other, so the guest's death screen shows. */
+  const lostGnome = (r: Rec, uid: number): void => {
+    const tick = env.tick();
+    const rec: LifeRecord = {
+      uid, name: gnomeName(uid), bornTick: r.bornTick > 0 ? r.bornTick : tick, diedTick: tick, cause: 'lost in the crossing', folk: 0,
+      rank: 0, notes: [], spawn: 'fresh', stats: { searched: 0, putDown: 0, daysLived: 0 },
+    };
+    push(r, { k: 'say', text: 'You lost your gnome in the crossing. Choose another life.' });
+    push(r, { k: 'died', rec, risen: false });
+    r.seat.alive = false;
+  };
+
   const fail = (message: string): ActionResult => ({ ok: false, message });
 
   const doSpawn = (r: Rec, a: Extract<Action, { k: 'spawn' }>): ActionResult => {
@@ -492,12 +504,12 @@ export function createSeatRuntime(env: SeatEnv): SeatRuntime {
           views.agInvFood[sl] = b.food; views.agInvWater[sl] = b.water; views.agInvGear[sl] = b.gear; views.agInvMeds[sl] = b.meds; views.agInvMats[sl] = b.mats;
           try { bindPlayer(views, uid); s.uid = uid; s.state.uid = uid; s.alive = true; } catch { s.uid = -1; s.state.uid = -1; s.alive = false; }
         } else { s.uid = -1; s.state.uid = -1; s.alive = false; }
-        if (!s.alive) push(r, { k: 'say', text: 'You lost your gnome in the crossing. Choose another life.' });
+        if (!s.alive) lostGnome(r, parcel.uid);
       } else {
         s.uid = -1;
         s.state.uid = -1;
         s.alive = false;
-        if (parcel.alive) push(r, { k: 'say', text: 'You lost your gnome in the crossing. Choose another life.' });
+        if (parcel.alive) lostGnome(r, parcel.uid);
       }
       r.jumpOkUntil = clock + JUMP_GRACE_MS;
       return s;

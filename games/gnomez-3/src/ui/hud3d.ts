@@ -32,7 +32,7 @@ const CSS = `
 #gz3-hud .gz3-card{position:absolute;top:2px;transform:translateX(-50%);font-size:12px;line-height:14px;}
 #gz3-hud .gz3-pointer{position:absolute;left:50%;top:0;width:2px;height:30px;margin-left:-1px;background:#ffd54a;}
 #gz3-hud .gz3-heading{font-size:13px;line-height:16px;margin-top:2px;}
-#gz3-hud .gz3-clock{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));text-align:right;white-space:nowrap;}
+#gz3-hud .gz3-clock{position:absolute;top:calc(72px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;}
 #gz3-hud .gz3-season{font-size:11px;font-weight:500;opacity:.9;}
 @media (max-width:420px){#gz3-hud .gz3-clock{font-size:12px;}}
 `;

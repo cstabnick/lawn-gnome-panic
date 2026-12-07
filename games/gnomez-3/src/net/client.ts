@@ -5,7 +5,7 @@ import { Interp } from '@lawn/mp/interp';
 import { unpackAgents } from './codec';
 import {
   GZ_GAME, GZ_PROTOCOL, NETCFG,
-  type Action, type ActionResult, type EventWire, type GuestLink, type GzMsg, type PlayerWire, type PoseWire,
+  type Action, type ActionResult, type EventWire, type GuestLink, type GuestProposal, type GzMsg, type LightWire, type PlayerWire, type PoseWire,
   type RoomJoin, type VehicleWire, type WorldAgent, type WorldInfo, type YouWire,
 } from './protocol';
 
@@ -65,6 +65,9 @@ export async function createGuestLink(join: RoomJoin, clock: () => number = () =
   let you: YouWire | null = null;
   let vehicles: VehicleWire[] = [];
   let lightWin = false;
+  let lights: LightWire[] = [];
+  let warp = 1;
+  let proposal: GuestProposal | null = null;
   let events: EventWire[] = [];
   let tickBase = 0;
   let tickAt = 0;
@@ -120,6 +123,8 @@ export async function createGuestLink(join: RoomJoin, clock: () => number = () =
     you = m.you;
     vehicles = m.vehicles;
     lightWin = m.light === 1;
+    lights = m.lights ?? [];
+    warp = typeof m.warp === 'number' ? m.warp : 1;
     if (m.events.length > 0) events.push(...m.events);
     tickBase = m.tick;
     tickAt = now;
@@ -157,10 +162,14 @@ export async function createGuestLink(join: RoomJoin, clock: () => number = () =
       world = d.w;
       tickBase = d.w.tick;
       tickAt = clock();
+      proposal = null;
       stopHi();
       if (status === 'waiting') setStatus('joined');
     } else if (d.t === 'snap') {
       onSnap(d, clock());
+    } else if (d.t === 'votes') {
+      if (d.open === true) proposal = { topic: d.topic, label: d.label ?? d.topic, yes: d.yes, no: d.no, of: d.of };
+      else if (proposal && proposal.topic === d.topic) proposal = null;
     } else if (d.t === 'res') {
       const p = pending.get(d.id);
       if (p) {
@@ -269,6 +278,9 @@ export async function createGuestLink(join: RoomJoin, clock: () => number = () =
     },
     vehicles: () => vehicles,
     you: () => you,
+    lights: () => lights,
+    warp: () => warp,
+    proposal: () => proposal,
     light: () => lightWin,
     takeEvents() {
       const e = events;

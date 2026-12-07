@@ -26,6 +26,8 @@ export interface Gz3Achievements {
   heldGreyGarden(): void;              // gz3-grey-garden
   goblinTruce(): void;                 // gz3-truce
   brokeAway(): void;                   // gz3-breakaway
+  /** Total world days the player has skipped or watched in Watch mode (E12: gz3-watcher at >= 7, gz3-long-view at >= 28). */
+  watched(totalDays: number): void;
 }
 
 /** The subset of the achievement tracker this module uses (the real one satisfies it). */
@@ -98,6 +100,10 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
     },
     brokeAway(): void {
       unlock('gz3-breakaway');
+    },
+    watched(totalDays: number): void {
+      if (totalDays >= 7) unlock('gz3-watcher');
+      if (totalDays >= 28) unlock('gz3-long-view');
     },
   };
 }

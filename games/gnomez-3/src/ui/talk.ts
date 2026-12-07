@@ -6,6 +6,9 @@ import { ARCHETYPES } from '../game/society';
 import { SOCIETY } from '../config';
 import { GREETINGS, GOBLIN_GREETINGS, REPLIES, GOBLIN_REPLIES, type ReplyEvent, type TrustBand } from './talkLines';
 
+/** Document-level event shared with the faction board: opening one panel closes the other. */
+export const PANEL_EVENT = 'gz3-panel';
+
 export interface TalkPanel {
   /** Opens the panel for the NPC with this uid (no-op if host.view(uid) is null). */
   open(uid: number): void;
@@ -135,6 +138,12 @@ export function createTalk(ui: HTMLElement, host: TalkHost, opts?: { onClose?: (
   cap.className = 'gz3-t-cap';
   root.append(style, card, nearBtn, cap);
   ui.append(root);
+
+  // Panel coordination (gz3-panel): when the faction board opens, this panel closes.
+  const onPanel = (e: Event): void => {
+    if ((e as CustomEvent).detail === 'board' && openUid !== null) closeNow();
+  };
+  document.addEventListener(PANEL_EVENT, onPanel);
 
   const fine = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer:fine)').matches;
 
@@ -273,6 +282,7 @@ export function createTalk(ui: HTMLElement, host: TalkHost, opts?: { onClose?: (
       say = greeting(v, salt);
       paintNear();
       paint();
+      document.dispatchEvent(new CustomEvent(PANEL_EVENT, { detail: 'talk' }));
     },
     close: closeNow,
     isOpen: () => openUid !== null,
@@ -285,6 +295,7 @@ export function createTalk(ui: HTMLElement, host: TalkHost, opts?: { onClose?: (
     dispose() {
       if (joinTimer) clearTimeout(joinTimer);
       window.removeEventListener('keydown', onKey);
+      document.removeEventListener(PANEL_EVENT, onPanel);
       root.remove();
     },
   };

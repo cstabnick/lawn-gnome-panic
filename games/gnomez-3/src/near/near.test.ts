@@ -271,3 +271,43 @@ describe('near tier bites', () => {
     expect(n).toBe(0);
   });
 });
+
+describe('near tier society members (E12.6)', () => {
+  function withSociety(v: KernelViews, n = 64): KernelViews {
+    const w = v as unknown as Record<string, unknown>;
+    w.agSocial = new Uint8Array(n);
+    w.agGroup = new Uint16Array(n).fill(0xffff);
+    w.order = new Uint8Array(n);
+    w.orders = new Uint8Array(64 * 16);
+    return v;
+  }
+
+  it('never promotes a member without an order, demotes one that was ctrl 1, and keeps one with an order', () => {
+    const v = withSociety(makeViews());
+    place(v, 0, 3001, KIND_HUMAN, 50, 0);
+    place(v, 1, 3002, KIND_HUMAN, 60, 0);
+    for (const i of [0, 1]) { v.agSocial[i] = 2; v.agGroup[i] = 0; }
+    // Member 1 has an active order (slot 1, status byte 2 = 1).
+    v.order[1] = 1;
+    v.orders[2] = 1;
+    const tier = createNearTier();
+    run(tier, 1, [player(1, 0, 0)], v);
+    expect(v.ctrl[0]).toBe(0);
+    expect(v.ctrl[1]).toBe(1);
+    // An unaffiliated agent still gets promoted; a promoted member that lost its order is handed back.
+    place(v, 2, 3003, KIND_HUMAN, 70, 0);
+    v.order[1] = 0;
+    run(tier, 1, [player(1, 0, 0)], v);
+    expect(v.ctrl[2]).toBe(1);
+    expect(v.ctrl[1]).toBe(0);
+  });
+
+  it('keepNear keeps an idle member promoted', () => {
+    const v = withSociety(makeViews());
+    place(v, 0, 3101, KIND_HUMAN, 50, 0);
+    v.agSocial[0] = 2; v.agGroup[0] = 0;
+    const tier = createNearTier();
+    run(tier, 1, [player(1, 0, 0)], v, { boxes: [], tileBlocked: () => false, keepNear: (u) => u === 3101 });
+    expect(v.ctrl[0]).toBe(1);
+  });
+});

@@ -125,12 +125,12 @@ describe('createVehicleStore', () => {
     expect(t.list()).toHaveLength(0);
   });
 
-  it('places roughly 40% of lots over 200 lots', () => {
+  it('places roughly 20% of lots over 200 lots', () => {
     const s = createVehicleStore();
     s.sync(lots(200), 0, 0, 9, []);
     const share = s.list().length / 200;
-    expect(share).toBeGreaterThanOrEqual(0.25);
-    expect(share).toBeLessThanOrEqual(0.55);
+    expect(share).toBeGreaterThanOrEqual(0.12);
+    expect(share).toBeLessThanOrEqual(0.3);
   });
 
   it('keeps every kind in the spawn list reachable', () => {

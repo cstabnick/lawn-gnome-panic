@@ -210,6 +210,12 @@ export interface NetHost {
   /** Votes on a topic: yes / no / total guests + host. The host's own vote is cast with castVote. */
   votes(topic: string): { yes: number; no: number; of: number };
   castVote(topic: string, yes: boolean): void;
+  /** E12: a brazier or candle was set down (by the host or a seat): every guest within NETCFG.lightRadiusM gets it in snapshots until untilTick. */
+  addLight(l: import('./protocol').LightWire): void;
+  /** E12: asks every guest a yes/no question (label shown to them). Resolves true when all guests voted yes, or there are no guests; false on any no, a guest leaving or timeout (default 15000 ms). */
+  propose(topic: string, label: string, timeoutMs?: number): Promise<boolean>;
+  /** E12: the host's current time-warp speed, carried in snapshots. */
+  setWarp(speed: number): void;
   dispose(): void;
 }
 

@@ -4,7 +4,7 @@ import type { NetHost, NetHostDeps } from './api';
 import { packAgents } from './codec';
 import {
   GZ_PROTOCOL, NETCFG,
-  type Action, type EventWire, type GzMsg, type PlayerWire, type PoseWire, type StanceCode, type VehicleWire,
+  type Action, type EventWire, type GzMsg, type LightWire, type PlayerWire, type PoseWire, type StanceCode, type VehicleWire,
 } from './protocol';
 
 /** Largest agents string we send in one snapshot (the whole snapshot should stay under about 64 KB). */
@@ -59,6 +59,44 @@ export function createNetHost(deps: NetHostDeps): NetHost {
   /** topic -> netId (guests and the host) -> yes. */
   const ballots = new Map<string, Map<number, boolean>>();
   let disposed = false;
+  /** E12: active lights (id -> light), pruned by tick, capped. */
+  const lights = new Map<string, LightWire>();
+  const MAX_LIGHTS = 64;
+  let warp = 1;
+  /** Open proposals: topic -> label, and the promise settlers. */
+  const openTopics = new Map<string, string>();
+  const pendingProps = new Map<string, { resolve: (ok: boolean) => void; timer: ReturnType<typeof setTimeout> }>();
+
+  function pruneLights(): void {
+    const t = deps.tick();
+    for (const [id, l] of lights) if (l.untilTick <= t) lights.delete(id);
+  }
+
+  function addLight(l: LightWire): void {
+    if (!l || typeof l.id !== 'string' || !Number.isFinite(l.wx) || !Number.isFinite(l.wz)) return;
+    pruneLights();
+    if (l.untilTick <= deps.tick()) return;
+    lights.delete(l.id);
+    lights.set(l.id, { id: l.id, kind: l.kind, wx: l.wx, wz: l.wz, untilTick: l.untilTick });
+    while (lights.size > MAX_LIGHTS) lights.delete(lights.keys().next().value as string);
+  }
+
+  function settle(topic: string, ok: boolean): void {
+    const p = pendingProps.get(topic);
+    if (!p) return;
+    clearTimeout(p.timer);
+    pendingProps.delete(topic);
+    openTopics.delete(topic);
+    sendVotes(topic);
+    p.resolve(ok);
+  }
+
+  function checkPending(topic: string): void {
+    if (!pendingProps.has(topic)) return;
+    const t = tally(topic);
+    if (t.no > 0) settle(topic, false);
+    else if (t.yes >= t.of) settle(topic, true);
+  }
 
   function tally(topic: string): { yes: number; no: number; of: number } {
     let yes = 0;
@@ -73,7 +111,10 @@ export function createNetHost(deps: NetHostDeps): NetHost {
 
   function sendVotes(topic: string): void {
     const t = tally(topic);
-    deps.client.send(null, { t: 'votes', topic, ...t });
+    const label = openTopics.get(topic);
+    deps.client.send(null, label !== undefined
+      ? { t: 'votes', topic, ...t, label, open: true }
+      : { t: 'votes', topic, ...t, open: false });
   }
 
   function setBallot(topic: string, id: number, yes: boolean): void {
@@ -82,6 +123,7 @@ export function createNetHost(deps: NetHostDeps): NetHost {
     if (b.get(id) === yes) return;
     b.set(id, yes);
     sendVotes(topic);
+    checkPending(topic);
   }
 
   function dropGuest(id: number): void {
@@ -89,6 +131,7 @@ export function createNetHost(deps: NetHostDeps): NetHost {
     if (!g) return;
     guests.delete(id);
     deps.manager.removePlayer(id);
+    for (const topic of [...pendingProps.keys()]) settle(topic, false);
     for (const [topic, b] of ballots) {
       if (b.delete(id)) sendVotes(topic);
       if (b.size === 0) ballots.delete(topic);
@@ -198,6 +241,15 @@ export function createNetHost(deps: NetHostDeps): NetHost {
       }
     }
     const events: EventWire[] = win.seats.takeEvents(g.id);
+    // A light a seat set down goes to the shared registry (everyone near it sees it), and stays in the placer's events.
+    for (const e of events) if (e.k === 'light') addLight({ id: e.id, kind: e.kind, wx: e.wx, wz: e.wz, untilTick: e.untilTick });
+    pruneLights();
+    const lp0 = pose ?? g.claimed;
+    const nearLights: LightWire[] = [];
+    if (lp0) {
+      const r2 = NETCFG.lightRadiusM * NETCFG.lightRadiusM;
+      for (const l of lights.values()) if ((l.wx - lp0.x) ** 2 + (l.wz - lp0.z) ** 2 <= r2) nearLights.push(l);
+    }
     if (kind !== g.lastKind) {
       g.lastKind = kind;
       events.push({ k: 'window', kind });
@@ -205,6 +257,8 @@ export function createNetHost(deps: NetHostDeps): NetHost {
     deps.client.send(g.id, {
       t: 'snap', n: ++g.n, at: now, tick: deps.tick(), you: win.seats.you(g.id),
       players, agents: agentsStr, nAgents, vehicles, events, light: kind === 'light' ? 1 : 0,
+      ...(nearLights.length > 0 ? { lights: nearLights } : {}),
+      ...(warp !== 1 ? { warp } : {}),
     });
   }
 
@@ -234,8 +288,23 @@ export function createNetHost(deps: NetHostDeps): NetHost {
       if (topic.length === 0) return;
       setBallot(topic.slice(0, MAX_TOPIC), deps.localId, yes);
     },
+    addLight,
+    propose(topic, label, timeoutMs = 15_000) {
+      const key = topic.slice(0, MAX_TOPIC);
+      if (pendingProps.has(key)) settle(key, false);
+      ballots.delete(key);
+      if (guests.size === 0) return Promise.resolve(true);
+      return new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => settle(key, false), timeoutMs);
+        pendingProps.set(key, { resolve, timer });
+        openTopics.set(key, label);
+        setBallot(key, deps.localId, true);
+      });
+    },
+    setWarp(speed) { warp = Number.isFinite(speed) && speed >= 0 ? speed : 1; },
     dispose() {
       disposed = true;
+      for (const topic of [...pendingProps.keys()]) settle(topic, false);
     },
   };
 }

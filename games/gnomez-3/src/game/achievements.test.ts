@@ -109,6 +109,22 @@ describe('gnomez-3 achievements', () => {
     expect(ids).toEqual(['gz3-reckoning', 'gz3-coup', 'gz3-grey-garden', 'gz3-truce', 'gz3-breakaway']);
   });
 
+  it('unlocks watcher at 7 watched days and the long view at 28, once each', () => {
+    const { ids, tracker } = fake();
+    const a = createGz3Achievements(ui, tracker);
+    a.watched(0);
+    a.watched(6);
+    expect(ids).toEqual([]);
+    a.watched(7);
+    a.watched(12);
+    expect(ids).toEqual(['gz3-watcher']);
+    a.watched(27);
+    expect(ids).toEqual(['gz3-watcher']);
+    a.watched(28);
+    a.watched(40);
+    expect(ids).toEqual(['gz3-watcher', 'gz3-long-view']);
+  });
+
   it('unlocks keys at one site and landlord at three', () => {
     const { ids, tracker } = fake();
     const a = createGz3Achievements(ui, tracker);

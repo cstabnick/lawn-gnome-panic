@@ -270,7 +270,10 @@ describe('death, bites, window changes', () => {
     const gone = other.attach({ ...parcel, netId: 3, uid: 12345, body: undefined });
     expect(gone.alive).toBe(false);
     expect(gone.uid).toBe(-1);
-    expect(other.takeEvents(3).some((e) => e.k === 'say')).toBe(true);
+    const lostEvents = other.takeEvents(3);
+    expect(lostEvents.some((e) => e.k === 'say')).toBe(true);
+    const died = lostEvents.find((e) => e.k === 'died');
+    expect(died).toMatchObject({ k: 'died', risen: false, rec: { uid: 12345, cause: 'lost in the crossing', spawn: 'fresh', folk: 0, rank: 0 } });
     // The gnome stayed behind in another kernel but its body state was kept: a new body takes over at the same spot.
     const body = { hp: 77, hunger: 55, thirst: 44, energy: 33, infection: 0, serum: 0, food: 3, water: 2, gear: 1, meds: 0, mats: 4 };
     const moved = other.attach({ ...parcel, netId: 4, uid: 54321, body });

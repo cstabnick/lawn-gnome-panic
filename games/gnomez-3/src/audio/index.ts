@@ -5,6 +5,7 @@
 import { getAudioContext } from '@lawn/music';
 import type { SiteId } from '../game/types';
 import { bedFor } from './bed';
+import { createEngine, type Engine } from './engine';
 import { EVENT_SOUNDS, type EventSound } from './eventSfx';
 import { renderEvent } from './eventSynth';
 import { createMusic, type Music } from './music';
@@ -74,6 +75,7 @@ export function createAudio(opts: { seed?: number; onRumour?: (site: SiteId, qua
   let heartTimer = 0;
   let radioId = 0;
   let radioApplied = false;
+  let engine: Engine | null = null;
 
   const music: Music = createMusic({ seed: opts.seed ?? 1, now: () => clock });
   music.applySettings(settings);
@@ -256,6 +258,10 @@ export function createAudio(opts: { seed?: number; onRumour?: (site: SiteId, qua
           heartTimer -= dt;
           if (heartTimer <= 0) { heartbeat(); heartTimer = heartInterval(state.tension); }
         } else heartTimer = 0;
+        // The vehicle engine: created on the first driving frame, fed every frame, silent when muted.
+        const engineLevel = settings.muted ? 0 : (state.engine ?? 0);
+        if (engineLevel > 0 && !engine) engine = createEngine(graph.ctx, graph.sfx);
+        engine?.update(engineLevel, dt);
       }
       if (acc < CONTROL_EVERY) return;
       acc = 0;
@@ -326,6 +332,8 @@ export function createAudio(opts: { seed?: number; onRumour?: (site: SiteId, qua
       if (listening) for (const type of gestures) window.removeEventListener(type, unlock, { capture: true });
       for (const src of live.values()) { try { src.stop(); } catch { /* ended */ } }
       live.clear();
+      engine?.dispose();
+      engine = null;
       radio.dispose();
       if (graph) {
         for (const s of graph.sources) { try { s.stop(); } catch { /* ended */ } }

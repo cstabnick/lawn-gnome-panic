@@ -474,4 +474,39 @@ export const GNOMEZ3_ITEMS: PrefabDef[] = [
       { s: 'ball', d: [0.018], at: [0, 0.35, 0.02], c: 'brass', seg: 6 },
     ],
   },
+  {
+    id: 'gz3-watch-lens', name: 'Watcher\'s Lens', category: 'trinket', uses: ['wear-neck'],
+    tags: ['watch', 'watcher', 'lens', 'glass', 'cord', 'neck', 'reward', 'night'], emoji: [],
+    about: 'A brass rim with a round lens, hung on a leather cord. Plain colours.',
+    examine: [
+      'A round brass rim with a thick lens set in it, hung on a leather cord so it rests against the chest.',
+      'Saying: a gnome who watches the world go by is still a gnome in it, only further from the bad bits.',
+      'Tip: look through it at dusk, when the Yard is quiet, and count the lights that come on.',
+      'Joke: it makes everything look far away, which is the one thing a gnome has always wanted from a neighbour.',
+      'The rim is scratched with small tallies, one for each long hour spent looking and not touching anything.',
+    ],
+    parts: [
+      { s: 'ring', d: [0.14, 0.006], at: [0, 0.01, -0.02], rot: [90, 0, 0], c: 'leather', seg: 12 },
+      { s: 'ring', d: [0.04, 0.008], at: [0, 0.12, 0.04], c: 'brass', seg: 12 },
+      { s: 'ball', d: [0.03], at: [0, 0.12, 0.045], c: 'steel', seg: 8 },
+    ],
+  },
+  {
+    id: 'gz3-long-spyglass', name: 'Long Spyglass', category: 'tool', uses: ['hold'], grip: [0, 0.05, 0],
+    tags: ['spyglass', 'telescope', 'long', 'view', 'brass', 'hand', 'reward', 'horizon'], emoji: [],
+    about: 'A short brass spyglass with a leather grip and a steel bell at the far end. Plain colours.',
+    examine: [
+      'A brass spyglass that folds out to three lengths, with a leather grip worn dark by a hand that held it a long time.',
+      'Saying: the far road is the same road as the near one, only slower to arrive.',
+      'Tip: hold it up at dawn. The Fence line shows before the Yard does, and that is the best news a gnome gets all day.',
+      'Joke: it has never once shown a gnome what he wanted to see, but it always shows him what is coming.',
+      'Scratched inside the bell is a count of weeks, and the last one has been crossed out, then started again.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.014, 0.014, 0.07], at: [0, 0.035, 0], c: 'leather', seg: 8 },
+      { s: 'cyl', d: [0.011, 0.011, 0.14], at: [0, 0.14, 0], c: 'brass', seg: 8 },
+      { s: 'cyl', d: [0.02, 0.02, 0.1], at: [0, 0.27, 0], c: 'steel', seg: 8 },
+      { s: 'ring', d: [0.02, 0.006], at: [0, 0.33, 0], rot: [90, 0, 0], c: 'brass', seg: 8 },
+    ],
+  },
 ];

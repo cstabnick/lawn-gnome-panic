@@ -33,7 +33,7 @@ import type { KernelViews } from '../sim/kernelStream';
 import type { Lot } from '../world/types';
 import { createAgentsView } from '../view/agents';
 import { createBuildings } from '../view/buildings';
-import { createChaseCamera } from '../view/camera';
+import { createChaseCamera, CHASE } from '../view/camera';
 import { createNature } from '../view/nature';
 import { createSky } from '../view/sky';
 import { createLights, lanternSpots } from '../view/lights';
@@ -43,6 +43,12 @@ import { createAudio } from '../audio';
 import { createDirector, scanHorde } from '../audio/director';
 import type { BiomeId } from '../audio/types';
 import { createTerrain } from '../view/terrainMesh';
+import { createVehicleStore, makeVehicle, burn, crash, engineNoise, VEHICLE_SPECS, type Vehicle, type VehicleKind } from '../game/vehicles';
+import { createChassis, stepChassis, type Chassis, type DriveWorld } from '../game/drive';
+import { createGroundProbe } from '../game/groundProbe';
+import { dismount, findMountable, interact, mountPrompt, seatWorld } from '../game/mount';
+import { createVehiclesView } from '../view/vehicles';
+import { createDriveHud } from '../ui/driveHud';
 import { createSession, sessionOrigin, startScene } from './session';
 import { createSnapper } from './snaps';
 
@@ -57,6 +63,9 @@ declare global {
       startLife: (kind: SpawnKind, difficulty?: Difficulty, takeOverUid?: number) => boolean;
       holdAttack: (on: boolean) => void; killPlayer: () => void; giveItem: (item: ItemId, n: number) => number; teleport: (sceneX: number, sceneZ: number) => void;
       nearestSearchSpot: () => (SearchSpot & { sceneX: number; sceneZ: number }) | null;
+      vehicles: () => Vehicle[]; driving: () => Vehicle | null;
+      /** Test helper: a running vehicle `ahead` metres in front of the player (full tank unless fuel given). */
+      spawnVehicle: (kind: VehicleKind, ahead?: number, o?: { wreck?: boolean; fuel?: number }) => Vehicle;
     };
   }
 }
@@ -137,6 +146,12 @@ export async function startPlay(): Promise<void> {
   const near = createNearTier();
   const input = createInput(renderer.domElement, ui);
   const hud = createHud(ui);
+  const driveHud = createDriveHud(ui);
+  const vehicleStore = createVehicleStore();
+  const vehiclesView = createVehiclesView(scene, heightAt);
+  const groundProbe = createGroundProbe(heightAt);
+  const CHASE_FOOT_DISTANCE = CHASE.distance;
+  let driving: { v: Vehicle; ch: Chassis } | null = null;
   const ground = {
     heightAt,
     slopeAt: (x: number, z: number): number => Math.hypot(heightAt(x + 0.5, z) - heightAt(x - 0.5, z), heightAt(x, z + 0.5) - heightAt(x, z - 0.5)),
@@ -170,6 +185,7 @@ export async function startPlay(): Promise<void> {
   };
 
   let lots: Lot[] = [];
+  let vehicleLots: Lot[] | null = null;
   let lotsAt = -Infinity;
   let lotsOrigin = '';
   let acc = 0;
@@ -246,7 +262,9 @@ export async function startPlay(): Promise<void> {
       const r = useItem(inv, item, useCtx());
       if (r.ok) {
         if (item === 'brazier' || item === 'candle') {
-          const wx = origin.x * 2 + player.pos.x, wz = origin.y * 2 + player.pos.z;
+          // A brazier is set down ahead of the player, not under their feet.
+          const ahead = item === 'brazier' ? 1.6 : 0;
+          const wx = origin.x * 2 + player.pos.x + Math.sin(player.yaw) * ahead, wz = origin.y * 2 + player.pos.z + Math.cos(player.yaw) * ahead;
           lights.add({ id: `${item}:${Math.round(wx)},${Math.round(wz)}`, kind: item, wx, wz, untilTick: nowTick() + FIELD_BURN_TICKS });
           audio.event(item);
         } else if (item === 'torch' || item === 'sourgrass') audio.event('torch');
@@ -367,6 +385,7 @@ export async function startPlay(): Promise<void> {
     };
     recordLife(rec);
     const uid = cur.uid;
+    exitVehicle(true);
     const wasInfected = needs.infection > 0;
     // The kernel does not turn a hp 0 gnome into a corpse by itself (it healed ours back to life): do it here.
     if (slot >= 0 && views.agKind[slot] === 1) { views.agHp[slot] = 0; views.agKind[slot] = 0; }
@@ -393,12 +412,78 @@ export async function startPlay(): Promise<void> {
     syncCarried();
   };
 
+  // ---- Driving (E8): GTA Casual chassis, vehicles found as wrecks, repaired with mats and run on Black Dew ----
+  const driveWorld = (): DriveWorld => ({ heightAt, boxes: buildings.colliders(), tileBlocked, probe: groundProbe });
+  const startDriving = (v: Vehicle): void => {
+    driving = { v, ch: createChassis(v, driveWorld()) };
+    input.setMode('drive');
+    CHASE.distance = Math.max(CHASE_FOOT_DISTANCE, 3 + VEHICLE_SPECS[v.kind].radius * 3);
+    chaseCam = createChaseCamera(camera); // re-initialises behind the vehicle
+    model.object.visible = !VEHICLE_SPECS[v.kind].closed;
+    searching = false;
+  };
+  /** Get out (or, forced, drop out wherever it is: death). Refuses above 6 m/s or with no clear spot. */
+  const exitVehicle = (force = false): boolean => {
+    if (!driving) return true;
+    const { v } = driving;
+    if (!force) {
+      if (Math.abs(v.speed) > 6) { prompts.say('Too fast to get out.', 1200); return false; }
+      if (!dismount(v, player, buildings.colliders(), tileBlocked, heightAt)) { prompts.say('No room to get out.', 1200); return false; }
+    } else { v.driver = -1; player.inVehicle = -1; }
+    v.speed = 0;
+    driving = null;
+    CHASE.distance = CHASE_FOOT_DISTANCE;
+    chaseCam = createChaseCamera(camera);
+    model.object.visible = state === 'alive';
+    if (state === 'alive') input.setMode('foot');
+    return true;
+  };
+  const tryBoard = (): void => {
+    const v = findMountable(vehicleStore, player);
+    if (!v) return;
+    const r = interact(v, player, inv, invCtx());
+    prompts.say(r.message, 1800);
+    syncCarried();
+    if (r.kind === 'mounted') startDriving(v);
+  };
+  const driveFrame = (inp: ReturnType<typeof input.frame>, dt: number, views: KernelViews): void => {
+    if (!driving) return;
+    const { v, ch } = driving;
+    if (inp.enterExit || inp.board) { if (exitVehicle()) return; }
+    const dead = v.fuel <= 0 || v.wreck;
+    const throttle = dead ? 0 : inp.throttle;
+    const ev = stepChassis(v, ch, {
+      steer: inp.steer, throttle, brake: inp.brake, handbrake: inp.handbrake ? 1 : 0,
+      source: inp.source === 'gamepad' ? 'gamepad' : 'keyboard',
+    }, dt, driveWorld());
+    if (ev.impact > 0) {
+      const lost = crash(v, ev.impact);
+      if (ev.impact > 6) { audio.event('hit'); }
+      if (lost > 0 && v.wreck) prompts.say('The engine is wrecked.', 2000);
+    }
+    if (burn(v, dt, throttle)) prompts.say('Out of Black Dew.', 2500);
+    engineNoise(v, views, dt);
+    const seat = seatWorld(v);
+    player.pos.x = seat.x; player.pos.y = seat.y; player.pos.z = seat.z;
+    player.yaw = v.yaw;
+    player.vel.x = Math.sin(v.yaw) * v.speed; player.vel.z = Math.cos(v.yaw) * v.speed;
+    player.speed = Math.abs(v.speed);
+  };
+
   const nearestSpot = (radius = 1.5): SearchSpot | null =>
     findSearchSpot(lots, player.pos.x / 2, player.pos.z / 2, radius); // streamer lots are window-local tiles, not world tiles
 
   // Life actions of one frame: search, drink, fight, death.
   const lifeFrame = (inp: ReturnType<typeof input.frame>, dt: number, now: number, views: KernelViews): void => {
     if (state !== 'alive' || !cur) return;
+    if (driving) {
+      prompts.setHint(null);
+      prompts.setProgress(null);
+      searching = false;
+      const info = death.check(views, player.uid);
+      if (info) die(info);
+      return;
+    }
     const ctx = { views, uid: player.uid };
     const spot = nearestSpot();
     const moving = player.speed > 1;
@@ -432,7 +517,10 @@ export async function startPlay(): Promise<void> {
     if (s.progress > 0) prompts.setHint('Searching...');
     else if (spot) prompts.setHint(`${coarse ? 'Tap Use' : 'Hold E'} to search the ${spot.room}`);
     else if (waterNear()) prompts.setHint(coarse ? 'Tap Use to drink' : 'Press E to drink');
-    else prompts.setHint(null);
+    else {
+      const mv = findMountable(vehicleStore, player);
+      prompts.setHint(mv ? mountPrompt(mv, inv, ctx, coarse) : null);
+    }
 
     if (inp.attack || testHold.attack) {
       const weapon = count(inv, 'gear', ctx) > 0 ? 'tool' : 'fist';
@@ -462,9 +550,12 @@ export async function startPlay(): Promise<void> {
 
     const inp = input.frame();
 
-    // Walk: weighted movement, then collisions, then the kernel sees where we are.
+    // Walk: weighted movement, then collisions, then the kernel sees where we are. Driving replaces it (E8).
     guard('move', () => {
       if (state !== 'alive') return;
+      if (driving) { driveFrame(inp, dt, views); return; }
+      if (inp.enterExit || inp.board) tryBoard();
+      if (driving) return;
       stepMove(player, inp, dt, ground, camYaw);
       resolve(player, buildings.colliders(), tileBlocked);
     });
@@ -497,6 +588,7 @@ export async function startPlay(): Promise<void> {
       if (res === 'shifted') {
         const o = sessionOrigin(session);
         player.pos.x += (origin.x - o.x) * 2; player.pos.z += (origin.y - o.y) * 2;
+        vehicleStore.rebase((origin.x - o.x) * 2, (origin.y - o.y) * 2);
         origin = o;
         lotsAt = -Infinity;
         near.flush(sim.stream.views);
@@ -514,6 +606,10 @@ export async function startPlay(): Promise<void> {
       }
     });
     guard('buildings', () => buildings.update(center, lots, origin.x, origin.y));
+    guard('vehicles', () => {
+      if (lots.length && lots !== vehicleLots) { vehicleLots = lots; vehicleStore.sync(lots, origin.x, origin.y, seed, buildings.colliders()); }
+      vehiclesView.update(vehicleStore.list(), { x: player.pos.x, z: player.pos.z }, 400, dt);
+    });
     guard('nature', () => nature.update(center, views, origin.x, origin.y));
 
     // Near tier: agents around us are steered at 30 Hz.
@@ -540,6 +636,11 @@ export async function startPlay(): Promise<void> {
       gPose.velocity.set(player.vel.x, 0, player.vel.z);
       gPose.facing = player.yaw;
       model.update(gPose, dt);
+      if (driving) {
+        model.object.position.y -= 0.22; // seated: the legs sink into the seat
+        model.object.scale.y = 1;
+        return;
+      }
       const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
       const slope = (heightAt(player.pos.x + fx * 0.6, player.pos.z + fz * 0.6) - heightAt(player.pos.x, player.pos.z)) / 0.6;
       loco.update({ speed: player.speed, load01: Math.min(1, player.loadKg / MOVE.loadKgMax), slope, turnRate: player.turnRate, groundY: heightAt(player.pos.x, player.pos.z) }, dt);
@@ -566,6 +667,7 @@ export async function startPlay(): Promise<void> {
     guard('hud', () => {
       if (now - needsAt > 250 && player.uid >= 0) { needs = readNeeds(views, player.uid); needsAt = now; }
       hud.update(needs, session.clock(), camYaw);
+      driveHud.update(driving ? { name: VEHICLE_SPECS[driving.v.kind].name, speed: driving.v.speed, fuel: driving.v.fuel, hp: driving.v.hp } : null);
     });
     guard('sky', () => {
       const clock0 = session.clock();
@@ -590,7 +692,7 @@ export async function startPlay(): Promise<void> {
         if (clock.hour >= 20 && lastHour >= 0 && lastHour < 20) audio.event('dusk');
         if (clock.hour >= 6 && clock.hour < 7 && lastHour >= 0 && lastHour < 6) audio.event('dawn');
         lastHour = clock.hour;
-        if (state === 'alive' && player.speed > 1) {
+        if (state === 'alive' && player.speed > 1 && !driving) {
           stepAcc += player.speed * dt;
           if (stepAcc > 1.8) { stepAcc = 0; audio.event('step', playerNoiseRadius(player)); }
         }
@@ -637,6 +739,14 @@ export async function startPlay(): Promise<void> {
       const v = sim.stream.views; const sl = playerSlot(v, player.uid);
       if (sl >= 0) { v.agX[sl] = sx / 2; v.agY[sl] = sz / 2; }
     },
+    vehicles: () => vehicleStore.list(),
+    driving: () => driving?.v ?? null,
+    spawnVehicle: (kind, ahead = 4, o = {}) => {
+      const x = player.pos.x + Math.sin(player.yaw) * ahead, z = player.pos.z + Math.cos(player.yaw) * ahead;
+      const v = makeVehicle(1_000_000_000 + vehicleStore.list().length, kind, x, z, player.yaw + Math.PI / 2, { wreck: o.wreck, fuel: o.fuel ?? 1, y: heightAt(x, z) });
+      vehicleStore.add(v);
+      return v;
+    },
     nearestSearchSpot: () => {
       const sp = nearestSpot(40);
       return sp ? { ...sp, sceneX: (sp.tileX + 0.5) * 2, sceneZ: (sp.tileY + 0.5) * 2 } : null;
@@ -661,6 +771,8 @@ export async function startPlay(): Promise<void> {
     removeEventListener('resize', resize);
     input.dispose();
     hud.dispose();
+    driveHud.dispose();
+    vehiclesView.dispose();
     audio.dispose();
     lights.dispose();
     panel.dispose();

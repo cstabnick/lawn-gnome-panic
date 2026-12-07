@@ -58,6 +58,22 @@ export function touchStick(dx: number, dy: number, radiusPx: number, deadzone: n
 type Latch = 'use' | 'map' | 'board' | 'enterExit' | 'jumpVault';
 const LATCH_KEYS: Record<string, Latch> = { KeyE: 'use', KeyM: 'map', KeyB: 'board', KeyF: 'enterExit', Space: 'jumpVault' };
 const PREVENT_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const TRIGGER_DEAD = 0.05;            // analog triggers (LT/RT) below this read as released
+
+/**
+ * Drive-mode keyboard: A/D or arrows steer (+1 right), W/Up throttle, S/Down brake, Space holds the handbrake.
+ * Steer is -1..1; throttle, brake and handbrake are 0/1 and 0/1 flags from the held keys only.
+ */
+export function driveKeys(keys: ReadonlySet<string>): { steer: number; throttle: number; brake: number; handbrake: boolean } {
+  const has = (...codes: string[]): boolean => codes.some((c) => keys.has(c));
+  const steer = (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0);
+  return {
+    steer,
+    throttle: has('KeyW', 'ArrowUp') ? 1 : 0,
+    brake: has('KeyS', 'ArrowDown') ? 1 : 0,
+    handbrake: has('Space'),
+  };
+}
 
 export function createInput(host: HTMLElement, ui: HTMLElement): {
   frame(): InputFrame;
@@ -79,6 +95,8 @@ export function createInput(host: HTMLElement, ui: HTMLElement): {
   // Touch.
   let touchSeen = false;
   let touchSprint = false, touchAttack = false, touchAim = false;
+  // Drive-mode touch holds (the driving layout only).
+  let touchSteerL = false, touchSteerR = false, touchGas = false, touchBrake = false, touchHand = false;
   let stickId = -1, stickCx = 0, stickCy = 0, stickDx = 0, stickDy = 0;
   let lookId = -1, lookLastX = 0, lookLastY = 0;
 
@@ -146,10 +164,35 @@ export function createInput(host: HTMLElement, ui: HTMLElement): {
   mkBtn('Map', sized(48) + `right:calc(8px + ${SAFE_R});top:calc(36% + 0px);`, () => { latch.map = true; });
   mkBtn('Board', sized(48) + `right:calc(8px + ${SAFE_R});top:calc(36% + 56px);`, () => { latch.board = true; });
   mkBtn('Enter', sized(48) + `right:calc(8px + ${SAFE_R});top:calc(36% + 112px);`, () => { latch.enterExit = true; });
+  const footBtns: HTMLElement[] = Array.from(container.querySelectorAll<HTMLElement>('button'));
+
+  // Driving layout: steer pair bottom-left, Gas/Brake/Hand bottom-right, Exit where Enter sits.
+  const [steerLDown, steerLUp] = holdOf((v) => { touchSteerL = v; });
+  const [steerRDown, steerRUp] = holdOf((v) => { touchSteerR = v; });
+  const [gasDown, gasUp] = holdOf((v) => { touchGas = v; });
+  const [brakeDown, brakeUp] = holdOf((v) => { touchBrake = v; });
+  const [handDown, handUp] = holdOf((v) => { touchHand = v; });
+  const driveBtns: HTMLElement[] = [
+    mkBtn('<', sized(64) + `left:calc(16px + ${SAFE_L});bottom:calc(24px + ${SAFE_B});`, steerLDown, steerLUp),
+    mkBtn('>', sized(64) + `left:calc(96px + ${SAFE_L});bottom:calc(24px + ${SAFE_B});`, steerRDown, steerRUp),
+    mkBtn('Gas', sized(80) + `right:calc(16px + ${SAFE_R});bottom:calc(24px + ${SAFE_B});`, gasDown, gasUp),
+    mkBtn('Brake', sized(64) + `right:calc(104px + ${SAFE_R});bottom:calc(24px + ${SAFE_B});`, brakeDown, brakeUp),
+    mkBtn('Hand', sized(56) + `right:calc(16px + ${SAFE_R});bottom:calc(112px + ${SAFE_B});`, handDown, handUp),
+    mkBtn('Exit', sized(48) + `right:calc(8px + ${SAFE_R});top:calc(36% + 112px);`, () => { latch.enterExit = true; }),
+  ];
   ui.appendChild(container);
+
+  const setShown = (els: HTMLElement[], on: boolean): void => {
+    for (const el of els) el.style.display = on ? 'flex' : 'none';
+  };
+  const applyLayout = (): void => {
+    setShown(footBtns, mode === 'foot');
+    setShown(driveBtns, mode === 'drive');
+  };
 
   const applyVisibility = (): void => {
     container.style.display = mode !== 'menu' && (touchSeen || coarse()) ? '' : 'none';
+    applyLayout();
   };
   applyVisibility();
 
@@ -175,8 +218,9 @@ export function createInput(host: HTMLElement, ui: HTMLElement): {
     keys.add(e.code);
     if (e.repeat) return;
     const l = LATCH_KEYS[e.code];
-    if (l) latch[l] = true;
-    if (e.code === 'KeyC') crouchOn = !crouchOn;
+    // Space is the handbrake while driving (held, read from keys), not a vault.
+    if (l && !(mode === 'drive' && l === 'jumpVault')) latch[l] = true;
+    if (e.code === 'KeyC' && mode !== 'drive') crouchOn = !crouchOn;
   };
   const onKeyUp = (e: KeyboardEvent): void => { keys.delete(e.code); };
 
@@ -220,7 +264,7 @@ export function createInput(host: HTMLElement, ui: HTMLElement): {
     if (!isTouch(e)) return;
     markTouch();
     if (e.clientX < win.innerWidth / 2) {
-      if (stickId !== -1) return;
+      if (mode === 'drive' || stickId !== -1) return;   // driving uses the buttons, not the floating stick
       stickId = e.pointerId; stickCx = e.clientX; stickCy = e.clientY; stickDx = 0; stickDy = 0;
       showStick(true);
     } else if (lookId === -1) {
@@ -277,10 +321,15 @@ export function createInput(host: HTMLElement, ui: HTMLElement): {
     const padNow = Array.from({ length: 12 }, (_, i) => !!pad?.buttons[i]?.pressed);
     const rise = (i: number): boolean => padNow[i] && !padPrev[i];
     padPrev = padNow;
-    if (rise(1)) crouchOn = !crouchOn;
-    if (rise(0)) latch.jumpVault = true;
-    if (rise(2)) latch.use = true;
-    if (rise(3)) latch.board = true;
+    if (mode === 'drive') {
+      // Driving: B and X are the handbrake (held), Y is exit; A does not vault.
+      if (rise(3)) latch.enterExit = true;
+    } else {
+      if (rise(1)) crouchOn = !crouchOn;
+      if (rise(0)) latch.jumpVault = true;
+      if (rise(2)) latch.use = true;
+      if (rise(3)) latch.board = true;
+    }
     if (rise(5)) latch.enterExit = true;
     if (rise(8)) latch.map = true;
     const padL = radialDeadzone(pad?.axes[0] ?? 0, -(pad?.axes[1] ?? 0), PAD_DEADZONE);   // up = forward
@@ -323,20 +372,32 @@ export function createInput(host: HTMLElement, ui: HTMLElement): {
       steer: 0, throttle: 0, brake: 0, handbrake: false, source,
     };
     if (mode === 'drive') {
-      out.steer = moveX;
-      out.throttle = Math.max(0, moveY);
-      out.brake = Math.max(0, -moveY);
+      // Keyboard and stick come through moveX/moveY; touch buttons and triggers override them.
+      const dk = driveKeys(keys);
+      const stickY = Math.max(-1, Math.min(1, stick.y + padL.y));
+      const touchSteer = (touchSteerR ? 1 : 0) - (touchSteerL ? 1 : 0);
+      out.steer = touchSteer !== 0 ? touchSteer : moveX;
+      out.throttle = touchGas ? 1
+        : (pad?.buttons[7]?.value ?? 0) > TRIGGER_DEAD ? (pad?.buttons[7]?.value ?? 0)
+        : Math.max(dk.throttle, stickY, 0);
+      out.brake = touchBrake ? 1
+        : (pad?.buttons[6]?.value ?? 0) > TRIGGER_DEAD ? (pad?.buttons[6]?.value ?? 0)
+        : Math.max(dk.brake, -stickY, 0);
+      out.handbrake = dk.handbrake || touchHand || padNow[1] || padNow[2];
     }
     return out;
   };
 
   const setMode = (m: 'foot' | 'drive' | 'menu'): void => {
     mode = m;
+    // Holds from the previous layout may never see their release once hidden: clear them.
+    touchSteerL = false; touchSteerR = false; touchGas = false; touchBrake = false; touchHand = false;
     if (m === 'menu') {
       touchSprint = false; touchAttack = false; touchAim = false;
       if (stickId !== -1) { stickId = -1; stickDx = 0; stickDy = 0; showStick(false); }
       lookId = -1;
     }
+    if (m === 'drive' && stickId !== -1) { stickId = -1; stickDx = 0; stickDy = 0; showStick(false); }
     applyVisibility();
   };
 

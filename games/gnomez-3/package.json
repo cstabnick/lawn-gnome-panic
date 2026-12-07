@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build:wasm": "node scripts/build-wasm.mjs",
-    "check:wasm": "node scripts/check-wasm.mjs"
+    "check:wasm": "node scripts/check-wasm.mjs",
+    "parity": "node scripts/drive-parity.mjs"
   },
   "devDependencies": {
     "assemblyscript": "0.28.20",

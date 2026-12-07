@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyboardAxes, radialDeadzone, touchStick } from './input';
+import { driveKeys, keyboardAxes, radialDeadzone, touchStick } from './input';
 
 describe('radialDeadzone', () => {
   it('returns zero inside the deadzone', () => {
@@ -84,5 +84,23 @@ describe('touchStick', () => {
 
   it('is zero with no offset', () => {
     expect(touchStick(0, 0, 56, 0.1)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('driveKeys', () => {
+  it('steers with A/D and the arrows', () => {
+    expect(driveKeys(new Set(['KeyD'])).steer).toBe(1);
+    expect(driveKeys(new Set(['ArrowLeft'])).steer).toBe(-1);
+    expect(driveKeys(new Set(['KeyA', 'KeyD'])).steer).toBe(0);
+  });
+
+  it('throttles on W/Up and brakes on S/Down', () => {
+    expect(driveKeys(new Set(['KeyW']))).toMatchObject({ throttle: 1, brake: 0 });
+    expect(driveKeys(new Set(['ArrowDown']))).toMatchObject({ throttle: 0, brake: 1 });
+  });
+
+  it('holds the handbrake while Space is down', () => {
+    expect(driveKeys(new Set(['Space'])).handbrake).toBe(true);
+    expect(driveKeys(new Set()).handbrake).toBe(false);
   });
 });

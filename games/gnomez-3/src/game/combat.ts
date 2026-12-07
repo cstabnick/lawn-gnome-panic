@@ -55,7 +55,7 @@ export function findTarget(
 }
 
 /** Raises the scent heat plane to at least NOISE_HEAT in a disc of `radius` tiles round (tx, ty). */
-function stampNoise(views: KernelViews, tx: number, ty: number, radius: number): void {
+export function stampNoise(views: KernelViews, tx: number, ty: number, radius: number): void {
   const r = Math.ceil(radius);
   const r2 = radius * radius;
   const scent = views.scent;

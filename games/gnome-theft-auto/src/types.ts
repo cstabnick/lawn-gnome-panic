@@ -1,4 +1,8 @@
-// Shared types for Gnome Theft Auto. Every module imports its contracts from here.
+//
+/** What most modules need from the HUD (epics 3O, 5F): take `hud: HudToast` instead of the whole Hud when only toast is used. */
+export type HudToast = Pick<Hud, 'toast'>;
+export type Toast = Hud['toast'];
+ Shared types for Gnome Theft Auto. Every module imports its contracts from here.
 // Coordinates: y is up, 1 unit = one gnome's height. Yaw 0 faces +z; forward = (sin yaw, 0, cos yaw).
 // Turning right (clockwise seen from above) DECREASES yaw. The camera sits behind, so screen-right is the gnome's right.
 import type * as THREE from 'three';

@@ -41,9 +41,15 @@ export function siteOwners(views: KernelViews): Partial<Record<SiteId, number>> 
   return out;
 }
 
-/** Claims the site's centre tile area (radius 8 tiles) for faction slot `faction` in the kernel's claim plane. false if the site is not in the window. */
+/** True when faction slot `faction` is a live faction in the kernel (active and with people). The kernel's territory step erases claims of any other slot. */
+export function activeFaction(views: KernelViews, faction: number): boolean {
+  return faction >= 0 && faction < views.facActive.length && views.facActive[faction] === 1 && views.facPop[faction] > 0;
+}
+
+/** Claims the site's centre tile area (radius 8 tiles) for faction slot `faction` in the kernel's claim plane. false if the site is not in the window or the faction is not live (the kernel would erase the claim). */
 export function claimSite(k: StreamKernel, site: SiteId, faction: number, originX: number, originY: number, tileX: number, tileY: number): boolean {
   void site;
+  if (!activeFaction(k.views, faction)) return false;
   const cx = tileX - originX;
   const cy = tileY - originY;
   if (cx < 0 || cy < 0 || cx >= WINDOW || cy >= WINDOW) return false;
@@ -63,7 +69,8 @@ export function claimSite(k: StreamKernel, site: SiteId, faction: number, origin
 
 /**
  * Imports the site's base (kind 4, hp 255) at its centre tile unless the window already holds a base for that def.
- * Coordinates are window-local (tile - origin, import offset 0). true when a base was added.
+ * Coordinates are window-local (tile - origin, import offset 0). true when a base was added. A base admitted with a live
+ * `site.faction` also stamps that faction's claim on the site.
  */
 export function ensureSiteBase(k: StreamKernel, site: PlacedSite, originX: number, originY: number): boolean {
   const def = defIndex(site.id);
@@ -82,5 +89,7 @@ export function ensureSiteBase(k: StreamKernel, site: PlacedSite, originX: numbe
   dv.setUint16(2, x, true);
   dv.setUint16(4, y, true);
   dv.setUint8(17, def + 1);
-  return k.importBases(rec, 0, 0) === 1;
+  const added = k.importBases(rec, 0, 0) === 1;
+  if (added && site.faction >= 0 && activeFaction(v, site.faction)) claimSite(k, site.id, site.faction, originX, originY, site.tileX, site.tileY);
+  return added;
 }

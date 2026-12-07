@@ -11,6 +11,12 @@ const LOOT_WATER = 0x0c10000;
 const LOOT_GEAR = 0x1010000;
 const FACTION_CLAIM = 0x1410000;
 const FAC_ACTIVE = 0x0008600;
+const FAC_LEVEL = 0x0008620;
+const FAC_ETHOS = 0x0008640;
+const FAC_COLOR = 0x00088a0;
+const FAC_REL = 0x0008a20;
+const FAC_WAR_TARGET = 0x000b7e0;
+const AG_SKILL = 0x5420000;
 const FAC_X = 0x0008660;
 const FAC_Y = 0x00086a0;
 const FAC_POP = 0x00086e0;
@@ -96,6 +102,8 @@ export interface KernelViews {
   agTargetX: Uint16Array; agTargetY: Uint16Array; agVx: Float32Array; agVy: Float32Array;
   agPdMem: Uint8Array; agMissionFac: Uint8Array;
   facFood: Float32Array; facWater: Float32Array; facMats: Float32Array;
+  /** E10: faction level, ethos (0 cooperative, 1 fortified, 2 raider), colour (u32), relations (i8, index f * 32 + other), war target (255 = peace); agent skill bits (1 handler, 2 trader, 4 chemist, 8 engineer). */
+  facLevel: Uint8Array; facEthos: Uint8Array; facColor: Uint32Array; facRel: Int8Array; facWarTarget: Uint8Array; agSkill: Uint8Array;
   // GnomeZ 3
   /** 0 kernel, 1 near tier, 2 player. */
   ctrl: Uint8Array;
@@ -243,6 +251,12 @@ function buildViews(buf: ArrayBufferLike): KernelViews {
     facFood: new Float32Array(buf, FAC_FOOD, MAX_FACTIONS),
     facWater: new Float32Array(buf, FAC_WATER, MAX_FACTIONS),
     facMats: new Float32Array(buf, FAC_MATS, MAX_FACTIONS),
+    facLevel: new Uint8Array(buf, FAC_LEVEL, MAX_FACTIONS),
+    facEthos: new Uint8Array(buf, FAC_ETHOS, MAX_FACTIONS),
+    facColor: new Uint32Array(buf, FAC_COLOR, MAX_FACTIONS),
+    facRel: new Int8Array(buf, FAC_REL, MAX_FACTIONS * MAX_FACTIONS),
+    facWarTarget: new Uint8Array(buf, FAC_WAR_TARGET, MAX_FACTIONS),
+    agSkill: new Uint8Array(buf, AG_SKILL, MAX_AGENTS),
     ctrl: new Uint8Array(buf, AG_CTRL, MAX_AGENTS),
     folk: new Uint8Array(buf, AG_FOLK, MAX_AGENTS),
     standing: new Uint8Array(buf, AG_STANDING, MAX_AGENTS),

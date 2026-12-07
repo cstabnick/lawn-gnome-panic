@@ -13,6 +13,19 @@ export interface Gz3Achievements {
   tookOver(hp: number): void;
   /** A new life starts: clears the per-life flags (last-legs). Unlocked achievements stay. */
   newLife(): void;
+  /** The player founded a faction (gz3-found). */
+  founded(): void;
+  /** Gnomes recruited into the player's faction so far, in total (gz3-recruit-5 at >= 5). */
+  recruited(total: number): void;
+  /** The player's rank in a faction: 1 Trusted (gz3-rank-trusted), 3 Council (gz3-rank-council). */
+  rank(rank: number): void;
+  wonReckoning(): void;                // gz3-reckoning
+  coup(): void;                        // gz3-coup
+  /** Key sites held by the player's faction at once (gz3-site-first at >= 1, gz3-sites-3 at >= 3). */
+  claimedSites(total: number): void;
+  heldGreyGarden(): void;              // gz3-grey-garden
+  goblinTruce(): void;                 // gz3-truce
+  brokeAway(): void;                   // gz3-breakaway
 }
 
 /** The subset of the achievement tracker this module uses (the real one satisfies it). */
@@ -56,6 +69,35 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
     },
     newLife(): void {
       lastLegsLife = false;
+    },
+    founded(): void {
+      unlock('gz3-found');
+    },
+    recruited(total: number): void {
+      if (total >= 5) unlock('gz3-recruit-5');
+    },
+    rank(rank: number): void {
+      if (rank >= 1) unlock('gz3-rank-trusted');
+      if (rank >= 3) unlock('gz3-rank-council');
+    },
+    wonReckoning(): void {
+      unlock('gz3-reckoning');
+    },
+    coup(): void {
+      unlock('gz3-coup');
+    },
+    claimedSites(total: number): void {
+      if (total >= 1) unlock('gz3-site-first');
+      if (total >= 3) unlock('gz3-sites-3');
+    },
+    heldGreyGarden(): void {
+      unlock('gz3-grey-garden');
+    },
+    goblinTruce(): void {
+      unlock('gz3-truce');
+    },
+    brokeAway(): void {
+      unlock('gz3-breakaway');
     },
   };
 }

@@ -16,6 +16,10 @@ export interface PoliticsState {
   officerSince: Record<number, number>;
   lowApprovalSince: Record<number, number>;
   pledges: Record<number, Partial<FactionPolicy>>;
+  /** E10.4: members per faction at the previous politics hour (for grief). */
+  lastPop?: Record<number, number>;
+  /** E10.4: decaying count of recent deaths and desertions per faction (approval term). */
+  grief?: Record<number, number>;
 }
 
 export type PoliticsEvent = {
@@ -26,7 +30,7 @@ export type PoliticsEvent = {
 };
 
 export function createPoliticsState(): PoliticsState {
-  return { officers: {}, officerSince: {}, lowApprovalSince: {}, pledges: {} };
+  return { officers: {}, officerSince: {}, lowApprovalSince: {}, pledges: {}, lastPop: {}, grief: {} };
 }
 
 /** Rank plane values (agents' rank byte). */
@@ -42,8 +46,11 @@ const DAY = CLOCK.dayTicks;
 /** Per-head units of a store (food, water) that count as neutral; 2 or more is the full +10. */
 const NEUTRAL_PER_HEAD = 1;
 /** NPC Council coup: chance per hour (percent) when approval is below this. */
-const COUP_APPROVAL = 20;
-const COUP_PERCENT = 5;
+const COUP_APPROVAL = 32;
+const COUP_PERCENT = 2;
+/** Below this approval, NPC members drift their loyalty to the strongest Council challenger (percent per hour each). */
+const DRIFT_APPROVAL = 40;
+const DRIFT_PERCENT = 6;
 
 export interface Member {
   idx: number;
@@ -92,7 +99,7 @@ function isOfficerAnywhere(state: PoliticsState, uid: number): boolean {
   return false;
 }
 
-function councilEligible(state: PoliticsState, slot: number, m: Member, tick: number): boolean {
+export function councilEligible(state: PoliticsState, slot: number, m: Member, tick: number): boolean {
   if (m.standing < POLITICS.councilStanding || roleOf(state, slot, m.uid) < 0) return false;
   const since = state.officerSince[m.uid];
   return since !== undefined && tick - since >= POLITICS.councilOfficerDays * DAY;
@@ -154,12 +161,51 @@ function storeTerm(perHead: number): number {
   return clamp((perHead - NEUTRAL_PER_HEAD) * 10, -10, 10);
 }
 
-/** Approval 0..100: 50 + food/water per head (+-20) + sites held (0..10) + pledge ethos match (+-10). Deaths and battles are 0 (not readable). */
+/** Grief decays by GRIEF_DECAY per hour; each member lost since the last hour adds GRIEF_PER_LOSS. Tuned in E10.4 (was 0.8 and 6): a sustained loss rate of about one member every few hours now brings a Reckoning, a one-off loss does not. */
+const GRIEF_DECAY = 0.95;
+const GRIEF_PER_LOSS = 8;
+/** Hunger/thirst term: average of the two planes; 55 is neutral, each 3 points past it is one approval point. */
+const WELFARE_NEUTRAL = 55;
+const WELFARE_PER_POINT = 3;
+/** Cap on the summed negative welfare terms (hunger, infection, grief). */
+const WELFARE_FLOOR = -45;
+
+function updateGrief(state: PoliticsState, slot: number, pop: number): void {
+  const lastPop = (state.lastPop ??= {});
+  const grief = (state.grief ??= {});
+  const prev = lastPop[slot] ?? pop;
+  grief[slot] = (grief[slot] ?? 0) * GRIEF_DECAY + GRIEF_PER_LOSS * Math.max(0, prev - pop);
+  lastPop[slot] = pop;
+}
+
+/** E10.4: hunger and thirst, infection, and grief. Planes missing from the views count as 0. */
+function welfareTerm(views: KernelViews, state: PoliticsState, slot: number, members: Member[]): number {
+  let hunger = 0;
+  let infection = 0;
+  if (members.length > 0) {
+    if (views.agHunger && views.agThirst) {
+      let sum = 0;
+      for (const m of members) sum += (views.agHunger[m.idx] + views.agThirst[m.idx]) / 2;
+      hunger = clamp((sum / members.length - WELFARE_NEUTRAL) / WELFARE_PER_POINT, -15, 5);
+    }
+    if (views.agInfection) {
+      let sick = 0;
+      for (const m of members) if (views.agInfection[m.idx] > 0) sick++;
+      infection = -20 * (sick / members.length);
+    }
+  }
+  const grief = state.grief?.[slot] ?? 0;
+  const negative = Math.min(0, hunger) + infection - grief;
+  return Math.max(0, hunger) + Math.max(WELFARE_FLOOR, negative);
+}
+
+/** Approval 0..100: 50 + food/water per head (+-20) + sites held (0..10) + pledge ethos match (+-10) + welfare (E10.4: hunger/thirst, infection, grief). */
 export function computeApproval(views: KernelViews, state: PoliticsState, slot: number, members: Member[], sites: number): number {
   const pop = Math.max(1, members.length);
   const foodWater = clamp(storeTerm(views.facFood[slot] / pop) + storeTerm(views.facWater[slot] / pop), -20, 20);
   const sitesTerm = Math.min(10, sites * 2);
-  return clamp(Math.round(50 + foodWater + sitesTerm + ethosTerm(state, slot, members)), 0, 100);
+  const total = 50 + foodWater + sitesTerm + ethosTerm(state, slot, members) + welfareTerm(views, state, slot, members);
+  return clamp(Math.round(total), 0, 100);
 }
 
 function voteScore(voter: Member, cand: Member, pledge: Partial<FactionPolicy> | undefined): number {
@@ -268,6 +314,7 @@ export function stepPolitics(views: KernelViews, tick: number, state: PoliticsSt
   for (let slot = 0; slot < MAX_FACTIONS; slot++) {
     if (views.facActive[slot] === 0) continue;
     const members = roster.get(slot) ?? [];
+    updateGrief(state, slot, members.length);
     if (members.length === 0) continue;
 
     // 1. Succession when the leader is dead, turned or gone from the faction.
@@ -326,6 +373,23 @@ export function stepPolitics(views: KernelViews, tick: number, state: PoliticsSt
       }
     } else {
       delete state.lowApprovalSince[slot];
+    }
+
+    // 4b. Unhappy NPC members drift their loyalty toward the highest-standing Council challenger (so a coup can have more loyalists than the leader).
+    if (approval < DRIFT_APPROVAL) {
+      let challenger: Member | undefined;
+      for (const m of members) {
+        if (m.uid === views.facLeader[slot] || m.player || !councilEligible(state, slot, m, tick)) continue;
+        if (!challenger || better(m, challenger)) challenger = m;
+      }
+      if (challenger) {
+        for (const m of members) {
+          if (m.player || m.uid === challenger.uid || m.uid === views.facLeader[slot]) continue;
+          if (m.loyal === challenger.uid || hash2(tick, m.uid ^ 0x51ed) % 100 >= DRIFT_PERCENT) continue;
+          views.loyal[m.idx] = challenger.uid;
+          m.loyal = challenger.uid;
+        }
+      }
     }
 
     // 5. NPC Council members may attempt a coup when approval is very low (deterministic roll, one try per faction).

@@ -258,3 +258,72 @@ describe('cadence', () => {
     expect(views.facApproval[0]).toBe(0);
   });
 });
+
+describe('approval welfare terms (E10.4)', () => {
+  function neutralWorld(): { views: KernelViews; state: PoliticsState } {
+    const state = createPoliticsState();
+    const views = makeViews(npcFaction());
+    views.facLeader[0] = 1;
+    views.facFood[0] = 3; // neutral food and water
+    views.facWater[0] = 3;
+    return { views, state };
+  }
+  function addPlane(views: KernelViews, name: string, values: number[]): void {
+    const arr = new Uint8Array(N);
+    values.forEach((v, i) => { arr[i] = v; });
+    (views as unknown as Record<string, unknown>)[name] = arr;
+  }
+
+  it('hunger and thirst lift approval above neutral, capped at +5', () => {
+    const { views, state } = neutralWorld();
+    addPlane(views, 'agHunger', [100, 100, 100]);
+    addPlane(views, 'agThirst', [100, 100, 100]);
+    const members = scanRoster(views).get(0)!;
+    expect(computeApproval(views, state, 0, members, 0)).toBe(55);
+  });
+
+  it('starving members pull approval down, not below the -15 hunger floor', () => {
+    const { views, state } = neutralWorld();
+    addPlane(views, 'agHunger', [0, 0, 0]);
+    addPlane(views, 'agThirst', [0, 0, 0]);
+    const members = scanRoster(views).get(0)!;
+    expect(computeApproval(views, state, 0, members, 0)).toBe(35);
+  });
+
+  it('infected members cost 20 times their share of the faction', () => {
+    const { views, state } = neutralWorld();
+    addPlane(views, 'agHunger', [55, 55, 55]);
+    addPlane(views, 'agThirst', [55, 55, 55]);
+    addPlane(views, 'agInfection', [1, 0, 0]);
+    const members = scanRoster(views).get(0)!;
+    expect(computeApproval(views, state, 0, members, 0)).toBe(43);
+  });
+
+  it('grief lowers approval, and the summed negative welfare terms are capped at -45', () => {
+    const { views, state } = neutralWorld();
+    state.grief = { 0: 30 };
+    const members = scanRoster(views).get(0)!;
+    expect(computeApproval(views, state, 0, members, 0)).toBe(20);
+    state.grief = { 0: 500 };
+    expect(computeApproval(views, state, 0, members, 0)).toBe(5);
+  });
+
+  it('losses since the last politics hour add grief, which decays by 0.95 each hour', () => {
+    const { views, state } = neutralWorld();
+    stepPolitics(views, TICK, state);
+    expect(state.lastPop?.[0]).toBe(3);
+    expect(state.grief?.[0]).toBe(0);
+    views.agHp[idxOf(views, 3)] = 0; // one member dies
+    stepPolitics(views, TICK + POLITICS.approvalEveryTicks, state);
+    expect(state.lastPop?.[0]).toBe(2);
+    expect(state.grief?.[0]).toBeCloseTo(8, 6);
+    stepPolitics(views, TICK + 2 * POLITICS.approvalEveryTicks, state);
+    expect(state.grief?.[0]).toBeCloseTo(7.6, 6);
+  });
+
+  it('a fresh state has empty lastPop and grief maps', () => {
+    const state = createPoliticsState();
+    expect(state.lastPop).toEqual({});
+    expect(state.grief).toEqual({});
+  });
+});

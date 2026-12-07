@@ -215,6 +215,14 @@ function desire(nr: Near, views: KernelViews, players: PlayerState[], hatless: N
     }
     if (fl) { away(nr, fl.x, fl.z, FLEE_SPEED, w); return; }
     if (state === ST.FIGHT || state === ST.GUARD) { w.x = 0; w.z = 0; return; }
+    // E10: a squad member with an active order walks to the order's target (the kernel skips decisions for ctrl 1).
+    const os = views.order ? views.order[s] : 0;
+    if (os > 0 && views.orders && views.orders[(os - 1) * 16 + 2] === 1) {
+      const o = (os - 1) * 16;
+      const otx = (views.orders[o + 4] | (views.orders[o + 5] << 8)) * TILE_M + 1, otz = (views.orders[o + 6] | (views.orders[o + 7] << 8)) * TILE_M + 1;
+      if (Math.hypot(otx - x, otz - z) > STAND_DIST) toward(nr, otx, otz, JOG_SPEED * 0.9, w); else { w.x = 0; w.z = 0; }
+      return;
+    }
     if (Math.hypot(tx - x, tz - z) > STAND_DIST) {
       toward(nr, tx, tz, state === ST.FLEE || state === ST.RAID ? JOG_SPEED : WALK_SPEED, w);
     } else { w.x = 0; w.z = 0; }

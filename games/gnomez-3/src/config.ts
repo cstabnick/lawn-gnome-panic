@@ -43,3 +43,21 @@ export const WORLD3D = {
   /** Draw distance of terrain, buildings and nature around the camera, metres. */
   viewM: 600,
 } as const;
+
+/**
+ * Society (E10, src/game/society.ts). Founding is paid from the player's bag and moves into the new faction's stores.
+ * Trust is 0..100 per NPC; an offer or gift moves it; recruiting needs `recruitTrust`.
+ */
+export const SOCIETY = {
+  found: { mats: 8, food: 10, water: 10, minFollowers: 3, followerRadiusTiles: 40, minSeparationTiles: 28, claimRadiusTiles: 7 },
+  /** Talk range, and how far candidates are listed, in tiles. */
+  talkRadiusTiles: 6, candidateRadiusTiles: 30,
+  recruitTrust: 40, startTrust: 10, sameFactionStartTrust: 25,
+  gift: { food: 15, water: 15, meds: 22, mats: 10 },
+  encounter: { cooperate: 10, betray: -40 },
+  /** Relation ladder (FAC_REL i8): level 0 hostile, 1 truce, 2 neutral, 3 friendly start at these values. */
+  ladder: [-128, -20, 10, 40],
+  /** Tribute (units of mats) to climb to level 1, 2, 3. */
+  tribute: [5, 10, 15],
+  orderDefaultTicks: 720,
+} as const;

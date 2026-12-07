@@ -68,4 +68,57 @@ describe('gnomez-3 achievements', () => {
     a.putDownAlpha();
     expect(ids).toEqual(['gz3-cure', 'gz3-alpha-down']);
   });
+  it('unlocks founder on founding', () => {
+    const { ids, tracker } = fake();
+    createGz3Achievements(ui, tracker).founded();
+    expect(ids).toEqual(['gz3-found']);
+  });
+
+  it('unlocks open table at five recruits, once', () => {
+    const { ids, tracker } = fake();
+    const a = createGz3Achievements(ui, tracker);
+    a.recruited(4);
+    expect(ids).toEqual([]);
+    a.recruited(5);
+    a.recruited(9);
+    expect(ids).toEqual(['gz3-recruit-5']);
+  });
+
+  it('unlocks trusted at rank 1 and council at rank 3', () => {
+    const { ids, tracker } = fake();
+    const a = createGz3Achievements(ui, tracker);
+    a.rank(0);
+    expect(ids).toEqual([]);
+    a.rank(1);
+    expect(ids).toEqual(['gz3-rank-trusted']);
+    a.rank(2);
+    expect(ids).not.toContain('gz3-rank-council');
+    a.rank(3);
+    expect(ids).toEqual(['gz3-rank-trusted', 'gz3-rank-council']);
+  });
+
+  it('unlocks the reckoning, the coup, the grey garden, the truce and the breakaway from their calls', () => {
+    const { ids, tracker } = fake();
+    const a = createGz3Achievements(ui, tracker);
+    a.wonReckoning();
+    a.coup();
+    a.heldGreyGarden();
+    a.goblinTruce();
+    a.brokeAway();
+    a.coup();
+    expect(ids).toEqual(['gz3-reckoning', 'gz3-coup', 'gz3-grey-garden', 'gz3-truce', 'gz3-breakaway']);
+  });
+
+  it('unlocks keys at one site and landlord at three', () => {
+    const { ids, tracker } = fake();
+    const a = createGz3Achievements(ui, tracker);
+    a.claimedSites(0);
+    expect(ids).toEqual([]);
+    a.claimedSites(1);
+    expect(ids).toEqual(['gz3-site-first']);
+    a.claimedSites(2);
+    expect(ids).toEqual(['gz3-site-first']);
+    a.claimedSites(3);
+    expect(ids).toEqual(['gz3-site-first', 'gz3-sites-3']);
+  });
 });

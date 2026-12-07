@@ -64,6 +64,10 @@ import { dismount, findMountable, interact, mountPrompt, seatWorld } from '../ga
 import { createVehiclesView } from '../view/vehicles';
 import { createDriveHud } from '../ui/driveHud';
 import { createSession, sessionOrigin, startScene } from './session';
+import { createSocietyAdapter, type SocietyAdapter } from './societyAdapter';
+import { createTalk } from '../ui/talk';
+import { createFactionBoard } from '../ui/factionBoard';
+import type { Wallet } from '../game/society';
 import { createSnapper } from './snaps';
 
 interface CurLife { uid: number; name: string; bornTick: number; spawn: SpawnKind; searched: number; putDown: number; faction: number }
@@ -89,6 +93,12 @@ declare global {
       scripts: () => unknown;
       openMap: () => void;
       hearRumour: (id: SiteId, q: number) => void;
+      /** E10 test hooks. */
+      society: () => SocietyAdapter;
+      openBoard: () => void;
+      openTalk: (uid: number) => void;
+      /** Test helper: n fresh gnomes in a ring around the player (uids). */
+      spawnNpcs: (n: number) => number[];
     };
   }
 }
@@ -241,7 +251,10 @@ export async function startPlay(): Promise<void> {
   let eHeld = false;
   let eNeedsRelease = false;
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  const onKeyDown = (e: KeyboardEvent): void => { if (e.code === 'KeyE') eHeld = true; };
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if (e.code === 'KeyE') eHeld = true;
+    if (e.code === 'KeyT' && state === 'alive' && !driving && !talkPanel.isOpen()) tryTalk();
+  };
   const onKeyUp = (e: KeyboardEvent): void => { if (e.code === 'KeyE') { eHeld = false; eNeedsRelease = false; } };
   addEventListener('keydown', onKeyDown);
   addEventListener('keyup', onKeyUp);
@@ -286,7 +299,7 @@ export async function startPlay(): Promise<void> {
   let useNow = false;
   const scripts = createSiteScripts({
     playerTile: () => playerWorldTile(),
-    playerActive: () => state === 'alive' && !driving && !crudeMap.isOpen() && !noteReader.isOpen() && !panel.isOpen(),
+    playerActive: () => state === 'alive' && !driving && !crudeMap.isOpen() && !noteReader.isOpen() && !panel.isOpen() && !talkPanel.isOpen(),
     usePressed: () => useNow,
     owner: (site) => siteOwners(sim.stream.views)[site] ?? -1,
     playerFaction: () => lastFaction,
@@ -376,6 +389,38 @@ export async function startPlay(): Promise<void> {
     if (state === 'alive') player.loadKg = weightKg(inv, invCtx());
     panel.refresh();
   };
+
+  // ---- Society (E10): talk, recruit, faction board, politics, site effects ----
+  const wallet = (): Wallet => ({
+    count: (i) => count(inv, i, invCtx()),
+    take: (i, n) => { const ok = count(inv, i, invCtx()) >= n && removeItem(inv, i, n, invCtx()) >= n; if (ok) syncCarried(); return ok; },
+    give: (i, n) => { const got = add(inv, i, n, invCtx()); syncCarried(); return got; },
+  });
+  const society = createSocietyAdapter({
+    kernel: sim.stream, origin: () => origin, tick: nowTick, playerUid: () => (state === 'alive' ? player.uid : -1), playerTile: playerWorldTile,
+    wallet, sites: () => world.sites ?? [], say: (t, ms) => prompts.say(t, ms), ach, spawnCtx,
+    onEvent: (e) => {
+      if (e.kind === 'reckoning-called') prompts.say('Your faction is holding a Reckoning.', 4000);
+      else if (e.kind === 'reckoning-won') prompts.say('The Reckoning is settled. A new leader holds the table.', 4000);
+      else if (e.kind === 'coup') prompts.say('A coup! The faction splits.', 4000);
+      else if (e.kind === 'succession') prompts.say('The faction has a new leader.', 3500);
+    },
+    onReveal: () => { for (const st of world.sites ?? []) hearSite(st.id, 0.5, false); },
+  });
+  const talkPanel = createTalk(ui, society.talk, {
+    onClose: () => { if (state === 'alive' && !driving) input.setMode('foot'); },
+    onTalk: (uid) => openTalk(uid),
+  });
+  const boardPanel = createFactionBoard(ui, society.board);
+  const openTalk = (uid: number): void => {
+    talkPanel.open(uid);
+    if (talkPanel.isOpen()) input.setMode('menu');
+  };
+  const tryTalk = (): void => {
+    const c = society.nearest();
+    if (c) openTalk(c.uid); else prompts.say('No one is near enough to talk to.', 1500);
+  };
+  let societyAt = -Infinity;
 
   const startLife = (kind: SpawnKind, difficulty: Difficulty = 'normal', takeOverUid?: number): boolean => {
     if (state === 'alive') return false;
@@ -498,6 +543,8 @@ export async function startPlay(): Promise<void> {
     if (pendingDeath) pendingDeath.ticked = true;
     if (state !== 'alive' || !cur) return;
     tickCarried(inv, useCtx());
+    society.step(nowTick());
+    { const f = society.myFaction(); if (f >= 0) lastFaction = f; }
     ach.lived(Math.floor((nowTick() - cur.bornTick) / 1440));
     syncCarried();
   };
@@ -709,6 +756,13 @@ export async function startPlay(): Promise<void> {
     });
     guard('buildings', () => buildings.update(center, lots, origin.x, origin.y));
     guard('sites', () => sites.update(center, origin.x, origin.y));
+    guard('society', () => {
+      if (now - societyAt < 250) return;
+      societyAt = now;
+      if (talkPanel.isOpen()) talkPanel.refresh();
+      const n = state === 'alive' && !driving && !talkPanel.isOpen() ? society.nearest() : null;
+      talkPanel.setNearby(n ? n.uid : null, n ? n.name : undefined);
+    });
     guard('map-ink', () => {
       if (state === 'alive' && now - inkAt > 2000) { inkAt = now; const t = playerWorldTile(); inkAround(knowledge, Math.floor(t.x), Math.floor(t.y), 500); }
       if (now - saveAt > 20000) {
@@ -893,14 +947,28 @@ export async function startPlay(): Promise<void> {
     claimSite: (id, faction) => {
       const st = (world.sites ?? []).find((x) => x.id === id);
       if (!st) return false;
-      lastFaction = faction;
-      return claimSite(sim.stream, id, faction, origin.x, origin.y, st.tileX, st.tileY);
+      const ok = claimSite(sim.stream, id, faction, origin.x, origin.y, st.tileX, st.tileY);
+      if (ok) lastFaction = faction;
+      return ok;
     },
     factionFood: (faction) => sim.stream.views.facFood[faction] ?? 0,
     knowledge: () => knowledge,
     scripts: () => scripts.state(),
     openMap,
     hearRumour: (id, qv) => hearSite(id, qv, true),
+    society: () => society,
+    openBoard: () => boardPanel.open(),
+    openTalk: (uid) => openTalk(uid),
+    spawnNpcs: (n) => {
+      const c = spawnCtx(); const out: number[] = [];
+      const tx = Math.floor(player.pos.x / 2), ty = Math.floor(player.pos.z / 2);
+      for (let i = 0; i < n; i++) {
+        const a = i * 1.3;
+        const uid = spawnFresh(c, tx + Math.round(Math.cos(a) * (3 + i)), ty + Math.round(Math.sin(a) * (3 + i)), 'normal');
+        if (uid > 0) out.push(uid);
+      }
+      return out;
+    },
     nearestSearchSpot: () => {
       const sp = nearestSpot(40);
       return sp ? { ...sp, sceneX: (sp.tileX + 0.5) * 2, sceneZ: (sp.tileY + 0.5) * 2 } : null;
@@ -930,6 +998,7 @@ export async function startPlay(): Promise<void> {
     audio.dispose();
     lights.dispose();
     panel.dispose();
+    talkPanel.dispose(); boardPanel.dispose();
     sites.dispose(); crudeMap.dispose(); radioPanel.dispose(); noteReader.dispose();
     removeEventListener('keydown', onMapKey);
     prompts.dispose();

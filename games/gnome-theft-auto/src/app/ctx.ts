@@ -76,6 +76,25 @@ import type { createGnomecinoDoor } from '../portal/gnomecinoDoor';
 import type { createUnderglowLights } from '../lights/underglowLights';
 import type { createPhone } from '../phone/phone';
 import type { createEconomy } from '../save/economy';
+import type { installGlenLife } from '../lochMoss/life';
+import type { installDewdrop } from '../dewdrop/runtime';
+import type { installWorldChanges } from '../worldChanges/runtime';
+import type { installHobbyIntros } from '../services/hobbyIntros';
+import type { StageSets } from '../worldBuild/stageSets';
+import type { createWorldDetails } from '../worldBuild/worldDetails';
+import type { createDirectorViews } from '../traffic/trafficDirectorsView';
+import type { createWaveWatch } from '../traffic/trafficDirectors';
+import type { createLapWatch } from '../traffic/roundabouts';
+import type { createPardonlinLife } from '../pardonlin/life';
+import type { createPardonlinSound } from '../pardonlin/sound';
+import type { createPardonlinActivities } from '../pardonlin/activities';
+import type { CityDressing } from '../cityScenery/install';
+import type { createInsurance } from '../lockup/insurance';
+import type { createBag } from '../bag/runtime';
+import type { createPickups } from '../bag/pickups';
+import type { Culvert } from './rules/culvert';
+import type { createSteamVent } from './rules/steamVent';
+import type { createFraud } from './rules/fraud';
 
 /** An animated get-in / get-out in progress (vehicle/mount.ts). */
 export interface ActiveMount {
@@ -214,6 +233,27 @@ export interface GameCtx extends Omit<JobsDeps, 'net'> {
   garages: Ret<typeof createGarages>;
   gnomecinoDoor: Ret<typeof createGnomecinoDoor>;
   underglowLights: Ret<typeof createUnderglowLights> | null;
+  // The per-frame participants registered as GameModules (app/modules/*.ts).
+  glenLife: Ret<typeof installGlenLife>;
+  dewdrop: Ret<typeof installDewdrop>;
+  worldChanges: Ret<typeof installWorldChanges>;
+  hobbyIntros: Ret<typeof installHobbyIntros>;
+  stageSets: StageSets;
+  worldDetails: Ret<typeof createWorldDetails>;
+  directorViews: Ret<typeof createDirectorViews>;
+  waveWatch: Ret<typeof createWaveWatch>;
+  lapWatch: Ret<typeof createLapWatch>;
+  shopLife: Ret<typeof createAmbientGnomes>;
+  plLife: Ret<typeof createPardonlinLife>;
+  plSound: Ret<typeof createPardonlinSound>;
+  plActivities: Ret<typeof createPardonlinActivities>;
+  cityDressing: Pick<CityDressing, 'update'>;
+  insurance: Ret<typeof createInsurance>;
+  bag: Ret<typeof createBag>;
+  snackPickups: Ret<typeof createPickups>;
+  culvert: Culvert;
+  steamVent: Ret<typeof createSteamVent>;
+  fraud: Ret<typeof createFraud>;
   /** Options > Driving realism: rebuild the driven chassis (app.ts refreshDriving). */
   refreshDriving(): void;
   // Late-bound (assigned by app.ts after closures that read them were built): getters over app.ts's `let`s.

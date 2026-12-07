@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createGnomeModel, getMyGnome } from '@lawn/gnome';
 import { createAchievementTracker } from '@lawn/achievements';
-import { isAudioRunning, play, playHorn, setEngine, setSkid, unlockAudio } from './engine/audio';
+import { isAudioRunning, play, setEngine, setSkid, unlockAudio } from './engine/audio';
 import { createWorldSound, playAt } from './sound';
 import { createAtmosphere, TIME_LAPSE } from './engine/atmosphere';
 import { forceWeather, forcedWeather, getWeather, isWeatherEnabled, onWeather, updateWeather } from './weather';
@@ -11,7 +11,7 @@ import { createWeatherView } from './weather/render';
 import { initWeatherOptions } from './weather/options';
 import { createWeatherAchievements } from './weather/achievements';
 import { createChaseCamera, vehicleFrame } from './engine/camera';
-import { createLookGovernor, forEachBulkStep, forEachStep, timingFor } from './loop/frameClock';
+import { createLookGovernor, forEachBulkStep, timingFor } from './loop/frameClock';
 import { createCasings } from './weapons/casings';
 import {
   BIOME_NAMES, CULVERT_PORTALS, DEFAULT_LOOK, GUNS, GUN_ORDER, HEAT, MOWER_TINTS, PLAYER, RUNOVER_LINES, SIDE_VALVE, VIEW, TESSIE, TAXI,
@@ -51,18 +51,22 @@ import { createDeath } from './app/rules/death';
 import { createFirstPerson } from './app/firstPerson';
 import { createMapBlips } from './app/mapBlips';
 import { installDebugApi } from './app/debugApi';
+import { createRegistry, type Frame } from './app/module';
+import { registerActivities } from './app/modules/activities';
+import { registerWorldLife } from './app/modules/worldLife';
+import { createDriving } from './app/frame/drive';
+import { createRadioFrame } from './app/frame/radio';
 import { pickLine } from './app/pickLine';
 import type { LiveWorld } from './cutscene/liveArea';
 import { createQuestJournal } from './quests/journal';
 import { createRadio } from './radio/player';
 import { setRadioVoiceBusy } from './radio/radioVoice';
 import { EVENT_BULLETINS, STATIONS } from './radio/content';
-import { SPEAKER_MAX_DIST } from './radio/spatial';
 import { createQuests } from './quests/quests';
 import { roadRoute } from './traffic/route';
 import { createTaxi } from './services/taxi';
 import { createInput } from './engine/input';
-import { createSimDrive, setTune, simActive, stepSimDrive, updateRiderLean } from './vehicle/simdrive';
+import { createSimDrive, setTune, simActive } from './vehicle/simdrive';
 import { createOptions } from './engine/options';
 import { installTrainer } from './trainer/install';
 import { createNet, VEHICLE_CODES, type NetStatus } from './net';
@@ -74,7 +78,6 @@ import { pardonlinResidents } from './pardonlin/plans';
 import { createPardonlinLife } from './pardonlin/life';
 import { createPardonlinSound } from './pardonlin/sound';
 import { createPardonlinActivities } from './pardonlin/activities';
-import { nearestTownSpeaker } from './pardonlin/speakers';
 import './pardonlin/interiors';
 import { createBriefing } from './briefing/briefing';
 import { briefingLines, COMMS, commsFor } from './quests/comms';
@@ -109,7 +112,6 @@ import { autopilotInput } from './raceTrack/autopilot';
 import { questSimInput } from './questSim/input';
 import { RACE_IDS } from './quests/races';
 import { SAVE_KEY as QUEST_SAVE_KEY } from './quests/quests';
-import { surfaceAt } from './terrain/surfaces';
 import * as terrain from './terrain/terrain';
 import { holdDead, holdMenu, holdMount, holdNoGun, holdScope, holdShooterSeat, holdStill, holdTaxi, holdWheel } from './app/inputHolds';
 import { createCulvert } from './app/rules/culvert';
@@ -118,20 +120,19 @@ import { createFraud } from './app/rules/fraud';
 import { createNearMiss } from './app/rules/nearMiss';
 import { aboveGround, heightAt } from './terrain/terrain';
 import { markLoaded, reportCrash } from './engine/crashReport';
-import { speedFraction } from './sound/engineModel';
 import { createTraffic } from './traffic/traffic';
 import type { BiomeId, CameraMode, HudRoute, Vehicle, VehicleKind } from './types';
 import { mountKindOf } from './vehicle/mount';
 import {
-  collideVehicles, createVehicle, damageVehicle, dropMulchSlick, hopLowrider, repaintVehicle,
-  repairVehicle, setDamageHook, setVehicleHeadlights, stepKnock, stepVehicle, syncVehicleMesh, updateMulchSlicks, beginVehicleFrame,
+  collideVehicles, createVehicle, damageVehicle, hopLowrider, repaintVehicle,
+  repairVehicle, setDamageHook, setVehicleHeadlights, stepKnock, syncVehicleMesh, updateMulchSlicks, beginVehicleFrame,
   setVehicleLook, mendVehicle,
 } from './vehicle/vehicles';
 import { isBoat, stepIdleBoats } from './vehicle/boats';
 import { createBoatTraffic } from './traffic/boatTraffic';
-import { checkSink, stepSunk } from './vehicle/swim';
+import { stepSunk } from './vehicle/swim';
 import { createWakes } from './traffic/wake';
-import { seaState, setWaveQualityTier, tickWaveClock } from './water/waves';
+import { setWaveQualityTier, tickWaveClock } from './water/waves';
 import { initWaveDetail } from './water/waveOptions';
 import { createVibeNpcs } from './npc/vibeNpcs';
 import { createWeapons } from './weapons/weapons';
@@ -158,7 +159,7 @@ import { createWorldDetails } from './worldBuild/worldDetails';
 import { buildFuelStations } from './brands/stationsBuild';
 import { buildShopSigns } from './brands/shopSignsBuild';
 import { createDirectorViews } from './traffic/trafficDirectorsView';
-import { createWaveWatch, nowSeconds } from './traffic/trafficDirectors';
+import { createWaveWatch } from './traffic/trafficDirectors';
 import { createLapWatch } from './traffic/roundabouts';
 import { installCityDressing } from './cityScenery/install';
 import { buildHoaLockupDoor } from './city/megaBlock';
@@ -541,8 +542,6 @@ plResidents.setInView(spotInView);
 const plPhase = (): number => atmosphere?.displayPhase() ?? 0.25;
 const plLife = createPardonlinLife(scene, { phase: plPhase });
 const plSound = createPardonlinSound({ phase: plPhase });
-let adagioHeard = 0;
-let adagioDone = false;
 const plActivities = createPardonlinActivities({
   scene,
   toast: (t, ms) => hud.toast(t, ms),
@@ -1400,6 +1399,14 @@ const hobbyIntros = installHobbyIntros({
   onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !cutscene.active,
 });
 
+// Small rules lifted out of frameBody (src/app/rules/): each owns its cooldowns.
+const culvert = createCulvert({ portals: CULVERT_PORTALS, player, syncVehicleMesh, play, toast: (s) => hud.toast(s) });
+const steamVent = createSteamVent({ hopLowrider, airBlast: (x, y, z, dx, dz) => fx.airBlast(x, y, z, dx, dz), play, toast: (s) => hud.toast(s) });
+const fraud = createFraud({
+  player, playerRadius: PLAYER.radius, setWeaponsVisible: (on) => weapons.setVisible(on),
+  onRagdollImpact: (speed, x, z) => economy.onPlayerRagdollImpact(speed, x, z), play, toast: (s, ms) => hud.toast(s, ms),
+});
+const nearMiss = createNearMiss({ aboveGround, earn: (n, why) => economy.earn(n, why), callout: (a, b) => hud.callout?.(a, b) });
 const stats: PlayStats = { cracked: 0, driven: new Set<VehicleKind>(), whirligigStolen: false, trespassed: false };
 
 // GameCtx (app/ctx.ts, docs/roadmaps/gta-refactor/4-gamectx.md): every subsystem above, for the blocks lifted out of this
@@ -1411,6 +1418,8 @@ const ctx: GameCtx = {
   introTour, raceTrack, dirtCountry, streetRacing, mountainRoutes, gunStore, outskirts, dealers, homeVisits, vibeNpcs,
   easterEggs, worldEvents, streetEvents, perkEffects, tessieWorld, stunts, encounters, jobs, tubing, coast, winter, golf,
   rootwell, countryside, court, skate, party, social, flora, emote, emoteMenu, garages, gnomecinoDoor, underglowLights,
+  glenLife, dewdrop, worldChanges, hobbyIntros, stageSets, worldDetails, directorViews, waveWatch, lapWatch, shopLife, plLife,
+  plSound, plActivities, cityDressing, insurance, bag, snackPickups, culvert, steamVent, fraud,
   refreshDriving,
   get onlineSync() { return onlineSync; },
   get cityHub() { return cityHub; },
@@ -1425,6 +1434,14 @@ const { talkersRunOver, blowUp, hitTest } = createBullets(ctx, entry);
 const { crackedUp, wakeAtHospital } = createDeath(ctx, entry);
 // Map blips and story grants (app/mapBlips.ts).
 const mapBlips = createMapBlips(ctx);
+// Per-frame GameModules (app/module.ts), registered in the order the frame called them by hand (app/modules/*.ts).
+const modules = createRegistry();
+// The player's vehicle each frame (app/frame/drive.ts).
+const driving = createDriving(ctx, physicsAch);
+// What the player hears on foot, and the radio step (app/frame/radio.ts).
+const speakers = createRadioFrame(ctx);
+registerActivities(modules, ctx);
+registerWorldLife(modules, ctx);
 
 await loadingBreath();
 
@@ -1466,17 +1483,6 @@ const CARTRIDGE_GUNS = ['pistol', 'smg', 'shotgun', 'rifle'];
 const firstPerson = createFirstPerson(ctx);
 const target = new THREE.Vector3();
 let lastHeatLevel = 0;
-let handbrakeOn = false;
-let driftT = 0;
-// Small rules lifted out of frameBody (src/app/rules/): each owns its cooldowns.
-const culvert = createCulvert({ portals: CULVERT_PORTALS, player, syncVehicleMesh, play, toast: (s) => hud.toast(s) });
-const steamVent = createSteamVent({ hopLowrider, airBlast: (x, y, z, dx, dz) => fx.airBlast(x, y, z, dx, dz), play, toast: (s) => hud.toast(s) });
-const fraud = createFraud({
-  player, playerRadius: PLAYER.radius, setWeaponsVisible: (on) => weapons.setVisible(on),
-  onRagdollImpact: (speed, x, z) => economy.onPlayerRagdollImpact(speed, x, z), play, toast: (s, ms) => hud.toast(s, ms),
-});
-const nearMiss = createNearMiss({ aboveGround, earn: (n, why) => economy.earn(n, why), callout: (a, b) => hud.callout?.(a, b) });
-let trailCooldown = 0;
 let routeT = 0;
 let route: HudRoute | null = null;
 let last = performance.now();
@@ -1792,114 +1798,8 @@ function frameBody(now: number): void {
     if (player.chute > 0.5) st.hadChute = true;
     setEngine(false, 0, false);
   } else if (v) {
-    // A passenger does not drive: the mower belongs to its remote driver and moves with their pose.
-    // Boost and horn are the driver's; a passenger's presses do nothing to the mower.
-    const wantBoost = v.driver === 'player' && !!inp.boost && !v.spec.flies && !v.exploded && (v.boost ?? 100) > 8;
-    if (wantBoost) {
-      if (!v.boostActive) play('boost');
-      v.boostActive = true;
-      v.boost = Math.max(0, (v.boost ?? 100) - 38 * dt);
-      fx.boostFlame?.(v.x, v.y, v.z, v.yaw);
-    } else {
-      v.boostActive = false;
-      v.boost = Math.min(100, (v.boost ?? 100) + 6 * dt);
-    }
-    if (v.driver === 'player' && inp.horn && (v.hornCooldown ?? 0) <= 0) {
-      v.hornCooldown = 0.55;
-      playHorn(v.kind, v.look?.horn);
-      const yell = npcs.reactToHorn?.(v.x, v.z);
-      if (yell) hud.toast(yell, 3000);
-    }
-    if (v.driver === 'remote') { /* nothing to step here */ }
-    else if (shooterSeat) { /* a shooting passenger: the quest drives the car (quests/objectivesPassengerShoot.ts) */ }
-    else if (v === taxi.vehicle() && taxi.riding()) { /* the taxi drives itself (taxi.ts) */ }
-    else if (tubing.drives(v)) tubing.stepRider(v, inp, dt);
-    else if (coast.drives(v)) coast.stepRider(v, inp, dt);
-    else if (winter.drives(v)) winter.stepRider(v, inp, dt);
-    else if (skate.drives(v)) skate.stepRider(v, inp, dt, rawInp);
-    else if (stageHome) { /* parked on the Pay 'n' Glaze stage: no driving, and no world edge to clamp it back */ }
-    else if (v.sim) {
-      // Keep the chassis: checkSink clears v.sim on the frame it sinks, and the telemetry read below then threw and froze the game.
-      const sim = v.sim;
-      const simCtl = { ...inp, moveY: fleet.throttle(v, inp.moveY) };
-      let flipped = false;
-      forEachStep(timing, (d) => { if (stepSimDrive(v, sim, simCtl, d, world)) flipped = true; }); // steer and throttle act per step
-      if (flipped) hud.toast(`${v.spec.name}: back on its wheels.`);
-      checkSink(v);
-      // Handbrake sounds on the edge; the squeal follows rear-tyre slip (angle, or a locked wheel).
-      const pulled = inp.lift > 0;
-      if (pulled !== handbrakeOn) play(pulled ? 'handbrake' : 'handbrake-release');
-      handbrakeOn = pulled;
-      const t = sim.ctrl.telemetry;
-      const rear = [t.wheels[2], t.wheels[3]];
-      const slip = Math.max(...rear.map((w) => Math.max(Math.abs(w.slipAngleRad) / 0.25, Math.abs(w.slipRatio) / 0.5)));
-      setSkid(t.speed > 2 ? Math.min(1, Math.max(0, slip - 0.5) * 1.5) : 0);
-      // Tail out (rear tyres well past grip) and the body angled to its travel, for a full second at speed: a proper slide.
-      // Reachable in Casual with the Zero-Turn and the handbrake; easier in the looser modes.
-      driftT = t.speed > 6 && Math.abs(t.sideslip) > 0.2 && slip > 1.2 ? driftT + dt : 0;
-      if (driftT > 1) { driftT = -1e9; void achievements.unlock('gta-drifter'); }
-    }
-    else {
-      const ctl = { throttle: fleet.throttle(v, inp.moveY), steer: inp.moveX, lift: inp.lift };
-      forEachStep(timing, (d) => stepVehicle(v, ctl, d, world));
-    }
-    // Skimming over deep water (skim.ts, E27): spray and a splash on touching down and on every hop; the length counts
-    // toward Skipping Stone when it ends.
-    const skimEv = v.skim?.event;
-    if (skimEv === 'start' || skimEv === 'bounce') {
-      fx.waterJet?.(v.x, (terrain.waterAt(v.x, v.z)?.surface ?? v.y) + 0.1, v.z);
-      play('splash');
-      chase.shake?.(skimEv === 'start' ? 0.2 : 0.08);
-    } else if (skimEv === 'end' && v.driver === 'player') physicsAch.skimEnded(v.skim!.dist);
-    if (v.sunk && v.driver === 'player') {
-      // Drove into deep water: the mower conks out and sinks (swim.ts); the gnome bobs up beside it.
-      hud.toast(`${v.spec.name} conked out and sank. It will turn up again later.`);
-      play('bump');
-      v.driver = 'none';
-      v.speed = 0;
-      v.sim = undefined;
-      st.speakerVehicle = v;
-      radio.stop({ keepPlaying: false });
-      player.exit();
-      input.refresh();
-      weapons.setVisible(true);
-    }
-    if (!v.spec.flies && aboveGround(v.x, v.y, v.z) <= 0.15 && Math.abs(v.speed) > 7) {
-      trailCooldown -= dt;
-      if (trailCooldown <= 0) {
-        trailCooldown = 0.09;
-        const surf = surfaceAt(v.x, v.z, world, v.kind);
-        if (surf.trailKind !== 'none') fx.trail?.(v.x, heightAt(v.x, v.z) + 0.12, v.z, surf.trailKind);
-      }
-    }
-    if (v.driver === 'player' && v.kind === 'lowrider' && inp.jump && hopLowrider(v)) {
-      play('bump');
-      npcs.cheerAt?.(v.x, v.z);
-    }
-    if (v.driver === 'player' && v.kind === 'boot-float' && inp.fire && (v.hornCooldown ?? 0) <= 0) {
-      v.hornCooldown = 1.2;
-      fx.confetti(v.x, v.y + 1.4, v.z);
-      play('whistle');
-      for (const n of npcs.list) {
-        if (Math.hypot(n.x - v.x, n.z - v.z) < 12) npcs.scare(n, v.x, v.z);
-      }
-    }
-    if (v.driver === 'player' && v.kind === 'mulch-spreader' && inp.fire) dropMulchSlick(scene, v);
-    // Place the mesh (and turn the wheel) for this frame's position before seating the gnome on it: otherwise the gnome and its
-    // hands sit where the vehicle was last frame (speed x dt behind) and the wheel turns a frame after the hands (driverHands.ts).
-    syncVehicleMesh(v, 0);
-    player.updateRiding(dt, updateRiderLean(v, dt), v.driver === 'player' && !!inp.horn);
-    // Waves (waves.ts, craft/hull.ts): landing off a crest splashes and jolts; a fast big hit in blustery seas dents.
-    const wb = v.boat;
-    if (wb && v.driver === 'player' && (wb.slam ?? 0) > 2.5) {
-      const slam = wb.slam ?? 0;
-      fx.waterJet?.(v.x, (terrain.waterAt(v.x, v.z)?.surface ?? v.y) + 0.1, v.z);
-      play('splash');
-      chase.shake?.(Math.min(0.3, slam * 0.05));
-      if (seaState() === 'blustery' && slam > 5 && Math.abs(v.speed) > v.spec.maxSpeed * 0.6) damageVehicle(v, 0.03);
-    }
-    // maxSpeed 0 (the Spokewheel gondola, L121) gave 0 / 0 = NaN revs, and the Web Audio call threw and stopped the frame loop.
-    setEngine(true, speedFraction(v.speed, v.spec.maxSpeed), v.spec.flies, v.spec.kind === 'plane', { throttle: v.driver === 'player' ? inp.moveY : 0, spec: v.enginePitch ? { ...v.spec, pitch: v.enginePitch } : v.spec, variant: v.variant, hp: v.hp, waterlog: v.waterlog, stalled: v.waterlogStalled, propOut: wb && (wb.air ?? 0) > 0.05 ? 1 : 0 });
+    // Boost, horn, stepping, skims, sinking, trails, gimmicks, seating, wave slams, engine (app/frame/drive.ts).
+    driving.step(v, inp, rawInp, timing, dt, shooterSeat, !!stageHome);
   } else {
     forEachBulkStep(timing, (d) => { // the gnome walks in the same 1/60 s slices as the car (a hitch frame is two slices)
       player.updateFoot(inp, chase.yaw, d, world);
@@ -1909,8 +1809,7 @@ function frameBody(now: number): void {
     });
     setEngine(false, 0, false);
     setSkid(0);
-    handbrakeOn = false;
-    driftT = 0;
+    driving.onFoot();
   }
 
   if (st.wasAirborne && !player.airborne) {
@@ -2074,22 +1973,9 @@ function frameBody(now: number): void {
   quests.update(dt, interiorHome ? player.x : simX, interiorHome ? player.z : simZ);
   const taxiEvent = taxi.update(dt);
   section('jobs');
-  jobs.update(dt);
-  workplaces?.update(dt);
-  tubing.update(dt);
-  coast.update(dt);
-  winter.update(dt);
-  golf.update(dt, rawInp);
-  court.update(dt, rawInp);
-  skate.update(dt, rawInp);
-  rootwell.update(dt);
-  countryside.update(dt);
-  glenLife.update?.(dt, performance.now() / 1000);
-  societies?.update(dt);
-  dewdrop.update(dt);
-  worldChanges.update(dt);
-  stageSets.update(dt);
-  hobbyIntros.update(dt);
+  // What the registered modules see this frame (app/module.ts Frame).
+  const frameIn: Frame = { dt, now, x: simX, y: simY, z: simZ, player, vehicle: v, input: inp, rawInput: rawInp };
+  modules.run('activities', frameIn); // wiring: app/modules/activities.ts
   if (taxiEvent === 'jump' && player.vehicle) chase.yaw = player.vehicle.yaw;
   else if (taxiEvent === 'dropoff' && player.vehicle && player.vehicle === taxi.vehicle()) getOut();
   // The route to the waypoint (an objective, or a giver pinned in the journal), along the roads, re-planned twice a second.
@@ -2103,39 +1989,7 @@ function frameBody(now: number): void {
   }
   if (route) route.points[0] = { x: simX, z: simZ };
   section('world-life');
-  vibeNpcs.update(dt, simX, simZ, v);
-  easterEggs.update(dt, player, vehicles);
-  worldDetails.update(dt, simX, simZ);
-  directorViews.update(dt, nowSeconds(), simX, simZ);
-  {
-    const dv = drivenVehicle();
-    if (dv) {
-      if (lapWatch.step(dv.x, dv.z, dt)) void achievements.unlock('gta-roundabout-lap');
-      if (waveWatch.step(dv.x, dv.z, dv.yaw, dv.speed, nowSeconds())) void achievements.unlock('gta-hat-wave');
-    }
-  }
-  ambientGnomes.update(dt, simX, simZ);
-  // E30: Pardonlin's life, sound and activities (each does nothing while the player is far from town).
-  plResidents.update(dt, simX, simZ);
-  shopLife.update(dt, simX, simZ);
-  plLife.update(dt, simX, simZ, atmosphere?.nightFactor() ?? 0);
-  plSound.update(dt, simX, simZ, atmosphere?.nightFactor() ?? 0, !!currentInterior());
-  living.update(dt, simX, simZ, !player.vehicle, atmosphere?.nightFactor() ?? 0, !!currentInterior());
-  {
-    const pv = player.vehicle;
-    plActivities.update(dt, { x: simX, z: simZ, vehicle: pv ? pv.spec.kind : null });
-  }
-  cityDressing.update(dt, simX, simZ);
-  garages.update(dt, player, watch);
-  lockup.update(dt);
-  dealers.update(dt);
-  insurance.update(dt);
-  bag.update(dt);
-  snackPickups.update(dt, player.x, player.z, !player.vehicle && st.deathT <= 0);
-  gunStore.update(dt);
-  culvert.update(dt, v, st.deathT > 0);
-  steamVent.update(dt, v);
-  fraud.update(dt, vehicles, !v, st.deathT > 0);
+  modules.run('world-life', frameIn); // wiring: app/modules/worldLife.ts
   section('fx');
   fx.update(dt);
   section('world-life');
@@ -2307,36 +2161,7 @@ function frameBody(now: number): void {
   cityHub?.update(dt);
   tessieWorld.update(dt, player, cutscene.active);
   section('radio');
-  if (!player.vehicle) {
-    if (st.speakerVehicle && (st.speakerVehicle.exploded || (!vehicles.includes(st.speakerVehicle) && !remotes.isRemoteDriven(st.speakerVehicle)))) {
-      st.speakerVehicle = null;
-    }
-    let bestSpeaker: { x: number; y: number; z: number; station: (typeof STATIONS)[number]['id'] } | null = null;
-    let bestDist = SPEAKER_MAX_DIST;
-    if (st.speakerVehicle && radio.station) {
-      const d = Math.hypot(st.speakerVehicle.x - player.x, st.speakerVehicle.y - player.y, st.speakerVehicle.z - player.z);
-      if (d < bestDist) {
-        bestDist = d;
-        bestSpeaker = { x: st.speakerVehicle.x, y: st.speakerVehicle.y, z: st.speakerVehicle.z, station: radio.station };
-      }
-    }
-    const remoteSpeaker = remotes.nearestRadioVehicle(player.x, player.y, player.z, bestDist);
-    if (remoteSpeaker) {
-      bestSpeaker = { x: remoteSpeaker.x, y: remoteSpeaker.y, z: remoteSpeaker.z, station: remoteSpeaker.station };
-    }
-    // E30: no car radio near, so Pardonlin's own loudspeakers and gramophones play Radio Adagio (pardonlin/speakers.ts).
-    if (!bestSpeaker && !currentInterior()) {
-      const ts = nearestTownSpeaker(player.x, player.z, SPEAKER_MAX_DIST);
-      if (ts) bestSpeaker = { x: ts.x, y: ts.y + heightAt(ts.x, ts.z), z: ts.z, station: 'adagio' };
-    }
-    // E17: Loamdeep's dug-in speakers play Subsoil Radio while DJ Moleman is at the Under-Chorus decks.
-    if (!bestSpeaker) bestSpeaker = societies?.speaker(player.x, player.z) ?? null;
-    radio.setListener({ x: player.x, y: player.y, z: player.z, yaw: chase.yaw }, bestSpeaker);
-    if (bestSpeaker?.station === 'adagio') adagioHeard += dt;
-  } else if (radio.station === 'adagio') adagioHeard += dt;
-  // E30: "Largo": three minutes of Radio Adagio (a car tuned to it, or a town speaker on foot), counted per session.
-  if (!adagioDone && adagioHeard >= 180) { adagioDone = true; void achievements.unlock('gta-pl-adagio'); }
-  radio.update(dt);
+  speakers.step(dt); // wiring: app/frame/radio.ts
   // HUD.
   section('hud');
   // Story grants, every subsystem's blips, the first quest hint, other players' dots (app/mapBlips.ts).

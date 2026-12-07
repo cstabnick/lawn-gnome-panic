@@ -1712,3 +1712,10 @@ Mabel sends newcomers to them.
 **Ruling:** Chemical and metal works need a known process: research by dedicated chemists or engineers, or a rare lucky find. Level and republic no longer gate them. Research runs 0 to 100 per process, and a process is known once its research is full. Superseded R-284.
 **Applies to:** dead-grid.  **Date:** 2026-12-06.
 **Why:** The kernel research and specialist epics track the process and the people behind it, so the lore names the same gate the code uses instead of the faction level.
+
+## R-292
+
+**Question:** What is GnomeZ 3 in the lore, how does it relate to DayG and Dead Grid, and why is it called 3?
+**Ruling:** GnomeZ 3 is set in the apocrypha setting, in **the Fencelands**: a country of Tall One gardens the Tall Ones sealed with **the Long Fence** after the grey moss got out of Mossgrave (**the Long Greying**). The moss and the Hatless are the same as DayG's. Its people are gnomes and **goblins** (cast concrete, no hats, distrusted). Its key places (the Glasshouse, the Shed, the Water Butt, the Kiln, the Mast, the Fence Gate, the Grey Garden) exist in every world wherever the map puts them. Out of the world, DayG was the first zombie game, Dead Grid the second, and GnomeZ 3 the third; in the world, nobody knows why it is called 3, and the game never says. Dead Grid stays unplaced and has no gnomes.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-06.
+**Why:** the user asked for a new zombie game forked from Dead Grid and DayG with a lore-backed outbreak, a fenced world, a goblin faction and key sites; this fixes the frame before the game folder exists (docs/design/gnomez-3/README.md).

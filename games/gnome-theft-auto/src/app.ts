@@ -50,6 +50,7 @@ import { createIntroTour } from './services/introTour';
 import { createCutscene } from './quests/cutscene';
 import { SCENES } from './cutscene/scenes';
 import { runDevStarts } from './app/devStarts';
+import { createPlayState, type GameCtx, type PlayStats } from './app/ctx';
 import type { LiveWorld } from './cutscene/liveArea';
 import { createQuestJournal } from './quests/journal';
 import { createRadio } from './radio/player';
@@ -268,6 +269,8 @@ import { hideLoading, loadingBreath, loadingProgress } from './loading/loader';
 import { bandAchievement } from './worldBuild/bandAchievements';
 
 // Phones: a lighter render keeps the frame rate up (fewer pixels, a smaller shadow map): quality.ts starts them on 'medium'.
+// The mutable state the lifted blocks share (app/ctx.ts PlayState): made first, before any closure reads it.
+const st = createPlayState();
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 const me = getMyGnome();
@@ -440,8 +443,6 @@ const aimHud = createAimHud(ui);
     + 'body.gta-in-scene #gta-options,body.gta-in-scene #gta-radio,body.gta-in-scene #gta-radio-banger{display:none!important}';
   document.head.appendChild(css);
 }
-// Aim-down-sights blend, 0..1 (gunMods.ts AIM).
-let aimT = 0;
 /** Radians per second the move keys / left stick turn the aim while riding as a shooting passenger (S1). */
 const SEAT_AIM_RATE = 1.8;
 let wasShooterSeat = false;
@@ -604,7 +605,7 @@ const critters = createCritters(scene, world, {
     const take = Math.min(Math.max(0, Math.floor(amount)), economy.state().acorns);
     return take > 0 && economy.spend(take, reason) ? take : 0;
   },
-  hurtPlayer: (amount) => { if (!player.vehicle && deathT <= 0) player.hurt(amount); },
+  hurtPlayer: (amount) => { if (!player.vehicle && st.deathT <= 0) player.hurt(amount); },
   event: (id) => { if (id in EVENT_BULLETINS) reportNews(id); const a = CRITTER_ACHIEVEMENTS[id]; if (a) void tracker.unlock(a); },
 }, REGION_LIFE);
 let critterTime = 0;
@@ -726,10 +727,10 @@ const gunStore = createGunStore({
 world.boxes.push(...gunStore.boxes);
 // W4-5 shops: the counter inside the Ammu-Gnation interior opens the mod sheet; the staff and the fronts read the world.
 setGunCounter(() => gunStore.openAtCounter());
-setGlazeCounter(() => openGlazeAtCounter({ vehicle: () => { const v = lastDrivenCar; return v && !v.spec.flies && !v.exploded && Math.hypot(v.x - SHOP_DOORS['pay-n-glaze'].door.x, v.z - SHOP_DOORS['pay-n-glaze'].door.z) < 60 ? v : null; }, open: (v) => garages.openGlaze(v, true), say: (line) => window.dispatchEvent(new CustomEvent('gta:interior-say', { detail: { name: staffOf('pay-n-glaze').name, line } })) }));
+setGlazeCounter(() => openGlazeAtCounter({ vehicle: () => { const v = st.lastDrivenCar; return v && !v.spec.flies && !v.exploded && Math.hypot(v.x - SHOP_DOORS['pay-n-glaze'].door.x, v.z - SHOP_DOORS['pay-n-glaze'].door.z) < 60 ? v : null; }, open: (v) => garages.openGlaze(v, true), say: (line) => window.dispatchEvent(new CustomEvent('gta:interior-say', { detail: { name: staffOf('pay-n-glaze').name, line } })) }));
 setShopWorld(() => {
   const near = (id: ShopId): boolean => {
-    const v = lastDrivenCar;
+    const v = st.lastDrivenCar;
     if (!v || lockup.ownedUidOf(v)) return false;
     return Math.hypot(v.x - SHOP_DOORS[id].door.x, v.z - SHOP_DOORS[id].door.z) < 120;
   };
@@ -767,7 +768,7 @@ addInteractSpot({
   run: (_p, d) => { d.hud.toast(quipToast(PIT_STATION.staff.name, pitStationTalk())); return true; },
 });
 // Gun mods anywhere (gunModKit.ts, K or the wheel's 🔧) and the weapon wheel (weaponWheel.ts, hold Q / Tab / LB, or the Guns button).
-const onFootFree = (): boolean => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !mount
+const onFootFree = (): boolean => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !st.mount
   && !cutscene.active && !journal.isOpen() && !garages.isOpen() && !gunStore.isOpen() && !modKit.isOpen();
 const handPos = new THREE.Vector3();
 const modKit = createGunModKit({
@@ -985,7 +986,7 @@ const taxi = createTaxi({
   player: () => ({ x: player.x, y: player.y, z: player.z }),
   blocked() {
     if (cutscene.active || introTour.active || garages.isOpen() || stageHome) return 'Not now.';
-    if (deathT > 0) return 'You are in no state to hail a cab.';
+    if (st.deathT > 0) return 'You are in no state to hail a cab.';
     if (Math.floor(watch.heat) >= 1) return `${TAXI.driver} won't pull up for a gnome with the Hat Watch on its tail. Lose them first.`;
     if (quests.getJournal().activeId) return `${TAXI.driver} doesn't take fares mid-job. Finish or abandon your contract ({journal}) first.`;
     if (player.airborne) return 'Land first, then call a taxi.';
@@ -1064,7 +1065,7 @@ await loadingBreath();
 // Side-Valve bay, and the Sling-Lift that lowers one beside the player. The taxi is a phone app too.
 const phone = createPhone(ui, {
   blocked: () => (cutscene.active || introTour.active || garages.isOpen() || gunStore.isOpen() || modKit.isOpen() || hunting.isOpen() || birding.isOpen() || fishing.isOpen() || outskirts.isOpen()
-    ? 'Not now.' : deathT > 0 ? 'You are in no state to make a call.' : null),
+    ? 'Not now.' : st.deathT > 0 ? 'You are in no state to make a call.' : null),
   toast: (t) => hud.toast(t),
 });
 phone.addApp({ id: 'taxi', label: 'Kerbstone Cabs', icon: '🚕', detail: () => 'Back to the Central Bus Stop', run: () => window.dispatchEvent(new Event('gta:taxi')) });
@@ -1102,14 +1103,14 @@ const lockup = createLockup({
     v.driver = 'none';
     v.speed = 0;
     v.sim = undefined;
-    if (speakerVehicle === v) speakerVehicle = null;
+    if (st.speakerVehicle === v) st.speakerVehicle = null;
     radio.stop({ keepPlaying: false });
     input.refresh();
     weapons.setVisible(true);
   },
   blocked: () => {
     if (cutscene.active || introTour.active || stageHome) return 'Not now.';
-    if (deathT > 0) return 'You are in no state to make a call.';
+    if (st.deathT > 0) return 'You are in no state to make a call.';
     if (Math.floor(watch.heat) >= 2) return 'Tansy will not fly the Sling-Lift into a Hat Watch chase. Lose them first.';
     return null;
   },
@@ -1125,7 +1126,7 @@ const inventory = createInventory();
 installInventory(inventory);
 const econBlocked = (): string | null => {
   if (cutscene.active || introTour.active || stageHome) return 'Not now.';
-  if (deathT > 0) return 'You are in no state for that.';
+  if (st.deathT > 0) return 'You are in no state for that.';
   return null;
 };
 const dealers = createDealers({
@@ -1168,8 +1169,6 @@ const econOpen = (): boolean => dealers.isOpen() || insurance.isOpen() || ledger
 // also ride in someone else's mower; `riding` is that seat, and `askingRide` a request still waiting on the driver.
 const seats = new SeatBook();
 let seatsFor: Vehicle | null = null;
-let riding: Ride | null = null;
-let askingRide: { host: number; name: string } | null = null;
 /** The mower I am driving on the ground or in the air, or null (a passenger is not driving). */
 const drivenVehicle = (): Vehicle | null => (player.vehicle && player.vehicle.driver === 'player' && !player.airborne ? player.vehicle : null);
 /** The seat book belongs to the mower I drive: a new mower starts a new list (and an old one's riders are dropped). */
@@ -1181,7 +1180,6 @@ function syncSeats(): void {
 }
 
 const remotes = createRemotes(scene, { myVehicle: drivenVehicle, myId: () => net.myId });
-let speakerVehicle: Vehicle | null = null;
 let onlineText: string | null = null;
 let hurtTimer = 0;
 const net = createNet({
@@ -1205,16 +1203,16 @@ const net = createNet({
     return drivenVehicle() ? seats.take(from) : -1;
   },
   onSeat(host, seat) {
-    if (askingRide?.host !== host) return;
-    const { name } = askingRide;
-    askingRide = null;
+    if (st.askingRide?.host !== host) return;
+    const { name } = st.askingRide;
+    st.askingRide = null;
     if (seat < 1) hud.toast(`No room in ${name}'s ride.`);
     else boardRide(host, seat, name);
   },
   onLeave(from) { seats.free(from); },
   onPeerRadio(id, station) {
     remotes.setRadio(id, station);
-    if (riding?.host === id) radio.tune(station, { save: false, showDial: true });
+    if (st.riding?.host === id) radio.tune(station, { save: false, showDial: true });
   },
   onPeerBanger(id, station, songIndex) {
     const who = remotes.nameOf(id) ?? 'A gnome';
@@ -1232,7 +1230,7 @@ const net = createNet({
     onlineSync?.hub.reset();
     remotes.clear();
     party.reset();
-    askingRide = null;
+    st.askingRide = null;
     seatsFor = null;
     seats.reset(0);
   },
@@ -1258,8 +1256,8 @@ const party = createParty({
   toast: (text, ms) => hud.toast(text, ms),
   myPos: () => (player.vehicle ? { x: player.vehicle.x, z: player.vehicle.z } : { x: player.x, z: player.z }),
   warp(x, z) {
-    if (cutscene.active || deathT > 0) return 'Not now.';
-    if (player.vehicle || riding) return 'Get out of your ride first.';
+    if (cutscene.active || st.deathT > 0) return 'Not now.';
+    if (player.vehicle || st.riding) return 'Get out of your ride first.';
     if (Math.floor(watch.heat) >= 1) return 'Lose the Hat Watch first.';
     const health = player.health;
     player.respawn(x + 1.5, z, player.yaw);
@@ -1337,13 +1335,13 @@ const jobDeps: JobsDeps = {
   scene, ui, world, hud, economy, phone, vehicles, player, play,
   unlock: (id) => void achievements.unlock(id),
   increment: (id, by) => void achievements.increment(id, by),
-  blocked: () => (cutscene.active || introTour.active ? 'Not now.' : deathT > 0 ? 'You are in no state to work.' : null),
+  blocked: () => (cutscene.active || introTour.active ? 'Not now.' : st.deathT > 0 ? 'You are in no state to work.' : null),
   timeLabel: () => atmosphere?.timeLabel() ?? null,
   net: {
     myId: () => net.myId,
     online: () => !!onlineSync?.hub.link.online(),
     riders: () => (drivenVehicle() ? seats.entries() : []),
-    riding: () => riding,
+    riding: () => st.riding,
     nameOf: (id) => remotes.nameOf(id),
     vehicleOf: (id) => remotes.vehicleOf(id),
     posOf: (id) => { const b = remotes.blips().find((r) => r.id === id); return b ? { x: b.x, z: b.z } : null; },
@@ -1385,25 +1383,25 @@ const winter = installWinter({
   ...jobDeps,
   lendRod: () => fishing.lendRod(),
   bears: () => critters.list.filter((c) => c.kind === 'polar-bear'),
-  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !cutscene.active,
+  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !cutscene.active,
 });
 // Hedgeworth Links (E15, golf/): the neighbour's yard behind the Kicked Board, four holes of real golf (@lawn/golf), the
 // clubhouse interior, Peony, Basil and Thrift. Builds its own scenery and pushes its colliders into world.boxes.
 const golf = installGolf({
   ...jobDeps,
   camera,
-  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !cutscene.active,
+  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !cutscene.active,
 });
 // Founders' Green sports (E19): Drainpipe Court (court/: pickup basketball on @lawn/jam, the shootaround) and the Gutter
 // Bowls (skate/: the skate park, the skateboard ridden anywhere, tricks and combos on @lawn/trickboard, lines).
 const court = installCourt({
   ...jobDeps,
   camera,
-  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !cutscene.active,
+  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !cutscene.active,
 });
 const skate = installSkate({
   ...jobDeps,
-  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !cutscene.active,
+  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !cutscene.active,
 });
 // Rootwell (E13, campus/): campus life, the Anthill Observatory, Rootwell Field, Pinwheel Ridge's turning pinwheels and
 // their achievements. The static scenery is built by world.ts (buildRootwell).
@@ -1428,15 +1426,13 @@ const hobbyIntros = installHobbyIntros({
   player,
   saves: () => quests.getJournal().saves,
   unlock: (id) => void achievements.unlock(id),
-  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !cutscene.active,
+  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !cutscene.active,
 });
 
 await loadingBreath();
-const stats = { cracked: 0, driven: new Set<VehicleKind>(), whirligigStolen: false, trespassed: false };
+const stats: PlayStats = { cracked: 0, driven: new Set<VehicleKind>(), whirligigStolen: false, trespassed: false };
 
 // Flight and biome state. A gnome that bails with an open canopy and lands on its feet earns the skydiver achievement.
-let wasAirborne = false;
-let hadChute = false;
 let piloted = false;
 let biome: BiomeId = world.biomeAt(player.x, player.z);
 const visitedBiomes = new Set<BiomeId>([biome]);
@@ -1462,7 +1458,7 @@ function crackNpc(n: Npc): void {
   ambulances.dispatch(n.x, n.z, n.look.shirt);
   quests.onCracked(n);
   npcs.crack(n, player.x, player.z);
-  crackAchievements({ distance: Math.hypot(n.x - player.x, n.z - player.z), zoom: aimZoom(weapons.spec(), aimT) }, achievements);
+  crackAchievements({ distance: Math.hypot(n.x - player.x, n.z - player.z), zoom: aimZoom(weapons.spec(), st.aimT) }, achievements);
   stats.cracked++;
   watch.addHeat(HEAT.crackPedestrian);
   void achievements.increment('gta-rainmaker');
@@ -1522,19 +1518,11 @@ function nearestVehicle(): Vehicle | null {
 // ---- Getting in and out --------------------------------------------------------------------------------------------
 // Every mount is an animated sequence (mount.ts): the gnome walks round to the nearest side or door, climbs in or out,
 // and the vehicle answers to the controls only once the gnome is seated. A driver who is already there is yanked out first.
-interface ActiveMount {
-  seq: MountSeq;
-  /** The vehicle's driver before the sequence reserved it: 'none' when empty, 'npc' or 'police' for a yank. */
-  prev: Driver;
-  /** A yanked driver has come out, so the seat is empty. */
-  pulled: boolean;
-}
-let mount: ActiveMount | null = null;
 
 /** Starts getting in: the gnome walks to the vehicle and climbs in, or yanks the driver out first. The vehicle is reserved meanwhile. */
 function getIn(v: Vehicle): void {
   const yank = v.driver === 'npc' || v.driver === 'police';
-  mount = { seq: beginMount(yank ? 'yank' : 'enter', v, { x: player.x, y: player.y, z: player.z }), prev: v.driver, pulled: false };
+  st.mount = { seq: beginMount(yank ? 'yank' : 'enter', v, { x: player.x, y: player.y, z: player.z }), prev: v.driver, pulled: false };
   v.driver = 'player';
   play('door');
 }
@@ -1572,12 +1560,9 @@ function helmStorage(): HelmStorage | null {
   }
 }
 
-/** The gnome is seated: the vehicle is the player's to drive. */
-/** The vehicle the player last took the wheel of (the shops ask whether it is a stolen one parked near them). */
-let lastDrivenCar: Vehicle | null = null;
 function takeWheel(v: Vehicle): void {
   v.driver = 'player';
-  lastDrivenCar = v;
+  st.lastDrivenCar = v;
   // The player's own Pay 'n' Glaze work shows on any vehicle of that model they drive (before the sim reads the ride height).
   // E08: the player's own vehicles (Lock-Up uid) keep their own look; only stock vehicles wear the per-model loadout.
   const own = ownedLoadout(v.kind);
@@ -1610,7 +1595,7 @@ function takeWheel(v: Vehicle): void {
   } else {
     hud.toast(v.spec.name);
   }
-  speakerVehicle = v;
+  st.speakerVehicle = v;
   radio.start();
   net.setRadio(radio.station);
 }
@@ -1627,8 +1612,8 @@ function boardTaxi(v: Vehicle): void {
 
 /** Ask the driver of a remote player's mower for a seat. Their answer comes back through onSeat. */
 function askRide(t: { host: number; name: string; vehicle: Vehicle }): void {
-  if (askingRide) return;
-  askingRide = { host: t.host, name: t.name };
+  if (st.askingRide) return;
+  st.askingRide = { host: t.host, name: t.name };
   net.requestSeat(t.host);
   hud.toast(`Asking ${t.name} for a seat...`);
 }
@@ -1641,8 +1626,8 @@ function boardRide(host: number, seat: number, name: string): void {
     net.leaveSeat(host);
     return;
   }
-  riding = { host, seat };
-  speakerVehicle = v;
+  st.riding = { host, seat };
+  st.speakerVehicle = v;
   player.enter(v, seat);
   input.refresh();
   weapons.setVisible(false);
@@ -1667,10 +1652,10 @@ function getOffRide(v: Vehicle): void {
 
 /** Let go of the seat I hold: tell its driver, and step out where I sit (a flyer that is still up leaves me falling). */
 function leaveRide(): void {
-  if (riding) net.leaveSeat(riding.host);
-  riding = null;
+  if (st.riding) net.leaveSeat(st.riding.host);
+  st.riding = null;
   const v = player.vehicle;
-  if (v && !v.exploded) speakerVehicle = v;
+  if (v && !v.exploded) st.speakerVehicle = v;
   if (v && v.spec.flies && flyerHeight(v) > BAIL_MIN_ALTITUDE) player.bail(v);
   else player.exit();
   input.refresh();
@@ -1700,10 +1685,10 @@ function getOut(): void {
   if (flyer === 'bail') {
     // Bail out in mid-air: the parachute opens by itself (see player.updateAir).
     v.driver = 'none';
-    speakerVehicle = v;
+    st.speakerVehicle = v;
     player.bail(v);
     radio.stop({ keepPlaying: true });
-    hadChute = false;
+    st.hadChute = false;
     weapons.setVisible(false);
     hud.toast('Bailing out!');
     return;
@@ -1719,7 +1704,7 @@ function getOut(): void {
   if (shouldBail(v)) {
     // Moving too fast for the climb-out: the gnome is thrown clear and the vehicle rolls on without a driver (bail.ts).
     const vel = bailVelocity(v);
-    speakerVehicle = v;
+    st.speakerVehicle = v;
     radio.stop({ keepPlaying: true });
     player.throwFrom(v, vel.vx, vel.vy, vel.vz);
     startCoast(v);
@@ -1732,17 +1717,17 @@ function getOut(): void {
   }
   v.speed = 0;
   v.sim = undefined;
-  speakerVehicle = v;
+  st.speakerVehicle = v;
   radio.stop({ keepPlaying: true });
   player.vehicle = null;
-  mount = { seq: beginMount('exit', v, { x: player.x, y: player.y, z: player.z }), prev: 'player', pulled: false };
+  st.mount = { seq: beginMount('exit', v, { x: player.x, y: player.y, z: player.z }), prev: 'player', pulled: false };
   play('door');
 }
 
 /** One frame of the mount sequence: the gnome, its door, a yanked driver, and the vehicle coasting to a stop meanwhile. */
 function stepMountFrame(dt: number): void {
-  if (!mount) return;
-  const { seq, prev } = mount;
+  if (!st.mount) return;
+  const { seq, prev } = st.mount;
   const v = seq.vehicle;
   stepVehicle(v, { throttle: 0, steer: 0, lift: 0 }, dt, world);
   const f = stepMount(seq, dt);
@@ -1755,11 +1740,11 @@ function stepMountFrame(dt: number): void {
     v.rider.object.rotation.z = f.rider.roll;
   }
   if (f.event === 'pulled') {
-    mount.pulled = true;
+    st.mount.pulled = true;
     onYankedOut(v, prev);
   }
   if (f.done) {
-    mount = null;
+    st.mount = null;
     if (seq.mode === 'exit') {
       onStood(v);
       taxi.onStood(v);
@@ -1770,9 +1755,9 @@ function stepMountFrame(dt: number): void {
 
 /** A sequence cut short (the gnome died, or the vehicle blew up): the vehicle goes back to whoever had it. */
 function cancelMount(): void {
-  if (!mount) return;
-  const { seq, prev, pulled } = mount;
-  mount = null;
+  if (!st.mount) return;
+  const { seq, prev, pulled } = st.mount;
+  st.mount = null;
   player.endMount?.();
   const v = seq.vehicle;
   if (seq.door !== null) {
@@ -1784,7 +1769,7 @@ function cancelMount(): void {
 
 /** A vehicle shot to pieces: fireball, its driver cracks, and the wreck stays behind charred and burning. */
 function blowUp(v: Vehicle): void {
-  if (mount?.seq.vehicle === v) cancelMount();
+  if (st.mount?.seq.vehicle === v) cancelMount();
   fx.explode(v.x, v.y + 0.5, v.z);
   // Close by it's the full-screen boom; farther off, world sound (src/sound/watchVehicles.ts) places it in 3D.
   if (v === player.vehicle || Math.hypot(v.x - player.x, v.z - player.z) < 30) play('boom');
@@ -1796,8 +1781,8 @@ function blowUp(v: Vehicle): void {
     stats.cracked++;
   }
   explodeVehicle(v);
-  const wasSpeaker = v === speakerVehicle;
-  if (wasSpeaker) speakerVehicle = null;
+  const wasSpeaker = v === st.speakerVehicle;
+  if (wasSpeaker) st.speakerVehicle = null;
   if (v === player.vehicle || wasSpeaker) radio.stop({ keepPlaying: false });
   watch.addHeat(0.5);
   hud.toast(`${v.spec.name} goes up in flames!`);
@@ -1901,12 +1886,10 @@ function hitTest(x: number, y: number, z: number): boolean {
 // Death: the gnome cracks apart, the screen goes black and white, the camera pans over the body while the ambulance
 // comes, then the player wakes at the hospital.
 const DEATH_SECONDS = 5.5;
-let deathT = 0;
-let deathTarget = { x: 0, y: 0, z: 0 };
 
 function crackedUp(): void {
-  deathT = DEATH_SECONDS;
-  speakerVehicle = null;
+  st.deathT = DEATH_SECONDS;
+  st.speakerVehicle = null;
   radio.stop({ keepPlaying: false });
   cancelMount();
   if (player.vehicle) {
@@ -1920,7 +1903,7 @@ function crackedUp(): void {
     }
   }
   taxi.cancel();
-  deathTarget = { x: player.x, y: player.y, z: player.z };
+  st.deathTarget = { x: player.x, y: player.y, z: player.z };
   fx.crack(player.x, player.y + 0.8, player.z);
   ambulances.dispatch(player.x, player.z, myLook.shirt, true, player.y);
   player.model.object.visible = false;
@@ -1935,7 +1918,7 @@ function crackedUp(): void {
 }
 
 function wakeAtHospital(): void {
-  deathT = 0;
+  st.deathT = 0;
   canvas.style.filter = '';
   const { receipt } = economy.chargeHospital();
   hud.toast(receipt, 6000);
@@ -1946,8 +1929,8 @@ function wakeAtHospital(): void {
     chase.yaw = world.hospital.yaw;
   }
   player.model.object.visible = true;
-  wasAirborne = false;
-  hadChute = false;
+  st.wasAirborne = false;
+  st.hadChute = false;
   weapons.setVisible(true);
 }
 
@@ -1964,10 +1947,9 @@ const EYE_SEATED = gnomeHeight > 0 ? FP_EYE.seated * gnomeHeight : FP_EYE.seated
 const eyePos = new THREE.Vector3();
 let fpHid = false;
 let fpBodyHid: Vehicle | null = null;
-let scopeWasUp = false;
 function firstPersonAllowed(): boolean {
-  return !cutscene.active && !chase.showroomActive && !mount && deathT <= 0 && !player.airborne && !player.ragdolling
-    && !scopeWasUp && !introTour.active;
+  return !cutscene.active && !chase.showroomActive && !st.mount && st.deathT <= 0 && !player.airborne && !player.ragdolling
+    && !st.scopeWasUp && !introTour.active;
 }
 function toggleFirstPerson(): void {
   const on = !getFirstPersonPref();
@@ -2001,7 +1983,7 @@ let last = performance.now();
 let sentLook: Loadout | null | undefined;
 
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyT' && !cutscene.active && deathT <= 0 && !player.airborne) {
+  if (e.code === 'KeyT' && !cutscene.active && st.deathT <= 0 && !player.airborne) {
     if (Math.hypot(player.x - SIDE_VALVE.bay.x, player.z - SIDE_VALVE.bay.z) <= 10) {
       if (garages.isOpen()) garages.closeTuningModal();
       else garages.openTuningModal();
@@ -2177,10 +2159,10 @@ function frameBody(now: number): void {
     }
   }
   // Dead: no controls; the camera pans slowly round the body instead.
-  const inpBase = deathT > 0
+  const inpBase = st.deathT > 0
     ? holdDead(rawInp, dt * 0.5, (0.75 - chase.pitch) * dt * 0.9)
     // Mid-sequence the gnome is busy getting in or out: no driving, no walking, no second enter.
-    : mount
+    : st.mount
       ? holdMount(rawInp)
     // S1 passenger seat shot: a quest NPC drives, the gnome rides in seat 1 and only aims (move keys / stick turn the aim) and fires.
     : shooterSeat
@@ -2212,10 +2194,10 @@ function frameBody(now: number): void {
       : rawInp;
   // ?autopilot (demos, scripted checks): a racing driver takes the wheel at the Speedway (raceTrack/autopilot.ts).
   // ?questsim / the trainer's Quest sim tab: the quest bot's controls (questSim/input.ts; a no-op otherwise).
-  const inp = deathT > 0 || mount || garages.isOpen() ? inpBase : questSimInput(autopilotInput(inpBase, player.vehicle));
-  if (deathT > 0) {
-    deathT -= dt;
-    if (deathT <= 0) wakeAtHospital();
+  const inp = st.deathT > 0 || st.mount || garages.isOpen() ? inpBase : questSimInput(autopilotInput(inpBase, player.vehicle));
+  if (st.deathT > 0) {
+    st.deathT -= dt;
+    if (st.deathT <= 0) wakeAtHospital();
   }
   const hpBefore = player.health;
 
@@ -2224,17 +2206,17 @@ function frameBody(now: number): void {
 
   // A ride ends when its mower goes (the driver got out or left): step out where I sit.
   syncSeats();
-  if (riding && !(player.vehicle && player.vehicle.driver === 'remote' && remotes.isRemoteDriven(player.vehicle))) leaveRide();
+  if (st.riding && !(player.vehicle && player.vehicle.driver === 'remote' && remotes.isRemoteDriven(player.vehicle))) leaveRide();
 
   // Enter / exit (no getting in or out while falling). Vehicles take priority when closer than a quest giver.
-  const near = mount || player.vehicle || (player.airborne || player.ragdolling) ? null : nearestVehicle();
+  const near = st.mount || player.vehicle || (player.airborne || player.ragdolling) ? null : nearestVehicle();
   // A remote player's mower with a free seat, when nothing of mine is closer: E asks to ride.
-  const rideTarget = near || mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : remotes.nearestRide(player.x, player.z, PLAYER.enterRange);
+  const rideTarget = near || st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : remotes.nearestRide(player.x, player.z, PLAYER.enterRange);
   const nearDist = near ? Math.hypot(near.x - player.x, near.z - player.z) - (near.spec.radius - 1) : Infinity;
-  const giverPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : quests.prompt(player.x, player.z);
+  const giverPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : quests.prompt(player.x, player.z);
   const giverDist = giverPrompt ? (quests.giverDist?.(player.x, player.z) ?? 0) : Infinity;
   const preferVehicle = !!near && nearDist <= giverDist;
-  const garagePrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : garages.prompt(player);
+  const garagePrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : garages.prompt(player);
   const cakeBuff = interactables.update(dt, player);
   const bagBuff = bag.buff();
   const buff = {
@@ -2243,16 +2225,16 @@ function frameBody(now: number): void {
     buffLabel: cakeBuff.buffLabel ?? bagBuff.label,
   };
   player.jumpMult = buff.jumpMult;
-  const interPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : interactables.prompt(player);
-  const gunPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : gunStore.prompt(player);
-  const lockupPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : lockup.prompt();
-  const dealerPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : dealers.prompt();
-  const huntPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : hunting.prompt(player);
-  const birdPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : birding.prompt(player);
-  const fishPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : fishing.prompt(player);
-  const jobPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : jobs.prompt(player.x, player.z) ?? tubing.prompt(player.x, player.z) ?? winter.prompt(player.x, player.z) ?? golf.prompt(player.x, player.z) ?? streetRacing.prompt(player.x, player.z) ?? countryside.prompt(player.x, player.z) ?? court.prompt(player.x, player.z) ?? skate.prompt(player.x, player.z);
-  const townPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : outskirts.prompt(player);
-  const portalPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : gnomecinoDoor.prompt(Math.floor(watch.heat));
+  const interPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : interactables.prompt(player);
+  const gunPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : gunStore.prompt(player);
+  const lockupPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : lockup.prompt();
+  const dealerPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : dealers.prompt();
+  const huntPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : hunting.prompt(player);
+  const birdPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : birding.prompt(player);
+  const fishPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : fishing.prompt(player);
+  const jobPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : jobs.prompt(player.x, player.z) ?? tubing.prompt(player.x, player.z) ?? winter.prompt(player.x, player.z) ?? golf.prompt(player.x, player.z) ?? streetRacing.prompt(player.x, player.z) ?? countryside.prompt(player.x, player.z) ?? court.prompt(player.x, player.z) ?? skate.prompt(player.x, player.z);
+  const townPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : outskirts.prompt(player);
+  const portalPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : gnomecinoDoor.prompt(Math.floor(watch.heat));
   if (inp.enterExit && !(player.airborne || player.ragdolling)) {
     if (player.vehicle) getOut();
     else if (preferVehicle && near) getIn(near);
@@ -2292,7 +2274,7 @@ function frameBody(now: number): void {
     if (v) v.speed = 0;
     if (showroomVehicle) showroomVehicle.speed = 0;
   }
-  if (mount) {
+  if (st.mount) {
     // Drawn by stepMountFrame above.
   } else if (player.ragdolling) {
     // Thrown from a moving vehicle or hit by one (bail.ts): tumble, then get up.
@@ -2306,7 +2288,7 @@ function frameBody(now: number): void {
     setSkid(0);
   } else if (player.airborne) {
     player.updateAir(inp, chase.yaw, dt, world);
-    if (player.chute > 0.5) hadChute = true;
+    if (player.chute > 0.5) st.hadChute = true;
     setEngine(false, 0, false);
   } else if (v) {
     // A passenger does not drive: the mower belongs to its remote driver and moves with their pose.
@@ -2375,7 +2357,7 @@ function frameBody(now: number): void {
       v.driver = 'none';
       v.speed = 0;
       v.sim = undefined;
-      speakerVehicle = v;
+      st.speakerVehicle = v;
       radio.stop({ keepPlaying: false });
       player.exit();
       input.refresh();
@@ -2430,13 +2412,13 @@ function frameBody(now: number): void {
     driftT = 0;
   }
 
-  if (wasAirborne && !player.airborne) {
+  if (st.wasAirborne && !player.airborne) {
     // Landed: the gun comes back, and a canopy-borne landing is a soft one.
     weapons.setVisible(true);
-    if (hadChute) void achievements.unlock('gta-skydiver');
-    hadChute = false;
+    if (st.hadChute) void achievements.unlock('gta-skydiver');
+    st.hadChute = false;
   }
-  wasAirborne = player.airborne;
+  st.wasAirborne = player.airborne;
 
   if (v && v.kind === 'plane' && v.y > 5 && !piloted) {
     piloted = true;
@@ -2513,9 +2495,9 @@ function frameBody(now: number): void {
   section('weapons');
   chase.aimDir(aim);
   // The gun pose (gunHold.ts): lowered at the ready on foot, along the camera's aim while aiming or firing.
-  const gunOnFoot = !v && !mount && !player.swimming && deathT <= 0;
+  const gunOnFoot = !v && !st.mount && !player.swimming && st.deathT <= 0;
   // A shooting passenger holds the gun up from the seat; the muzzle and pose follow the gnome (S1).
-  const gunSeated = shooterSeat && !mount && deathT <= 0;
+  const gunSeated = shooterSeat && !st.mount && st.deathT <= 0;
   const aimPitch = Math.asin(THREE.MathUtils.clamp(aim.y, -1, 1));
   // D30 (activityMode.ts): golf, a stage, the court, a shift or a peaceful interior put the gun away and hold fire.
   setInteriorSource(currentInterior);
@@ -2523,7 +2505,7 @@ function frameBody(now: number): void {
   if (workplaces?.isOpen()) document.body.dataset.workpanel = '1'; else delete document.body.dataset.workpanel;
   const holstered = activityHidesGun();
   input.setHolstered(holstered);
-  const gunRaised = !holstered && (aimT > 0.05 || !!inp.fire);
+  const gunRaised = !holstered && (st.aimT > 0.05 || !!inp.fire);
   // An emote (src/anim/) owns the arms while it plays: the gun is put away, and raising it, a jump or a vehicle ends the emote.
   const emoteBlocked = !gunOnFoot || player.airborne || player.ragdolling || !player.grounded || gunRaised;
   const emoting = emote.active && !emoteBlocked;
@@ -2551,12 +2533,12 @@ function frameBody(now: number): void {
   if (inp.reload) weapons.reload();
   const ammoBefore = weapons.ammo;
   // Aim down sights on foot only: the camera pulls in, the spread tightens, scopes zoom further (gunMods.ts AIM).
-  const canAim = !v && !player.airborne && !player.ragdolling && !player.swimming && deathT <= 0 && !mount && !garages.isOpen() && !gunStore.isOpen() && !modKit.isOpen();
-  aimT = stepAim(aimT, (!!inp.aim || aimHold) && canAim && !holstered, dt);
+  const canAim = !v && !player.airborne && !player.ragdolling && !player.swimming && st.deathT <= 0 && !st.mount && !garages.isOpen() && !gunStore.isOpen() && !modKit.isOpen();
+  st.aimT = stepAim(st.aimT, (!!inp.aim || aimHold) && canAim && !holstered, dt);
   const gunSpec = weapons.spec();
-  weapons.setAim(aimT);
-  chase.setAim(aimT, aimZoom(gunSpec, 1));
-  aimHud.update(aimT, aimZoom(gunSpec, 1), !!gunSpec.loadout.optic);
+  weapons.setAim(st.aimT);
+  chase.setAim(st.aimT, aimZoom(gunSpec, 1));
+  aimHud.update(st.aimT, aimZoom(gunSpec, 1), !!gunSpec.loadout.optic);
   const canFire = firing && !holstered && !player.airborne && !player.ragdolling && !player.swimming && v?.kind !== 'boot-float' && v?.kind !== 'mulch-spreader';
   weapons.update(dt, canFire, muzzle, camera.position, aim, hitTest, world, {
     npcs, vehicles, traffic, watch, onBlowUp: blowUp, onToast: (t) => hud.toast(t), onPlay: play,
@@ -2576,7 +2558,7 @@ function frameBody(now: number): void {
     const fx0 = aim.x, fz0 = aim.z, fl = Math.hypot(fx0, fz0) || 1;
     social.update({
       dt, canTalk: onFootFree() && !player.swimming && !holstered && !introTour.active && !emoteMenu.isOpen(),
-      aimT, aimDirX: fx0 / fl, aimDirZ: fz0 / fl, armed: gunRaised, shot: weapons.ammo < ammoBefore,
+      aimT: st.aimT, aimDirX: fx0 / fl, aimDirZ: fz0 / fl, armed: gunRaised, shot: weapons.ammo < ammoBefore,
       heat: watch.heat, inVehicle: !!player.vehicle,
     });
   }
@@ -2648,11 +2630,11 @@ function frameBody(now: number): void {
   dealers.update(dt);
   insurance.update(dt);
   bag.update(dt);
-  snackPickups.update(dt, player.x, player.z, !player.vehicle && deathT <= 0);
+  snackPickups.update(dt, player.x, player.z, !player.vehicle && st.deathT <= 0);
   gunStore.update(dt);
-  culvert.update(dt, v, deathT > 0);
+  culvert.update(dt, v, st.deathT > 0);
   steamVent.update(dt, v);
-  fraud.update(dt, vehicles, !v, deathT > 0);
+  fraud.update(dt, vehicles, !v, st.deathT > 0);
   section('fx');
   fx.update(dt);
   section('world-life');
@@ -2707,14 +2689,14 @@ function frameBody(now: number): void {
   });
   hunting.update({
     dt, time: critterTime, playerX: player.x, playerZ: player.z,
-    onFoot: !player.vehicle && !mount && !player.airborne && !player.ragdolling, footSpeed: Math.min(30, footSpeed),
+    onFoot: !player.vehicle && !st.mount && !player.airborne && !player.ragdolling, footSpeed: Math.min(30, footSpeed),
     vehicleSpeed: player.vehicle ? Math.abs(player.vehicle.speed) : 0, night: nightF, ammo: weapons.ammo,
     paused: cutscene.active || garages.isOpen() || gunStore.isOpen() || modKit.isOpen(),
   });
   section('birding');
   birding.update({
     dt, time: critterTime, playerX: player.x, playerY: player.y, playerZ: player.z,
-    onFoot: !player.vehicle && !mount && !player.airborne && !player.ragdolling && deathT <= 0, footSpeed: Math.min(30, footSpeed),
+    onFoot: !player.vehicle && !st.mount && !player.airborne && !player.ragdolling && st.deathT <= 0, footSpeed: Math.min(30, footSpeed),
     vehicles, timeLabel: atmosphere?.timeLabel() ?? 'Noon', ammo: weapons.ammo,
     lookYaw: rawInp.camYaw, lookPitch: rawInp.camPitch, camYaw: chase.yaw, camPitch: chase.pitch,
     paused: cutscene.active || introTour.active || garages.isOpen() || gunStore.isOpen() || modKit.isOpen() || hunting.isOpen()
@@ -2723,12 +2705,12 @@ function frameBody(now: number): void {
   section('fishing');
   fishing.update({
     dt, time: critterTime, playerX: player.x, playerY: player.y, playerZ: player.z, camYaw: chase.yaw,
-    onFoot: !player.vehicle && !mount && !player.airborne && !player.ragdolling && !player.swimming && deathT <= 0,
-    inBoat: !!player.vehicle && isBoat(player.vehicle) && !mount, boatSpeed: player.vehicle ? Math.abs(player.vehicle.speed) : 0,
+    onFoot: !player.vehicle && !st.mount && !player.airborne && !player.ragdolling && !player.swimming && st.deathT <= 0,
+    inBoat: !!player.vehicle && isBoat(player.vehicle) && !st.mount, boatSpeed: player.vehicle ? Math.abs(player.vehicle.speed) : 0,
     fire: !!rawInp.fire, timeLabel: atmosphere?.timeLabel() ?? 'Noon',
     paused: cutscene.active || introTour.active || garages.isOpen() || gunStore.isOpen() || modKit.isOpen() || hunting.isOpen()
       || birding.isOpen() || birding.viewing() || lockup.isOpen() || phone.isOpen() || journal.isOpen() || weaponWheel.isOpen() || econOpen()
-      || craft.shop.isOpen() || deathT > 0,
+      || craft.shop.isOpen() || st.deathT > 0,
   });
   {
     const fy = fishing.facing();
@@ -2739,7 +2721,7 @@ function frameBody(now: number): void {
   section('sound');
   worldSound.update({
     dt, time: critterTime, listener: { x: simX, z: simZ, yaw: chase.yaw },
-    player: { x: player.x, y: player.y, z: player.z, onFoot: !player.vehicle && !mount, grounded: player.grounded, airborne: player.airborne },
+    player: { x: player.x, y: player.y, z: player.z, onFoot: !player.vehicle && !st.mount, grounded: player.grounded, airborne: player.airborne },
     playerVehicle: player.vehicle, vehicles, heat: Math.floor(watch.heat), ambulances: ambulances.sirens(), world,
     critters: critters.list, npcs: npcs.list, biome, night: nightF, timeLabel: atmosphere?.timeLabel() ?? 'Noon',
     district: districtAt(simX, simZ), eventKind: worldEvents.activeEvent()?.kind ?? null, cutscene: cutscene.active,
@@ -2765,7 +2747,7 @@ function frameBody(now: number): void {
     x: simX, y: v ? simY : player.y, z: simZ, yaw: v ? v.yaw : player.yaw,
     veh: v ? VEHICLE_CODES.indexOf(v.kind) : -1, tint: v ? v.tint : 0,
     moving: !interiorHome && Math.abs(inp.moveX) + Math.abs(inp.moveY) > 0.1, aiming: gunOnFoot && gunRaised, hurt: hurtTimer > 0,
-    chute: chuteOpen, ride: riding, pitch: aimPitch,
+    chute: chuteOpen, ride: st.riding, pitch: aimPitch,
     ...(v && v.driver === 'player' && v.air ? { tilt: { pitch: v.air.pitch, roll: v.air.roll } } : {}),
   });
   // Online world sync (online/): emotes, activities, quarry, flocks, sky traffic, street events, the Sling-Lift.
@@ -2783,7 +2765,7 @@ function frameBody(now: number): void {
     play('gnome-hit');
     chase.shake?.(0.14);
   }
-  if (player.health <= 0 && deathT <= 0) crackedUp();
+  if (player.health <= 0 && st.deathT <= 0) crackedUp();
 
   // Camera.
   section('camera');
@@ -2791,14 +2773,14 @@ function frameBody(now: number): void {
   input.setMode(mode);
   // Same priority as the interact key above (ui/enterLabel.ts): every prompt gets a touch button.
   const enterLabel = enterLabelFor({
-    mounting: !!mount, inVehicle: !!v, preferredVehicleVerb: preferVehicle && near ? enterVerb(near) : null,
+    mounting: !!st.mount, inVehicle: !!v, preferredVehicleVerb: preferVehicle && near ? enterVerb(near) : null,
     giver: giverPrompt, garage: garagePrompt, lockup: lockupPrompt, dealer: dealerPrompt, gun: gunPrompt, hunt: huntPrompt, bird: birdPrompt,
     fish: fishPrompt, job: jobPrompt, town: townPrompt, portal: portalPrompt, interactable: interPrompt,
     vehicleVerb: near ? enterVerb(near) : null, ride: !!rideTarget,
   });
   input.setEnterLabel(enterLabel);
   if (v) target.set(v.x, v.y, v.z);
-  else if (deathT > 0) target.set(deathTarget.x, deathTarget.y, deathTarget.z);
+  else if (st.deathT > 0) target.set(st.deathTarget.x, st.deathTarget.y, st.deathTarget.z);
   else target.set(player.x, player.y, player.z);
   // ?showcase=<seconds> (demos): after the shop closes, keep a close orbit on the driven vehicle for that long while it drives.
   if (garages.isOpen()) showcaseSeen = true;
@@ -2812,7 +2794,7 @@ function frameBody(now: number): void {
   else eyePos.set(player.x + Math.sin(player.yaw) * FP_EYE.forward, player.y + EYE_FOOT, player.z + Math.cos(player.yaw) * FP_EYE.forward);
   // Hide our own gnome while first person is on, and restore only what we hid.
   if (fp && !fpHid && player.model.object.visible) { player.model.object.visible = false; fpHid = true; }
-  else if (!fp && fpHid) { if (deathT <= 0) player.model.object.visible = true; fpHid = false; }
+  else if (!fp && fpHid) { if (st.deathT <= 0) player.model.object.visible = true; fpHid = false; }
   fpBodyHid = syncFpBody(fpBodyHid, fpHiddenBody(fp, v));
   chase.update(timing.camDt, target, v ? v.yaw : player.yaw, mode, inp, world, { boost: !!v?.boostActive, airborne: stuntRes.airborne, eye: fp ? eyePos : undefined, size: v ? vehicleFrame(v.object, v.spec.radius) : undefined });
   // The birding scope takes the camera to the gnome's eye; the chase camera follows its aim so the view stays when it comes down.
@@ -2821,7 +2803,7 @@ function frameBody(now: number): void {
   golf.applyCamera(dt);
   // Drainpipe Court: the broadcast camera during a pickup game (court/view.ts).
   court.applyCamera(dt);
-  scopeWasUp = !!scopeAim;
+  st.scopeWasUp = !!scopeAim;
   if (scopeAim) { chase.yaw = scopeAim.yaw; chase.pitch = scopeAim.pitch; }
 
   section('world-events');
@@ -2832,16 +2814,16 @@ function frameBody(now: number): void {
   tessieWorld.update(dt, player, cutscene.active);
   section('radio');
   if (!player.vehicle) {
-    if (speakerVehicle && (speakerVehicle.exploded || (!vehicles.includes(speakerVehicle) && !remotes.isRemoteDriven(speakerVehicle)))) {
-      speakerVehicle = null;
+    if (st.speakerVehicle && (st.speakerVehicle.exploded || (!vehicles.includes(st.speakerVehicle) && !remotes.isRemoteDriven(st.speakerVehicle)))) {
+      st.speakerVehicle = null;
     }
     let bestSpeaker: { x: number; y: number; z: number; station: (typeof STATIONS)[number]['id'] } | null = null;
     let bestDist = SPEAKER_MAX_DIST;
-    if (speakerVehicle && radio.station) {
-      const d = Math.hypot(speakerVehicle.x - player.x, speakerVehicle.y - player.y, speakerVehicle.z - player.z);
+    if (st.speakerVehicle && radio.station) {
+      const d = Math.hypot(st.speakerVehicle.x - player.x, st.speakerVehicle.y - player.y, st.speakerVehicle.z - player.z);
       if (d < bestDist) {
         bestDist = d;
-        bestSpeaker = { x: speakerVehicle.x, y: speakerVehicle.y, z: speakerVehicle.z, station: radio.station };
+        bestSpeaker = { x: st.speakerVehicle.x, y: st.speakerVehicle.y, z: st.speakerVehicle.z, station: radio.station };
       }
     }
     const remoteSpeaker = remotes.nearestRadioVehicle(player.x, player.y, player.z, bestDist);
@@ -3099,7 +3081,7 @@ if (startParams.has('herd')) {
   }
   let lastSaved: { x: number; z: number } | null = null;
   const savePosition = (): void => {
-    if (cutscene.active || introTour.active || deathT > 0) return;
+    if (cutscene.active || introTour.active || st.deathT > 0) return;
     let spot: Omit<SavedPosition, 'v' | 't'>;
     const inside = currentInterior();
     const pl = inside ? interiorById(inside) : undefined;
@@ -3199,7 +3181,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     // Terrain (terrain.ts): heightAt, normalAt, options. Try the test hill with ?terrain=hill (Dust Flats, x 545, z 30).
     terrain,
     // Online riders: who holds a seat in my mower (seat book), the seat I hold in someone else's, and the other players.
-    seats: () => seats.riders(), riding: () => riding, remotes, net, online: onlineSync, streetEvents, hunting,
+    seats: () => seats.riders(), riding: () => st.riding, remotes, net, online: onlineSync, streetEvents, hunting,
     // Crossover portal (src/portal/): portal.enterNow(), portal.active, portal.door, portal.prompt(heat).
     portal: gnomecinoDoor,
     // Render internals for tools/gta-perf.mjs (renderer.info, scene census).

@@ -6,6 +6,10 @@ Goal: `games/gnomez-3`, a third-person 3D online survival game on a fork of Dead
 with DayG's ambient horror, GTA Casual driving, key sites in a random world, gnomes and goblins, society leadership
 with politics, split multiplayer windows, and Watch mode.
 
+## Progress
+
+- E0 done: `games/gnomez-3` is a renamed copy of Dead Grid (port 5213, hidden); build passes, 45 test files / 380 tests pass (about 180 s, so run `npm test` in the background); `npm run lore` passes. Note: the copy still uses Dead Grid's localStorage keys and scenario format names (`dead-grid.*`); rename them in E1 if saves must not collide.
+
 ## For the orchestrating session
 
 - This roadmap was written by a planning session. **No epic has run.** Run epics in order with the decompose skill's

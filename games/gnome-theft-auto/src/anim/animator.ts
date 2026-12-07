@@ -118,6 +118,14 @@ export function createAnimator(): Animator {
   /** Props built before, by prefab id (one animator = one gnome, so each prop has one parent at a time). */
   const props = new Map<string, THREE.Object3D | null>();
 
+  /** Parts of the clip or layer that play()/playLayer() replaced; apply() resets them once (see queueStale). */
+  let stale: AnimPart[] = [];
+  /** Remember what is running now, so the next play replaces it cleanly instead of leaving its limbs posed. */
+  const queueStale = (): void => {
+    const old = layer?.parts ?? def?.parts;
+    if (old) stale.push(...old);
+  };
+
   const dropProp = (): void => {
     prop?.removeFromParent();
     prop = null;
@@ -150,6 +158,7 @@ export function createAnimator(): Animator {
     play(id, opts = {}) {
       const next = animById(id);
       if (!next) return false;
+      queueStale();
       layer = null;
       layerSignals = null;
       def = next;
@@ -162,6 +171,7 @@ export function createAnimator(): Animator {
     },
 
     playLayer(l, signals, opts = {}) {
+      queueStale();
       def = null;
       layer = l;
       layerSignals = signals;
@@ -187,6 +197,11 @@ export function createAnimator(): Animator {
     },
 
     apply(model, dt) {
+      // A clip replaced by play()/playLayer() never reached its own reset: put its parts back before the new pose.
+      if (stale.length > 0) {
+        resetParts(model, stale);
+        stale = [];
+      }
       if (layer) {
         t += dt;
         w = stopping ? Math.max(0, w - dt / BLEND) : Math.min(1, w + dt / BLEND);

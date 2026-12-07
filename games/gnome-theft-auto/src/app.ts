@@ -113,6 +113,10 @@ import { RACE_IDS } from './quests/races';
 import { SAVE_KEY as QUEST_SAVE_KEY } from './quests/quests';
 import { surfaceAt } from './terrain/surfaces';
 import * as terrain from './terrain/terrain';
+import { createCulvert } from './app/rules/culvert';
+import { createSteamVent } from './app/rules/steamVent';
+import { createFraud } from './app/rules/fraud';
+import { createNearMiss } from './app/rules/nearMiss';
 import { aboveGround, heightAt } from './terrain/terrain';
 import { flyerExit, flyerHeight } from './craft/exitGuard';
 import { markLoaded, reportCrash } from './engine/crashReport';
@@ -1980,15 +1984,17 @@ let lastHeatLevel = 0;
 let questHinted = false;
 let handbrakeOn = false;
 let driftT = 0;
-let fraudCooldown = 0;
-let culvertCooldown = 0;
-let steamCooldown = 0;
+// Small rules lifted out of frameBody (src/app/rules/): each owns its cooldowns.
+const culvert = createCulvert({ portals: CULVERT_PORTALS, player, syncVehicleMesh, play, toast: (s) => hud.toast(s) });
+const steamVent = createSteamVent({ hopLowrider, airBlast: (x, y, z, dx, dz) => fx.airBlast(x, y, z, dx, dz), play, toast: (s) => hud.toast(s) });
+const fraud = createFraud({
+  player, playerRadius: PLAYER.radius, setWeaponsVisible: (on) => weapons.setVisible(on),
+  onRagdollImpact: (speed, x, z) => economy.onPlayerRagdollImpact(speed, x, z), play, toast: (s, ms) => hud.toast(s, ms),
+});
+const nearMiss = createNearMiss({ aboveGround, earn: (n, why) => economy.earn(n, why), callout: (a, b) => hud.callout?.(a, b) });
 let trailCooldown = 0;
-let nearMissStreak = 0;
 let routeT = 0;
 let route: HudRoute | null = null;
-let nearMissResetT = 0;
-const nearMissCooldowns = new Map<number, number>();
 let last = performance.now();
 // The look last sent to the other players (identity: a vehicle's look object changes on every change).
 let sentLook: Loadout | null | undefined;
@@ -2645,63 +2651,9 @@ function frameBody(now: number): void {
   bag.update(dt);
   snackPickups.update(dt, player.x, player.z, !player.vehicle && deathT <= 0);
   gunStore.update(dt);
-  culvertCooldown = Math.max(0, culvertCooldown - dt);
-  steamCooldown = Math.max(0, steamCooldown - dt);
-  if (!player.airborne && deathT <= 0 && culvertCooldown <= 0 && (!v || !v.spec.flies)) {
-    const dtDist = Math.hypot(player.x - CULVERT_PORTALS.downtown.x, player.z - CULVERT_PORTALS.downtown.z);
-    const cnDist = Math.hypot(player.x - CULVERT_PORTALS.canal.x, player.z - CULVERT_PORTALS.canal.z);
-    if (dtDist <= 4.5 || cnDist <= 4.5) {
-      culvertCooldown = 4;
-      const dest = dtDist <= 4.5 ? CULVERT_PORTALS.canal : CULVERT_PORTALS.downtown;
-      const nx = dest.x + 6;
-      const nz = dest.z + 6;
-      if (v) {
-        v.x = nx; v.z = nz; v.speed *= 0.4;
-        syncVehicleMesh(v, 0);
-        player.updateRiding(0, 0);
-      } else {
-        player.respawn(nx, nz, player.yaw);
-      }
-      play('door');
-      hud.toast('Under-Deck Culvert: shortcut through the storm drain!');
-    }
-  }
-  if (v && !v.spec.flies && steamCooldown <= 0 && Math.hypot(v.x - (-255), v.z - (-60)) <= 7) {
-    steamCooldown = 2.5;
-    if (!hopLowrider(v)) v.vy = Math.max(v.vy, 9);
-    fx.airBlast(-255, 0.5, -60, 0, 0);
-    play('bump');
-    hud.toast('Compost Steam Vent!');
-  }
-  fraudCooldown = Math.max(0, fraudCooldown - dt);
-  if (!v && !player.airborne && !player.ragdolling && deathT <= 0 && fraudCooldown <= 0) {
-    for (const veh of vehicles) {
-      if (veh.driver !== 'npc' || Math.abs(veh.speed) <= 4) continue;
-      const dx = player.x - veh.x;
-      const dz = player.z - veh.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist <= veh.spec.radius + PLAYER.radius + 0.3) {
-        fraudCooldown = 2;
-        const nx = dist > 0.01 ? dx / dist : 1;
-        const nz = dist > 0.01 ? dz / dist : 0;
-        player.x += nx * 0.8;
-        player.z += nz * 0.8;
-        player.hurt(0.12);
-        // A proper hit (not a nudge) knocks the gnome flat: thrown along the vehicle's travel and up, then it gets up.
-        const hitSpeed = Math.abs(veh.speed);
-        if (hitSpeed > 8) {
-          const dir = Math.sign(veh.speed) || 1;
-          const f = Math.min(hitSpeed, 25);
-          player.ragdoll(Math.sin(veh.yaw) * dir * f * 0.8 + nx * 2, 3 + f * 0.3, Math.cos(veh.yaw) * dir * f * 0.8 + nz * 2);
-          weapons.setVisible(false);
-        }
-        play('bump');
-        const payout = economy.onPlayerRagdollImpact(Math.abs(veh.speed), player.x, player.z);
-        if (payout > 0) hud.toast(`KILN-SHIELD FRAUD: +${payout} Acorns!`, 4000);
-        break;
-      }
-    }
-  }
+  culvert.update(dt, v, deathT > 0);
+  steamVent.update(dt, v);
+  fraud.update(dt, vehicles, !v, deathT > 0);
   section('fx');
   fx.update(dt);
   section('world-life');
@@ -2725,32 +2677,7 @@ function frameBody(now: number): void {
   world.updateLamps?.(dt, vehicles, simX, simZ, fx, play);
   encounters.update(dt, player, vehicles);
 
-  // Near-miss detector: threading past moving NPC traffic at high speed awards Acorns & boost.
-  if (nearMissResetT > 0) {
-    nearMissResetT -= dt;
-    if (nearMissResetT <= 0) nearMissStreak = 0;
-  }
-  for (const [id, cd] of nearMissCooldowns) {
-    if (cd - dt <= 0) nearMissCooldowns.delete(id);
-    else nearMissCooldowns.set(id, cd - dt);
-  }
-  if (v && !v.spec.flies && aboveGround(v.x, v.y, v.z) <= 0.5 && Math.abs(v.speed) >= 18) {
-    for (const ov of vehicles) {
-      if (ov === v || ov.driver !== 'npc' || ov.exploded || nearMissCooldowns.has(ov.id)) continue;
-      const d = Math.hypot(v.x - ov.x, v.z - ov.z);
-      const minGap = v.spec.radius + ov.spec.radius;
-      if (d > minGap && d < minGap + 2.4) {
-        nearMissCooldowns.set(ov.id, 4);
-        nearMissStreak++;
-        nearMissResetT = 4.5;
-        const bonus = 15 * Math.min(4, nearMissStreak);
-        economy.earn(bonus, 'Near Miss');
-        v.boost = Math.min(100, (v.boost ?? 100) + 12);
-        hud.callout?.('NEAR MISS!', nearMissStreak > 1 ? `x${nearMissStreak} (+${bonus} Acorns)` : `+${bonus} Acorns`);
-        break;
-      }
-    }
-  }
+  nearMiss.update(dt, v, vehicles);
 
   section('atmosphere');
   atmosphere?.update(dt, simX, simZ, biome, player.airborne || !!v?.spec.flies);

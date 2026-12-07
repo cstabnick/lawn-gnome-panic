@@ -27,9 +27,12 @@ replacement: one context object whose field types come from the real factories.
 
 ## How it is built (order preserved)
 
-`app.ts` is unchanged up to the last construction `await loadingBreath()` (the fifth of the six top-level awaits; the
-sixth is the shader warm-up at the end). Every subsystem exists at that point, so the context is one object literal
-there, typed `GameCtx`: a missing or mistyped field is a compile error. Right after it, in this order:
+`app.ts` is unchanged up to just before the fifth of the six top-level awaits (the last construction
+`await loadingBreath()`; the sixth is the shader warm-up at the end). Every subsystem exists at that point, so the
+context is one object literal there, typed `GameCtx`: a missing or mistyped field is a compile error. It sits **before**
+that await on purpose: `net.start` runs earlier, and a network callback that arrived during the await (online `damage`
+calls `blowUp`) would otherwise hit a `const` still in its temporal dead zone, where the old hoisted `function` worked.
+From `net.start` to the lifts, construction is synchronous. Right after the literal, in this order:
 
 1. `createVehicleEntry(ctx)` (`app/vehicleEntry.ts`): `nearestVehicle`, `getIn`, `onYankedOut`, `takeWheel`,
    `boardTaxi`, `askRide`, `boardRide`, `getOffRide`, `leaveRide`, `onStood`, `getOut`, `stepMountFrame`,
@@ -67,4 +70,12 @@ See "Status" below for what landed. The shape: `app/module.ts` (`GameModule`, `F
 
 ## Status
 
-Filled in as steps land (see the review's "Implementation status").
+Landed (branch `QMasterMoo/gta-gamectx`): everything in "How it is built"; wave C for the 'activities' and
+'world-life' phases (`app/module.ts`, `app/modules/*`, 38 updates); wave D frame pieces `app/frame/{drive,weapons,radio}.ts`
+(each owns the `let`s only it used: handbrake, drift, trail cooldown, `emoteHidGun`, the Largo counter). The rules for
+`appWiring.test.ts`: a frame line `x.run(...); // wiring: app/<file>.ts` is replaced by that file's `.update(` calls
+(statements, or adapter arrow bodies), so the snapshot is the same full order.
+
+Not done (see the review's "Not done, and why"): `app/install/*` (needs a boot context and getters for forward
+references between construction groups), the input-hold chain and blips/prompts/interact as module hooks, the frame's
+input, prompts and HUD-state blocks, 11A and 11B.

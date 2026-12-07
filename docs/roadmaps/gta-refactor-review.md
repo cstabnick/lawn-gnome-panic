@@ -1,12 +1,41 @@
 # Gnome Theft Auto: code review and refactor plan
 
-Status: review and plan only. No game code changed in this PR. Implementation is delegated from a later session.
+Status: **partly implemented** (branch `QMasterMoo/consolidate-prs-416-410`, which replaces PRs 416 and 410). The section
+"Implementation status" below says what landed and what is left. Everything else in this file is the original plan,
+unchanged, and still the guide for the parts not done.
 
 Scope: `games/gnome-theft-auto` at commit `e439b03f`. Line numbers are from that commit and will drift.
 
 How it was made: eight Haiku reviewers each read one area (app wiring, HUD and map, world build, vehicles/traffic/police,
 quests, cutscenes, activities, cross-cutting). The planner re-ran the counts that carry the plan and wrote this report.
 Counts marked "about" come from pattern greps and are close, not exact.
+
+## Implementation status
+
+Baseline before any change (epic 1A), on the Windows dev machine: 7,314 tests (2 skipped), about 7.5 minutes for
+`npx vitest run`; build chunks `app` 2,716 kB, `quests` 1,993 kB, vendor (three.js) 3,653 kB. After the work below: 7,359
+tests in 706 files; chunks `app` 2,708 kB, `quests` 1,990 kB, vendor 3,653 kB (nothing here moves code between chunks);
+`npm run build -w games/gnome-theft-auto`, `npm run quest-sim:suites` and `bash tools/smoke.sh` pass. In a full run two
+quest tests (`quests/quests.test.ts` "no quest giver ... trapped inside a building", `quests/interiorGate.test.ts`) can
+hit their 30 s timeout under load; each takes about 10 s alone and passes.
+
+| Epic | State |
+|---|---|
+| 0 Cloud save keys | **Done.** The ten keys in 3.3, plus `gta-pl-flaneur-v1` and `gta-pl-queue-v1`, are in `GTA_SAVE_KEYS` with merge rules and save-change notifications. `gta-race-ghosts-v1` is device-only. `gta-w03-opening-v1` and `gta-w03-days-v1` are listed device-only in `saveKeysGuard.test.ts` until the owner decides (open decision 1 covers the rest). `saveKeysGuard.test.ts` fails on any new `gta-*-vN` key that is in neither list. |
+| 1 Guard rails | **Done.** 1A baseline above; 1B `sizeBudget.test.ts` + `sizeBudget.allowlist.ts` (40 files over 600 lines listed, root capped); 1C `appWiring.test.ts` snapshots the `.update(` order in `frameBody`. |
+| 2 Root folder moves | **Done.** 171 files (303 with tests) moved into `vehicle/ traffic/ police/ npc/ weapons/ glaze/ map/ terrain/ water/ worldBuild/ save/ services/ engine/`. Eight files remain at the root: `main app config types hud player net remotes`. The old paths in historical roadmaps under `docs/roadmaps/` were left as they were. `vehicle/kinds.ts` breaks the `vehicles.ts` to `glazeStore.ts` import; `police.ts` still imports `weapons/gunHold.ts`. The lockup `buildEstates` is now `buildLockupEstates`. |
+| 3 Shared kit | **Mostly done.** `core/math.ts`, `core/dom.ts`, `core/flags.ts`, `save/store.ts` exist. Adoption: `clamp`, `lerp`, `mulberry32`, `el`, `injectStyle` and URL flags replaced in about 150 files where the body is identical (the rest carry a `// local on purpose:` comment saying how they differ). `defineStore` adopted in 33 modules; left alone: `trainer/mark.ts` (two keys in one write), `craft/craftRuntime.ts` and `vehicle/oddRides.ts` (in-memory fallback), the raw-string keys `gta-intro-seen-v1`, `gta-pl-queue-v1`. **Not done:** deriving `GTA_SAVE_KEYS` from the registry (3L): it stays an explicit list, and `saveKeysGuard.test.ts` checks every `defineStore` cloud key against it. Also not done: 3N config split, 3O types split, 3P achievement glue, flags adoption in `app.ts`/`main.ts`, the `lockup/ui.ts` and `lockup/runtime.ts` style blocks (their test mocks have no `getElementById`). |
+| 4 `app.ts` | **Started.** Wave A done for the small rules: `app/rules/{culvert,steamVent,fraud,nearMiss}.ts` and `app/inputHolds.ts` (the eleven repeated input literals as named masks). `app.ts` is 3,306 lines (was 3,380). **Not done:** `hitTest`, death, theft, trespass, heat talk, vehicle entry, first person, map blips, dev starts, debug API (each reads dozens of closure variables and wants `GameCtx` first), waves B, C and D. |
+| 5 `hud.ts` | **Foundation done (5A).** The module-level half moved verbatim into `hud/{hudCss,faces,markers,legendRows,minimapLogic,hudText,worldLayers,paintWorld}.ts`; `hud.ts` is 1,451 lines. **Not done:** 5B to 5F (the `createHud` closure). |
+| 6 World build | Not started. |
+| 7 Traffic, vehicles, police, NPCs | Not started. |
+| 8 Quests | **8A done:** `quests/objectiveFlags.ts` is an exhaustive per-kind table (needs-a-ride, shoot-out) that `ensureRide.ts` and `hoaPolicy.ts` derive from; `OBJECTIVES` in `quests.ts` is typed per kind with no `as unknown as Maker` casts (one `never` cast remains in `startObjective`, where the kind-to-runner correlation is asserted); `questSim/checks.ts` is an exhaustive switch. Not done: 8B to 8G. |
+| 9 Cutscenes | **9A, 9B, 9F done:** `cutscene/scenes/looks.ts` (`towards` in 40 files, `HOA_LOOK`, `PORCELAIN_GUARD_LOOK`), `story/combineProps.ts`, dead `direct.ts` helpers removed. Not done: 9C renames, 9D director split, 9E tables, 9G lazy scene chunks. |
+| 10 UI kit | Partly, through epic 3 (`injectStyle`, `el`). Not done: `z-index` to `Z`, `ui/panel.ts`, `activityMode`. |
+| 11 Tooling | **11C, 11D, 11E done:** `testing/audit/`, `KERNEL_SOURCE_HASH` in `wasm/kernelBytes.ts` with `wasm/kernelDrift.test.ts` (it fails with the rebuild command when `assembly/kernel.ts` changes), `engine/cullParity.test.ts`. Not done: 11A, 11B (need the module registry). |
+
+Order of the next work, by pay-back: `GameCtx` and the rest of epic 4 (waves B to D), then epic 5B to 5F and epic 7, then
+epic 6 (the layout golden must stay byte-identical), then the rest of epics 8 and 9.
 
 ## 1. Summary
 

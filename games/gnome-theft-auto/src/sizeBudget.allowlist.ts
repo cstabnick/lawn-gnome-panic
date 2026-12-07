@@ -3,7 +3,7 @@
 // A listed file may not grow by more than 20 lines; when it shrinks by more than 20, lower its number (or delete the row
 // once it is under 600). Never add a row for a new file: split the file instead.
 export const SIZE_ALLOWLIST: Readonly<Record<string, number>> = {
-  'app.ts': 3381,
+  'app.ts': 3307,
   'hud.ts': 1451,
   'worldBuild/world.ts': 1567,
   'worldBuild/biomes.ts': 1464,

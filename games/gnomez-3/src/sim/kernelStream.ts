@@ -146,6 +146,8 @@ export interface StreamKernel {
   /** Host: stamps repel `strength` (0..255) in a disc of `radiusTiles` round window tile (x, y); the field decays by itself. */
   placeRepel(x: number, y: number, radiusTiles: number, strength: number): void;
   setUidCounter(v: number): void;
+  /** Host: writes site def `s` (survives clearWindow). */
+  setSiteDef(s: number, siteId: number, bonusKind: number, bonusPerDay: number, warWeight: number, hatlessPull: number): void;
   takeUid(): number;
   activeFactionSlots(): number[];
 }
@@ -163,6 +165,7 @@ export interface StreamExports {
   setSerum?(i: number, units: number): void;
   placeRepel?(x: number, y: number, r: number, strength: number, gridW: number, gridH: number): void;
   setUidCounter?(v: number): void;
+  setSiteDef?(s: number, siteId: number, bonusKind: number, bonusPerDay: number, warWeight: number, hatlessPull: number): void;
   getRngState?(): number;
   setRngState?(s: number): void;
   shiftWindow?(dx: number, dy: number): number;
@@ -403,6 +406,10 @@ export function createStreamKernel(ex: StreamExports): StreamKernel {
 
     placeRepel(x, y, radiusTiles, strength) {
       req(ex, 'placeRepel')(Math.round(x), Math.round(y), Math.round(radiusTiles), Math.round(strength), WINDOW_N, WINDOW_N);
+    },
+
+    setSiteDef(s, siteId, bonusKind, bonusPerDay, warWeight, hatlessPull) {
+      req(ex, 'setSiteDef')(s, siteId, bonusKind, bonusPerDay, warWeight, hatlessPull);
     },
 
     takeUid() {

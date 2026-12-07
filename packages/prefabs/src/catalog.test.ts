@@ -36,7 +36,7 @@ describe('catalog', () => {
         expect(new Set(p.examine).size, 'examine lines are all different').toBe(p.examine.length);
         expect(p.uses.length, 'uses').toBeGreaterThan(0);
         expect(p.parts.length, 'parts').toBeGreaterThan(0);
-        expect(p.parts.length, 'at most 40 parts').toBeLessThanOrEqual(40);
+        expect(p.parts.length, 'at most 40 parts').toBeLessThanOrEqual(p.tags.includes('tall') ? 140 : 40); // 'tall': Tall-scale site scenery
         if (p.uses.includes('hold')) expect(p.grip, 'hold needs grip').toBeDefined();
         if (p.uses.includes('sit')) expect(p.seat, 'sit needs seat').toBeDefined();
         for (const e of p.emoji) expect(e, 'emoji without U+FE0F').toBe(normalizeEmoji(e));
@@ -63,14 +63,14 @@ describe('catalog', () => {
         const g = buildPrefab(p);
         const box = new THREE.Box3().setFromObject(g);
         const size = box.getSize(new THREE.Vector3());
-        if (p.mount !== 'wall') {
+        if (p.mount !== 'wall' && !p.tags.includes('raised')) { // 'raised': hangs on another piece (a dish on a mast)
           expect(box.min.y, 'bottom near y=0').toBeGreaterThan(-0.03);
           expect(box.min.y, 'bottom near y=0').toBeLessThan(0.03);
         }
         expect(Math.max(size.x, size.y, size.z), 'largest side').toBeGreaterThan(0.03);
         // Scenery and vehicles (props with a footprint or a seat) are modelled life-size for games that scale them; the rest are hand-sized.
         const bigProp = p.category === 'prop' && (p.footprint !== undefined || p.pivots !== undefined || p.uses.includes('sit'));
-        expect(Math.max(size.x, size.y, size.z), 'largest side').toBeLessThan(bigProp ? 30 : 3);
+        expect(Math.max(size.x, size.y, size.z), 'largest side').toBeLessThan(p.tags.includes('tall') ? 80 : bigProp ? 30 : 3);
         const c = box.getCenter(new THREE.Vector3());
         expect(Math.abs(c.x), 'centred on x').toBeLessThan(0.15 + size.x / 2);
         // Neck gear hangs on the chest, forward of the neck, so its centre is not on the origin.

@@ -16,6 +16,7 @@ import {
 } from '../world/stream/types';
 import type { DeadGridSim } from './bridge';
 import type { StreamKernel, KernelViews } from './kernelStream';
+import { ensureSiteBase, installSiteDefs } from '../sites/siteState';
 import { createLedger, freezeStrip, reattachAllegiances, restoreStrip, type FactionLedger } from './streamFactions';
 import { applyCtrl, emigrate, immigrate, snapshotCtrl, synthesizeRecords, type SynthCounts } from './streamBand';
 
@@ -118,6 +119,8 @@ export class WindowStreamer {
     this.worldSize = this.regions * WINDOW;
     this.seed = deps.world.spec.seed;
     this.lastTick = deps.sim.readStats().tick;
+    installSiteDefs(deps.sim.stream);
+    for (const p of this.windowChunks()) this.ensureSites(p.cx, p.cy);
     this.ledger.sync(deps.sim.stream);
     // Resident chunks keep their agents in the kernel, so their summaries count zero.
     for (const p of this.windowChunks()) {
@@ -598,5 +601,17 @@ export class WindowStreamer {
     }
     k.importAgents(recs, ox, oy);
     restoreStrip(k, this.ledger, this.store, delta, ox, oy);
+    this.ensureSites(cx, cy);
+  }
+
+  /** Key sites whose centre tile lies in chunk (cx, cy) get their site base, unless the restore already brought it back. */
+  private ensureSites(cx: number, cy: number): void {
+    const sites = this.world.sites;
+    if (sites === undefined) return;
+    const k = this.sim.stream;
+    for (const s of sites) {
+      if (Math.floor(s.tileX / CHUNK) !== cx || Math.floor(s.tileY / CHUNK) !== cy) continue;
+      ensureSiteBase(k, s, this.win.originX, this.win.originY);
+    }
   }
 }

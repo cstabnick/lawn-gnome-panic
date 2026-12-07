@@ -151,6 +151,8 @@ import { GTA_SKYWAY_WORKS } from './gta-skyway-works';
 import { GNOMELOCK_GEAR } from './gnomelock';
 import { GNOME_SOULS } from './gnome-souls';
 import { GNOMEZ3_ITEMS } from './gnomez3-items';
+import { GNOMEZ3_SITES_A } from './gnomez3-sites-a';
+import { GNOMEZ3_SITES_B } from './gnomez3-sites-b';
 import { GTA_CONTINENTAL_KIT } from './gta-continental-kit';
 import { GTA_EURO_BUILDINGS_A } from './gta-euro-buildings-a';
 import { GTA_EURO_BUILDINGS_B } from './gta-euro-buildings-b';
@@ -282,7 +284,7 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_STREET_KIT, ...GTA_STREET_KIT_B, ...GTA_PARK_KIT, ...GTA_PARK_KIT_B,
   ...GTA_FRINGE_KIT, ...GTA_FRINGE_KIT_B, ...GTA_FRINGE_YARD,
   ...GNOMELOCK_GEAR,
-  ...GNOME_SOULS, ...GNOMEZ3_ITEMS,
+  ...GNOME_SOULS, ...GNOMEZ3_ITEMS, ...GNOMEZ3_SITES_A, ...GNOMEZ3_SITES_B,
   ...GTA_ECONOMY, ...GTA_ECONOMY_GEAR,
   ...GTA_CONTINENTAL_KIT,
   ...GTA_EURO_BUILDINGS_A, ...GTA_EURO_BUILDINGS_B, ...GTA_EURO_BUILDINGS_C, ...GTA_EURO_BUILDINGS_D,

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import type { KernelViews } from '../sim/kernelStream';
 import { T } from '../world/tiles';
-import { createNature, NATURE_FADE } from './nature';
+import { createNature, NATURE_FADE, OCCLUSION_FADE, occlusionFade } from './nature';
 import { scatterCell, bandSig, WINDOW_TILES } from './natureScatter';
 
 function viewsWith(fill: (tile: Uint8Array) => void): KernelViews {
@@ -36,6 +36,57 @@ function runUpdates(nature: ReturnType<typeof createNature>, views: KernelViews,
 describe('nature near-camera fade', () => {
   it('fades out between a near and a far distance', () => {
     expect(NATURE_FADE.far).toBeGreaterThan(NATURE_FADE.near);
+  });
+});
+
+describe('nature occlusion fade', () => {
+  // Camera at the origin, target 20 m down +z: the segment runs along z from 0 to 20.
+  const cam = { x: 0, y: 0, z: 0 };
+  const tgt = { x: 0, y: 0, z: 20 };
+  const vis = (x: number, y: number, z: number) => occlusionFade(x, y, z, cam, tgt);
+
+  it('is fully visible far from the segment', () => {
+    expect(vis(10, 0, 10)).toBe(1);
+    expect(vis(0, 8, 10)).toBe(1);
+  });
+
+  it('fades to the minimum on the segment, mid-way', () => {
+    expect(vis(0, 0, 10)).toBeCloseTo(OCCLUSION_FADE.minVis, 5);
+    expect(vis(0, 0, 10)).toBeLessThan(0.2);
+  });
+
+  it('stays visible near the target end (last 2 m) and behind the target', () => {
+    expect(vis(0, 0, 19.5)).toBe(1);
+    expect(vis(0, 0, 21)).toBe(1);
+    expect(vis(0, 0, 18.5)).toBe(1);
+  });
+
+  it('stays visible right in front of the camera lens (first 0.5 m)', () => {
+    expect(vis(0, 0, 0.2)).toBe(1);
+  });
+
+  it('falls off smoothly over the falloff band outside the radius', () => {
+    const r = OCCLUSION_FADE.radius;
+    const f = OCCLUSION_FADE.falloff;
+    expect(vis(r - 0.5, 0, 10)).toBeCloseTo(OCCLUSION_FADE.minVis, 5);
+    expect(vis(r + f, 0, 10)).toBeCloseTo(1, 5);
+    const samples = [0, 0.25, 0.5, 0.75, 1].map((k) => vis(r + k * f, 0, 10));
+    for (let i = 1; i < samples.length; i++) expect(samples[i]).toBeGreaterThanOrEqual(samples[i - 1]);
+    expect(samples[2]).toBeGreaterThan(OCCLUSION_FADE.minVis);
+    expect(samples[2]).toBeLessThan(1);
+  });
+
+  it('a degenerate segment (camera on target) fades nothing', () => {
+    expect(occlusionFade(0, 0, 0, cam, cam)).toBe(1);
+  });
+
+  it('setOcclusion accepts null on either end', () => {
+    const scene = new THREE.Scene();
+    const nature = createNature(scene);
+    expect(() => nature.setOcclusion(cam, tgt)).not.toThrow();
+    expect(() => nature.setOcclusion(null, tgt)).not.toThrow();
+    expect(() => nature.setOcclusion(cam, null)).not.toThrow();
+    nature.dispose();
   });
 });
 

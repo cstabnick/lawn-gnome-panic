@@ -13,7 +13,7 @@ import { createDeathWatch, riseAsHatless, type DeathInfo } from '../game/death';
 import { epitaph, lives, recordLife, type LifeRecord } from '../game/chronicle';
 import { createGz3Achievements } from '../game/achievements';
 import {
-  add, count, createInventory, drinkFromWater, ITEM_INFO, tickCarried, use as useItem, weightKg,
+  add, count, createInventory, drinkFromWater, ITEM_INFO, remove as removeItem, tickCarried, use as useItem, weightKg,
   type Inventory, type ItemId, type UseCtx,
 } from '../game/inventory';
 import { createSearcher, findSearchSpot, searchAt, type SearchSpot } from '../game/search';
@@ -40,6 +40,20 @@ import { createLights, lanternSpots } from '../view/lights';
 import { weatherAt } from '../view/weather';
 import { sunDirection } from '../view/skyCurves';
 import { createAudio } from '../audio';
+import { RADIO_STATIONS } from '../audio/radio';
+import { createSites } from '../view/sites';
+import { claimSite, siteOwners } from '../sites/siteState';
+import { createSiteScripts } from '../sites/scripts';
+import { SITE_SCRIPTS } from '../sites/scripts/index';
+import { vignetteBeats } from '../sites/vignettes';
+import { SITE_PACKS } from '../sites/packs';
+import { createMapKnowledge, deserializeKnowledge, hearRumour, inkAround, rumourLine, serializeKnowledge, type MapKnowledge } from '../sim/rumours';
+import { createCrudeMap } from '../ui/crudeMap';
+import { createRadioPanel } from '../ui/radioPanel';
+import { createNoteReader } from '../ui/noteReader';
+import { makeRng } from '../world/rng';
+import type { SiteId } from '../game/types';
+import type { Box } from '../view/buildings';
 import { createDirector, scanHorde } from '../audio/director';
 import type { BiomeId } from '../audio/types';
 import { createTerrain } from '../view/terrainMesh';
@@ -66,6 +80,15 @@ declare global {
       vehicles: () => Vehicle[]; driving: () => Vehicle | null;
       /** Test helper: a running vehicle `ahead` metres in front of the player (full tank unless fuel given). */
       spawnVehicle: (kind: VehicleKind, ahead?: number, o?: { wreck?: boolean; fuel?: number }) => Vehicle;
+      /** E9 test hooks. */
+      sites: () => { id: SiteId; tileX: number; tileY: number; rot: number; owner: number; distTiles: number }[];
+      gotoSite: (id: SiteId) => Promise<void>;
+      claimSite: (id: SiteId, faction: number) => boolean;
+      factionFood: (faction: number) => number;
+      knowledge: () => MapKnowledge;
+      scripts: () => unknown;
+      openMap: () => void;
+      hearRumour: (id: SiteId, q: number) => void;
     };
   }
 }
@@ -125,10 +148,11 @@ export async function startPlay(): Promise<void> {
   const heightAt = (x: number, z: number): number => terrain.heightAt(x, z);
   const buildings = createBuildings(scene, heightAt);
   const nature = createNature(scene, heightAt);
+  const sites = createSites(scene, sim.openWorld?.world.sites ?? [], heightAt);
   const agents = createAgentsView(scene, heightAt);
   const sky = createSky(scene, renderer);
   const lights = createLights(scene, heightAt);
-  const audio = createAudio({ seed });
+  const audio = createAudio({ seed, onRumour: (site, quality) => onRumourHeard(site, quality) });
   const director = createDirector();
   let audioAt = -Infinity;
   let audioState = director.step({
@@ -225,6 +249,70 @@ export async function startPlay(): Promise<void> {
   const world = sim.openWorld?.world;
   if (!world) throw new Error('[play] the sim has no open world');
   const nowTick = (): number => sim.readStats().tick;
+
+  // ---- Sites (E9): map knowledge, rumours, scripts, notes, colliders ----
+  const MAP_KEY = 'gnomez-3.map.v1', SITES_KEY = 'gnomez-3.sites.v1';
+  const store = {
+    get(k: string): string | null { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k: string, v: string): void { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } },
+  };
+  let knowledge: MapKnowledge = createMapKnowledge(world);
+  {
+    const saved = store.get(MAP_KEY);
+    if (saved) { try { knowledge = deserializeKnowledge(world, saved); } catch { /* corrupt: start fresh */ } }
+  }
+  const saveKnowledge = (): void => store.set(MAP_KEY, serializeKnowledge(knowledge));
+  const rumourRng = makeRng(seed ^ 0x52756d);
+  const rumourNext = (): number => rumourRng.next();
+  const hearSite = (id: SiteId, quality: number, say: boolean): void => {
+    const placed = (world.sites ?? []).find((s) => s.id === id);
+    if (!placed) return;
+    hearRumour(knowledge, placed, quality, rumourNext);
+    saveKnowledge();
+    if (say) prompts.say('You hear a rumour: ' + rumourLine(id, rumourNext), 4000);
+  };
+  const onRumourHeard = (site: SiteId, quality: number): void => hearSite(site, quality, true);
+  const noteReader = createNoteReader(ui);
+  const crudeMap = createCrudeMap(ui, world);
+  const radioPanel = createRadioPanel(ui, { setRadio: (id) => audio.setRadio(id), stations: RADIO_STATIONS });
+  const playerWorldTile = (): { x: number; y: number } => ({ x: origin.x + player.pos.x / 2, y: origin.y + player.pos.z / 2 });
+  const openMap = (): void => {
+    const t = playerWorldTile();
+    crudeMap.show(knowledge, { x: t.x, y: t.y, yaw: player.yaw });
+  };
+  const onMapKey = (e: KeyboardEvent): void => { if (e.code === 'Escape' && crudeMap.isOpen()) crudeMap.hide(); };
+  addEventListener('keydown', onMapKey);
+  let inkAt = -Infinity, saveAt = performance.now();
+  let useNow = false;
+  const scripts = createSiteScripts({
+    playerTile: () => playerWorldTile(),
+    playerActive: () => state === 'alive' && !driving && !crudeMap.isOpen() && !noteReader.isOpen() && !panel.isOpen(),
+    usePressed: () => useNow,
+    owner: (site) => siteOwners(sim.stream.views)[site] ?? -1,
+    playerFaction: () => lastFaction,
+    hour: () => session.clock().hour,
+    count: (item) => count(inv, item, invCtx()),
+    take: (item, n) => count(inv, item, invCtx()) >= n && removeItem(inv, item, n, invCtx()) >= n,
+    give: (item, n) => add(inv, item, n, invCtx()) >= n,
+    say: (t, ms) => prompts.say(t, ms),
+    note: (title, body) => noteReader.show(title, body),
+    hearRumour: (site, quality) => hearSite(site, quality, false),
+    setLit: (site, on) => sites.setLit(site, on),
+  }, SITE_SCRIPTS);
+  scripts.setSites(world.sites ?? []);
+  for (const site of world.sites ?? []) {
+    const pack = SITE_PACKS.find((p) => p.id === site.id);
+    if (pack) scripts.addBeats(site.id, vignetteBeats(site, pack));
+  }
+  {
+    const saved = store.get(SITES_KEY);
+    if (saved) { try { scripts.load(JSON.parse(saved)); } catch { /* corrupt: start fresh */ } }
+  }
+  let boxes: Box[] = [];
+  const allColliders = (): Box[] => boxes;
+  const refreshColliders = (): void => { boxes = [...buildings.colliders(), ...sites.colliders()]; };
+  let anchorDone: (() => void) | null = null;
+  let spawnAt: { tileX: number; tileY: number } | null = null; // test hook: spawn here instead of near a settlement
   const spawnCtx = (): SpawnContext => ({
     views: sim.stream.views, kernel: sim.stream, world, originX: origin.x, originY: origin.y, activeAgents: sim.stream.activeAgents, tick: nowTick(),
   });
@@ -303,9 +391,11 @@ export async function startPlay(): Promise<void> {
       return -1;
     };
     if (kind === 'fresh') {
-      const t = freshSpawnTile(ctx, difficulty, lives().length);
+      const t = spawnAt ?? freshSpawnTile(ctx, difficulty, lives().length);
+      spawnAt = null;
       if (t) uid = spawnFresh(ctx, t.tileX, t.tileY, difficulty);
     } else if (kind === 'kiln') {
+      if (!kilnSpawnAvailable(ctx, lastFaction)) prompts.say('No Kiln of yours stands near.', 3000);
       uid = spawnAtKiln(ctx, lastFaction, difficulty);
     } else {
       if (takeOverUid !== undefined) {
@@ -413,7 +503,7 @@ export async function startPlay(): Promise<void> {
   };
 
   // ---- Driving (E8): GTA Casual chassis, vehicles found as wrecks, repaired with mats and run on Black Dew ----
-  const driveWorld = (): DriveWorld => ({ heightAt, boxes: buildings.colliders(), tileBlocked, probe: groundProbe });
+  const driveWorld = (): DriveWorld => ({ heightAt, boxes: allColliders(), tileBlocked, probe: groundProbe });
   const startDriving = (v: Vehicle): void => {
     driving = { v, ch: createChassis(v, driveWorld()) };
     input.setMode('drive');
@@ -428,7 +518,7 @@ export async function startPlay(): Promise<void> {
     const { v } = driving;
     if (!force) {
       if (Math.abs(v.speed) > 6) { prompts.say('Too fast to get out.', 1200); return false; }
-      if (!dismount(v, player, buildings.colliders(), tileBlocked, heightAt)) { prompts.say('No room to get out.', 1200); return false; }
+      if (!dismount(v, player, allColliders(), tileBlocked, heightAt)) { prompts.say('No room to get out.', 1200); return false; }
     } else { v.driver = -1; player.inVehicle = -1; }
     v.speed = 0;
     driving = null;
@@ -474,7 +564,7 @@ export async function startPlay(): Promise<void> {
     findSearchSpot(lots, player.pos.x / 2, player.pos.z / 2, radius); // streamer lots are window-local tiles, not world tiles
 
   // Life actions of one frame: search, drink, fight, death.
-  const lifeFrame = (inp: ReturnType<typeof input.frame>, dt: number, now: number, views: KernelViews): void => {
+  const lifeFrame = (inp: ReturnType<typeof input.frame>, dt: number, now: number, views: KernelViews, useConsumed = false): void => {
     if (state !== 'alive' || !cur) return;
     if (driving) {
       prompts.setHint(null);
@@ -487,12 +577,14 @@ export async function startPlay(): Promise<void> {
     const ctx = { views, uid: player.uid };
     const spot = nearestSpot();
     const moving = player.speed > 1;
-    if (inp.use && spot) searching = true;
+    if (useConsumed) { searching = false; eNeedsRelease = eHeld; }
+    const useKey = inp.use && !useConsumed;
+    if (useKey && spot) searching = true;
     if (!spot || moving || inp.attack || testHold.attack) searching = false;
-    if (inp.use && !spot) {
+    if (useKey && !spot) {
       if (waterNear()) prompts.say(drinkFromWater(views, player.uid).message);
     }
-    const holding = searching || (eHeld && !eNeedsRelease);
+    const holding = !useConsumed && (searching || (eHeld && !eNeedsRelease));
     const s = searcher.update(dt, holding, spot);
     if (s.done && s.spot) {
       searching = false;
@@ -519,7 +611,8 @@ export async function startPlay(): Promise<void> {
     else if (waterNear()) prompts.setHint(coarse ? 'Tap Use to drink' : 'Press E to drink');
     else {
       const mv = findMountable(vehicleStore, player);
-      prompts.setHint(mv ? mountPrompt(mv, inv, ctx, coarse) : null);
+      const sh = scripts.hint();
+      prompts.setHint(mv ? mountPrompt(mv, inv, ctx, coarse) : sh ? sh + (coarse ? ' (tap Use)' : ' (press E)') : null);
     }
 
     if (inp.attack || testHold.attack) {
@@ -548,7 +641,15 @@ export async function startPlay(): Promise<void> {
     last = now;
     const views: KernelViews = sim.stream.views;
 
-    const inp = input.frame();
+    const inp0 = input.frame();
+    if (inp0.map && state === 'alive') { if (crudeMap.isOpen()) crudeMap.hide(); else openMap(); }
+    const mapOpen = crudeMap.isOpen();
+    // While the map or a note is open: no attack, no use.
+    const inp = mapOpen || noteReader.isOpen() ? { ...inp0, attack: false, use: false } : inp0;
+    refreshColliders();
+    useNow = inp.use;
+    let useConsumed = false;
+    guard('site-scripts', () => { useConsumed = scripts.step(dt).consumedUse; });
 
     // Walk: weighted movement, then collisions, then the kernel sees where we are. Driving replaces it (E8).
     guard('move', () => {
@@ -557,7 +658,7 @@ export async function startPlay(): Promise<void> {
       if (inp.enterExit || inp.board) tryBoard();
       if (driving) return;
       stepMove(player, inp, dt, ground, camYaw);
-      resolve(player, buildings.colliders(), tileBlocked);
+      resolve(player, allColliders(), tileBlocked);
     });
     guard('player-agent', () => { if (player.uid >= 0) writePlayer(views, player, origin.x, origin.y); });
 
@@ -577,12 +678,13 @@ export async function startPlay(): Promise<void> {
       const res = streamer.update(wtx, wty);
       if (anchor && res !== 'shifted') {
         const lx = anchor.x - origin.x, ly = anchor.y - origin.y;
-        if (res !== 'waiting' && lx >= 512 && lx < 1536 && ly >= 512 && ly < 1536) {
+        if ((res === 'idle' || res === 'prefetch') && lx >= 0 && lx < 2048 && ly >= 0 && ly < 2048) { // idle = the window will not move further (also true at a world edge)
           player.pos.x = lx * 2; player.pos.z = ly * 2;
           player.pos.y = heightAt(player.pos.x, player.pos.z);
           anchor = null;
           lotsAt = -Infinity;
-          afterAnchor();
+          const done = anchorDone; anchorDone = null;
+          if (done) done(); else afterAnchor();
         }
       }
       if (res === 'shifted') {
@@ -606,8 +708,16 @@ export async function startPlay(): Promise<void> {
       }
     });
     guard('buildings', () => buildings.update(center, lots, origin.x, origin.y));
+    guard('sites', () => sites.update(center, origin.x, origin.y));
+    guard('map-ink', () => {
+      if (state === 'alive' && now - inkAt > 2000) { inkAt = now; const t = playerWorldTile(); inkAround(knowledge, Math.floor(t.x), Math.floor(t.y), 500); }
+      if (now - saveAt > 20000) {
+        saveAt = now; saveKnowledge();
+        try { localStorage.setItem(SITES_KEY, JSON.stringify(scripts.state())); } catch { /* storage unavailable */ }
+      }
+    });
     guard('vehicles', () => {
-      if (lots.length && lots !== vehicleLots) { vehicleLots = lots; vehicleStore.sync(lots, origin.x, origin.y, seed, buildings.colliders()); }
+      if (lots.length && lots !== vehicleLots) { vehicleLots = lots; vehicleStore.sync(lots, origin.x, origin.y, seed, allColliders()); }
       vehiclesView.update(vehicleStore.list(), { x: player.pos.x, z: player.pos.z }, 400, dt);
     });
     guard('nature', () => nature.update(center, views, origin.x, origin.y));
@@ -616,7 +726,7 @@ export async function startPlay(): Promise<void> {
     let nearSnaps: AgentSnap[] = [];
     guard('near', () => {
       nearSnaps = near.step(dt, state === 'alive' ? [player] : [], views, origin.x, origin.y, {
-        boxes: buildings.colliders(), tileBlocked, activeCount: sim.stream.activeAgents,
+        boxes: allColliders(), tileBlocked, activeCount: sim.stream.activeAgents,
         onBite: (zUid, p) => {
           const r = applyBite(sim.stream.views, p.uid, zUid);
           audio.event('bite'); fightUntil = performance.now() + 6000;
@@ -626,7 +736,7 @@ export async function startPlay(): Promise<void> {
       });
     });
     guard('life', () => {
-      lifeFrame(inp, dt, now, views);
+      lifeFrame(inp, dt, now, views, useConsumed);
       if (pendingDeath && (pendingDeath.ticked || now - pendingDeath.at > 2500)) finishDeath();
     });
 
@@ -649,7 +759,14 @@ export async function startPlay(): Promise<void> {
     });
 
     guard('chase-camera', () => {
-      chaseCam.update(center, player.yaw, inp, dt, buildings.colliders(), heightAt);
+      chaseCam.update(center, player.yaw, inp, dt, allColliders(), heightAt);
+      guard('occlusion', () => {
+        const px = (driving ? driving.v.x : player.pos.x), pz = (driving ? driving.v.z : player.pos.z);
+        nature.setOcclusion(
+          state === 'choosing' ? null : { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+          state === 'choosing' ? null : { x: px, y: player.pos.y + 1, z: pz },
+        );
+      });
       // Stick directions are relative to where the camera looks (horizontal part of its view direction).
       camera.getWorldDirection(camPos);
       if (camPos.x * camPos.x + camPos.z * camPos.z > 1e-4) camYaw = Math.atan2(camPos.x, camPos.z);
@@ -726,7 +843,7 @@ export async function startPlay(): Promise<void> {
   };
 
   window.__gz3 = {
-    session, scene, camera, renderer, player, input, near, views: () => sim.stream.views, colliders: () => buildings.colliders(), heightAt,
+    session, scene, camera, renderer, player, input, near, views: () => sim.stream.views, colliders: () => allColliders(), heightAt,
     state: () => state,
     holdAttack: (on) => { testHold.attack = on; },
     get inv() { return inv; },
@@ -747,6 +864,43 @@ export async function startPlay(): Promise<void> {
       vehicleStore.add(v);
       return v;
     },
+    sites: () => {
+      const owners = siteOwners(sim.stream.views);
+      const t = playerWorldTile();
+      return (world.sites ?? []).map((st) => ({
+        id: st.id, tileX: st.tileX, tileY: st.tileY, rot: st.rot, owner: owners[st.id] ?? -1, distTiles: Math.hypot(st.tileX - t.x, st.tileY - t.y),
+      }));
+    },
+    gotoSite: (id) => new Promise<void>((resolveP, rejectP) => {
+      const st = (world.sites ?? []).find((x) => x.id === id);
+      if (!st) { rejectP(new Error('no such site: ' + id)); return; }
+      // A bound player agent would be refused by the streamer when the window moves: let it go first, and start a fresh life at the site.
+      if (state === 'alive') { exitVehicle(true); unbindPlayer(sim.stream.views, player.uid); player.uid = -1; model.object.visible = false; state = 'dead'; near.flush(sim.stream.views); }
+      anchorDone = () => {
+        // 40 tiles out on the entrance side (rot 0 = north, 1 = east, 2 = south, 3 = west), facing the site.
+        const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+        const [dx, dy] = dirs[st.rot] ?? [0, 1];
+        const wx = st.tileX + dx * 40, wy = st.tileY + dy * 40;
+        spawnAt = { tileX: Math.round(wx - origin.x), tileY: Math.round(wy - origin.y) };
+        startLife('fresh', 'normal');
+        player.yaw = Math.atan2(-dx, -dy);
+        chaseCam = createChaseCamera(camera);
+        lotsAt = -Infinity;
+        resolveP();
+      };
+      anchor = { x: st.tileX, y: st.tileY };
+    }),
+    claimSite: (id, faction) => {
+      const st = (world.sites ?? []).find((x) => x.id === id);
+      if (!st) return false;
+      lastFaction = faction;
+      return claimSite(sim.stream, id, faction, origin.x, origin.y, st.tileX, st.tileY);
+    },
+    factionFood: (faction) => sim.stream.views.facFood[faction] ?? 0,
+    knowledge: () => knowledge,
+    scripts: () => scripts.state(),
+    openMap,
+    hearRumour: (id, qv) => hearSite(id, qv, true),
     nearestSearchSpot: () => {
       const sp = nearestSpot(40);
       return sp ? { ...sp, sceneX: (sp.tileX + 0.5) * 2, sceneZ: (sp.tileY + 0.5) * 2 } : null;
@@ -776,6 +930,8 @@ export async function startPlay(): Promise<void> {
     audio.dispose();
     lights.dispose();
     panel.dispose();
+    sites.dispose(); crudeMap.dispose(); radioPanel.dispose(); noteReader.dispose();
+    removeEventListener('keydown', onMapKey);
     prompts.dispose();
     removeEventListener('keydown', onKeyDown);
     removeEventListener('keyup', onKeyUp);

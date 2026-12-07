@@ -30,6 +30,7 @@ describe('glaze counter', () => {
   it('app.ts routes the counter through garages.openGlaze, like the bay', () => {
     const s = src('../app.ts');
     expect(s).toMatch(/setGlazeCounter\(\(\) => openGlazeAtCounter\(\{[^\n]*garages\.openGlaze\(v, true\)/);
-    expect(s).toContain('garages.openGlaze(player.vehicle)');
+    // The ?debug glaze.open hook moved to app/debugApi.ts (epic 4B).
+    expect(src('../app/debugApi.ts')).toContain('garages.openGlaze(player.vehicle)');
   });
 });

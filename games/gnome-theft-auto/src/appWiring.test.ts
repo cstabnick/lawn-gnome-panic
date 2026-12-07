@@ -23,7 +23,8 @@ describe('app.ts wiring', () => {
       const wired = /\/\/ wiring: (\S+\.ts)/.exec(line);
       if (wired) {
         const src = fs.readFileSync(new URL(`./${wired[1]}`, import.meta.url), 'utf8');
-        for (const u of src.matchAll(/([A-Za-z_$][\w$.]*)\.update\(/g)) targets.push(u[1]);
+        // The frame's rule: a call statement at the start of a line, or an adapter's arrow body (`update: (f) => x.update(`).
+        for (const u of src.matchAll(/(?:^\s*(?:void\s+)?|=>\s*)([A-Za-z_$][\w$.]*)\.update\(/gm)) targets.push(u[1]);
       }
     }
     expect(targets.length).toBeGreaterThan(30);

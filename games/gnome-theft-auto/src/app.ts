@@ -56,6 +56,7 @@ import { registerActivities } from './app/modules/activities';
 import { registerWorldLife } from './app/modules/worldLife';
 import { createDriving } from './app/frame/drive';
 import { createRadioFrame } from './app/frame/radio';
+import { createWeaponsFrame } from './app/frame/weapons';
 import { pickLine } from './app/pickLine';
 import type { LiveWorld } from './cutscene/liveArea';
 import { createQuestJournal } from './quests/journal';
@@ -143,12 +144,10 @@ import { createEmoteMenu } from './anim/emoteMenu';
 import { createPlayerEmote, myEmoteTiles } from './anim/playerEmote';
 import { createSocial } from './social/runtime';
 import { createIdleFidget } from './anim/playerIdle';
-import { setAnimWorld } from './anim/persona';
 import { createAimHud } from './weapons/aimHud';
-import { playGunShot } from './weapons/gunSounds';
-import { aimZoom, decodeGunWire, encodeGunWire, loadoutIds, stepAim } from './weapons/gunMods';
+import { decodeGunWire, encodeGunWire, loadoutIds } from './weapons/gunMods';
 import { buyMods, fitLoadout, fittedLoadout, onGunModsChange } from './weapons/gunModStore';
-import { modFitAchievements, shotAchievements } from './weapons/gunAchievements';
+import { modFitAchievements } from './weapons/gunAchievements';
 import { buildWorldAsync } from './worldBuild/world';
 import { mark as markLoadTime } from '@lawn/profiler';
 import { beginPlantHarvest } from './flora/harvest';
@@ -183,7 +182,6 @@ import { bindSkyTraffic } from './skyTraffic/api';
 import { createPhone } from './phone/phone';
 import { installJobs } from './jobs/runtime';
 import { installWorkplaces, type Workplaces } from './workplaces';
-import { activityHidesGun, setActivityOn, setInteriorSource } from './engine/activityMode';
 import { registerJobsTrainer } from './jobs/trainer';
 import { installTubing } from './tubing/runtime';
 import { installCoast } from './coast';
@@ -770,7 +768,6 @@ const emoteMenu = createEmoteMenu({
   ui, mine: myEmoteTiles, play: (id) => { emote.play(id); },
   canOpen: () => onFootFree() && !player.swimming && !weaponWheel.isOpen(),
 });
-let emoteHidGun = false;
 // Social (social/): lock onto a townsgnome and compliment (2) or taunt (3) it, GTA-style; townsgnomes answer, remark on the
 // player in passing, and sometimes come at the player with their fists.
 const social = createSocial({
@@ -1478,7 +1475,8 @@ npcs.onRunOver = (n, v) => {
 const aim = new THREE.Vector3();
 const muzzle = new THREE.Vector3();
 const casings = createCasings(scene);
-const CARTRIDGE_GUNS = ['pistol', 'smg', 'shotgun', 'rifle'];
+// The weapons step of the frame (app/frame/weapons.ts).
+const guns = createWeaponsFrame(ctx, { aim, muzzle, aimHud, modKit, casings, idleFidget, onFootFree, aimHold: () => aimHold, hitTest, blowUp });
 // First person (app/firstPerson.ts): the toggle action and its key listener are registered here.
 const firstPerson = createFirstPerson(ctx);
 const target = new THREE.Vector3();
@@ -1893,82 +1891,8 @@ function frameBody(now: number): void {
 
   // Guns: on foot or driving, bullets fly from the crosshair along the camera's aim. No firing while falling.
   section('weapons');
-  chase.aimDir(aim);
-  // The gun pose (gunHold.ts): lowered at the ready on foot, along the camera's aim while aiming or firing.
-  const gunOnFoot = !v && !st.mount && !player.swimming && st.deathT <= 0;
-  // A shooting passenger holds the gun up from the seat; the muzzle and pose follow the gnome (S1).
-  const gunSeated = shooterSeat && !st.mount && st.deathT <= 0;
-  const aimPitch = Math.asin(THREE.MathUtils.clamp(aim.y, -1, 1));
-  // D30 (activityMode.ts): golf, a stage, the court, a shift or a peaceful interior put the gun away and hold fire.
-  setInteriorSource(currentInterior);
-  setActivityOn('workplace', !!workplaces?.isOpen());
-  if (workplaces?.isOpen()) document.body.dataset.workpanel = '1'; else delete document.body.dataset.workpanel;
-  const holstered = activityHidesGun();
-  input.setHolstered(holstered);
-  const gunRaised = !holstered && (st.aimT > 0.05 || !!inp.fire);
-  // An emote (src/anim/) owns the arms while it plays: the gun is put away, and raising it, a jump or a vehicle ends the emote.
-  const emoteBlocked = !gunOnFoot || player.airborne || player.ragdolling || !player.grounded || gunRaised;
-  const emoting = emote.active && !emoteBlocked;
-  // Fishing (fishing/) owns the arms and holds the rod while the rod is out: the gun is put away like for an emote.
-  if ((gunOnFoot || gunSeated) && !emoting && !fishing.active() && !holstered) weapons.poseArms(player.model, gunRaised, aimPitch);
-  else weapons.relaxArms(player.model);
-  emote.update(player.model, dt, { moving: Math.hypot(inp.moveX, inp.moveY) > 0.1 || !!inp.jump, blocked: emoteBlocked });
-  if (fishing.active() && emote.active) emote.stop();
-  // Standing still with nothing to do: a fidget now and then, by place and time of day (anim/playerIdle.ts).
-  const animNight = atmosphere?.nightFactor() ?? 0;
-  setAnimWorld({ night: animNight });
-  const still = gunOnFoot && !emoteBlocked && !emote.active && !fishing.active() && !inp.jump && Math.hypot(inp.moveX, inp.moveY) < 0.05;
-  const fidget = idleFidget.update(dt, still, world.biomeAt(player.x, player.z), animNight);
-  if (fidget) emote.playQuiet(fidget);
-  fishing.pose(player.model, dt);
-  const hideGun = emote.active || fishing.active() || holstered;
-  if (hideGun !== emoteHidGun) {
-    emoteHidGun = hideGun;
-    if (emoteHidGun || gunOnFoot || player.vehicle) weapons.setVisible(!emoteHidGun);
-  }
-  player.muzzle(muzzle);
-  if (gunOnFoot || gunSeated) weapons.muzzleWorld(muzzle);
-  const firing = inp.fire;
-  const reloadWasOn = weapons.reloading;
-  if (inp.reload) weapons.reload();
-  const ammoBefore = weapons.ammo;
-  // Aim down sights on foot only: the camera pulls in, the spread tightens, scopes zoom further (gunMods.ts AIM).
-  const canAim = !v && !player.airborne && !player.ragdolling && !player.swimming && st.deathT <= 0 && !st.mount && !garages.isOpen() && !gunStore.isOpen() && !modKit.isOpen();
-  st.aimT = stepAim(st.aimT, (!!inp.aim || aimHold) && canAim && !holstered, dt);
-  const gunSpec = weapons.spec();
-  weapons.setAim(st.aimT);
-  chase.setAim(st.aimT, aimZoom(gunSpec, 1));
-  aimHud.update(st.aimT, aimZoom(gunSpec, 1), !!gunSpec.loadout.optic);
-  const canFire = firing && !holstered && !player.airborne && !player.ragdolling && !player.swimming && v?.kind !== 'boot-float' && v?.kind !== 'mulch-spreader';
-  weapons.update(dt, canFire, muzzle, camera.position, aim, hitTest, world, {
-    npcs, vehicles, traffic, watch, onBlowUp: blowUp, onToast: (t) => hud.toast(t), onPlay: play,
-  });
-  if (weapons.ammo < ammoBefore) {
-    const shot = weapons.spec();
-    playGunShot(weapons.gun, shot.sound);
-    shotAchievements(shot.sound, achievements);
-    chase.kick(shot.recoil);
-    if (!player.swimming) {
-      const sy = v ? v.yaw : player.yaw;
-      casings.eject(weapons.gun, muzzle.x, muzzle.y, muzzle.z, sy, v ? Math.sin(sy) * v.speed : 0, v ? Math.cos(sy) * v.speed : 0);
-      if (CARTRIDGE_GUNS.includes(weapons.gun)) void achievements.increment('gta-shell-collector');
-    }
-  }
-  {
-    const fx0 = aim.x, fz0 = aim.z, fl = Math.hypot(fx0, fz0) || 1;
-    social.update({
-      dt, canTalk: onFootFree() && !player.swimming && !holstered && !introTour.active && !emoteMenu.isOpen(),
-      aimT: st.aimT, aimDirX: fx0 / fl, aimDirZ: fz0 / fl, armed: gunRaised, shot: weapons.ammo < ammoBefore,
-      heat: watch.heat, inVehicle: !!player.vehicle,
-    });
-  }
-  casings.update(dt);
-  if (weapons.reloading && !reloadWasOn) play('reload');
-  for (const w of vehicles) {
-    if (!w.exploded || Math.hypot(w.x - player.x, w.z - player.z) > 160) continue;
-    fx.fire(w.x, w.y + 0.5, w.z, w.spec.radius);
-    fx.fire(w.x, w.y + 0.8, w.z, w.spec.radius * 0.6);
-  }
+  // Gun pose, holster, emotes and fidgets, aim, fire, casings, social, burning wrecks (app/frame/weapons.ts).
+  const { gunOnFoot, gunRaised, aimPitch } = guns.step(dt, v, inp, shooterSeat); // wiring: app/frame/weapons.ts
   section('quests');
   quests.update(dt, interiorHome ? player.x : simX, interiorHome ? player.z : simZ);
   const taxiEvent = taxi.update(dt);

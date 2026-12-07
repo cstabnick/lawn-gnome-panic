@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildMacroWorld } from '../macro';
 import { nodesInRect } from '../spatial';
-import { baselineSummary, awakeChunks, sweepDue, sweepPeriod, sweepSummaries } from './summary';
+import { baselineSummary, awakeChunks, goblinShare, sweepDue, sweepPeriod, sweepSummaries } from './summary';
 import { CHUNK, chunkIdOf, chunksPerSide, chunkXY } from './types';
 import type { ChunkId, ChunkStore, ChunkSummary, PopulationDensity } from './types';
 import type { MacroWorld } from '../types';
@@ -271,5 +271,32 @@ describe('sweepSummaries', () => {
     for (let k = 2; k < 22; k++) sweepSummaries(store, world, k * 64, ids);
     const avg = (performance.now() - t0) / 20;
     expect(avg).toBeLessThan(5);
+  });
+});
+
+describe('goblinShare', () => {
+  it('is deterministic and stays within [0.05, 0.40]', () => {
+    for (let rx = 0; rx < 16; rx++) {
+      for (let ry = 0; ry < 16; ry++) {
+        const a = goblinShare(7, rx, ry);
+        expect(a).toBe(goblinShare(7, rx, ry));
+        expect(a).toBeGreaterThanOrEqual(0.05);
+        expect(a).toBeLessThanOrEqual(0.4);
+      }
+    }
+  });
+
+  it('varies across a 16x16 region grid: minimum below 0.12, maximum above 0.33', () => {
+    let min = Infinity;
+    let max = -Infinity;
+    for (let rx = 0; rx < 16; rx++) {
+      for (let ry = 0; ry < 16; ry++) {
+        const v = goblinShare(7, rx, ry);
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+    }
+    expect(min).toBeLessThan(0.12);
+    expect(max).toBeGreaterThan(0.33);
   });
 });

@@ -7,7 +7,7 @@ import { mixSeed } from '../world/rng';
 import { applyDeltaLoot, applyDeltaTiles } from '../world/stream/delta';
 import { runEncodeJob, type EncodeJob } from '../world/stream/encodeJob';
 import { DeltaEncoder } from './deltaEncoder';
-import { awakeChunks, sweepDue, sweepSummaries } from '../world/stream/summary';
+import { awakeChunks, goblinShare, sweepDue, sweepSummaries } from '../world/stream/summary';
 import { VISIT_PATTERN, visitBlocks, type VisitBand } from '../world/stream/visitTiers';
 import {
   CHUNK, WINDOW, SWEEP_TICKS, chunkIdOf, chunkXY, chunksPerSide,
@@ -585,7 +585,9 @@ export class WindowStreamer {
       const counts: SynthCounts = {
         humans: s.humans, zombies: s.zombies, infected: s.infected, deer: s.deer, wolves: s.wolves, boars: s.boars,
       };
-      recs = synthesizeRecords(k, counts, 0, 0, CHUNK, CHUNK, this.seed, id, this.epoch++);
+      const hc = chunkXY(id, this.regions);
+      const share = goblinShare(this.seed, hc.cx >> 1, hc.cy >> 1);
+      recs = synthesizeRecords(k, counts, 0, 0, CHUNK, CHUNK, this.seed, id, this.epoch++, share);
       s.humans = 0; s.zombies = 0; s.infected = 0; s.deer = 0; s.wolves = 0; s.boars = 0;
       this.store.setSummary(s);
     }

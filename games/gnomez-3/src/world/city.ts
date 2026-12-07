@@ -26,7 +26,6 @@ export function layoutCity(w: MacroWorld, nodeId: number): CityLayout {
   // 1. Arterials: straight from the centre toward each macro road's next point, ending at radius r.
   for (const road of w.roads) {
     if (road.a !== nodeId && road.b !== nodeId) continue;
-    if (road.a === road.b) continue;
     const p = road.pts;
     const m = p.length;
     if (m < 4) continue;

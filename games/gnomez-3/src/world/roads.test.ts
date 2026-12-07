@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from './rng';
 import { buildRoadGraph, buildRoadGraphNaive, roadsInRect, roadsInRectNaive } from './roads';
+import { shapeInfo } from './shape';
 import type { MacroWorld, RoadEdge, SettlementKind, SettlementNode, WorldSpec } from './types';
 
 const KINDS: SettlementKind[] = ['hamlet', 'town', 'city', 'military', 'industrial'];
@@ -92,6 +93,24 @@ describe('roadsInRect', () => {
       const x1 = x0 + rng.int(3000);
       const y1 = y0 + rng.int(3000);
       expect(roadsInRect(w, x0, y0, x1, y1)).toEqual(roadsInRectNaive(w, x0, y0, x1, y1));
+    }
+  });
+});
+
+describe('shape clamping', () => {
+  it('keeps intermediate points inside the interior and both builders identical', () => {
+    const sp: WorldSpec = { ...spec(4), shape: 'fenced-basin' };
+    const nodes = regionNodes(30, 4, 3);
+    const fast = buildRoadGraph(nodes, sp, makeRng(4));
+    const naive = buildRoadGraphNaive(nodes, sp, makeRng(4));
+    expect(fast.map((e) => Array.from(e.pts))).toEqual(naive.map((e) => Array.from(e.pts)));
+    const info = shapeInfo(sp);
+    if (!info) return;
+    for (const e of fast) {
+      for (let i = 2; i < 8; i += 2) {
+        expect(e.pts[i]).toBeGreaterThanOrEqual(info.interior.x0 + 12);
+        expect(e.pts[i]).toBeLessThanOrEqual(info.interior.x1 - 12);
+      }
     }
   });
 });

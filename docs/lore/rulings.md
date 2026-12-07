@@ -1726,3 +1726,10 @@ Mabel sends newcomers to them.
 **Ruling:** The Grey Garden is a wild bed of the Tall Ones' citronella, which gnomes call **sourgrass**. The grey moss rings it but never grows into it, and the Hatless avoid it: burnt, carried or planted, sourgrass turns them aside. Boiled down, it makes **the Sourdraught**, a vile serum that holds the moss still in a gnome for a while; it delays turning, it never cures, and it leaves the drinker weak. Citronella grows big only there, so the Grey Garden is the most fought-over place in the Fencelands. What the Grey Garden really is stays a loose thread. Goblins are not playable in GnomeZ 3 for now, and nothing carries from one life to the next.
 **Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-06.
 **Why:** the user set the Grey Garden's content (citronella that repels zombies, a disgusting serum that delays zombification) and the first-version rules for goblins and lives (docs/design/gnomez-3/README.md).
+
+## R-294
+
+**Question:** Which key sites does GnomeZ 3 have besides the Grey Garden, what does holding each give, and where do they exist?
+**Ruling:** Six Tall One objects are the key sites of the Fencelands, each with a draft entry (ids the-tall-glasshouse, the-tall-shed, the-tall-kiln, the-water-butt, the-mast, the-fence-gate, because the-glasshouse, the-shed and the-kiln are Fescue ids): **the Glasshouse** (a Tall greenhouse: food output up, greenhouses unlocked), **the Shed** (a Tall garden shed: metal works, weapons, vehicle parts), **the Water Butt** (a Tall rain barrel on a stand: water for the region), **the Kiln** (a Tall pottery kiln: births up, a respawn point for the holder), **the Mast** (a Tall radio aerial: the holder's map revealed, broadcasts, rallies) and **the Fence Gate** (the one gate in the Long Fence, chained: rumours and traders from Beyond the Fence). They exist in every world wherever the map puts them. The Fence Gate is never seen open.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-06.
+**Why:** the site roadmap needs lore for each site before the game places them (docs/design/gnomez-3/README.md, "The first sites").

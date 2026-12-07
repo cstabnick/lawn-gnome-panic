@@ -1,14 +1,21 @@
 // Open World: shared types for the macro world, regions, cities, flora, fauna and interiors.
 // Pure TypeScript, seed-driven, no DOM or WASM imports. Contract owned by the E0 foundation.
+import type { PlacedSite, ShapePreset } from '../game/types';
 
-export interface WorldSpec { seed: number; regions: number /*e.g. 16*/; regionSize: 2048; metersPerTile: 2; waterStyle: 0 | 1 | 2 | 3 }
+export interface WorldSpec { seed: number; regions: number /*e.g. 16*/; regionSize: 2048; metersPerTile: 2; waterStyle: 0 | 1 | 2 | 3;
+  /** GnomeZ 3 (E3): shape preset with the Fence and key sites. Absent = the plain Dead Grid world (no Fence, no sites). */
+  shape?: ShapePreset }
 export type SettlementKind = 'hamlet' | 'town' | 'city' | 'military' | 'industrial';
 export interface SettlementNode { id: number; x: number; y: number; kind: SettlementKind; radius: number } // x,y,radius in WORLD tiles
 export type RoadClass = 'highway' | 'arterial' | 'street' | 'lane';
 export interface RoadEdge { a: number; b: number; cls: RoadClass; pts: Int32Array /* x0,y0,x1,y1... WORLD tiles */ }
-export interface MacroWorld { spec: WorldSpec; nodes: SettlementNode[]; roads: RoadEdge[]; regionBiome: Uint8Array /* regions*regions, index ry*regions+rx */ }
+export interface MacroWorld { spec: WorldSpec; nodes: SettlementNode[]; roads: RoadEdge[]; regionBiome: Uint8Array /* regions*regions, index ry*regions+rx */;
+  /** E3: the placed key sites (empty when spec.shape is absent). Set by buildMacroWorld. */
+  sites?: PlacedSite[] }
 export type Zone = 'res' | 'com' | 'ind' | 'mil' | 'park' | 'farm';
-export interface Lot { id: number; x: number; y: number; w: number; h: number; zone: Zone; door: 0 | 1 | 2 | 3 /*N E S W*/; seed: number }
+export interface Lot { id: number; x: number; y: number; w: number; h: number; zone: Zone; door: 0 | 1 | 2 | 3 /*N E S W*/; seed: number;
+  /** E3: null/absent = an ordinary lot. 'site:<SiteId>' = a key site's core; any other id = a Tall landmark (scenery, not enterable). */
+  landmark?: string | null }
 export interface CityLayout { nodeId: number; streets: RoadEdge[]; lots: Lot[] } // CityLayout coordinates are WORLD tiles
 export interface TreeInst { x: number; y: number; species: 0 | 1 | 2 | 3 }         // REGION-LOCAL tiles (0..2047)
 export interface HerdHint { x: number; y: number; species: 0 | 1 | 2 /*Deer,Wolf,Boar*/; count: number } // REGION-LOCAL tiles

@@ -1,8 +1,9 @@
 // Open World terrain: fills one region's natural tiles, elevation and water depth.
 // Pure function of (spec, tile coordinates). Ports the kernel's topography thresholds
 // (assembly/sim.ts generateWorld step 1) and river pass, per tile, so regions line up without seams.
-import { fbm, terrainField } from './noise';
+import { fbm } from './noise';
 import { mixSeed } from './rng';
+import { isFenceTile, shapeInfo, shapedField } from './shape';
 import { T } from './tiles';
 import type { MacroWorld, RegionTiles } from './types';
 
@@ -13,6 +14,7 @@ export function sampleTerrain(w: MacroWorld, out: RegionTiles): void {
   const spec = w.spec;
   const size = out.size;
   const riverSeed = mixSeed(spec.seed, 991);
+  const gl = shapeInfo(spec)?.gateLand ?? null;
   const riverOn = spec.waterStyle !== 2;
   const rw = spec.waterStyle === 1 ? 0.012 : spec.waterStyle === 0 ? 0.008 : 0.005;
 
@@ -20,7 +22,7 @@ export function sampleTerrain(w: MacroWorld, out: RegionTiles): void {
     const wy = out.originY + y;
     for (let x = 0; x < size; x++) {
       const wx = out.originX + x;
-      const f = terrainField(spec, wx, wy);
+      const f = shapedField(spec, wx, wy);
       const elev = f.elev;
       const moisture = f.moisture;
       const waterLevel = f.waterLevel;
@@ -37,9 +39,12 @@ export function sampleTerrain(w: MacroWorld, out: RegionTiles): void {
       else if (moisture > 0.54 || (elev > 0.52 && moisture > 0.46)) tile = T.FOREST;
       else tile = T.GRASS;
 
-      if (riverOn && elev <= 0.79 && Math.abs(fbm(wx / RIVER_SCALE, wy / RIVER_SCALE, riverSeed) - 0.5) < rw) {
+      const inGate = gl !== null && wx >= gl.x0 && wx <= gl.x1 && wy >= gl.y0 && wy <= gl.y1;
+      if (riverOn && !inGate && elev <= 0.79 && Math.abs(fbm(wx / RIVER_SCALE, wy / RIVER_SCALE, riverSeed) - 0.5) < rw) {
         tile = T.WATER;
       }
+
+      if (gl !== null && isFenceTile(spec, wx, wy)) tile = T.FENCE;
 
       out.tile[i] = tile;
       out.water[i] = tile === T.WATER ? 85 : tile === T.SWAMP ? 14 : 0;

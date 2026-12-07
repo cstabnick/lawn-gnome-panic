@@ -4,7 +4,11 @@
 import { placeHerds } from './fauna';
 import { placeTrees } from './flora';
 import { layoutCity } from './city';
+import { SITE_PACKS } from '../sites/packs';
+import { landmarkLots } from './landmarks';
 import { nodesInRect } from './spatial';
+import { fenceRectsInRect, isFenceTile, isGateTile, shapeInfo } from './shape';
+import { siteRects } from './sitePlacement';
 import { roadsInRect, traceRoad } from './roads';
 import { sampleTerrain } from './terrain';
 import { ROAD_WIDTH, T, forEachRoadTile, stampRoadTile } from './tiles';
@@ -207,6 +211,15 @@ export function pickStartRegion(w: MacroWorld): { rx: number; ry: number } {
   return { rx: c, ry: c };
 }
 
+/** Sets one world tile of `out` (no-op outside the buffer): tile id, no road condition, no standing water. */
+function setTile(out: RegionTiles, wx: number, wy: number, tile: number): void {
+  const i = indexOf(out, wx, wy);
+  if (i < 0) return;
+  out.tile[i] = tile;
+  out.roadCond[i] = 0;
+  out.water[i] = 0;
+}
+
 /** Chunk (512x512) materializer. Pure function of (w, cx, cy). */
 export function materializeChunk(w: MacroWorld, cx: number, cy: number): RegionTiles {
   const ox = cx * CHUNK;
@@ -239,6 +252,61 @@ export function materializeChunk(w: MacroWorld, cx: number, cy: number): RegionT
     }
   }
 
+  // Key-site footprints and their core lots (GnomeZ 3 E3.4).
+  for (const { site, pack, rect } of siteRects(w, SITE_PACKS)) {
+    if (rect.x1 < ox || rect.x0 > x1 || rect.y1 < oy || rect.y0 > y1) continue;
+    const isGate = pack.id === 'fence-gate';
+    for (let y = Math.max(rect.y0, oy); y <= Math.min(rect.y1, y1); y++) {
+      for (let x = Math.max(rect.x0, ox); x <= Math.min(rect.x1, x1); x++) {
+        if (isGate && (isFenceTile(w.spec, x, y) || isGateTile(w.spec, x, y))) continue;
+        setTile(out, x, y, T.PARK);
+      }
+    }
+    if (isGate) continue;
+    const cw = rect.x1 - rect.x0 + 1;
+    const ch = rect.y1 - rect.y0 + 1;
+    const core = {
+      x0: rect.x0 + Math.floor(cw / 4),
+      y0: rect.y0 + Math.floor(ch / 4),
+      x1: rect.x1 - Math.floor(cw / 4),
+      y1: rect.y1 - Math.floor(ch / 4),
+    };
+    for (let y = Math.max(core.y0, oy); y <= Math.min(core.y1, y1); y++) {
+      for (let x = Math.max(core.x0, ox); x <= Math.min(core.x1, x1); x++) setTile(out, x, y, T.BUILDING);
+    }
+    if (core.x0 >= ox && core.x0 <= x1 && core.y0 >= oy && core.y0 <= y1) {
+      const lot: Lot = {
+        id: 0x7000000 + w.sites!.indexOf(site),
+        x: core.x0,
+        y: core.y0,
+        w: core.x1 - core.x0 + 1,
+        h: core.y1 - core.y0 + 1,
+        zone: 'com',
+        door: site.rot,
+        seed: site.seed,
+        landmark: 'site:' + site.id,
+      };
+      out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
+    }
+  }
+
+  // Tall landmarks: only where every tile is plain natural land, otherwise skipped.
+  for (const lot of landmarkLots(w, cx, cy)) {
+    let plain = true;
+    for (let y = lot.y; y < lot.y + lot.h && plain; y++) {
+      for (let x = lot.x; x < lot.x + lot.w && plain; x++) {
+        const i = indexOf(out, x, y);
+        const t = i < 0 ? -1 : out.tile[i];
+        if (t !== T.GRASS && t !== T.FOREST && t !== T.HILL && t !== T.BEACH && t !== T.SWAMP) plain = false;
+      }
+    }
+    if (!plain) continue;
+    for (let y = lot.y; y < lot.y + lot.h; y++) {
+      for (let x = lot.x; x < lot.x + lot.w; x++) setTile(out, x, y, T.BUILDING);
+    }
+    out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
+  }
+
   // Flora and fauna.
   placeTrees(w, out);
   placeHerds(w, out);
@@ -249,6 +317,20 @@ export function materializeChunk(w: MacroWorld, cx: number, cy: number): RegionT
   for (let i = 0; i < n; i++) {
     const t = out.tile[i];
     if (t !== T.WATER && t !== T.SWAMP) out.water[i] = 0;
+  }
+
+  // The Fence and the chained gate wall, stamped last so nothing paints over them.
+  for (const r of fenceRectsInRect(w.spec, ox, oy, x1, y1)) {
+    for (let y = r.y0; y <= r.y1; y++) {
+      for (let x = r.x0; x <= r.x1; x++) setTile(out, x, y, T.FENCE);
+    }
+  }
+  const info = shapeInfo(w.spec);
+  if (info) {
+    const g = info.gate.rect;
+    for (let y = g.y0; y <= g.y1; y++) {
+      for (let x = g.x0; x <= g.x1; x++) setTile(out, x, y, T.WALL);
+    }
   }
 
   return out;

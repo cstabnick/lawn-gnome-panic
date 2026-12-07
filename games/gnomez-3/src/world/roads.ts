@@ -3,6 +3,20 @@
 import type { Rng } from './rng';
 import { buildNodeGrid, nearestK, nodesNearPoint } from './spatial';
 import type { MacroWorld, RoadClass, RoadEdge, SettlementNode, WorldSpec } from './types';
+import type { PlacedSite, SitePack } from '../game/types';
+import { shapeInfo } from './shape';
+import { siteEntrance } from './sitePlacement';
+
+const FENCE_MARGIN = 12; // roads stay at least this many tiles inside the Fence interior
+
+/** Clamp a point to stay FENCE_MARGIN tiles inside the shape interior (no-op without a shape). */
+function clampInside(spec: WorldSpec, x: number, y: number): [number, number] {
+  const info = shapeInfo(spec);
+  if (!info) return [x, y];
+  const r = info.interior;
+  const cl = (v: number, lo: number, hi: number): number => (lo > hi ? Math.round((lo + hi) / 2) : Math.min(hi, Math.max(lo, v)));
+  return [cl(x, r.x0 + FENCE_MARGIN, r.x1 - FENCE_MARGIN), cl(y, r.y0 + FENCE_MARGIN, r.y1 - FENCE_MARGIN)];
+}
 
 const NEAR_K = 8;
 const BUCKET = 2048; // world tiles per road bucket (one region)
@@ -22,7 +36,7 @@ function classOf(a: SettlementNode, b: SettlementNode): RoadClass {
   return 'lane';
 }
 
-function makeEdge(nodes: SettlementNode[], a: number, b: number, rng: Rng): RoadEdge {
+function makeEdge(nodes: SettlementNode[], a: number, b: number, rng: Rng, spec: WorldSpec): RoadEdge {
   const A = nodes[a];
   const B = nodes[b];
   const dx = B.x - A.x;
@@ -36,8 +50,9 @@ function makeEdge(nodes: SettlementNode[], a: number, b: number, rng: Rng): Road
   for (let i = 1; i <= 3; i++) {
     const t = i / 4;
     const off = rng.range(-0.06, 0.06) * len;
-    pts[i * 2] = Math.round(A.x + dx * t + px * off);
-    pts[i * 2 + 1] = Math.round(A.y + dy * t + py * off);
+    const [cx, cy] = clampInside(spec, Math.round(A.x + dx * t + px * off), Math.round(A.y + dy * t + py * off));
+    pts[i * 2] = cx;
+    pts[i * 2 + 1] = cy;
   }
   pts[8] = B.x;
   pts[9] = B.y;
@@ -61,6 +76,7 @@ function buildFromSource(
   rng: Rng,
   src: GraphSource,
   d2: (i: number, j: number) => number,
+  spec: WorldSpec,
 ): RoadEdge[] {
   const n = nodes.length;
   if (n < 2) return [];
@@ -127,11 +143,11 @@ function buildFromSource(
     if (kk === n - 1) break;
   }
 
-  return chosen.map(([a, b]) => makeEdge(nodes, a, b, rng));
+  return chosen.map(([a, b]) => makeEdge(nodes, a, b, rng, spec));
 }
 
 /** Reference builder: O(N^2) neighbour lists and a full lune loop. Used by tests. */
-export function buildRoadGraphNaive(nodes: SettlementNode[], _spec: WorldSpec, rng: Rng): RoadEdge[] {
+export function buildRoadGraphNaive(nodes: SettlementNode[], spec: WorldSpec, rng: Rng): RoadEdge[] {
   const n = nodes.length;
   const d2 = (i: number, j: number): number => {
     const dx = nodes[i].x - nodes[j].x;
@@ -163,7 +179,7 @@ export function buildRoadGraphNaive(nodes: SettlementNode[], _spec: WorldSpec, r
       return true;
     },
   };
-  return buildFromSource(nodes, rng, src, d2);
+  return buildFromSource(nodes, rng, src, d2, spec);
 }
 
 /** Same edges, same order, same rng draws as buildRoadGraphNaive, using the settlement grid. */
@@ -204,7 +220,7 @@ export function buildRoadGraph(nodes: SettlementNode[], spec: WorldSpec, rng: Rn
       return true;
     },
   };
-  return buildFromSource(nodes, rng, src, d2);
+  return buildFromSource(nodes, rng, src, d2, spec);
 }
 
 /** Visits every tile on a Bresenham line from (x0,y0) to (x1,y1). */
@@ -333,6 +349,56 @@ export function roadsInRect(w: MacroWorld, x0: number, y0: number, x1: number, y
   const out: RoadEdge[] = [];
   for (const i of [...hits].sort((a, b) => a - b)) {
     if (overlaps(idx.bounds[i], x0, y0, x1, y1)) out.push(w.roads[i]);
+  }
+  return out;
+}
+
+/**
+ * GnomeZ 3 E3.3: one spur per site, from the nearest settlement node to the site's entrance (siteEntrance in
+ * sitePlacement.ts), of the pack's rules.road class. Spurs are RoadEdges with a === b === the node id (so every
+ * edge keeps valid node ids); city.ts draws a street from that node toward the spur. E3 foundation stub: returns [].
+ */
+export function routeSiteRoads(
+  nodes: SettlementNode[],
+  sites: readonly PlacedSite[],
+  packs: readonly SitePack[],
+  spec: WorldSpec,
+  rng: Rng,
+): RoadEdge[] {
+  if (nodes.length === 0) return [];
+  const out: RoadEdge[] = [];
+  for (const site of sites) {
+    const pack = packs.find((p) => p.id === site.id);
+    if (!pack) continue;
+    const end = siteEntrance(site, pack);
+    let best = nodes[0];
+    let bestD = Infinity;
+    for (const nd of nodes) {
+      const d = (nd.x - end.x) * (nd.x - end.x) + (nd.y - end.y) * (nd.y - end.y);
+      if (d < bestD) {
+        bestD = d;
+        best = nd;
+      }
+    }
+    const dx = end.x - best.x;
+    const dy = end.y - best.y;
+    const len = Math.sqrt(dx * dx + dy * dy) || 1;
+    const px = -dy / len;
+    const py = dx / len;
+    const pts = new Int32Array(10);
+    const put = (i: number, x: number, y: number): void => {
+      const [cx, cy] = clampInside(spec, Math.round(x), Math.round(y));
+      pts[i * 2] = cx;
+      pts[i * 2 + 1] = cy;
+    };
+    put(0, best.x, best.y);
+    for (let i = 1; i <= 3; i++) {
+      const t = i / 4;
+      const off = rng.range(-0.03, 0.03) * len;
+      put(i, best.x + dx * t + px * off, best.y + dy * t + py * off);
+    }
+    put(4, end.x, end.y);
+    out.push({ a: best.id, b: best.id, cls: pack.rules.road, pts });
   }
   return out;
 }

@@ -2,6 +2,7 @@
 // Pure integer math. Same input, identical output. No randomness, no wall clock.
 import type { MacroWorld } from '../types';
 import { nodesInRect } from '../spatial';
+import { hash2, mixSeed } from '../rng';
 import { CHUNK, SWEEP_TICKS, chunkXY, chunksPerSide } from './types';
 import type { ChunkId, ChunkStore, ChunkSummary, PopulationDensity, WindowState } from './types';
 
@@ -94,6 +95,26 @@ export function baselineSummary(w: MacroWorld, id: ChunkId, density: PopulationD
     lastSweep: 0,
     touched: false,
   };
+}
+
+const GOBLIN_MIN = 0.05, GOBLIN_MAX = 0.40; // goblin share of humans, by region
+const GOBLIN_SALT = 0x60b1;
+
+/**
+ * Goblin share of the humans in region (rx, ry), in [0.05, 0.40]. Smooth region noise: bilinear
+ * interpolation of hash values on a lattice of 2-region cells. Pure and deterministic.
+ */
+export function goblinShare(seed: number, rx: number, ry: number): number {
+  const s = mixSeed(seed, GOBLIN_SALT);
+  const gx = rx / 2, gy = ry / 2;
+  const x0 = Math.floor(gx), y0 = Math.floor(gy);
+  const fx = gx - x0, fy = gy - y0;
+  const v00 = hash2(x0, y0, s), v10 = hash2(x0 + 1, y0, s);
+  const v01 = hash2(x0, y0 + 1, s), v11 = hash2(x0 + 1, y0 + 1, s);
+  const top = v00 + (v10 - v00) * fx;
+  const bottom = v01 + (v11 - v01) * fx;
+  const t = Math.min(1, Math.max(0, top + (bottom - top) * fy));
+  return Math.min(GOBLIN_MAX, Math.max(GOBLIN_MIN, GOBLIN_MIN + (GOBLIN_MAX - GOBLIN_MIN) * t));
 }
 
 /** Awake chunks: every touched chunk plus every chunk within AWAKE_RANGE of the window, minus the window's own four. */

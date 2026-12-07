@@ -253,3 +253,41 @@ describe('streamBand: immigrate', () => {
     }
   });
 });
+
+describe('streamBand: synthesizeRecords folk (goblinShare)', () => {
+  it('goblinShare 0 gives the same records as the call without the argument', async () => {
+    const { sim, k } = await setup();
+    sim.step(4);
+    const counts: SynthCounts = { humans: 30, zombies: 7, infected: 3, deer: 4, wolves: 2, boars: 1 };
+    const u0 = k.getUidCounter();
+    const a = synthesizeRecords(k, counts, 0, 0, CHUNK, CHUNK, 9, 3, 2);
+    k.setUidCounter(u0);
+    const b = synthesizeRecords(k, counts, 0, 0, CHUNK, CHUNK, 9, 3, 2, 0);
+    expect(b).toEqual(a);
+    expect(a.some((_, i) => i % AGENT_REC_BYTES === 55 && a[i] !== 0)).toBe(false);
+  });
+
+  it('goblinShare 0.4 marks only humans as goblins, roughly 40% of them, deterministically', async () => {
+    const { sim, k } = await setup();
+    sim.step(4);
+    const counts: SynthCounts = { humans: 400, zombies: 30, infected: 0, deer: 20, wolves: 0, boars: 0 };
+    const u0 = k.getUidCounter();
+    const a = synthesizeRecords(k, counts, 0, 0, CHUNK, CHUNK, 9, 3, 2, 0.4);
+    const u1 = k.getUidCounter();
+    k.setUidCounter(u0);
+    const b = synthesizeRecords(k, counts, 0, 0, CHUNK, CHUNK, 9, 3, 2, 0.4);
+    k.setUidCounter(u1);
+    expect(b).toEqual(a);
+
+    const n = a.length / AGENT_REC_BYTES;
+    let goblins = 0;
+    for (let i = 0; i < n; i++) {
+      const off = i * AGENT_REC_BYTES;
+      if (a[off + 55] !== 1) continue;
+      goblins++;
+      expect(a[off + 32]).toBe(1); // kind human
+    }
+    expect(goblins).toBeGreaterThanOrEqual(120);
+    expect(goblins).toBeLessThanOrEqual(200);
+  });
+});

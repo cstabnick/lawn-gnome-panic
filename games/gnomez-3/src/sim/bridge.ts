@@ -2,6 +2,7 @@ import { SIM_WASM_BASE64 } from '../wasm/simBytes';
 import { buildMacroWorld, materializeRegion, type MacroWorld, type OpenWorldState } from '../world';
 // index.ts does not re-export pickStartRegion yet (foundation file), so import it directly.
 import { pickStartRegion } from '../world/materialize';
+import type { ShapePreset } from '../game/types';
 import { createStreamKernel, type StreamKernel } from './kernelStream';
 import type { PopulationDensity } from '../world/stream/types';
 
@@ -206,6 +207,8 @@ export interface SimParams {
   /** Open World (optional; classic when absent). */
   worldMode?: 'classic' | 'open';
   worldRegions?: number;
+  /** GnomeZ 3: shape preset of the open world (Fence and key sites); absent = the plain Dead Grid world. */
+  worldShape?: ShapePreset;
   regionX?: number;
   regionY?: number;
 }
@@ -767,8 +770,8 @@ function abgrToCss(abgr: number): string {
 // reset with the same seed, region count and water style reuses it.
 let macroCache: { key: string; world: MacroWorld } | null = null;
 
-function getMacroWorld(seed: number, regions: number, waterStyle: number): MacroWorld {
-  const key = `${seed}|${regions}|${waterStyle}`;
+function getMacroWorld(seed: number, regions: number, waterStyle: number, shape?: ShapePreset): MacroWorld {
+  const key = `${seed}|${regions}|${waterStyle}|${shape ?? ''}`;
   if (macroCache && macroCache.key === key) return macroCache.world;
   const world = buildMacroWorld({
     seed,
@@ -776,6 +779,7 @@ function getMacroWorld(seed: number, regions: number, waterStyle: number): Macro
     regionSize: 2048,
     metersPerTile: 2,
     waterStyle: waterStyle as WaterStyle,
+    shape,
   });
   macroCache = { key, world };
   return world;
@@ -1086,7 +1090,7 @@ export class DeadGridSim {
   /** Builds the macro world, materializes one 2048x2048 region and loads it into the kernel. */
   private resetOpenWorld(params: SimParams): void {
     const regions = clampInt(params.worldRegions ?? 16, 2, 64);
-    const world = getMacroWorld(this.seed, regions, params.waterStyle);
+    const world = getMacroWorld(this.seed, regions, params.waterStyle, params.worldShape);
     let rx: number;
     let ry: number;
     if (params.regionX === undefined || params.regionY === undefined) {

@@ -4,6 +4,7 @@
 // positions in the band (immigrants). synthesizeRecords turns summary counts into agent records when
 // a chunk is hydrated. Everything here is a pure function of its arguments plus the kernel uid counter.
 import { makeRng, mixSeed } from '../world/rng';
+import { goblinShare as folkShare } from '../world/stream/summary';
 import {
   AGENT_REC_BYTES,
   BAND,
@@ -13,6 +14,7 @@ import {
   KIND_ZOMBIE,
   WINDOW,
   chunkIdOf,
+  chunkXY,
   type ChunkId,
   type ChunkStore,
   type WindowState,
@@ -70,6 +72,7 @@ export function synthesizeRecords(
   seed: number,
   chunkId: number,
   epoch: number,
+  goblinShare = 0,
 ): Uint8Array {
   const types: number[] = [];
   const push = (n: number, t: number): void => {
@@ -158,6 +161,9 @@ export function synthesizeRecords(
     out[off + 50] = 0; // adaptTrust
     out[off + 51] = 255; // missionFac
     out[off + 52] = 0; // birthCd
+    // Folk (byte 55): drawn after every other draw of the record, and only when goblins are requested,
+    // so goblinShare 0 keeps the rng stream and the records unchanged. Goblins turn slower (nothing else here).
+    if (goblinShare > 0 && kind === KIND_HUMAN && rng.next() < goblinShare) out[off + 55] = 1;
   }
   return out;
 }
@@ -318,7 +324,9 @@ export function immigrate(k: StreamKernel, store: ChunkStore, regions: number, w
     store.setSummary(sum);
 
     const requested = COUNT_KEYS.reduce((acc, key) => acc + take[key], 0);
-    const recs = synthesizeRecords(k, take, slot.rect[0], slot.rect[1], slot.rect[2], slot.rect[3], seed, slot.id, epoch);
+    const { cx, cy } = chunkXY(slot.id, regions);
+    const share = folkShare(seed, cx >> 1, cy >> 1);
+    const recs = synthesizeRecords(k, take, slot.rect[0], slot.rect[1], slot.rect[2], slot.rect[3], seed, slot.id, epoch, share);
     const imported = k.importAgents(recs, 0, 0);
     if (imported < requested) {
       // The kernel took the first `imported` records (in count order); return the tail to the summary.

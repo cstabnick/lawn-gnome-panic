@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `all-hats-p4-roots` in `src/cutscene/scenes/story/m64-all-hats.ts` |
+| Scene | `all-hats-p4-roots` in `src/cutscene/scenes/story/m64-all-hats-p3p4.ts` |
 | Played by | quest `m64-all-hats`, visit objective 0 (the camp's west edge) |
 | Kind and length | `arrival`, aim 10-35 s (allowed up to 45: two factions arrive) |
 | Where, when | stage `m64-camp-night`, night |

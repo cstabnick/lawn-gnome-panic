@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `even-cut-p2-intro` in `src/cutscene/scenes/story/m70a-even-cut.ts` |
+| Scene | `even-cut-p2-intro` in `src/cutscene/scenes/story/m70-even-cut-p1p2.ts` |
 | Played by | quest `ch5-even-cut-p2` (Deck Drop) as its intro |
 | Kind and length | `intro`, aim 30-60 s; plays 43.6 s |
 | Where, when | `e70a-meridian` (the Combine's tail), `manor-terrace-day` (the Countess's gravel), `anthill-forecourt` (Betony), `e70a-overlook-plane`; day, `sky: 'noon'` |

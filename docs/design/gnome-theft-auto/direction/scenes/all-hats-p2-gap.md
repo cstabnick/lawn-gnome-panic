@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `all-hats-p2-gap` in `games/gnome-theft-auto/src/cutscene/scenes/story/m64a-all-hats.ts` |
+| Scene | `all-hats-p2-gap` in `games/gnome-theft-auto/src/cutscene/scenes/story/m64-all-hats-p1p2.ts` |
 | Played by | quest `m64-all-hats-p2`, beat on step 3 (as the flight home starts, after the kit drop) |
 | Kind and length | `arrival`, aim 10-35 s; 33 s |
 | Where, when | stages `m64a-brim-gap` (the Top Hat lookout) and `m64a-bobble-summit`, noon |

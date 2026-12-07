@@ -27,7 +27,6 @@ export const SIZE_ALLOWLIST: Readonly<Record<string, number>> = {
   'wasm/gtaWasm.ts': 731,
   'winter/runtime.ts': 727,
   'npc/ambientGnomes.ts': 723,
-  'cutscene/director.ts': 693,
   'engine/camera.ts': 687,
   'services/easterEggs.ts': 653,
   'birding/birding.ts': 645,

@@ -1,31 +1,31 @@
 // Plays a SceneScript in the game: builds the stage (a room set, or the real world), its actors, vehicles and props,
 // moves them and the camera from timeline.ts samples, types the dialogue (subtitles.ts), fires audio cues (cueAudio.ts)
 // and triggers, and handles tap / key to finish a line, advance and skip.
+// The parts live in cutscene/director/: stage (spawn and teardown), clock (pure gate and fade), overlay (the DOM),
+// pose (actors, vehicles, props), lights (key lights and face fill) and playing (the shared Playing state).
 import { clamp } from '../core/math';
 import * as THREE from 'three';
-import { buildPrefab } from '@lawn/prefabs';
 import type { Mutter } from '@lawn/mutter';
 import { speech } from '../voice/speech';
 import { voiceFor } from '../voice/voices';
 import type { GnomeLook } from '@lawn/gnome';
 import type { Vehicle } from '../types';
-import { beginMount, stepMount, type MountSeq } from '../vehicle/mount';
-import { setDoorOpen } from '../vehicle/vehicles';
-import { gnomeState } from '../npc/gnomes';
-import { castOf, type ResolvedCast } from './cast';
+import { beginMount } from '../vehicle/mount';
+import type { SceneScript, TimedStep } from './script';
+import { compile, eventsBetween, sceneWeather, sampleFrame, targetPoint } from './timeline';
+import { createCueAudio, type CueAudio } from './cueAudio';
 import { envFor } from './check';
-import { createStageActor, drawMountPose, poseActor, removeStageActor, type StageActor } from './actors';
-import { createSubtitles, type Subtitles } from './subtitles';
-import { createCueAudio, type CueAudio, type EngineVoice } from './cueAudio';
-import { ROOM_ORIGIN, ROOM_THEMES, buildRoom, fitPrefab, type BuiltRoom } from './rooms';
-import { handBackAircraft, poseSceneVehicle, removeSceneVehicle, seatLocal, spawnSceneVehicle, vehicleGroundFor } from './sceneVehicles';
-import { heightAt } from '../terrain/terrain';
-import type { SceneScript, ScriptActor, StageEnv, Timeline, TimedStep, SceneFrame, Vec3 } from './script';
-import { compile, eventsBetween, keyLightLevel, sampleFrame, sceneWeather, targetPoint, wantsFaceFill } from './timeline';
+import { createSubtitles } from './subtitles';
 import { lineTiming } from './textSpeed';
 import { liveWorldFor, type LiveWorld } from './liveArea';
 import { CAST_INTROS, introFor } from './castIntros';
-import { createIntroCard } from './introCard';
+import { ROOM_ORIGIN, ROOM_THEMES, buildRoom, type BuiltRoom } from './rooms';
+import { type Phase, type Playing, type SceneDeps } from './director/playing';
+import { createOverlay } from './director/overlay';
+import { fadePhase, gate } from './director/clock';
+import { ZERO, lightsDim, spawnActors, spawnProps, spawnVehicles, teardownStage, worldOf } from './director/stage';
+import { poseActors, poseBodega, poseProps, poseVehicles } from './director/pose';
+import { addSceneLights, updateLights } from './director/lights';
 
 export interface DirectorHooks {
   setUiVisible(v: boolean): void;
@@ -70,56 +70,6 @@ export interface Director {
   readonly live: LiveWorld | null;
 }
 
-type Phase = 'off' | 'in' | 'play' | 'out' | 'after';
-
-interface ActorRec { a: StageActor; cast: ResolvedCast; def: ScriptActor }
-interface VehicleRec { v: Vehicle; spawned: boolean; keep: boolean; driverBefore: Vehicle['driver']; ownedBefore: boolean | undefined; engine: EngineVoice }
-interface Mount { seq: MountSeq; done: boolean; end: number }
-
-/** Everything one playing scene owns; dropped when it ends. */
-interface Playing {
-  script: SceneScript;
-  tl: Timeline;
-  env: StageEnv;
-  room: boolean;
-  skippable: boolean;
-  onDone: () => void;
-  onTrigger?: (name: string, arg?: unknown) => void;
-  /** The stage: the room's group, or a fresh group at the origin for the world. */
-  stage: THREE.Group;
-  built: BuiltRoom | null;
-  actors: Map<string, ActorRec>;
-  vehicles: Map<string, VehicleRec>;
-  props: Map<string, THREE.Object3D>;
-  mounts: Map<string, Mount>;
-  fired: Set<number>;
-  lastSayOrder: number;
-  lastFrame: SceneFrame;
-  clock: number;
-  lastFired: number;
-  pendingJump: number | null;
-  /** Seconds of first-shot hold left while the sky time-lapses (the clock does not run). */
-  holdT: number;
-  subtitles: Subtitles;
-  subShown: boolean;
-  savedBg: THREE.Scene['background'];
-  savedFog: THREE.Scene['fog'];
-  lightsSaved: { l: THREE.Light; i: number }[];
-  savedFov: number | null;
-  camStep: number;
-  camPos: THREE.Vector3;
-  live: LiveWorld | null;
-  /** GR6: the scene's key lights (SceneScript.keyLights) and the camera-side face fill, in the stage group. */
-  keys: { def: NonNullable<SceneScript['keyLights']>[number]; light: THREE.PointLight; base: number }[];
-  fill: THREE.PointLight | null;
-  /** The weather was pinned for this scene (hooks.setWeather). */
-  weatherPinned: boolean;
-  /** World objects hidden for the scene (SceneScript.hideWorld) and whether each was visible before. */
-  hidden: { obj: THREE.Object3D; was: boolean }[];
-}
-
-const ZERO = new THREE.Vector3();
-
 /** Builds the scene player. One instance per game; `play` runs one scene at a time. */
 export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: DirectorHooks): Director {
   // The game's shared voice engine (voice/speech.ts): through the Voices slider and the mute key.
@@ -129,61 +79,18 @@ export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
   window.addEventListener('keydown', unlockVoice);
   const cue: CueAudio = createCueAudio();
 
-  // ---- Overlay: letterbox bars, title pill, caption, Skip, fade ---------------------------------------------------------
-  const overlay = document.createElement('div');
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:60;display:none;pointer-events:auto;font-family:system-ui,sans-serif;';
-  const bar = (top: boolean): HTMLDivElement => {
-    const b = document.createElement('div');
-    b.style.cssText = `position:absolute;left:0;right:0;${top ? 'top' : 'bottom'}:0;height:11vh;background:#000;`;
-    return b;
-  };
-  const titleEl = document.createElement('div');
-  titleEl.style.cssText = 'position:absolute;top:max(14vh,calc(env(safe-area-inset-top) + 12px));left:50%;transform:translateX(-50%);padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.72);border:1px solid rgba(255,210,63,.55);color:#ffd23f;font:800 13px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;display:none;white-space:nowrap;';
-  const captionEl = document.createElement('div');
-  captionEl.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:calc(11vh + max(10px,env(safe-area-inset-bottom)));width:max-content;max-width:88vw;box-sizing:border-box;padding:8px 16px;border-radius:12px;background:rgba(0,0,0,.6);color:#ffd23f;font:600 15px/1.4 system-ui,sans-serif;text-align:center;display:none;pointer-events:none;';
-  const skipBtn = document.createElement('button');
-  skipBtn.type = 'button';
-  skipBtn.textContent = 'Skip ▶▶';
-  skipBtn.style.cssText = 'position:absolute;top:max(14px,calc(env(safe-area-inset-top) + 8px));right:max(14px,env(safe-area-inset-right));min-width:96px;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid rgba(255,255,255,.65);background:rgba(0,0,0,.55);color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer;touch-action:manipulation;display:none;';
-  const timeEl = document.createElement('div');
-  timeEl.textContent = '⏩ Time passes…';
-  timeEl.style.cssText = 'position:absolute;top:calc(11vh + 12px);left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font:600 14px system-ui,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s;';
-  const fadeEl = document.createElement('div');
-  fadeEl.style.cssText = 'position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;';
-  overlay.append(bar(true), bar(false), titleEl, captionEl, skipBtn, timeEl, fadeEl);
-  ui.appendChild(overlay);
-  // Character intro cards ('intro' steps), drawn under the fade.
-  const introCard = createIntroCard(overlay);
-  overlay.insertBefore(introCard.el, fadeEl);
-  let introShown = false;
-  const hideIntro = (): void => {
-    if (!introShown) return;
-    introShown = false;
-    introCard.hide();
-  };
+  // ---- Overlay: letterbox bars, title pill, caption, Skip, fade (director/overlay.ts) ----------------------------------
+  const ov = createOverlay(ui);
+  const { overlay, titleEl, captionEl, skipBtn, timeEl, fadeEl } = ov;
+  const hideIntro = ov.hideIntro;
+  const deps: SceneDeps = { scene, hooks, voice, cue, ov };
 
   let phase: Phase = 'off';
   let phaseT = 0;
   let cur: Playing | null = null;
   const camTmp = new THREE.Vector3();
-  const fillTmp = new THREE.Vector3();
-  const fillRight = new THREE.Vector3();
 
   // ---- Helpers --------------------------------------------------------------------------------------------------------
-
-  /** A scene point in world coordinates (room points are room-local). */
-  function worldOf(c: Playing, p: Vec3): THREE.Vector3 {
-    return new THREE.Vector3(p[0], p[1], p[2]).add(c.room ? ROOM_ORIGIN : ZERO);
-  }
-
-  /** A mount step's end is a gate: the clock waits for the real mount sequence to finish. */
-  function gate(c: Playing, next: number): number {
-    let n = next;
-    for (const m of c.mounts.values()) {
-      if (!m.done) n = Math.min(n, Math.max(c.clock, m.end - 0.001));
-    }
-    return Math.max(c.clock, n);
-  }
 
   /** `camera` is null only when a skip fires the remaining 'call' steps (those need no camera). */
   function fire(c: Playing, ts: TimedStep, camera: THREE.PerspectiveCamera | null): void {
@@ -231,11 +138,10 @@ export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
         const key = rec?.def.preset ?? st.who;
         // The stored card's name wins over the cast's short display name; an unlisted actor keeps its own name.
         const known = !!CAST_INTROS[key.toLowerCase()];
-        introCard.show(
+        ov.showIntro(
           introFor(key, { name: st.name ?? (known ? undefined : rec?.cast.name), role: st.role, line: st.line }),
           { seconds: ts.dur, freeze: st.freeze !== false },
         );
-        introShown = true;
         cue.stinger('intro');
         break;
       }
@@ -266,66 +172,8 @@ export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
     }
   }
 
-  function lightsDim(c: Playing): void {
-    scene.traverse((o) => {
-      const l = o as THREE.Light;
-      if (l.isLight && !c.stage.getObjectById(l.id)) {
-        c.lightsSaved.push({ l, i: l.intensity });
-        l.intensity *= 0.3;
-      }
-    });
-  }
-
   function finish(c: Playing, camera: THREE.PerspectiveCamera): void {
-    const fin = sampleFrame(c.tl, c.tl.duration, c.env);
-    const world = !c.room;
-
-    for (const [id, vr] of c.vehicles) {
-      const s = fin.vehicles[id];
-      if (s) poseSceneVehicle(vr.v, s, 0);
-      vr.engine.stop();
-      if (vr.spawned) {
-        if (vr.keep && world) {
-          vr.v.driver = 'none';
-          hooks.adoptVehicle?.(vr.v);
-        } else {
-          removeSceneVehicle(scene, vr.v);
-        }
-      } else {
-        // The player's own vehicle: put its driver back and give the game a fresh chassis.
-        vr.v.driver = vr.driverBefore;
-        vr.v.questOwned = vr.ownedBefore;
-        if (world) handBackAircraft(vr.v, heightAt(vr.v.x, vr.v.z));
-        hooks.resetVehicle?.(vr.v);
-      }
-    }
-
-    for (const [id, rec] of c.actors) {
-      const s = fin.actors[id];
-      if (world && rec.def.player && s && !s.seatedIn && !s.mount) hooks.placePlayer?.(s.x, s.z, s.yaw);
-      removeStageActor(rec.a);
-    }
-    for (const obj of c.props.values()) obj.removeFromParent();
-    c.stage.removeFromParent();
-
-    for (const s of c.lightsSaved) s.l.intensity = s.i;
-    scene.background = c.savedBg;
-    scene.fog = c.savedFog;
-    if (c.savedFov !== null) {
-      camera.fov = c.savedFov;
-      camera.updateProjectionMatrix();
-    }
-
-    cue.stopAll();
-    voice.stop();
-    c.subtitles.destroy();
-    hideIntro();
-    if (world) hooks.setPlayerVisible?.(true);
-    if (world && c.script.sky) hooks.setSky?.(null);
-    if (c.weatherPinned) hooks.setWeather?.(null);
-    for (const h of c.hidden) h.obj.visible = h.was;
-    hooks.onScene?.(null);
-    timeEl.style.opacity = '0';
+    teardownStage(c, camera, deps);
     hooks.setUiVisible(true);
 
     cur = null;
@@ -421,49 +269,18 @@ export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
         const bg = ROOM_THEMES[spec.room].bg;
         scene.background = new THREE.Color(bg);
         scene.fog = new THREE.Fog(bg, 14, 40);
-        lightsDim(c);
+        lightsDim(c, scene);
       }
 
       // Actors.
       const playerLook = hooks.playerLook?.() ?? null;
-      for (const def of script.actors ?? []) {
-        const cast = castOf(def, { room, playerLook });
-        c.actors.set(def.id, { a: createStageActor(stage, def, cast), cast, def });
-      }
+      spawnActors(c, playerLook);
 
       // Vehicles: the player's own, or spawned. Room stages have none.
-      for (const def of script.vehicles ?? []) {
-        if (room) {
-          console.warn(`[director] vehicle "${def.id}" skipped: no vehicles on a room stage`);
-          continue;
-        }
-        const engine = cue.engine();
-        const pv = def.from === 'player' ? hooks.playerVehicle?.() : null;
-        if (pv) {
-          const [x, z] = def.at.length === 2 ? def.at : [def.at[0], def.at[2]];
-          pv.x = x;
-          pv.z = z;
-          pv.y = def.at.length === 3 ? def.at[1] : vehicleGroundFor(pv.kind, x, z);
-          pv.yaw = def.yaw ?? 0;
-          // Owned by the scene while it plays: a driving pose sets driver 'npc', and live traffic must not take it over.
-          const ownedBefore = pv.questOwned;
-          pv.questOwned = true;
-          c.vehicles.set(def.id, { v: pv, spawned: false, keep: false, driverBefore: pv.driver, ownedBefore, engine });
-        } else {
-          const v = spawnSceneVehicle(scene, def);
-          c.vehicles.set(def.id, { v, spawned: true, keep: !!def.keep, driverBefore: v.driver, ownedBefore: false, engine });
-        }
-      }
+      spawnVehicles(c, deps);
 
       // Props.
-      for (const def of script.props ?? []) {
-        const obj = def.size !== undefined
-          ? fitPrefab(def.prefab, def.size, def.by ?? 'w').obj
-          : buildPrefab(def.prefab, { lights: false });
-        obj.visible = !def.hidden;
-        stage.add(obj);
-        c.props.set(def.id, obj);
-      }
+      spawnProps(c);
 
       if (script.music) cue.music(script.music);
       if (script.ambience) cue.ambience(script.ambience);
@@ -473,18 +290,7 @@ export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
       // GR6: the scene's weather (clear unless it asks for rain or snow), its practical lights and the face fill.
       const weather = sceneWeather(script);
       if (weather && hooks.setWeather) { hooks.setWeather(weather); c.weatherPinned = true; }
-      for (const def of script.keyLights ?? []) {
-        const base = def.intensity ?? 7;
-        const light = new THREE.PointLight(def.color ?? 0xffb066, 0, def.range ?? 9, 1.4);
-        light.castShadow = false;
-        stage.add(light);
-        c.keys.push({ def, light, base });
-      }
-      if (wantsFaceFill(script, hooks.night?.() ?? 0)) {
-        c.fill = new THREE.PointLight(0xffd2a0, 0, 7, 1.2);
-        c.fill.castShadow = false;
-        stage.add(c.fill);
-      }
+      addSceneLights(c, () => hooks.night?.() ?? 0);
       if (!room) {
         for (const name of script.hideWorld ?? []) {
           const obj = scene.getObjectByName(name);
@@ -531,7 +337,7 @@ export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
         } else {
           let next = c.pendingJump ?? c.clock + dt;
           c.pendingJump = null;
-          next = gate(c, Math.max(c.clock, next));
+          next = gate(c.clock, c.mounts.values(), Math.max(c.clock, next));
           const finished = next >= c.tl.duration;
           if (finished) next = c.tl.duration;
           // Steps at exactly the end still fire (the range is open at the top).
@@ -551,57 +357,10 @@ export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
       const frame = sampleFrame(c.tl, c.clock, c.env);
       c.lastFrame = frame;
 
-      // Actors: a running mount sequence drives the model; otherwise the sample does.
-      for (const [id, rec] of c.actors) {
-        const s = frame.actors[id];
-        if (!s) continue;
-        const m = c.mounts.get(id);
-        if (m && !m.done) {
-          const f = stepMount(m.seq, dt);
-          drawMountPose(rec.a, f.pose, dt);
-          if (f.door) setDoorOpen(m.seq.vehicle, f.door.pivot, f.door.open);
-          if (f.done) m.done = true;
-          continue;
-        }
-        if (m && m.done && s.mount) continue; // the sequence finished before its step: hold its last pose (never back in the seat)
-        if (s.seatedIn) {
-          const vr = c.vehicles.get(s.seatedIn);
-          if (vr) {
-            poseActor(rec.a, s, dt, c.clock, { object: vr.v.object, local: seatLocal(vr.v, s.seat), vehicle: vr.v, index: s.seat });
-            continue;
-          }
-        }
-        if (s.mount) continue; // a finished mount still on the sample: hold the last pose
-        poseActor(rec.a, s, dt, c.clock);
-      }
-
-      // Vehicles: pose, engine hum by distance from the camera.
-      for (const [id, vr] of c.vehicles) {
-        const s = frame.vehicles[id];
-        if (!s) continue;
-        poseSceneVehicle(vr.v, s, dt);
-        const dist = camera.position.distanceTo(new THREE.Vector3(s.x, s.y, s.z));
-        vr.engine.set(clamp(Math.abs(s.speed) / vr.v.spec.maxSpeed, 0, 1), s.visible ? clamp(1 - dist / 50, 0, 1) : 0);
-      }
-
-      // Props.
-      for (const [id, obj] of c.props) {
-        const s = frame.props[id];
-        if (!s) continue;
-        obj.visible = s.visible;
-        obj.position.set(s.x, s.y, s.z);
-        obj.rotation.y = s.yaw;
-      }
-
-      // Bodega corner: the keeper sweeps, the cat turns, like the old dialogue cutscene.
-      if (c.built?.bodega) {
-        const { keeper, cat } = c.built.bodega;
-        const sweep = Math.sin(c.clock * 2.2) * 0.35;
-        keeper.update(gnomeState(-0.7 + sweep, 0, -2.1, 0.2, 0, false), dt);
-        keeper.arms.left.rotation.set(-0.7, 0, -0.2);
-        keeper.arms.right.rotation.set(-0.7 + Math.sin(c.clock * 4.4) * 0.2, 0, 0.2);
-        cat.rotation.y = Math.sin(c.clock * 2.6) * 0.25;
-      }
+      poseActors(c, frame, dt);
+      poseVehicles(c, frame, dt, camera);
+      poseProps(c, frame);
+      poseBodega(c, dt);
 
       // Camera: room-local shots get the room's origin; 'follow' shots ease their position; a new shot snaps.
       const cam = frame.camera;
@@ -637,26 +396,7 @@ export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
       camera.position.copy(camTmp);
       camera.lookAt(lookAt);
 
-      // GR6 key lights: on their prop / actor (stage-local), eased in and out on their from / until, fires flicker.
-      for (const k of c.keys) {
-        const p = targetPoint(frame, k.def.at);
-        if (p) k.light.position.set(p[0], p[1] + (k.def.lift ?? (typeof k.def.at === 'string' ? 0.6 : 0)), p[2]);
-        const flick = k.def.flicker ? 0.82 + 0.1 * Math.sin(c.clock * 13.1) + 0.08 * Math.sin(c.clock * 7.3 + 1.7) : 1;
-        k.light.intensity = k.base * flick * keyLightLevel(k.def.from, k.def.until, c.clock) * (p ? 1 : 0);
-      }
-      // Face fill: a soft lamp just off the camera's right shoulder, part of the way to what it looks at, strongest in
-      // close shots (camera within 4 m of its aim) and gone by 9 m, so a wide shot gets no pool of light on the ground.
-      if (c.fill) {
-        const toLook = fillTmp.copy(lookAt).sub(camTmp);
-        const dist = toLook.length();
-        const near = clamp((9 - dist) / 5, 0, 1);
-        toLook.normalize();
-        const right = fillRight.set(-toLook.z, 0, toLook.x).normalize();
-        c.fill.position.copy(camTmp).addScaledVector(toLook, Math.min(dist * 0.35, 1.2)).addScaledVector(right, 0.45).sub(origin);
-        c.fill.position.y += 0.3;
-        c.fill.distance = dist + 3;
-        c.fill.intensity = (typeof c.script.faceFill === 'number' ? c.script.faceFill : 3.2) * near;
-      }
+      updateLights(c, frame, camTmp, lookAt, origin);
 
       // Dialogue, titles, caption, fade, skip.
       if (frame.say) {
@@ -675,9 +415,7 @@ export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
       captionEl.style.display = frame.caption ? 'block' : 'none';
       if (!frame.intro) hideIntro();
 
-      let phaseFade = 0;
-      if (phase === 'in') phaseFade = 1 - phaseT / fadeIn;
-      else if (phase === 'out') phaseFade = phaseT / fadeOut;
+      const phaseFade = fadePhase(phase, phaseT, fadeIn, fadeOut);
       fadeEl.style.opacity = String(clamp(Math.max(frame.fade, phaseFade), 0, 1));
       timeEl.style.opacity = c.holdT > 0 ? '1' : '0';
       skipBtn.style.display = c.skippable && !frame.say && (phase === 'in' || phase === 'play') ? 'block' : 'none';

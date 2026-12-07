@@ -12,7 +12,7 @@
 //   Mulch Club, Samphire her tricorn for By Water); the player hangs each on the rail; Tansy counts them out loud, to
 //   nine, and says "All hats." Wally flies the Crop Duster low over the rail. Granny's pie rung pays in the outro ("I
 //   brought pie."). The Countess's absence is named in the intro (she comes in row 65).
-// Scenes: cutscene/scenes/story/m64-all-hats.ts. Stages: quests/stages/story/s64-all-hats.ts.
+// Scenes: cutscene/scenes/story/m64-all-hats-p3p4.ts. Stages: quests/stages/story/s64-all-hats-p3p4.ts.
 import { BOWL_GATE } from '../../rutbottom/spots';
 import { CAST } from '../../cutscene/cast';
 import type { InspectPoint, QuestDef } from '../types';

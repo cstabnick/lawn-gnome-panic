@@ -1,5 +1,5 @@
 // Story row 70 scenes: The Even Cut, part 3 (The Gilded Lawn-Throne) and the final's two mid-scenes. The final's intro
-// and outro are the kept scenes in ch5.ts (even-cut-intro, even-cut-outro); parts 1 and 2 are in m70a-even-cut.ts.
+// and outro are the kept scenes in ch5.ts (even-cut-intro, even-cut-outro); parts 1 and 2 are in m70-even-cut-p1p2.ts.
 // Tension 9 -> 10 -> 2. One gag a scene at most, and none on the jam or on the hat.
 // - even-cut-p3-intro (day): porcelain boots on the verge in step; the player on the road behind the machine, where p2
 //   left them (G12#1); over their shoulder the Gilded Lawn-Throne comes up out of the bridge with the crown of a top hat
@@ -19,9 +19,9 @@
 //   up; Vesper is shot from above for the first time, bare-headed, his face still; he says the hat line one last time,
 //   and means it. Then Pip with the Golden Acorn (too hot: the one gag, Pip coping), and the two endings in three lines.
 // The Grand Combine is the cutscene-only prefab grand-combine-boss at the boss runner's scale 5 (nose +z, rolling south),
-// as m70a-even-cut.ts draws it; it moves between cuts, never inside a shot. Actors cannot stand on it (it is a prop), so
+// as m70-even-cut-p1p2.ts draws it; it moves between cuts, never inside a shot. Actors cannot stand on it (it is a prop), so
 // everyone, the player too (since G12#7), is on the road.
-// Stages: quests/stages/story/s70-even-cut.ts. Notes: docs/design/gnome-theft-auto/direction/scenes/<id>.md.
+// Stages: quests/stages/story/s70-even-cut-p3p4.ts. Notes: docs/design/gnome-theft-auto/direction/scenes/<id>.md.
 import type { GnomeLook } from '@lawn/gnome';
 import type { ScriptProp, SceneScript, Step, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';

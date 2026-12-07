@@ -55,15 +55,15 @@ import * as r60 from './s60-the-moles-dig';
 import * as r61 from './s61-diggs-medal';
 import * as r62 from './s62-cams-cell';
 import * as r63 from './s63-four-taps';
-import * as r64a from './s64a-all-hats';
-import * as r64 from './s64-all-hats';
+import * as r64a from './s64-all-hats-p1p2';
+import * as r64 from './s64-all-hats-p3p4';
 import * as r65 from './s65-the-countess-relents';
 import * as r66 from './s66-porcelain-hearts';
 import * as r67 from './s67-emergency-assessment';
 import * as r68 from './s68-lights-out';
 import * as r69 from './s69-the-combine-wakes';
-import * as r70a from './s70a-even-cut';
-import * as r70 from './s70-even-cut';
+import * as r70a from './s70-even-cut-p1p2';
+import * as r70 from './s70-even-cut-p3p4';
 
 const FILES = [r02, r05, r07, r09, r10, r11, r12, r13, r14, r15, r17, r19, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37, r38, r39, r40, r41, r42, r43, r44, r45, r46, r47, r48, r49, r50, r51, r52, r53,
   r54, r55, r56, r57, r58, r59, r60, r61, r62, r63, r64a, r64, r65, r66, r67, r68, r69, r70a, r70];

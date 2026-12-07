@@ -1,5 +1,5 @@
 // Story row 70 scenes: The Even Cut, parts 1 (Air Support) and 2 (Deck Drop). Tension 9 to 10, one gag a scene at most.
-// The kept finale scenes (even-cut-intro, even-cut-outro) stay in ch5.ts; part 3 and the final are in m70-even-cut.ts.
+// The kept finale scenes (even-cut-intro, even-cut-outro) stay in ch5.ts; part 3 and the final are in m70-even-cut-p3p4.ts.
 // - even-cut-p1-intro (dawn): the first scene of the finale. Tansy's radio says where the story is (the Combine turned
 //   onto the meridian at dawn); Hogweed lights the beacon on the Bobble; every faction sees it, one shot each (the camp,
 //   the canal, the Dirt Bowl, the Burrow Door, Café Pardon, where Hector finally takes an order: the gag); Diggs and Wally
@@ -17,7 +17,7 @@
 //   horns in part 3); the machine lurches and the player slides off its tail to the road under the silk (G12#7).
 // The Grand Combine is a cutscene set piece (prefab grand-combine-boss fitted to the boss runner's scale 5, nose +z),
 // moved down the meridian between cuts, never inside a shot: it is closer every time anyone looks.
-// Stages: quests/stages/story/s70a-even-cut.ts. Notes: docs/design/gnome-theft-auto/direction/scenes/<id>.md.
+// Stages: quests/stages/story/s70-even-cut-p1p2.ts. Notes: docs/design/gnome-theft-auto/direction/scenes/<id>.md.
 import type { ScriptActor, ScriptProp, SceneScript, Step, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, pathOf, rideOf, spot, up } from './kit';

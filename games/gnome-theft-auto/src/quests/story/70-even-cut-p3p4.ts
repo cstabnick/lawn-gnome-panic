@@ -17,8 +17,8 @@
 //   62: freed, or left in his cell). W17 and W19 follow.
 // G12#1 (FX24): p3 and the final are `continues` parts: each intro plays where the part before left the player (p3 on
 // the road behind the machine, the final at the z = -120 kerb); the giver at the crossing is the reload fallback.
-// Kept scenes even-cut-intro / even-cut-outro: cutscene/scenes/story/ch5.ts; new scenes: m70-even-cut.ts; stages:
-// quests/stages/story/s70-even-cut.ts.
+// Kept scenes even-cut-intro / even-cut-outro: cutscene/scenes/story/ch5.ts; new scenes: m70-even-cut-p3p4.ts; stages:
+// quests/stages/story/s70-even-cut-p3p4.ts.
 import type { GnomeLook } from '@lawn/gnome';
 import type { QuestDef } from '../types';
 import { brief, call, type StoryFile } from './kit';

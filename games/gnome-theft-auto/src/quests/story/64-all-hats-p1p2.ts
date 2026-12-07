@@ -1,5 +1,5 @@
 // Story row 64 (docs/design/gnome-theft-auto/story-outline.md): All Hats, the extended quest where the coalition gathers.
-// This file holds parts 1 and 2; part 3 (By Road) and the final (By Root, the table) are in 64-all-hats.ts.
+// This file holds parts 1 and 2; part 3 (By Road) and the final (By Root, the table) are in 64-all-hats-p3p4.ts.
 // Previously: Don Compost tapped four times (row 63) and his crews are in; now every other outcast in Turfton has to
 // reach one table. Pip runs the plan off the other sock of his sock map (four red crosses: water, air, road, root), and
 // Tansy lets him.
@@ -13,7 +13,7 @@
 //   the Hatbrim's summit and the yard's highest ground (R-234). Hogweed went up by road; Velma Crown at the Top Hat counts
 //   the plane as a car; the kit comes down under Hogweed's parachute and the beacon goes up, to be lit at dawn on the
 //   longest day. Back at the overlook, a line of odd aircraft and one Dewdrop waits on the apron.
-// Scenes: cutscene/scenes/story/m64a-all-hats.ts. Stages: quests/stages/story/s64a-all-hats.ts.
+// Scenes: cutscene/scenes/story/m64-all-hats-p1p2.ts. Stages: quests/stages/story/s64-all-hats-p1p2.ts.
 import type { QuestDef } from '../types';
 import { brief, call, type StoryFile } from './kit';
 

@@ -1,5 +1,5 @@
 // Story row 64 (All Hats, extended), parts 1 and 2: the stages their seven scenes play on. Part 3 and the final have their
-// own file (s64-all-hats.ts). Nothing here builds set dressing in the world: the scenes carry their own props, and the
+// own file (s64-all-hats-p3p4.ts). Nothing here builds set dressing in the world: the scenes carry their own props, and the
 // Queen moored at New Puddle afterwards is W16 (worldChanges/rows/coalitionCamp.ts).
 // - m64a-overlook-rail: the east edge of the Dust Flats overlook, a few paces from the safehouse map table, where a scene
 //   rail looks out over the highway bend at Fort Sandpit (p1 intro at dawn, Tansy's end of the p2 intro's call, p2 outro).

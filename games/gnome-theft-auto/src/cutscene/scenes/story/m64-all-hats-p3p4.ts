@@ -1,5 +1,5 @@
 // Story row 64 scenes: All Hats, part 3 (By Road) and the final (By Root). Six scenes (stages: quests/stages/story/
-// s64-all-hats.ts; notes: docs/design/gnome-theft-auto/direction/scenes/<id>.md). The middle of act IV and the high of the
+// s64-all-hats-p3p4.ts; notes: docs/design/gnome-theft-auto/direction/scenes/<id>.md). The middle of act IV and the high of the
 // game: comedy first, a sincere last minute (batch-3 notes section 2: "four arrivals, each its own gag; the final is warm,
 // triumph"). The running thread under all six is being asked: Tumblesoil's "nobody ever asks", Diggs's "nobody asked",
 // and Tansy, who never wanted to be in anybody's war, asked every one of them herself.

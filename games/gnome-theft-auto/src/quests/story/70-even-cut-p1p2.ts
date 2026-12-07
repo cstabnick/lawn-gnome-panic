@@ -1,7 +1,7 @@
 // Story row 70 "The Even Cut", parts 1-2 (docs/design/gnome-theft-auto/story-outline.md, extended finale). E22 setup:
 // the old single finale's objectives are split across the parts in their old order (save migration: questSave.ts
 // migrateFinaleSave): p1 Air Support = old objective 0 (the Vanguard), p2 Deck Drop = old objective 1 (the air-drop).
-// Part 3 and the final (which keeps the id ch5-even-cut) are in 70-even-cut.ts. Keep each part's objective kinds,
+// Part 3 and the final (which keeps the id ch5-even-cut) are in 70-even-cut-p3p4.ts. Keep each part's objective kinds,
 // count and order.
 // Before: the Combine woke at the Compost Heap at dawn, turned north onto the meridian at the downtown crossing (row 69)
 // and went to the top of it, to cut from the top down, south towards downtown (Cam's route, row 62; G12#6).
@@ -12,7 +12,7 @@
 //   the deck; Betony calls with the Even Line's last mark; Diggs's copter carries the player from the meridian to the
 //   warm plane at the overlook (the intro itself moves them: G12#1 option (a), planeAt unchanged); the player flies
 //   from there and drops onto the deck. Its outro ends with the player slid off the tail onto the road (G12#7).
-// Scenes: cutscene/scenes/story/m70a-even-cut.ts. Stages: quests/stages/story/s70a-even-cut.ts.
+// Scenes: cutscene/scenes/story/m70-even-cut-p1p2.ts. Stages: quests/stages/story/s70-even-cut-p1p2.ts.
 import type { GnomeLook } from '@lawn/gnome';
 import type { QuestDef } from '../types';
 import { brief, type StoryFile } from './kit';

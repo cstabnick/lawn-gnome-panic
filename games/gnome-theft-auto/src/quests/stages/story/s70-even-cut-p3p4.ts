@@ -1,5 +1,5 @@
 // Story row 70 (The Even Cut, extended), part 3 and the final: the stages their scenes play on. Parts 1 and 2 are in
-// s70a-even-cut.ts. Nothing here builds set dressing in the world: the scenes carry their own props (the cutscene-only
+// s70-even-cut-p1p2.ts. Nothing here builds set dressing in the world: the scenes carry their own props (the cutscene-only
 // Grand Combine, prefab grand-combine-boss at the boss runner's scale 5, nose +z, rolling south; the Gilded Lawn-Throne,
 // its lamp, Vesper's top hat).
 // - e70-deck-road: the meridian where p3 begins (the boss runner's startZ -240): the player on the road behind the

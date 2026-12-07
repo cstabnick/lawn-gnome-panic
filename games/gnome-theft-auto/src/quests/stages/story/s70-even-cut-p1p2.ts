@@ -1,10 +1,10 @@
 // Story row 70 (The Even Cut, extended), parts 1 and 2: the stages their four scenes play on. Part 3 and the final have
-// their own file (s70-even-cut.ts). Nothing here builds set dressing in the world: the scenes carry their own props (the
+// their own file (s70-even-cut-p3p4.ts). Nothing here builds set dressing in the world: the scenes carry their own props (the
 // cutscene-only Grand Combine, prefab grand-combine-boss at the boss runner's scale 5, its opened deck, the beacon fire).
 // - e70a-bobble-dawn: the Bobble, the Hatbrim's summit (R-234), where Hogweed stood the beacon in row 64 p2 and lights it
 //   at dawn on the longest day (p1 intro's hook).
 // - e70a-crossing-dawn: the downtown crossing (the z = 0 road at the meridian) at dawn, where row 69 leaves the player
-//   and Tansy waits by the Zero-Turn (the giver meridian-crossing, defined in 70a-even-cut.ts and staged in s69's
+//   and Tansy waits by the Zero-Turn (the giver meridian-crossing, defined in 70-even-cut-p1p2.ts and staged in s69's
 //   m69-crossing): p1 intro's last beat and the chapter title, looking north up the closed meridian (G12#1, FX24).
 // - e70a-camp-dawn: inside the coalition camp's ring at the overlook (W16, worldChanges/rows/coalitionCamp.ts, centre
 //   (246, 82), ring 9): the camera stands in the gap between the Underspanners' tent (81 deg) and the Unmowed's (133 deg)
@@ -23,7 +23,7 @@ const P2 = 'ch5-even-cut-p2';
 const BOTH = [P1, P2];
 /** The beacon's iron basket on the Bobble's highest stones (as row 64 p2 stood it). */
 const BEACON: [number, number] = [697.4, -1688.4];
-/** The giver meridian-crossing's exit (70a-even-cut.ts): where the player stands when p1 starts. */
+/** The giver meridian-crossing's exit (70-even-cut-p1p2.ts): where the player stands when p1 starts. */
 const CROSS_PLAYER: [number, number] = [-12.5, 5.5];
 
 export const STAGES: readonly Stage[] = [

@@ -1,16 +1,16 @@
 // Chapter 5 story scenes: the finale's final part opens here (even-cut-intro) and the whole story ends here
 // (even-cut-outro). Re-directed for E22, when the finale became four parts: the intro now plays after the deck fight
-// (part 3, m70-even-cut.ts), in the street ahead of the Combine, and the outro opens with Clara before the epilogue.
+// (part 3, m70-even-cut-p3p4.ts), in the street ahead of the Combine, and the outro opens with Clara before the epilogue.
 // FX24: the intro picks the player up where p3 left them (the z = -120 kerb, G12#1), and the epilogue is built by
 // evenCutOutro(ending, cam) in four variants (D48): the ending's own shot, and Cam's beat from row 62's choice.
 // Notes: docs/design/gnome-theft-auto/direction/scenes/even-cut-intro.md and even-cut-outro.md. Played by quest
-// ch5-even-cut (quests/story/70-even-cut.ts) and checked by scenes.test.ts.
+// ch5-even-cut (quests/story/70-even-cut-p3p4.ts) and checked by scenes.test.ts.
 import type { GnomeLook } from '@lawn/gnome';
 import type { SceneScript, ScriptProp, Step, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { markOf, rideOf, spot, up } from './kit';
 import { combineProp } from './combineProps';
-import { CROSSING_CLEAR, CROSSING_CLOSED, JAM_Z, K_YOU, ROAD_LAMP, THRONE_ROAD, VESPER_BARE, X_VESPER } from './m70-even-cut';
+import { CROSSING_CLEAR, CROSSING_CLOSED, JAM_Z, K_YOU, ROAD_LAMP, THRONE_ROAD, VESPER_BARE, X_VESPER } from './m70-even-cut-p3p4';
 
 /** The Mayor's third coat: glossy fire-engine red, still wet. */
 const MULCH_LOOK: Partial<GnomeLook> = { hat: 0xe0201c, shirt: 0xe0201c, pants: 0xb81814 };

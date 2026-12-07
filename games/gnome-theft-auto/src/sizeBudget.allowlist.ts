@@ -6,7 +6,7 @@ export const SIZE_ALLOWLIST: Readonly<Record<string, number>> = {
   'app.ts': 2583,
   'worldBuild/world.ts': 894,
   'worldBuild/biomes.ts': 1464,
-  'quests/quests.ts': 1000,
+  'quests/quests.ts': 854,
   'tubing/runtime.ts': 1078,
   'config.ts': 1027,
   'vehicle/vehicles.ts': 442,

@@ -198,3 +198,33 @@ describe('near tier behaviour', () => {
     expect(tier.promotedCount()).toBe(400);
   });
 });
+
+describe('near tier bites', () => {
+  const free = (onBite?: NearEnv['onBite']): NearEnv => ({ boxes: [], tileBlocked: () => false, onBite });
+
+  it('a Hatless next to a player bites once per cooldown; no hook means no bites', () => {
+    const v = makeViews();
+    place(v, 0, 5001, KIND_ZOMBIE, 0.5, 0, ST_SHAMBLE);
+    const bites: number[] = [];
+    const tier = createNearTier();
+    const p = player(1, 0, 0);
+    run(tier, 1.0, [p], v, free((uid) => bites.push(uid)));
+    expect(bites).toEqual([5001]);
+    run(tier, 1.0, [p], v, free((uid) => bites.push(uid)));
+    expect(bites).toEqual([5001, 5001]);
+
+    const v2 = makeViews();
+    place(v2, 0, 5002, KIND_ZOMBIE, 0.5, 0, ST_SHAMBLE);
+    expect(() => run(createNearTier(), 2, [player(1, 0, 0)], v2, free())).not.toThrow();
+  });
+
+  it('does not bite a player in a vehicle', () => {
+    const v = makeViews();
+    place(v, 0, 5003, KIND_ZOMBIE, 0.5, 0, ST_SHAMBLE);
+    const p = player(1, 0, 0);
+    p.inVehicle = 3;
+    let n = 0;
+    run(createNearTier(), 1.5, [p], v, free(() => n++));
+    expect(n).toBe(0);
+  });
+});

@@ -7,7 +7,11 @@ import { NEAR, MOVE } from '../config';
 import { KIND_HUMAN, KIND_ZOMBIE, KIND_ANIMAL } from '../world/stream/types';
 
 /** What near agents must not walk through (scene-local metres, same as the player's collide inputs). */
-export interface NearEnv { boxes: Box[]; tileBlocked: (tx: number, ty: number) => boolean; activeCount?: number }
+export interface NearEnv {
+  boxes: Box[]; tileBlocked: (tx: number, ty: number) => boolean; activeCount?: number;
+  /** A promoted Hatless reached a player (on foot) and bit: called once per zombie per BITE_CD seconds. No hook = no bites. */
+  onBite?: (zombieUid: number, player: PlayerState) => void;
+}
 
 const TILE_M = 2;
 const STEP = 1 / NEAR.hz;
@@ -19,6 +23,9 @@ const AGENT_R = MOVE.radiusM;
 const SEP_R = 0.8;
 const BOX_CELL = 8;
 const HEAR_STOP = 0.9;
+const BITE_R2 = 0.9 * 0.9 + 1e-6;
+const BITE_CD = 1.2;
+const LUNGE_PAUSE = 0.4;
 const FLEE_R = 14;
 const FLEE_SPEED = 3.4;
 const WALK_SPEED = 1.6;
@@ -33,6 +40,8 @@ interface Near {
   x: number; z: number; vx: number; vz: number; yaw: number;
   /** LCG state for the per-agent wander; seeded from uid so runs are deterministic. */
   seed: number; heading: number; timer: number;
+  /** Seconds left of a lunge pause after a bite. */
+  pause: number;
 }
 interface Want { x: number; z: number; accel: number }
 interface Nearest { p: PlayerState | null; d2: number }
@@ -220,6 +229,8 @@ export function createNearTier(): {
   const want: Want = { x: 0, z: 0, accel: 0 };
   const pool: AgentSnap[] = [];
   const out: AgentSnap[] = [];
+  /** Per-zombie uid: sim time at which it may bite again. Pruned of demoted uids each substep. */
+  const biteAt = new Map<number, number>();
 
   let accum = 0;
   let simTime = 0;
@@ -324,7 +335,7 @@ export function createNearTier(): {
         uid, slot: c.i,
         x: views.agX[c.i] * TILE_M, z: views.agY[c.i] * TILE_M,
         vx: views.agVx[c.i] * TILE_M, vz: views.agVy[c.i] * TILE_M,
-        yaw: 0, seed: (Math.imul(uid ^ 0x5bd1e995, 0x9e3779b1) >>> 0) || 1, heading: 0, timer: 0,
+        yaw: 0, seed: (Math.imul(uid ^ 0x5bd1e995, 0x9e3779b1) >>> 0) || 1, heading: 0, timer: 0, pause: 0,
       };
       nr.heading = rnd(nr) * TAU;
       nr.timer = rnd(nr) * 3;
@@ -346,8 +357,26 @@ export function createNearTier(): {
     for (const nr of live) if (views.agKind[nr.slot] === KIND_ZOMBIE) hatless.push(nr);
 
     // Steering and movement.
+    if (biteAt.size > 0) for (const uid of biteAt.keys()) if (!near.has(uid)) biteAt.delete(uid);
+
     for (const nr of live) {
+      if (env?.onBite && nr.pause <= 0 && views.agKind[nr.slot] === KIND_ZOMBIE && views.agHp[nr.slot] > 0 && simTime >= (biteAt.get(nr.uid) ?? 0)) {
+        let bp: PlayerState | null = null;
+        let bd2 = BITE_R2;
+        for (const p of players) {
+          if (p.inVehicle >= 0) continue;
+          const dx = p.pos.x - nr.x, dz = p.pos.z - nr.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 <= bd2) { bd2 = d2; bp = p; }
+        }
+        if (bp) {
+          biteAt.set(nr.uid, simTime + BITE_CD);
+          nr.pause = LUNGE_PAUSE;
+          env.onBite(nr.uid, bp);
+        }
+      }
       desire(nr, views, players, hatless, want);
+      if (nr.pause > 0) { nr.pause -= STEP; want.x = 0; want.z = 0; }
       let dvx = want.x - nr.vx, dvz = want.z - nr.vz;
       const maxd = want.accel * STEP;
       const dl = Math.hypot(dvx, dvz);
@@ -460,6 +489,7 @@ export function createNearTier(): {
         if (views.agUid[s] === uid && views.ctrl[s] === 1) views.ctrl[s] = 0;
       }
       near.clear();
+      biteAt.clear();
       scanned = false;
     },
     promotedCount: () => near.size,

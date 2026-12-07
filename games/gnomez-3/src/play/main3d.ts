@@ -7,10 +7,28 @@ import { MOVE, WORLD3D } from '../config';
 import { createInput } from '../game/input';
 import { stepMove } from '../game/move';
 import { createTileBlocked, resolve } from '../game/collide';
-import { bindPlayer, findPlayerAgent, playerSlot, readNeeds, writePlayer, type Needs } from '../game/playerAgent';
+import { bindPlayer, playerSlot, readNeeds, unbindPlayer, writePlayer, type Needs } from '../game/playerAgent';
+import { applyBite, createFighter } from '../game/combat';
+import { createDeathWatch, riseAsHatless, type DeathInfo } from '../game/death';
+import { epitaph, lives, recordLife, type LifeRecord } from '../game/chronicle';
+import { createGz3Achievements } from '../game/achievements';
+import {
+  add, count, createInventory, drinkFromWater, ITEM_INFO, tickCarried, use as useItem, weightKg,
+  type Inventory, type ItemId, type UseCtx,
+} from '../game/inventory';
+import { createSearcher, findSearchSpot, searchAt, type SearchSpot } from '../game/search';
+import {
+  freshSpawnTile, gnomeName, spawnAnchor, kilnSpawnAvailable, listTakeOverCandidates, spawnAtKiln, spawnFresh, takeOver,
+  type Difficulty, type SpawnContext, type SpawnKind,
+} from '../game/spawn';
+import { T } from '../world/tiles';
 import { newPlayer, type AgentSnap, type PlayerState, type ShapePreset, type Vec3 } from '../game/types';
 import { createNearTier } from '../near/near';
 import { createHud } from '../ui/hud3d';
+import { createInventoryPanel } from '../ui/inventoryPanel';
+import { createPrompts } from '../ui/prompts';
+import { showDeathScreen } from '../ui/deathScreen';
+import { showSpawnScreen, type SpawnScreen } from '../ui/spawnScreen';
 import type { KernelViews } from '../sim/kernelStream';
 import type { Lot } from '../world/types';
 import { createAgentsView } from '../view/agents';
@@ -22,8 +40,19 @@ import { createTerrain } from '../view/terrainMesh';
 import { createSession, sessionOrigin, startScene } from './session';
 import { createSnapper } from './snaps';
 
+interface CurLife { uid: number; name: string; bornTick: number; spawn: SpawnKind; searched: number; putDown: number; faction: number }
+
 declare global {
-  interface Window { __gz3?: { session: unknown; scene: THREE.Scene; camera: THREE.PerspectiveCamera; renderer: THREE.WebGLRenderer; player: PlayerState; input: unknown; near: unknown; views: () => KernelViews; colliders: () => unknown[]; heightAt: (x: number, z: number) => number } }
+  interface Window {
+    __gz3?: {
+      session: unknown; scene: THREE.Scene; camera: THREE.PerspectiveCamera; renderer: THREE.WebGLRenderer; player: PlayerState; input: unknown; near: unknown;
+      views: () => KernelViews; colliders: () => unknown[]; heightAt: (x: number, z: number) => number;
+      state: () => 'choosing' | 'alive' | 'dead'; inv: Inventory; life: () => CurLife | null;
+      startLife: (kind: SpawnKind, difficulty?: Difficulty, takeOverUid?: number) => boolean;
+      holdAttack: (on: boolean) => void; killPlayer: () => void; giveItem: (item: ItemId, n: number) => number; teleport: (sceneX: number, sceneZ: number) => void;
+      nearestSearchSpot: () => (SearchSpot & { sceneX: number; sceneZ: number }) | null;
+    };
+  }
 }
 
 const SHAPES: ShapePreset[] = ['peninsula', 'fenced-basin', 'island', 'coast-and-fence'];
@@ -81,7 +110,7 @@ export async function startPlay(): Promise<void> {
   const nature = createNature(scene, heightAt);
   const agents = createAgentsView(scene, heightAt);
   const sky = createSky(scene, renderer);
-  const chaseCam = createChaseCamera(camera);
+  let chaseCam = createChaseCamera(camera);
   const snapper = createSnapper(5);
   const near = createNearTier();
   const input = createInput(renderer.domElement, ui);
@@ -93,19 +122,12 @@ export async function startPlay(): Promise<void> {
   // On foot the kernel's visits (full-sim of far chunks) would evict the window: off in play mode.
   streamer.setVisitsEnabled(false);
 
-  // The player: the human nearest the start tile becomes ours (control byte 2); the gnome stands where it stood.
+  // The player: no one until a life is chosen (spawn screen). The kernel keeps running behind it; the camera
+  // and the hidden player wait at the start spot. Life state: 'choosing' -> 'alive' -> 'dead' -> 'choosing'.
   let origin = sessionOrigin(session);
   const s0 = startScene(session);
   const views0: KernelViews = sim.stream.views;
-  const uid0 = findPlayerAgent(views0, sim.stream.activeAgents, s0.x, s0.z);
-  const player: PlayerState = newPlayer(uid0, s0.x, s0.z, 0);
-  if (uid0 >= 0) {
-    const slot = playerSlot(views0, uid0);
-    if (slot >= 0) { player.pos.x = views0.agX[slot] * 2; player.pos.z = views0.agY[slot] * 2; }
-    bindPlayer(views0, uid0);
-  } else {
-    console.warn('[play] no human near the start to bind to; walking unbound');
-  }
+  const player: PlayerState = newPlayer(-1, s0.x, s0.z, 0);
   player.pos.y = heightAt(player.pos.x, player.pos.z);
   session.player = player;
 
@@ -113,6 +135,8 @@ export async function startPlay(): Promise<void> {
   const model = createGnomeModel(look);
   const loco = createLocomotion(model, { strideM: 0.7, heightAt });
   scene.add(model.object);
+  model.object.visible = false;
+  input.setMode('menu');
   const gPose = { position: new THREE.Vector3(), velocity: new THREE.Vector3(), facing: 0, grounded: true, jumpsUsed: 0 };
 
   // Per-module guard: one warning per module, then silence.
@@ -130,12 +154,268 @@ export async function startPlay(): Promise<void> {
   let last = performance.now();
   let frames = 0;
   let camYaw = 0;
-  let needs: Needs = uid0 >= 0 ? readNeeds(views0, uid0) : { hp: 100, hunger: 100, thirst: 100, energy: 100, infection: 0, serum: 0 };
+  let needs: Needs = { hp: 100, hunger: 100, thirst: 100, energy: 100, infection: 0, serum: 0 };
   let needsAt = -Infinity;
   const merged: AgentSnap[] = [];
   const nearUids = new Set<number>();
   const camPos = new THREE.Vector3();
   const tileBlocked = createTileBlocked(views0);
+
+  // ---- Life: 'choosing' -> 'alive' -> 'dead' -> 'choosing' -------------------------------------------------------
+  let state: 'choosing' | 'alive' | 'dead' = 'choosing';
+  let inv: Inventory = createInventory();
+  let searcher = createSearcher();
+  const fighter = createFighter();
+  const death = createDeathWatch();
+  const ach = createGz3Achievements(ui);
+  const prompts = createPrompts(ui);
+  let cur: CurLife | null = null;
+  let lastFaction = -1;
+  let spawnScreen: SpawnScreen | null = null;
+  let pendingDeath: { rec: LifeRecord; uid: number; wasInfected: boolean; at: number; ticked: boolean } | null = null;
+  const testHold = { attack: false };
+  let anchor: { x: number; y: number } | null = null;
+  let searching = false;
+  let eHeld = false;
+  let eNeedsRelease = false;
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const onKeyDown = (e: KeyboardEvent): void => { if (e.code === 'KeyE') eHeld = true; };
+  const onKeyUp = (e: KeyboardEvent): void => { if (e.code === 'KeyE') { eHeld = false; eNeedsRelease = false; } };
+  addEventListener('keydown', onKeyDown);
+  addEventListener('keyup', onKeyUp);
+
+  const world = sim.openWorld?.world;
+  if (!world) throw new Error('[play] the sim has no open world');
+  const nowTick = (): number => sim.readStats().tick;
+  const spawnCtx = (): SpawnContext => ({
+    views: sim.stream.views, kernel: sim.stream, world, originX: origin.x, originY: origin.y, activeAgents: sim.stream.activeAgents, tick: nowTick(),
+  });
+  const invCtx = (): { views: KernelViews; uid: number } => ({ views: sim.stream.views, uid: player.uid });
+  const useCtx = (): UseCtx => ({
+    views: sim.stream.views, kernel: sim.stream, uid: player.uid, tileX: Math.floor(player.pos.x / 2), tileY: Math.floor(player.pos.z / 2),
+  });
+  const waterNear = (): boolean => {
+    const views = sim.stream.views;
+    const cx = Math.floor(player.pos.x / 2), cy = Math.floor(player.pos.z / 2);
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const tx = cx + dx, ty = cy + dy;
+        if (tx < 0 || ty < 0 || tx >= 2048 || ty >= 2048) continue;
+        if (views.tile[ty * 2048 + tx] === T.WATER) return true;
+      }
+    }
+    return false;
+  };
+
+  const panel = createInventoryPanel(ui, {
+    rows: () => {
+      if (state !== 'alive') return [];
+      const ctx = invCtx();
+      const out: { item: ItemId; n: number }[] = [];
+      for (const item of Object.keys(ITEM_INFO) as ItemId[]) {
+        const n = count(inv, item, ctx);
+        if (n > 0) out.push({ item, n });
+      }
+      return out;
+    },
+    onUse: (item) => {
+      if (state !== 'alive') return;
+      const before = readNeeds(sim.stream.views, player.uid).infection;
+      const r = useItem(inv, item, useCtx());
+      panel.setMessage(r.message);
+      if (!panel.isOpen()) prompts.say(r.message);
+      if (item === 'meds' && r.ok && before >= 1 && before < 180) ach.cured();
+      syncCarried();
+    },
+    onDrink: () => {
+      if (state !== 'alive') return;
+      const msg = waterNear() ? drinkFromWater(sim.stream.views, player.uid).message : 'No water here.';
+      panel.setMessage(msg);
+      prompts.say(msg);
+    },
+  });
+  const syncCarried = (): void => {
+    if (state === 'alive') player.loadKg = weightKg(inv, invCtx());
+    panel.refresh();
+  };
+
+  const startLife = (kind: SpawnKind, difficulty: Difficulty = 'normal', takeOverUid?: number): boolean => {
+    if (state === 'alive') return false;
+    const ctx = spawnCtx();
+    const tx = Math.floor(player.pos.x / 2), ty = Math.floor(player.pos.z / 2);
+    let uid = -1;
+    let way: SpawnKind = kind;
+    const takeNearest = (): number => {
+      const c = listTakeOverCandidates(ctx, tx, ty);
+      for (const cand of c) {
+        try { takeOver(ctx.views, cand.uid); return cand.uid; } catch { /* try the next */ }
+      }
+      return -1;
+    };
+    if (kind === 'fresh') {
+      const t = freshSpawnTile(ctx, difficulty, lives().length);
+      if (t) uid = spawnFresh(ctx, t.tileX, t.tileY, difficulty);
+    } else if (kind === 'kiln') {
+      uid = spawnAtKiln(ctx, lastFaction, difficulty);
+    } else {
+      if (takeOverUid !== undefined) {
+        try { takeOver(ctx.views, takeOverUid); uid = takeOverUid; } catch (e) { console.warn('[play] take over failed:', e); }
+      } else uid = takeNearest();
+    }
+    if (uid < 0 && kind !== 'takeover') {
+      console.warn(`[play] spawn "${kind}" failed; taking over the nearest gnome`);
+      uid = takeNearest();
+      way = 'takeover';
+    }
+    if (uid < 0) { console.warn('[play] no gnome to become'); return false; }
+
+    const views = sim.stream.views;
+    const slot = playerSlot(views, uid);
+    if (slot < 0) { console.warn('[play] spawned gnome has no slot'); return false; }
+    Object.assign(player, newPlayer(uid, views.agX[slot] * 2, views.agY[slot] * 2, 0));
+    player.pos.y = heightAt(player.pos.x, player.pos.z);
+    bindPlayer(views, uid);
+    inv = createInventory();
+    searcher = createSearcher();
+    searching = false;
+    death.reset();
+    ach.newLife();
+    if (way === 'takeover') ach.tookOver(views.agHp[slot]);
+    const faction = views.agSocial[slot] === 2 && views.agGroup[slot] !== 0xffff ? views.agGroup[slot] : -1;
+    cur = { uid, name: gnomeName(uid), bornTick: nowTick(), spawn: way, searched: 0, putDown: 0, faction };
+    lastFaction = faction;
+    needs = readNeeds(views, uid);
+    needsAt = performance.now();
+    model.object.visible = true;
+    input.setMode('foot');
+    chaseCam = createChaseCamera(camera); // re-initialises behind the gnome
+    snapper.force();
+    near.flush(views);
+    lotsAt = -Infinity;
+    state = 'alive';
+    syncCarried();
+    prompts.say(`You are ${cur.name}.`, 2500);
+    return true;
+  };
+
+  const openSpawn = (note?: string): void => {
+    spawnScreen?.dispose();
+    const tx = Math.floor(player.pos.x / 2), ty = Math.floor(player.pos.z / 2);
+    state = 'choosing';
+    input.setMode('menu');
+    spawnScreen = showSpawnScreen(ui, {
+      candidates: () => listTakeOverCandidates(spawnCtx(), tx, ty),
+      kilnAvailable: () => kilnSpawnAvailable(spawnCtx(), lastFaction),
+      note,
+      onChoose: (c) => {
+        spawnScreen = null;
+        if (!startLife(c.kind, c.difficulty, c.takeOverUid)) openSpawn('No gnome could be found there. Choose again.');
+      },
+    });
+  };
+
+  const finishDeath = (): void => {
+    const p = pendingDeath;
+    if (!p) return;
+    pendingDeath = null;
+    const risen = riseAsHatless(sim.stream.views, p.uid, p.wasInfected);
+    showDeathScreen(ui, { life: p.rec, all: lives(), risen, onContinue: () => openSpawn(epitaph(p.rec)) });
+  };
+
+  const die = (info: DeathInfo): void => {
+    if (!cur || state !== 'alive') return;
+    const views = sim.stream.views;
+    const tick = nowTick();
+    const slot = playerSlot(views, cur.uid);
+    const rec: LifeRecord = {
+      uid: cur.uid, name: cur.name, bornTick: cur.bornTick, diedTick: tick, cause: info.cause, folk: 0,
+      rank: slot >= 0 ? views.rank[slot] : 0, notes: [], spawn: cur.spawn,
+      stats: { searched: cur.searched, putDown: cur.putDown, daysLived: Math.max(0, Math.floor((tick - cur.bornTick) / 1440)) },
+    };
+    recordLife(rec);
+    const uid = cur.uid;
+    const wasInfected = needs.infection > 0;
+    // The kernel does not turn a hp 0 gnome into a corpse by itself (it healed ours back to life): do it here.
+    if (slot >= 0 && views.agKind[slot] === 1) { views.agHp[slot] = 0; views.agKind[slot] = 0; }
+    unbindPlayer(views, uid);
+    state = 'dead';
+    player.uid = -1;
+    searching = false;
+    model.object.visible = false;
+    input.setMode('menu');
+    panel.refresh();
+    prompts.setHint(null);
+    prompts.setProgress(null);
+    pendingDeath = { rec, uid, wasInfected, at: performance.now(), ticked: false };
+    finishDeath();
+  };
+
+  // Once a second of kernel time while alive.
+  const perSecond = (): void => {
+    if (pendingDeath) pendingDeath.ticked = true;
+    if (state !== 'alive' || !cur) return;
+    tickCarried(inv, useCtx());
+    ach.lived(Math.floor((nowTick() - cur.bornTick) / 1440));
+    syncCarried();
+  };
+
+  const nearestSpot = (radius = 1.5): SearchSpot | null =>
+    findSearchSpot(lots, player.pos.x / 2, player.pos.z / 2, radius); // streamer lots are window-local tiles, not world tiles
+
+  // Life actions of one frame: search, drink, fight, death.
+  const lifeFrame = (inp: ReturnType<typeof input.frame>, dt: number, now: number, views: KernelViews): void => {
+    if (state !== 'alive' || !cur) return;
+    const ctx = { views, uid: player.uid };
+    const spot = nearestSpot();
+    const moving = player.speed > 1;
+    if (inp.use && spot) searching = true;
+    if (!spot || moving || inp.attack || testHold.attack) searching = false;
+    if (inp.use && !spot) {
+      if (waterNear()) prompts.say(drinkFromWater(views, player.uid).message);
+    }
+    const holding = searching || (eHeld && !eNeedsRelease);
+    const s = searcher.update(dt, holding, spot);
+    if (s.done && s.spot) {
+      searching = false;
+      eNeedsRelease = true;
+      const sp = s.spot;
+      const found = searchAt(views, sp.tileX, sp.tileY, sp.room);
+      const parts: string[] = [];
+      let left = false;
+      for (const item of Object.keys(found) as ItemId[]) {
+        const want = found[item] ?? 0;
+        if (want <= 0) continue;
+        const got = add(inv, item, want, ctx);
+        if (got > 0) parts.push(`${got} ${ITEM_INFO[item].name}`);
+        if (got < want) left = true;
+      }
+      cur.searched++;
+      prompts.say(parts.length ? `Found: ${parts.join(', ')}${left ? ' (bag full)' : ''}` : left ? 'Too heavy to carry more.' : 'Nothing here.');
+      syncCarried();
+    }
+    prompts.setProgress(s.progress);
+    if (s.progress > 0) prompts.setHint('Searching...');
+    else if (spot) prompts.setHint(`${coarse ? 'Tap Use' : 'Hold E'} to search the ${spot.room}`);
+    else if (waterNear()) prompts.setHint(coarse ? 'Tap Use to drink' : 'Press E to drink');
+    else prompts.setHint(null);
+
+    if (inp.attack || testHold.attack) {
+      const weapon = count(inv, 'gear', ctx) > 0 ? 'tool' : 'fist';
+      const r = fighter.swing(views, sim.stream.activeAgents, player, weapon, now / 1000);
+      if (r) {
+        if (r.killed) {
+          prompts.say(r.targetKind === 2 ? 'Put down' : 'Down', 1200);
+          if (r.targetKind === 2) {
+            cur.putDown++;
+            if (r.targetSub === 2) ach.putDownAlpha(); // ZOM_ALPHA
+          }
+        } else prompts.say(r.hit ? 'Hit' : 'Miss', 700);
+      }
+    }
+
+    const info = death.check(views, player.uid);
+    if (info) die(info);
+  };
 
   const frame = (): void => {
     const now = performance.now();
@@ -147,6 +427,7 @@ export async function startPlay(): Promise<void> {
 
     // Walk: weighted movement, then collisions, then the kernel sees where we are.
     guard('move', () => {
+      if (state !== 'alive') return;
       stepMove(player, inp, dt, ground, camYaw);
       resolve(player, buildings.colliders(), tileBlocked);
     });
@@ -157,14 +438,26 @@ export async function startPlay(): Promise<void> {
     let steps = 0;
     while (acc >= 1 && steps < 3) {
       acc -= 1; steps++;
-      guard('kernel', () => { sim.step(1); streamer.onTicks(sim.readStats().tick); });
+      guard('kernel', () => { sim.step(1); streamer.onTicks(sim.readStats().tick); perSecond(); });
     }
     if (acc > 3) acc = 0;
 
     // Stream the window around the player; rebase scene positions when it shifts.
     guard('streamer', () => {
-      const wtx = origin.x + player.pos.x / 2, wty = origin.y + player.pos.z / 2;
-      if (streamer.update(wtx, wty) === 'shifted') {
+      let wtx = origin.x + player.pos.x / 2, wty = origin.y + player.pos.z / 2;
+      if (anchor) { wtx = anchor.x; wty = anchor.y; } // the start window holds no settlement: walk the window to one first
+      const res = streamer.update(wtx, wty);
+      if (anchor && res !== 'shifted') {
+        const lx = anchor.x - origin.x, ly = anchor.y - origin.y;
+        if (res !== 'waiting' && lx >= 512 && lx < 1536 && ly >= 512 && ly < 1536) {
+          player.pos.x = lx * 2; player.pos.z = ly * 2;
+          player.pos.y = heightAt(player.pos.x, player.pos.z);
+          anchor = null;
+          lotsAt = -Infinity;
+          afterAnchor();
+        }
+      }
+      if (res === 'shifted') {
         const o = sessionOrigin(session);
         player.pos.x += (origin.x - o.x) * 2; player.pos.z += (origin.y - o.y) * 2;
         origin = o;
@@ -189,7 +482,18 @@ export async function startPlay(): Promise<void> {
     // Near tier: agents around us are steered at 30 Hz.
     let nearSnaps: AgentSnap[] = [];
     guard('near', () => {
-      nearSnaps = near.step(dt, [player], views, origin.x, origin.y, { boxes: buildings.colliders(), tileBlocked, activeCount: sim.stream.activeAgents });
+      nearSnaps = near.step(dt, state === 'alive' ? [player] : [], views, origin.x, origin.y, {
+        boxes: buildings.colliders(), tileBlocked, activeCount: sim.stream.activeAgents,
+        onBite: (zUid, p) => {
+          const r = applyBite(sim.stream.views, p.uid, zUid);
+          prompts.bite();
+          prompts.say(r.infected ? 'Bitten. The moss is in you.' : 'Ouch!', 1500);
+        },
+      });
+    });
+    guard('life', () => {
+      lifeFrame(inp, dt, now, views);
+      if (pendingDeath && (pendingDeath.ticked || now - pendingDeath.at > 2500)) finishDeath();
     });
 
     // The player's own gnome.
@@ -237,13 +541,48 @@ export async function startPlay(): Promise<void> {
     }
   };
 
-  window.__gz3 = { session, scene, camera, renderer, player, input, near, views: () => sim.stream.views, colliders: () => buildings.colliders(), heightAt };
+  window.__gz3 = {
+    session, scene, camera, renderer, player, input, near, views: () => sim.stream.views, colliders: () => buildings.colliders(), heightAt,
+    state: () => state,
+    holdAttack: (on) => { testHold.attack = on; },
+    get inv() { return inv; },
+    life: () => cur,
+    startLife: (kind, difficulty, takeOverUid) => { spawnScreen?.dispose(); spawnScreen = null; return startLife(kind, difficulty, takeOverUid); },
+    killPlayer: () => { const v = sim.stream.views; const sl = playerSlot(v, player.uid); if (sl >= 0) v.agHp[sl] = 0; },
+    giveItem: (item, n) => add(inv, item, n, invCtx()),
+    teleport: (sx, sz) => {
+      player.pos.x = sx; player.pos.z = sz; player.pos.y = heightAt(sx, sz);
+      const v = sim.stream.views; const sl = playerSlot(v, player.uid);
+      if (sl >= 0) { v.agX[sl] = sx / 2; v.agY[sl] = sz / 2; }
+    },
+    nearestSearchSpot: () => {
+      const sp = nearestSpot(40);
+      return sp ? { ...sp, sceneX: (sp.tileX + 0.5) * 2, sceneZ: (sp.tileY + 0.5) * 2 } : null;
+    },
+  };
+  const afterAnchor = (): void => {
+    prompts.say('', 1);
+    const kind = q.get('spawn');
+    const dq = q.get('difficulty');
+    const diff: Difficulty = dq === 'easy' || dq === 'hard' ? dq : 'normal';
+    if (kind === 'fresh' || kind === 'takeover' || kind === 'kiln') {
+      if (!startLife(kind, diff)) openSpawn('No gnome could be found. Choose again.');
+    } else openSpawn();
+  };
+  {
+    const a = spawnAnchor(world, { x: origin.x + s0.x / 2, y: origin.y + s0.z / 2 });
+    if (a) { anchor = a; prompts.say('Choosing a spawn...', 600000); } else afterAnchor();
+  }
   renderer.setAnimationLoop(frame);
   addEventListener('pagehide', () => {
     renderer.setAnimationLoop(null);
     removeEventListener('resize', resize);
     input.dispose();
     hud.dispose();
+    panel.dispose();
+    prompts.dispose();
+    removeEventListener('keydown', onKeyDown);
+    removeEventListener('keyup', onKeyUp);
     for (const m of [terrain, buildings, nature, agents]) guard('dispose', () => m.dispose());
     renderer.dispose();
   });

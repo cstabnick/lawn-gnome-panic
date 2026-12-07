@@ -73,6 +73,8 @@ const MAX_FACTIONS = 32;
 const MAX_BASES = 512;
 const MAX_GRID_N = 4194304;
 const ST_ACTIVE_AG = 22;
+/** The kernel window is WINDOW_N x WINDOW_N tiles. */
+const WINDOW_N = 2048;
 
 /** Agent record, 64 B (was 56 in Dead Grid): bytes 55 folk, 56 standing, 57 rank, 58 serum, 59 order, 60 u32 loyal uid. */
 const AGENT_REC_BYTES = 64;
@@ -139,6 +141,10 @@ export interface StreamKernel {
   getRngState(): number;
   setRngState(s: number): void;
   getUidCounter(): number;
+  /** Host: gives the agent in `slot` a dose of `units` (8-tick units); costs hunger and thirst, repeat doses are worth less. */
+  setSerum(slot: number, units: number): void;
+  /** Host: stamps repel `strength` (0..255) in a disc of `radiusTiles` round window tile (x, y); the field decays by itself. */
+  placeRepel(x: number, y: number, radiusTiles: number, strength: number): void;
   setUidCounter(v: number): void;
   takeUid(): number;
   activeFactionSlots(): number[];
@@ -154,6 +160,8 @@ export interface StreamExports {
   getStagingPtr?(): number;
   getStagingBytes?(): number;
   getUidCounter?(): number;
+  setSerum?(i: number, units: number): void;
+  placeRepel?(x: number, y: number, r: number, strength: number, gridW: number, gridH: number): void;
   setUidCounter?(v: number): void;
   getRngState?(): number;
   setRngState?(s: number): void;
@@ -387,6 +395,14 @@ export function createStreamKernel(ex: StreamExports): StreamKernel {
 
     setUidCounter(v) {
       req(ex, 'setUidCounter')(v >>> 0);
+    },
+
+    setSerum(slot, units) {
+      req(ex, 'setSerum')(slot, Math.max(0, Math.round(units)));
+    },
+
+    placeRepel(x, y, radiusTiles, strength) {
+      req(ex, 'placeRepel')(Math.round(x), Math.round(y), Math.round(radiusTiles), Math.round(strength), WINDOW_N, WINDOW_N);
     },
 
     takeUid() {

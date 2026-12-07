@@ -2664,6 +2664,56 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     description: 'Make all five deliveries in one day, then rest at the Pothouse before night.',
     reward: { slot: 'head', prefabId: 'dusk-lantern-hood', label: 'Dusk Lantern Hood', exclusive: true },
   },
+
+  // ---- GnomeZ 3 ----
+  {
+    id: 'gz3-day-1',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Still Standing',
+    description: 'Live through one world day.',
+    reward: { slot: 'neck', prefabId: 'gz3-day-tally', label: 'Day Tally' },
+  },
+  {
+    id: 'gz3-day-7',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'A Week of Mud',
+    description: 'Live through seven world days in one life.',
+    reward: { slot: 'back', prefabId: 'gz3-ration-satchel', label: 'Ration Satchel' },
+  },
+  {
+    id: 'gz3-day-28',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Seasoned',
+    description: 'Live through four weeks (a whole season) in one life.',
+    reward: { slot: 'head', prefabId: 'gz3-weathered-hat', label: 'Weathered Hat', exclusive: true },
+  },
+  {
+    id: 'gz3-cure',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Caught in Time',
+    description: 'Cure an infection with meds while it is still Exposed.',
+    reward: { slot: 'hand', prefabId: 'gz3-sourgrass-sprig', label: 'Sourgrass Sprig' },
+  },
+  {
+    id: 'gz3-alpha-down',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Alpha Down',
+    description: 'Put down a herd leader.',
+    reward: { slot: 'neck', prefabId: 'gz3-alpha-tooth', label: 'Alpha Tooth', exclusive: true },
+  },
+  {
+    id: 'gz3-last-legs',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Borrowed Boots',
+    description: 'Take over a gnome on their last legs and live through a day.',
+    reward: { slot: 'back', prefabId: 'gz3-patched-coat', label: 'Patched Coat', exclusive: true },
+  },
 ];
 
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));

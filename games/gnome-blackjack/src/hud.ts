@@ -1,4 +1,5 @@
 // DOM UI: seat plates, speech bubbles, bet and action buttons, the 15 s timer, chat, online status.
+import { icon, setIconLabel } from '@lawn/ui';
 import { DEALER_CHAR } from './characters';
 import { BET_S, BET_STEPS, BUBBLE_S, CASHIER_ACORNS, DEALER, MAX_BET, MIN_BET, SEAT_COUNT, TIME_LOW_S, TURN_S, type Card, type Hand, type NetStatus, type TableInput, type TableState } from './config';
 import { canDouble, canSplit, handTotal, stakedChips } from './cards';
@@ -52,7 +53,7 @@ const CSS = `
   box-shadow: 0 2px 6px #0007; }
 #bj-hud .bj-bub::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
   border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
-#bj-hud .bj-bw { font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.6; }
+#bj-hud .bj-bw { font-size: 12px; font-weight: 700; opacity: 0.7; }
 #bj-hud .bj-banner { position: absolute; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); background: rgba(18, 12, 8, 0.85);
   padding: 8px 14px; border-radius: 10px; font: 700 16px system-ui, sans-serif; display: flex; flex-direction: column;
   align-items: center; gap: 4px; min-width: 200px; }
@@ -71,19 +72,19 @@ const CSS = `
 #bj-hud .bj-bigsecs { font: 800 26px system-ui, sans-serif; color: #ffd54f; min-width: 52px; text-align: center; }
 #bj-hud .bj-status { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); pointer-events: auto; max-width: calc(100vw - 130px); font: 13px system-ui, sans-serif;
   background: rgba(18, 12, 8, 0.8); border: 1px solid #5b4530; padding: 5px 8px; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; z-index: 6; }
-#bj-hud .bj-small { min-height: 30px; padding: 0 10px; font: 600 13px system-ui, sans-serif; border-radius: 8px; border: 1px solid #5b4530;
+#bj-hud .bj-small { min-height: 44px; padding: 0 10px; font: 600 13px system-ui, sans-serif; border-radius: 8px; border: 1px solid #5b4530;
   background: #3a2c1e; color: #f4ead8; cursor: pointer; pointer-events: auto; }
 #bj-hud .bj-small:hover:not(:disabled) { background: #4d3b29; }
 #bj-hud .bj-menu { position: absolute; left: 0; top: calc(100% + 6px); min-width: 240px; max-width: calc(100vw - 24px);
   background: rgba(18, 12, 8, 0.96); border: 1px solid #5b4530; border-radius: 12px; padding: 10px;
   display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 24px #000a; z-index: 7; }
-#bj-hud .bj-menu-title { font: 700 12px system-ui, sans-serif; color: #c9b595; text-transform: uppercase; letter-spacing: 0.05em; }
-#bj-hud .bj-menu-btn { min-height: 36px; padding: 0 12px; font: 600 14px system-ui, sans-serif; border-radius: 8px; border: 0;
+#bj-hud .bj-menu-title { font: 700 14px system-ui, sans-serif; color: #c9b595; }
+#bj-hud .bj-menu-btn { min-height: 44px; padding: 0 12px; font: 600 14px system-ui, sans-serif; border-radius: 8px; border: 0;
   background: #4a3a2a; color: #f4ead8; cursor: pointer; text-align: left; }
 #bj-hud .bj-menu-btn:hover:not(:disabled) { background: #5e4a36; }
 #bj-hud .bj-menu-btn:disabled { opacity: 0.55; cursor: default; }
 #bj-hud .bj-roomrow { display: flex; gap: 6px; align-items: center; }
-#bj-hud .bj-roomin { flex: 1; min-width: 0; height: 36px; border-radius: 8px; border: 1px solid #5b4530; padding: 0 10px;
+#bj-hud .bj-roomin { flex: 1; min-width: 0; height: 44px; border-radius: 8px; border: 1px solid #5b4530; padding: 0 10px;
   font: 600 14px system-ui, sans-serif; background: #1c130b; color: #f4ead8; text-transform: uppercase; }
 #bj-hud .bj-roomerr { font: 12px system-ui, sans-serif; color: #ff7a6a; }
 #bj-hud .bj-chat { position: absolute; left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; pointer-events: auto; z-index: 8; touch-action: manipulation; }
@@ -94,9 +95,9 @@ const CSS = `
   #bj-hud .bj-plate { font-size: 11px; padding: 2px 5px; min-width: 0; border-radius: 7px; }
   #bj-hud .bj-track { width: 44px; height: 5px; }
   #bj-hud .bj-bub { max-width: 150px; font-size: 13px; padding: 4px 8px 5px; }
-  #bj-hud .bj-bw { font-size: 9px; }
+  #bj-hud .bj-bw { font-size: 11px; }
   #bj-hud .bj-status { font-size: 11px; padding: 4px 6px; gap: 4px; max-width: calc(100vw - 110px); }
-  #bj-hud .bj-small { min-height: 30px; padding: 0 8px; font-size: 12px; }
+  #bj-hud .bj-small { min-height: 44px; padding: 0 8px; font-size: 12px; }
   #bj-hud .bj-banner { top: calc(52px + env(safe-area-inset-top)); font-size: 14px; padding: 6px 10px; min-width: 170px; }
   #bj-hud .bj-ctl { left: auto; right: calc(8px + env(safe-area-inset-right)); transform: none; padding: 8px;
     max-width: calc(100vw - 84px); }
@@ -263,9 +264,12 @@ export function createHud(ui: HTMLElement, api: HudApi): Hud {
   const status = el('div', 'bj-status', root);
   const statusMsg = el('span', 'bj-smsg', status);
   let menuOpen = false;
-  const menuBtn = button(status, 'Table ▾', 'bj-small', () => setMenu(!menuOpen));
+  // Label first, then the chevron; the chevron is swapped (never the text) when the menu opens.
+  const menuBtn = button(status, 'Table', 'bj-small', () => setMenu(!menuOpen));
+  menuBtn.append(icon('chevron-down', 16));
+  menuBtn.classList.add('lui-il');
   menuBtn.setAttribute('aria-expanded', 'false');
-  button(status, '🎰 Stand up · Slots', 'bj-small', () => {
+  button(status, 'Play slots', 'bj-small', () => {
     setMenu(false);
     api.standUpToSlots();
   });
@@ -294,6 +298,7 @@ export function createHud(ui: HTMLElement, api: HudApi): Hud {
   function setMenu(open: boolean): void {
     menuOpen = open;
     menu.style.display = open ? '' : 'none';
+    menuBtn.querySelector('svg')?.replaceWith(icon(open ? 'chevron-up' : 'chevron-down', 16));
     menuBtn.setAttribute('aria-expanded', String(open));
     roomErr.style.display = 'none';
     if (open) roomIn.value = '';
@@ -329,10 +334,11 @@ export function createHud(ui: HTMLElement, api: HudApi): Hud {
   // Phones: act on the first touch (a click can be lost when the keyboard moves the layout); the click that follows is ignored.
   let tapped = false;
   const toggleChat = (): void => (chatOpen ? closeChat() : openChat());
-  const chatBtn = button(chatRow, '\u{1F4AC}', 'bj-btn alt', () => {
+  const chatBtn = button(chatRow, '', 'bj-btn alt', () => {
     if (tapped) tapped = false;
     else toggleChat();
   });
+  setIconLabel(chatBtn, 'chat', 'Chat', { hideLabel: true, size: 22 });
   chatBtn.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') return;
     e.preventDefault();
@@ -348,6 +354,7 @@ export function createHud(ui: HTMLElement, api: HudApi): Hud {
   let chatOpen = false;
   function openChat(): void {
     chatOpen = true;
+    setIconLabel(chatBtn, 'close', 'Close chat', { hideLabel: true, size: 22 });
     root.classList.add('chatting');
     chatIn.style.display = '';
     chatIn.value = '';
@@ -355,6 +362,7 @@ export function createHud(ui: HTMLElement, api: HudApi): Hud {
   }
   function closeChat(): void {
     chatOpen = false;
+    setIconLabel(chatBtn, 'chat', 'Chat', { hideLabel: true, size: 22 });
     root.classList.remove('chatting');
     chatIn.style.display = 'none';
     chatIn.blur();
@@ -428,7 +436,7 @@ export function createHud(ui: HTMLElement, api: HudApi): Hud {
         text(p.name, seat.name + (i === f.mySeat ? ' (you)' : ''));
         css(p.name, 'color', hex(seat.color));
         show(p.chips, true);
-        text(p.chips, `\u{1FA99} ${seat.chips}`);
+        setIconLabel(p.chips, 'chip', String(seat.chips), { size: 13 });
         const hands = seat.hands;
         // Split hands: "12 | ▸soft 18 · bet 20", the arrow on the hand being played.
         const playing = st.phase === 'playing' && st.turn === i && hands.length > 1;
@@ -523,8 +531,8 @@ export function createHud(ui: HTMLElement, api: HudApi): Hud {
       const can = f.acorns >= CASHIER_ACORNS;
       text(brokeMsg, 'Out of chips');
       show(freeBtn, f.freeChips > 0);
-      text(freeBtn, `Free 🪙 +${f.freeChips}`);
-      text(cashBtn, `\u{1F330} ${CASHIER_ACORNS} → \u{1FA99} ${f.cashierChips}`);
+      setIconLabel(freeBtn, 'chip', `Free +${f.freeChips}`, { size: 18 });
+      text(cashBtn, `${CASHIER_ACORNS} acorns → ${f.cashierChips} chips`);
       cashBtn.disabled = !can;
     }
     show(waitMsg, mode === 'wait');

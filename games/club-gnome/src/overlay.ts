@@ -1,5 +1,6 @@
 // Opens one of the arcade's games in a full-screen frame over the town, with a bar on top to come back.
 // The town keeps running underneath (my gnome stays where it was, shown as busy to everyone else).
+import { setIconLabel } from '@lawn/ui';
 import type { GameLink } from './config';
 
 /**
@@ -95,7 +96,7 @@ export function createOverlay(ui: HTMLElement): Overlay {
       return open;
     },
     open(link, backLabel) {
-      back.textContent = `← ${backLabel}`;
+      setIconLabel(back, 'back', backLabel, { size: 18 });
       title.textContent = link.title;
       frame.title = link.title;
       frame.src = gameUrl(link);

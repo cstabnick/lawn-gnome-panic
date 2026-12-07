@@ -126,4 +126,19 @@ row.append(icon('acorn', 16), document.createTextNode(' 12 acorns'));
 | Icons | `@lawn/ui` icons, only where they help | Emoji in buttons, headings, status |
 | Touch | 44 px targets, safe areas, phone checked | 30 px buttons, hover-only |
 
-First examples: Club Gnome (`games/club-gnome`) and Gnome Blackjack (`games/gnome-blackjack`).
+## First examples
+
+Club Gnome (`games/club-gnome`) and Gnome Blackjack (`games/gnome-blackjack`), before and after
+(plan: `docs/roadmaps/ui-standards.md`).
+
+| Before | After |
+|---|---|
+| ![Club Gnome before](media/ui-standards/club-desktop-before.png) | ![Club Gnome after](media/ui-standards/club-desktop-after.png) |
+| ![Club Gnome map, phone, before](media/ui-standards/club-phone-open-before.png) | ![Club Gnome map, phone, after](media/ui-standards/club-phone-open-after.png) |
+| ![Blackjack table menu, phone, before](media/ui-standards/bj-phone-open-before.png) | ![Blackjack table menu, phone, after](media/ui-standards/bj-phone-open-after.png) |
+| ![Blackjack before](media/ui-standards/bj-desktop-before.png) | ![Blackjack after](media/ui-standards/bj-desktop-after.png) |
+
+What changed: emoji in buttons, status and wallet became `@lawn/ui` icons; the green "online" dot went (only
+Connecting/Reconnecting/Offline are highlighted now); `PRIVACY`, `SEATED AT SEAT 1` and the speech-bubble names lost
+their tracked caps; the Help button's endless pulse became a steady ring; the jackpot banner's gradient went flat;
+small buttons grew to 44 px. Card suits, reel symbols, emotes and NPC lines were left alone (world content).

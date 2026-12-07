@@ -1,4 +1,5 @@
 // DOM UI for playing slot machines: chips, bet selector, SPIN button, machine switcher, paytable, and Back to Blackjack.
+import { setIconLabel } from '@lawn/ui';
 import { getSlotSpec } from './catalog';
 import { SLOT_PLACEMENTS } from './view';
 import type { SlotState } from './types';
@@ -25,14 +26,14 @@ const CSS = `
   background: rgba(18, 12, 8, 0.88); border: 1px solid #5b4530; padding: 6px 10px; border-radius: 10px; }
 #slots-hud .sl-title { font: 800 14px system-ui, sans-serif; color: #ffd54f; }
 #slots-hud .sl-chips { font: 800 15px system-ui, sans-serif; color: #7ddc6a; padding: 0 4px; }
-#slots-hud .sl-btn-sm { min-height: 32px; padding: 0 11px; font: 700 13px system-ui, sans-serif; border-radius: 8px;
+#slots-hud .sl-btn-sm { min-height: 44px; padding: 0 11px; font: 700 13px system-ui, sans-serif; border-radius: 8px;
   border: 1px solid #5b4530; background: #3a2c1e; color: #f4ead8; cursor: pointer; }
 #slots-hud .sl-btn-sm:hover:not(:disabled) { background: #4d3b29; }
 #slots-hud .sl-btn-sm.active { background: #c9a24a; color: #1b1209; border-color: #ffd54f; }
 #slots-hud .sl-banner { position: absolute; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%);
   background: rgba(18, 12, 8, 0.92); border: 2px solid #ffd54f; border-radius: 14px; padding: 10px 20px;
   font: 900 22px system-ui, sans-serif; color: #ffd54f; text-align: center; box-shadow: 0 6px 24px #000a; }
-#slots-hud .sl-banner.jackpot { background: linear-gradient(135deg, #4a1218, #2a0c0e); border-color: #ffe57f; color: #ffe57f;
+#slots-hud .sl-banner.jackpot { background: #3a0f13; border-color: #ffe57f; color: #ffe57f;
   font-size: 26px; }
 #slots-hud .sl-paytable { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: calc(58px + env(safe-area-inset-top));
   pointer-events: auto; background: rgba(18, 12, 8, 0.92); border: 1px solid #5b4530; border-radius: 12px;
@@ -51,7 +52,7 @@ const CSS = `
 #slots-hud .sl-btn.spin { background: #7ddc6a; color: #12200e; min-width: 148px; font-size: 18px; font-weight: 900; }
 #slots-hud .sl-btn:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 640px) {
-  #slots-hud .sl-btn { min-height: 42px; min-width: 48px; padding: 0 10px; font-size: 14px; }
+  #slots-hud .sl-btn { min-height: 44px; min-width: 48px; padding: 0 10px; font-size: 14px; }
   #slots-hud .sl-btn.spin { min-width: 120px; font-size: 16px; }
 }
 `;
@@ -77,7 +78,7 @@ export function createSlotsHud(ui: HTMLElement, api: SlotsHudApi): SlotsHud {
   const backBtn = document.createElement('button');
   backBtn.type = 'button';
   backBtn.className = 'sl-btn-sm';
-  backBtn.textContent = '🪑 Back to Blackjack';
+  setIconLabel(backBtn, 'back', 'Back to blackjack', { size: 16 });
   backBtn.addEventListener('click', () => api.backToBlackjack());
   top.appendChild(backBtn);
 
@@ -146,7 +147,7 @@ export function createSlotsHud(ui: HTMLElement, api: SlotsHudApi): SlotsHud {
   const spinBtn = document.createElement('button');
   spinBtn.type = 'button';
   spinBtn.className = 'sl-btn spin';
-  spinBtn.textContent = '🎰 SPIN';
+  spinBtn.textContent = 'Spin';
   spinBtn.addEventListener('click', () => api.spin());
   betRow.appendChild(spinBtn);
 
@@ -190,13 +191,13 @@ export function createSlotsHud(ui: HTMLElement, api: SlotsHudApi): SlotsHud {
       const spec = getSlotSpec(st.machineType);
       if (renderedSpecId !== spec.id) {
         renderedSpecId = spec.id;
-        title.textContent = `🎰 ${spec.name}`;
+        title.textContent = spec.name;
         payPanel.innerHTML = spec.payouts
           .map((r) => `<div class="sl-payrow"><span>${r.label}</span><span class="sl-paymul">${r.multiplier}×</span></div>`)
           .join('');
       }
 
-      chipsEl.textContent = `\u{1FA99} ${chips}`;
+      setIconLabel(chipsEl, 'chip', `${chips}`, { size: 16 });
       for (const [id, b] of machineBtns) {
         b.classList.toggle('active', id === st.machineId);
       }
@@ -211,13 +212,13 @@ export function createSlotsHud(ui: HTMLElement, api: SlotsHudApi): SlotsHud {
       spinBtn.style.display = outOfChips ? 'none' : '';
       rebuyBtn.style.display = outOfChips ? '' : 'none';
       freeBtn.style.display = outOfChips && cashier.free > 0 ? '' : 'none';
-      freeBtn.textContent = `Free 🪙 +${cashier.free}`;
+      setIconLabel(freeBtn, 'chip', `Free +${cashier.free}`, { size: 18 });
       if (outOfChips) {
         rebuyBtn.textContent = cashier.label;
         rebuyBtn.disabled = !cashier.can;
       }
       spinBtn.disabled = spinning || chips < st.bet;
-      spinBtn.textContent = spinning ? 'Spinning…' : `🎰 SPIN (${st.bet})`;
+      spinBtn.textContent = spinning ? 'Spinning…' : `Spin (${st.bet})`;
 
       if (st.phase === 'payout' && st.lastWin > 0) {
         banner.style.display = '';

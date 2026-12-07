@@ -23,6 +23,7 @@
     "@lawn/platform": "*",
     "@lawn/portal": "*",
     "@lawn/prefabs": "*",
+    "@lawn/ui": "*",
     "three": "0.187.0"
   },
   "devDependencies": {

@@ -4,7 +4,6 @@
 // once it is under 600). Never add a row for a new file: split the file instead.
 export const SIZE_ALLOWLIST: Readonly<Record<string, number>> = {
   'app.ts': 2583,
-  'hud.ts': 1451,
   'worldBuild/world.ts': 894,
   'worldBuild/biomes.ts': 1464,
   'traffic/traffic.ts': 1263,

@@ -142,13 +142,9 @@ export type CueSfx = Sfx | 'footsteps' | 'door-creak' | 'whoosh' | 'punch' | 'th
 export type FoleySfx =
   | 'cloth' | 'paper' | 'pour' | 'clink' | 'chair' | 'keys' | 'zip' | 'bell' | 'crunch' | 'creak' | 'thunder'
   | 'gulp' | 'tap' | 'pop' | 'clatter' | 'latch' | 'squeak' | 'shovel' | 'flutter' | 'static' | 'snap' | 'rustle';
-/** Every FoleySfx id, in the order above (cueFoley.ts must have one synth per id). */
-export const FOLEY_SFX: readonly FoleySfx[] = [
-  'cloth', 'paper', 'pour', 'clink', 'chair', 'keys', 'zip', 'bell', 'crunch', 'creak', 'thunder',
-  'gulp', 'tap', 'pop', 'clatter', 'latch', 'squeak', 'shovel', 'flutter', 'static', 'snap', 'rustle',
-];
-/** Every ExtraBed id (cueBeds.ts must build each). */
-export const EXTRA_BEDS: readonly ExtraBed[] = ['snow', 'shore', 'cave', 'market', 'meadow', 'storm', 'office', 'garden'];
+
+// FOLEY_SFX, EXTRA_BEDS and INTRO_SECONDS live in scriptConsts.ts; re-exported so importers keep working.
+export { EXTRA_BEDS, FOLEY_SFX, INTRO_SECONDS } from './scriptConsts';
 
 /**
  * Shot sizes for a 'frame' shot, by how much of the frame's height the gnome fills (direction/bible.md, Camera):
@@ -268,9 +264,6 @@ export type Step =
    * direction bible's "Character intros" says when.
    */
   | (Base & { do: 'intro'; who: string; name?: string; role?: string; line?: string; s?: number; freeze?: boolean });
-
-/** Default seconds a character intro card holds (the 'intro' step). */
-export const INTRO_SECONDS = 3.2;
 
 /** A pacing-checker fault code (pacing.ts) that a scene may waive on purpose. */
 export type PacingCode =

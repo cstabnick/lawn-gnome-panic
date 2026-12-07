@@ -11,6 +11,7 @@ import { addSkywayRoads } from './roads';
 import { addMountainRoads } from '../mountainRoutes/graph';
 import { buildSkywaySites } from './sites';
 import { SKYWAY } from './skyways';
+import { addSolids } from '../worldBuild/solids';
 
 /** True when a ground spot at (x, z) is inside, under the low part of, or right beside a skyway (keep spawns off it). */
 export function blockedBySkyway(x: number, z: number, margin = 3): boolean {
@@ -25,7 +26,7 @@ export function blockedBySkyway(x: number, z: number, margin = 3): boolean {
 }
 
 export function installSkyways(scene: THREE.Scene, world: World): void {
-  world.boxes.push(...skywayColliders());
+  addSolids(world, 'skyways', skywayColliders());
   // The road skyways join the road graph (deck nodes), before traffic, police and the GPS read it.
   addSkywayRoads(world.roads);
   // E33: the mountain roads (the Brim Gap Road, the Spine Cut) join it too, as ground nodes.
@@ -41,6 +42,6 @@ export function installSkyways(scene: THREE.Scene, world: World): void {
   scene.add(buildSkywayMeshes());
   // Local 404's work sites: prefab dressing and its colliders.
   const sites = buildSkywaySites();
-  world.boxes.push(...sites.boxes);
+  addSolids(world, 'skyway-sites', sites.boxes);
   scene.add(sites.group);
 }

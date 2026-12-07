@@ -4,9 +4,7 @@
 import { play } from '../../engine/audio';
 import { buildRooftops, createInteriors, createRoofLife, currentInterior } from '../../interiors';
 import { buildDoublePotRoof } from '../../interiors/showcase/doublePot';
-import { buildSaucerCourt } from '../../homes/saucerCourt';
-import { buildTownHomes } from '../../homes/townHomes';
-import { buildOuterHomes } from '../../homes/outerHomes';
+import { HOMES, runBuildStep } from '../../worldBuild/postBuild';
 import { createHomeVisits } from '../../homes/visits';
 import { createDecorPanel } from '../../home/decorUi';
 import { FLAT_ID } from '../../home/types';
@@ -35,7 +33,7 @@ export function installHomes(ctx: GameCtx) {
   });
   // Homes (E10, src/home/ and src/homes/): Saucer Court and the characters' homes, the player's Flat 3B (loan, furniture,
   // sleep), the Decorate panel, the Home app, and homes found on the map once visited.
-  world.boxes.push(...buildSaucerCourt(scene), ...buildTownHomes(scene), ...buildOuterHomes(scene));
+  runBuildStep(HOMES, { scene, world });
   const decor = createDecorPanel({
     ui, economy, toast: (t) => hud.toast(t, 3500),
     // FX02 (G1#24): a portrait phone sees the flat from above while the Decorate sheet is open.

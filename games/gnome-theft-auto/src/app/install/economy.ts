@@ -5,8 +5,7 @@
 import { play } from '../../engine/audio';
 import { createPhone } from '../../phone/phone';
 import { installCityHub } from '../../city/install';
-import { buildLockupEstates } from '../../lockup/estates';
-import { installCityDressing } from '../../cityScenery/install';
+import { CITY_DRESSING, LOCKUP_ESTATES, runBuildStep } from '../../worldBuild/postBuild';
 import { boxesBlocked } from '../../lockup/safeSpot';
 import { circleClearOfStreets } from '../../vehicle/parking';
 import * as terrain from '../../terrain/terrain';
@@ -50,10 +49,10 @@ export function installEconomy(ctx: GameCtx) {
     },
   });
   // Hangar Two (Desert Airfield) and the Mossbank Boathouse (Loch Moss): buyable garages for aircraft and boats (lockup/estates.ts).
-  world.boxes.push(...buildLockupEstates(scene).boxes);
+  runBuildStep(LOCKUP_ESTATES, { scene, world });
   // Parks, street scenery and the fringe (cityScenery/install.ts): after every collider above, so it keeps clear of them.
   // ?dressing=0 leaves it out (perf before/after on the same build).
-  const cityDressing = new URLSearchParams(location.search).get('dressing') === '0' ? { update() {} } : installCityDressing(scene, world);
+  const cityDressing = new URLSearchParams(location.search).get('dressing') === '0' ? { update() {} } : runBuildStep(CITY_DRESSING, { scene, world });
   // Sling-Lift drop spots: clear of buildings, and never on a sidewalk or in a driving lane (parking.ts).
   const lockupBoxesHit = boxesBlocked(world.boxes, world.half);
   const lockupBoxesBlocked = (x: number, z: number, r: number): boolean => lockupBoxesHit(x, z, r) || !circleClearOfStreets(x, z, r);

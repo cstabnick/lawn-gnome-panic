@@ -33,6 +33,7 @@ import { activeWorldEvents } from '../../events/api';
 import { glazeAchievements } from '../../glaze/glazeAchievements';
 import { createGlazeStage, type GlazeStage } from '../../glaze/glazeStage';
 import type { Vehicle } from '../../types';
+import { addSolids } from '../../worldBuild/solids';
 import { provide, type GameCtx, type Showroom } from '../ctx';
 
 export function installShops(ctx: GameCtx) {
@@ -106,7 +107,7 @@ export function installShops(ctx: GameCtx) {
     showroom: (t) => { hud.setVisible(!t); if (t) { chase.yaw = 0; chase.pitch = 0.15; } chase.showroom(t); },
     onFit: (info) => modFitAchievements(info, achievements),
   });
-  world.boxes.push(...gunStore.boxes);
+  addSolids(world, 'gun-store', gunStore.boxes);
   // W4-5 shops: the counter inside the Ammu-Gnation interior opens the mod sheet; the staff and the fronts read the world.
   setGunCounter(() => gunStore.openAtCounter());
   setGlazeCounter(() => openGlazeAtCounter({ vehicle: () => { const v = st.lastDrivenCar; return v && !v.spec.flies && !v.exploded && Math.hypot(v.x - SHOP_DOORS['pay-n-glaze'].door.x, v.z - SHOP_DOORS['pay-n-glaze'].door.z) < 60 ? v : null; }, open: (v) => garages.openGlaze(v, true), say: (line) => window.dispatchEvent(new CustomEvent('gta:interior-say', { detail: { name: staffOf('pay-n-glaze').name, line } })) }));

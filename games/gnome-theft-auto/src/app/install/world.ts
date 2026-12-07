@@ -4,8 +4,7 @@ import { mark as markLoadTime } from '@lawn/profiler';
 import { createHud } from '../../hud';
 import { beginPlantHarvest } from '../../flora/harvest';
 import { buildWorldAsync } from '../../worldBuild/world';
-import { installSkyways } from '../../highways/install';
-import { buildLockupMarking } from '../../lockup/marking';
+import { LOCKUP_MARKING, runBuildStep, SKYWAYS } from '../../worldBuild/postBuild';
 import { loadingBreath, loadingProgress } from '../../loading/loader';
 import { provide, type GameCtx } from '../ctx';
 
@@ -21,8 +20,8 @@ export async function installWorld(ctx: GameCtx) {
   const world = await buildWorldAsync(scene, renderer, loadingBreath);
   markLoadTime('world build', performance.now() - worldT0);
   // The Turfton Skyway and the Unfinished Span (highways/): colliders, meshes, and spawns kept off them.
-  installSkyways(scene, world);
-  world.boxes.push(...buildLockupMarking(scene));
+  runBuildStep(SKYWAYS, { scene, world });
+  runBuildStep(LOCKUP_MARKING, { scene, world });
   hud.setWorld(world);
   loadingProgress(3, 'Planting the gnomes');
   return provide(ctx, { hud, sceneryFrom, world });

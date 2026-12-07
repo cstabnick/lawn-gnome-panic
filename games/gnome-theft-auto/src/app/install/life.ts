@@ -37,6 +37,7 @@ import { createDirectorViews } from '../../traffic/trafficDirectorsView';
 import { createWaveWatch } from '../../traffic/trafficDirectors';
 import { createLapWatch } from '../../traffic/roundabouts';
 import { CRITTER_ACHIEVEMENTS } from '../../services/wildAchievements';
+import { addSolids } from '../../worldBuild/solids';
 import { helmStorage } from '../vehicleEntry';
 import { provide, type GameCtx } from '../ctx';
 
@@ -136,14 +137,14 @@ export function installLife(ctx: GameCtx) {
     unlock: (id) => void achievements.unlock(id),
     increment: (id, by) => void achievements.increment(id, by),
   });
-  world.boxes.push(...hunting.boxes);
+  addSolids(world, 'hunting', hunting.boxes);
   // Birding (birding/): binoculars (V, pad D-pad right, the 🔭 button), the life list, the Reedwatch Hide on Loch Moss. Local to this browser.
   const birding = createBirding({
     scene, camera, ui, world, hud, economy, play,
     unlock: (id) => void achievements.unlock(id),
     increment: (id, by) => void achievements.increment(id, by),
   });
-  world.boxes.push(...birding.boxes);
+  addSolids(world, 'birding', birding.boxes);
   // Fishing (fishing/): rod out with X (pad B, the fishing button) by the water or in a stopped boat; The Bent Pin on the canal. Local to this browser.
   const fishing = createFishing({
     scene, ui, world, hud, economy, play,
@@ -153,7 +154,7 @@ export function installLife(ctx: GameCtx) {
     // only happens once the game runs.
     onCatch: (water) => ctx.winter.onCatch(water),
   });
-  world.boxes.push(...fishing.boxes);
+  addSolids(world, 'fishing', fishing.boxes);
   // Pebblewick (outskirts/): the minor town on the eastern edge of the Dust Flats, its keepers, set pieces and the Hopper bus.
   const outskirts = createOutskirts({
     scene, ui, world, hud, economy, vehicles, play,
@@ -161,7 +162,7 @@ export function installLife(ctx: GameCtx) {
     increment: (id, by) => void achievements.increment(id, by),
     teleport: (x, z, yaw) => { player.respawn(x, z, yaw); chase.yaw = yaw; },
   });
-  world.boxes.push(...outskirts.boxes);
+  addSolids(world, 'outskirts', outskirts.boxes);
   return provide(ctx, {
     stunts, highways, destructibles, vending, physicsAch, flora, interactables, encounters, vibeNpcs, easterEggs,
     worldDetails, directorViews, waveWatch, lapWatch, ambientGnomes, plResidents, plLife, plSound, plActivities, raceTrack,

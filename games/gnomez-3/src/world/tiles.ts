@@ -1,13 +1,14 @@
-// Tile ids. Must mirror games/dead-grid/assembly/sim.ts. Ids 0..13 are the classic set;
-// 14..18 are added by the Open World epic (18 = BRIDGE, a passable road tile over shallow water). Owned by the E0 foundation.
+// Tile ids. Must mirror the TILE_* constants in assembly/sim.ts (this game's own kernel). Ids 0..13 are the classic set;
+// 14..18 are added by the Open World epic (18 = BRIDGE, a passable road tile over shallow water);
+// 19 = FENCE is GnomeZ 3's (impassable, never burns, floods or converts). Owned by the E0/E1 foundation.
 import type { RoadClass } from './types';
 
 export const T = {
   WATER: 0, BEACH: 1, SWAMP: 2, GRASS: 3, FOREST: 4, HILL: 5, MOUNTAIN: 6, ROAD: 7, TOWN: 8, CITY: 9,
   MILITARY: 10, FARM: 11, INDUSTRIAL: 12, WALL: 13, TREE: 14, BUILDING: 15, STREET: 16, PARK: 17,
-  BRIDGE: 18,
+  BRIDGE: 18, FENCE: 19,
 } as const;
-export const TILE_COUNT = 19;
+export const TILE_COUNT = 20;
 /** Road tile laid over shallow water (must match TILE_BRIDGE in assembly/sim.ts). */
 export const BRIDGE_TILE = T.BRIDGE;
 /** Road classes whose crossings over water become bridges. */

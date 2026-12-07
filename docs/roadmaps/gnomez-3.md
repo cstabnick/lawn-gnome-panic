@@ -9,10 +9,19 @@ with politics, split multiplayer windows, and Watch mode.
 ## Progress
 
 - E0 done: `games/gnomez-3` is a renamed copy of Dead Grid (port 5213, hidden); build passes, 45 test files / 380 tests pass (about 180 s, so run `npm test` in the background); `npm run lore` passes. Note: the copy still uses Dead Grid's localStorage keys and scenario format names (`dead-grid.*`); rename them in E1 if saves must not collide.
+- E1 done: kernel layout extended (new planes and tables, 64 B agent and 256 B faction records, `TILE_FENCE`, `BASE_KIND_SITE`), six AS hook modules plus `rng.ts` stubbed and wired at their call sites (see "How E1 wired the call sites" under the hook table), `check:wasm`, `src/config.ts`, `src/game/types.ts`, every TS module-map stub, `src/app.ts` (play stub by default, `?mode=watch` = the Dead Grid UI in `src/watch.ts`), storage keys renamed to `gnomez-3.*`; `build:wasm`, `build`, `check:wasm`, smoke (play and watch) and all 45 test files (382 tests, about 155 s) pass. For the E2 orchestrator:
+  1. The base kind is `BASE_KIND_SITE` (the plane is `BASE_SITE`).
+  2. E1 already did the `destroyBase`/`stepBases` handling of sites, the ctrl early returns, the repel steering, the order walk, the deed call sites and the `workState` weights, so the E2 issues fill only the module bodies (the contract text above is corrected).
+  3. The 64 B record carries no ctrl and no order, so the streamer issue re-sets ctrl after a re-import.
+  4. `streamFactions.ts` had a hard-coded 192 (and its test), fixed to `FACTION_REC_BYTES`; `KernelViews` gained the agent planes listed under "KernelViews".
+  5. The smoke marker is plain text (`play-ready`, no `#`).
+  6. The E8/E10/E11 module files are empty placeholders; `spawn.ts`, `chronicle.ts` (`LifeRecord`) and `audio` (`AudioState`) have provisional signatures.
+  7. `window.__deadGrid` and the Dead Grid HUD title are unchanged in watch mode.
+  8. `@lawn/gamepad` and `@types/three` were added to the package (and `package-lock.json` changed); `TILE_NAMES` was missing 'Bridge' and now has 'Bridge' and 'Fence'.
 
 ## For the orchestrating session
 
-- This roadmap was written by a planning session. **No epic has run.** Run epics in order with the decompose skill's
+- This roadmap was written by a planning session. E0 and E1 have run (see Progress). Run epics in order with the decompose skill's
   process: launch every issue of an epic in one message (`haiku-worker`, background), run the end-of-epic check, fix
   small breakage, commit.
 - E0 and E1 are foundation. E1 is mostly verbatim contract code: do it yourself (or one Sonnet agent), not Haiku.
@@ -52,6 +61,9 @@ with politics, split multiplayer windows, and Watch mode.
 
 Elapsed time is about 13 epics. E3 and E4 do not depend on each other and may run together if the orchestrator wants
 (their files do not overlap); everything else runs in order.
+
+E1 also made placeholders (`export {};`) for the "see E8 / E10 / E11" modules of the TS module map, so their
+orchestrators decide the signatures and fill the files.
 
 Party slice: none. GnomeZ 3 is an open-ended mass simulation with no 20-60 s round; E0 adds a backlog row saying so.
 Online: yes (E11). Mobile: yes (touch in E5, E8, E10; checks in every UI issue and E12).
@@ -110,7 +122,15 @@ const SITE_DEF: usize     = 0x5AE0B00; // 16 * 16 B site defs, host-written (lay
 ```
 
 New tile: `TILE_FENCE: u8 = 19` (impassable, never burns, never converts; `TILE_COUNT = 20` in `src/world/tiles.ts`,
-`T.FENCE = 19`). New base kind: `BASE_SITE: u8 = 4` (a key site; claimable; never destroyed, only changes owner).
+`T.FENCE = 19`). New base kind: `BASE_KIND_SITE: u8 = 4` (a key site; claimable; never destroyed, only changes owner). It is not called
+`BASE_SITE` because that is the plane's name above. E1 made `destroyBase` refuse it, `stepBases` skip it and
+`createBase` give it 255 hp; `importBases` accepts kind 4 and reads the site def from base record byte 17, so a host
+creates site bases by importing a base record (kind 4, byte 17 = def index + 1), then calls `markSiteBase`/`setSiteDef`.
+`resetWorldState` (generateWorld) zeroes the whole 0x5AE0000..0x5AE0C00 block, `SITE_DEF` included: write site defs
+after generating, not before. `clearWindow` clears policies, leaders, approvals, orders and `BASE_SITE`, keeps `SITE_DEF`.
+Two more facts from E1: the staging buffer holds 16,384 agent records now (1 MiB / 64 B), and `AG_ORDER` is never
+carried in an agent record (order slots are window-local), `AG_CTRL` is not in the record either: an imported agent comes
+back with ctrl 0, so the host must re-set ctrl after a re-import.
 
 Constants (AS and TS):
 
@@ -181,6 +201,46 @@ AssemblyScript files in `games/gnomez-3/assembly/`, imported by `sim.ts`. Each d
 | `standing.ts` | `deed(i: i32, kind: i32): void`; `stepLoyalty(tick: i32, activeLimit: i32): void` | deposits into base stores, withdrawals, Hatless kills by humans, PD defections against a same-faction member, base defence, recruit joins, `stepTicks` |
 
 Host-callable functions are re-exported from `sim.ts` (`export { placeRepel, setSerum } from './citronella';` etc.).
+
+How E1 wired the call sites (E2 fills the bodies; do not move the sites):
+
+- `ctrlOf(i) != 0`: `stepHuman` writes back hp/hunger/thirst/food/water/meds/cooldown and returns right after the death
+  check (needs, infection, death still run); `stepZombie` and `stepAnimal` return at once (near-tier Hatless and animals:
+  the host owns their hp and death).
+- `stepSerum(i, tick)` is called from the `stepTicks` agent loop for every human just before `stepHuman`; `stepRepel(tick,
+  gridN)` once per tick before the loop; `stepOrders(tick, activeLimit)` and `stepLoyalty(tick, activeLimit)` once per tick
+  after the loop (each gates itself: every 8 / 64 ticks); `stepSites(tick)` in the `(tick & 7) == 0` block. `serumFrozen(i)`
+  guards `inf += 2` in `stepHuman`.
+- `stepZombie`: after the velocity is chosen and before the passable check, a tile with `repelAt(idx) > 0` is stepped
+  round (sideways) or backed off from; the caller is done, `citronella.ts` only supplies the field. Infection rolls are
+  `cfg(CFG_INFECTION_CHANCE) * folkInfectionMul(prey)` (both the kill-turn and the bite roll).
+- `spawnAgent` zeroes the new planes and calls `assignFolk(slot, x, y)` for humans (after all other writes, so a stub
+  draws no RNG); `tryFoundSociety` calls `onFactionFounded(slot, leaderIdx)` after `claimTerritory`; `decidePD` adds
+  `folkPdTrustBias(idx, otherIdx)` to its base score.
+- Recruit joins in `resolvePrisonersDilemma` check `policyAllowsRecruit(faction, agent)` and call `deed(agent, DEED_RECRUIT)`.
+  `policyWorkWeight(f, state)` feeds `workState(grp, i, chosen, other)` in sim.ts for the society scavenge/guard choice: a
+  weight below 128 turns that share of the faction's agents (by a hash of the slot, no RNG) into the other state; 128 or more
+  changes nothing. War declaration needs `policyWarAllowed(a, b)` (checked before the RNG draw) and the declare chance is
+  multiplied by `1 + max(siteWarWeight(a, b), siteWarWeight(b, a)) / 255`.
+- `stepHuman` asks `orderTargetX/Y(i)` once; with an order and no Hatless in sight it walks to the target at `spd * 0.95`
+  (state RETURN, GUARD once within 2 tiles) and skips the random roam retargeting.
+- Deeds: `DEED_GIVE` on a society hub deposit and on food/water deposits at group and solo bases, `DEED_TAKE` on their
+  withdrawals, `DEED_PUT_DOWN` on every Hatless kill by a human, plus `DEED_DEFEND` when the killer was in `STATE_GUARD`
+  inside a claim of its own faction, `DEED_RECRUIT` on a recruit join, `DEED_DEFECT_MEMBER` for the betrayer of a same-faction
+  PD encounter. The other deed kinds are for the host (orders, desertion) and later hooks.
+- Sites: `destroyBase` returns at once for `BASE_KIND_SITE`; the zombie base-damage loop skips them; `stepBases` skips them.
+- `rng.ts` exports `rngState`, `randU32`, `randF`, `randInt` (inline) and `setRngSeed`; `sim.ts` imports them and assigns
+  `rngState` directly (AssemblyScript allows it).
+
+### `KernelViews` (E1, `src/sim/kernelStream.ts`)
+
+Besides Dead Grid's views, E1 added (all typed arrays over the kernel memory, `MAX_AGENTS` long unless noted): the GnomeZ 3
+planes `ctrl`, `folk`, `standing`, `rank`, `serum`, `order`, `loyal` (Uint32), `repel` (grid plane), `facPolicy` (32 x 32 B),
+`facLeader` (Uint32 x 32), `facApproval`, `orders` (64 x 16 B), `baseSite` (x 512), `siteDef` (16 x 16 B); and the agent
+planes later epics need: `agHp`, `agHunger`, `agThirst`, `agEnergy`, `agInvFood/Water/Gear/Meds/Mats`, `agState`,
+`agPersonality`, `agAge`, `agTargetX/Y` (Uint16), `agVx/agVy` (Float32), `agPdMem`, `agMissionFac`, `scent` (grid plane),
+`facFood/facWater/facMats` (Float32 x 32). Add a view the same way if you need another plane: a `const NAME = 0x...;`
+line copied from sim.ts (the layout test checks it) and one line in `buildViews`.
 
 ### TS contracts: `games/gnomez-3/src/game/types.ts` (new, E1)
 
@@ -266,10 +326,10 @@ export interface InputFrame {
 | `src/game/inventory.ts` | `createInventory(): Inventory`; `use(inv: Inventory, item: ItemId, views: KernelViews, uid: number): boolean`; `type ItemId = 'food' \| 'water' \| 'meds' \| 'serum' \| 'sourgrass' \| 'torch' \| 'candle' \| 'black-dew' \| 'mats' \| 'gear'` | E6 |
 | `src/game/search.ts` | `searchAt(views: KernelViews, tileX: number, tileY: number, room: string \| null): Partial<Record<ItemId, number>>` | E6 |
 | `src/game/combat.ts` | `attack(views: KernelViews, attackerUid: number, targetUid: number, weapon: 'fist' \| 'tool' \| 'gun'): { hit: boolean; noise: number }` | E6 |
-| `src/game/spawn.ts` | `spawnFresh(...)`, `takeOver(views: KernelViews, uid: number)`, `spawnAtKiln(...)` | E6 |
+| `src/game/spawn.ts` | `takeOver(views: KernelViews, uid: number): void`; provisional (E6.4 may change them): `spawnFresh(views, tileX, tileY, difficulty: 'easy' \| 'normal' \| 'hard'): number`, `spawnAtKiln(views, faction, difficulty): number` | E6 |
 | `src/game/chronicle.ts` | `recordLife(life: LifeRecord): void`; `lives(): LifeRecord[]` | E6 |
 | `src/audio/index.ts` | `createAudio(): { update(state: AudioState, dt: number): void; event(kind: string): void }` | E7 |
-| `src/game/vehicles.ts`, `src/game/drive.ts`, `src/game/groundProbe.ts`, `src/view/vehicles.ts`, `src/game/mount.ts` | see E8 | E8 |
+| `src/game/vehicles.ts`, `src/game/drive.ts`, `src/game/groundProbe.ts`, `src/view/vehicles.ts`, `src/game/mount.ts` | see E8 (E1 made them empty placeholders: `export {};`) | E8 |
 | `src/sites/packs.ts` | `SITE_PACKS: readonly SitePack[]` | E3 |
 | `src/sites/scripts.ts` | `createSiteScripts(): { step(session: Session, dt: number): void }` | E9 |
 | `src/ui/crudeMap.ts` | `createCrudeMap(ui: HTMLElement): { show(knowledge: MapKnowledge): void; hide(): void }` | E9 |
@@ -334,7 +394,7 @@ Any change to games/dead-grid, games/dayg, games/gnome-theft-auto. Any behaviour
 
 Do this yourself, or as one Sonnet issue. It is the contracts above, made real. Steps:
 
-1. **Kernel layout** (`games/gnomez-3/assembly/sim.ts`): add the new offsets, `TILE_FENCE`, `BASE_SITE`, and the
+1. **Kernel layout** (`games/gnomez-3/assembly/sim.ts`): add the new offsets, `TILE_FENCE`, `BASE_KIND_SITE`, and the
    constants from [Contracts](#contracts). Add `REPEL` to `shiftPlane` calls in `shiftWindow` and to `clearWindow`.
    `isPassable` returns false for `TILE_FENCE`; fire and conversion skip it; `renderFrame`'s `biomeColor` gives it
    `0xFF6A7A8A`. Grow the agent record to 64 B and the faction record to 256 B as specified, in `exportAgentsInRect`,
@@ -362,11 +422,11 @@ Do this yourself, or as one Sonnet issue. It is the contracts above, made real. 
    `#ui` element if it lacks one. Add `three` (already a dependency) and `@lawn/gnome`, `@lawn/prefabs`, `@lawn/vehicle`,
    `@lawn/mp`, `@lawn/music`, `@lawn/depth`, `@lawn/achievements`, `@lawn/cloudsave` to dependencies (`"*"`), then
    `npm install`. `startPlay()` stub: creates a three.js renderer in `#app`, a scene with a ground plane and
-   a `#play-ready` marker element, so smoke can see it.
+   a `play-ready` marker element, so smoke can see it.
 7. **Done when**: `npm run build:wasm`, `npm run build`, `npm test` for gnomez-3 pass; the Dead Grid tests in the fork
    still pass (the persistence test conserves totals with 64 B records); `npm run dev -w games/gnomez-3` and
    `?mode=watch` shows the Dead Grid UI; the default mode shows the stub scene; `bash tools/smoke.sh
-   http://localhost:5213/ '#play-ready'` and `bash tools/smoke.sh 'http://localhost:5213/?mode=watch' canvas` pass.
+   http://localhost:5213/ play-ready` and `bash tools/smoke.sh 'http://localhost:5213/?mode=watch' canvas` pass.
 
 ## E2 Kernel behaviour
 
@@ -563,7 +623,7 @@ game at the same time: only edit the files listed under Change. Compile with `np
 after the planner rebuilds the wasm; make sure it type-checks.
 
 ## Goal
-Key sites live in the kernel: a site is a base of kind BASE_SITE (4) linked to a site def; whoever's claim covers it
+Key sites live in the kernel: a site is a base of kind BASE_KIND_SITE (4) linked to a site def (the plane BASE_SITE, see the contract); whoever's claim covers it
 owns it; the owner gets its bonus daily; sites pull wars toward them; sites are never destroyed.
 
 ## Read first
@@ -571,7 +631,8 @@ owns it; the owner gets its bonus daily; sites pull wars toward them; sites are 
 - games/gnomez-3/assembly/sim.ts: BASE_KIND/BASE_X/BASE_Y/BASE_OWNER tables (512 bases), FACTION_CLAIM plane
   (u8 per tile, 0 none, else faction slot + 1), FAC_FOOD/FAC_WATER/FAC_MATS/FAC_AMMO (f32 per faction),
   FAC_IND_GREENHOUSE, FAC_IND_METAL, the call sites of the stubs (stepTicks every 8 ticks, the war-target choice in
-  stepDiplomacyAndRepublics, destroyBase), BASE_SITE 0x5AE0900, SITE_DEF 0x5AE0B00 (16 B each, layout in the
+  stepDiplomacyAndRepublics; E1 already made destroyBase, stepBases and the zombie base damage skip kind 4, so the
+  "survives destroyBase" test only needs to call it), BASE_SITE 0x5AE0900, SITE_DEF 0x5AE0B00 (16 B each, layout in the
   contract below).
 
 ## Change
@@ -587,7 +648,8 @@ owns it; the owner gets its bonus daily; sites pull wars toward them; sites are 
     (SCENT_HEAT, u8 per tile) of `hatlessPull/8` in a 16-tile disc round the site.
   - `siteWarWeight(attacker, defender)`: sum over sites owned by defender of warWeight (0..255 each), capped at 255,
     doubled if the attacker's policy targetSite (FAC_POLICY + attacker*32 + 11) is one of them.
-  - Export `siteOwner(b: i32): i32` for the host.
+  - Export `siteOwner(b: i32): i32` for the host (add it to the re-export line in sim.ts: that one line is yours).
+  - A test site base is made by writing a 24 B base record (kind 4, byte 17 = def + 1) to staging and calling `importBases`.
 - src/sim/sites.test.ts: a site under a faction claim reports that owner; a day later the owner's food rose by
   perDay; a site base survives destroyBase; siteWarWeight is higher for a defender holding a site.
 
@@ -772,7 +834,9 @@ exported, synthesised or dropped by a window shift or a visit, and the 64-byte a
 - src/sim/streamer.ts: before a shift: refuse (return without shifting, and log once) if a ctrl != 0 agent would leave
   the window; the play session moves the window so this does not happen. Before a visit: copy every ctrl != 0 agent's
   full record (64 B, via the kernel's exportAgentsInRect over a 1x1 rect at the agent, or by reading the planes) and
-  after the restore re-import it at the same position with the same uid and ctrl. Expose
+  after the restore re-import it at the same position with the same uid, then set its ctrl again through `views.ctrl` (the
+  64 B record does not carry ctrl, and the kernel's import writes ctrl 0). Also src/sim/streamFactions.ts: its `REC` is now
+  `FACTION_REC_BYTES` (256; E1 fixed the hard-coded 192) and the stored copy keeps the policy, leader uid and approval. Expose
   `setVisitsEnabled(on: boolean)` (play mode may turn visits off near players).
 - src/sim/streamBand.ts: emigrate skips ctrl != 0.
 - src/sim/persistence.test.ts: add a case with one ctrl = 2 agent: after shift, visit and restore it still exists

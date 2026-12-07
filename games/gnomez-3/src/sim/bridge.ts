@@ -106,13 +106,15 @@ export const TILE_NAMES = [
   'Building',
   'Street',
   'Park',
+  'Bridge',
+  'Fence',
 ] as const;
 
 export const HUMAN_ARCHETYPES = ['Scavenger', 'Builder', 'Guard', 'Trader', 'Raider', 'Nomad'] as const;
 export const ZOMBIE_SUBKINDS = ['Walker', 'Runner', 'Pack Alpha'] as const;
 export const ANIMAL_SUBKINDS = ['Deer', 'Wolf', 'Boar'] as const;
 export const SOCIAL_TIERS = ['Solo', 'Small Group', 'Society'] as const;
-export const BASE_KIND_NAMES = ['None', 'Solo Stash', 'Solo Hideout', 'Group Base'] as const;
+export const BASE_KIND_NAMES = ['None', 'Solo Stash', 'Solo Hideout', 'Group Base', 'Key Site'] as const;
 
 export const AGENT_STATES = [
   'Roaming',

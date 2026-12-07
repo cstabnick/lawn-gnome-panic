@@ -59,7 +59,7 @@ function countKeyOf(kind: number, sub: number, infection: number): CountKey | nu
   return null;
 }
 
-/** Synthesizes `n` agent records (56 B each) for the counts, positions uniform in the rect (x0,y0,w,h). */
+/** Synthesizes `n` agent records (64 B each) for the counts, positions uniform in the rect (x0,y0,w,h). */
 export function synthesizeRecords(
   k: StreamKernel,
   counts: SynthCounts,

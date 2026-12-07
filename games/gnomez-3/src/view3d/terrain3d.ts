@@ -10,7 +10,7 @@ export const MAX_HEIGHT = 8;
 /** Share of the owner colour mixed into a claimed cell. */
 export const CLAIM_MIX = 0.3;
 
-/** Tile colours by tile type id (0..18). Unknown ids use the fallback grey. */
+/** Tile colours by tile type id (0..19). Unknown ids use the fallback grey. */
 export const TILE_RGB: Record<number, [number, number, number]> = {
   0: [38, 92, 150], // Water
   1: [214, 196, 140], // Coast / Beach
@@ -31,6 +31,7 @@ export const TILE_RGB: Record<number, [number, number, number]> = {
   16: [84, 84, 88], // Street
   17: [112, 176, 96], // Park
   18: [160, 110, 60], // Bridge (wood)
+  19: [106, 122, 138], // Fence (GnomeZ 3)
 };
 
 const FALLBACK_RGB: [number, number, number] = [128, 128, 128];

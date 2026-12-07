@@ -14,8 +14,8 @@ export const MAX_GROUPS: i32 = 256;
 export const MAX_BASES: i32 = 512;
 export const MAX_EVENTS: i32 = 64;
 
-// ---- Fixed Linear Memory Map (0x000000 .. 0x5460000; 1536 pages = 96 MB, never grows) ----
-// Free from 0x5460000 to 0x6000000. Streaming: SCENT_SCRATCH doubles as the host staging buffer
+// ---- Fixed Linear Memory Map (0x000000 .. 0x5AE0C00; 1536 pages = 96 MB, never grows) ----
+// Free from 0x5AE0C00 to 0x6000000. Streaming: SCENT_SCRATCH doubles as the host staging buffer
 // between stepTicks calls (only updateScentAndLoot and resetWorldState write it).
 const CFG_PTR: usize = 0x0008000; // 64 * f32 (256 B)
 const STATS_PTR: usize = 0x0008100; // 32 * i32 (128 B)
@@ -159,6 +159,41 @@ const AG_BIRTH_CD: usize = 0x52A0000; // 262144 * u8 (256 KB)
 const AG_UID: usize = 0x52E0000; // 262144 * u32 (1 MB); stable agent id, 0 = none
 const AG_TAME: usize = 0x53E0000; // 262144 * u8: 0 = wild, else owner faction slot + 1
 const AG_SKILL: usize = 0x5420000; // 262144 * u8: bit 1 = handler, bit 2 = trader (reserved)
+// GnomeZ 3 additions (E1). The hook modules in assembly/*.ts copy the offsets they use; src/sim/kernelLayout.test.ts
+// checks every same-named offset agrees.
+const AG_CTRL: usize = 0x5460000;     // 262144 * u8: 0 kernel, 1 near tier, 2 player (never exported)
+const AG_FOLK: usize = 0x54A0000;     // 262144 * u8: 0 gnome, 1 goblin
+const AG_STANDING: usize = 0x54E0000; // 262144 * u8: standing in own faction, 0..255
+const AG_RANK: usize = 0x5520000;     // 262144 * u8: 0 member, 1 trusted, 2 officer, 3 council, 4 leader
+const AG_SERUM: usize = 0x5560000;    // 262144 * u8: Sourdraught freeze left, in 8-tick units (0 = none)
+const AG_ORDER: usize = 0x55A0000;    // 262144 * u8: 0 none, else order slot + 1
+const AG_LOYAL: usize = 0x55E0000;    // 262144 * u32: uid this agent is loyal to (0 = faction)
+const REPEL: usize = 0x56E0000;       // 4194304 * u8: citronella repel strength per tile (window plane, shifted)
+const FAC_POLICY: usize = 0x5AE0000;  // 32 * 32 B policy records (layout in docs/roadmaps/gnomez-3.md)
+const FAC_LEADER: usize = 0x5AE0400;  // 32 * u32 leader uid (0 = none)
+const FAC_APPROVAL: usize = 0x5AE0480; // 32 * u8 0..100
+const ORDERS: usize = 0x5AE0500;      // 64 * 16 B order records
+const BASE_SITE: usize = 0x5AE0900;   // 512 * u8: 0 not a site, else site def index + 1
+const SITE_DEF: usize = 0x5AE0B00;    // 16 * 16 B site defs, host-written
+// end 0x5AE0C00 = 95,292,416 B < 100,663,296 B
+
+import { rngState, randU32, randF, randInt } from './rng';
+import { ctrlOf } from './control';
+import { assignFolk, folkInfectionMul, folkPdTrustBias, onFactionFounded } from './folk';
+import { repelAt, stepRepel, serumFrozen, stepSerum } from './citronella';
+import { stepSites, siteWarWeight } from './sites';
+import { policyAllowsRecruit, policyWorkWeight, policyWarAllowed, orderTargetX, orderTargetY, stepOrders } from './policy';
+import { deed, stepLoyalty } from './standing';
+export { placeRepel, setSerum } from './citronella';
+export { setSiteDef, markSiteBase } from './sites';
+
+// Deed kinds (same values as standing.ts and DEED_* in src/game/types.ts)
+const DEED_GIVE: i32 = 1;
+const DEED_TAKE: i32 = 2;
+const DEED_PUT_DOWN: i32 = 3;
+const DEED_RECRUIT: i32 = 6;
+const DEED_DEFEND: i32 = 8;
+const DEED_DEFECT_MEMBER: i32 = 10;
 
 // Open-world herd hints (0x00C000 .. 0x00C180, low area unused in classic): 64 * { u16 x, u16 y, u8 species, u8 count }
 const HERD_HINT_PTR: usize = 0x000C000;
@@ -183,6 +218,7 @@ const TILE_BUILDING: u8   = 15; // open world: built-up block (settlement like T
 const TILE_STREET: u8     = 16; // open world: paved street (ROAD-like bonus, never decays or burns)
 const TILE_PARK: u8       = 17; // open world: park (GRASS-like)
 const TILE_BRIDGE: u8     = 18; // open world: road over shallow water (passable, mirrors T.BRIDGE)
+const TILE_FENCE: u8      = 19; // GnomeZ 3: the Fence (impassable, never burns, floods or converts; mirrors T.FENCE)
 
 // ---- Agent kinds & subkinds ----
 const KIND_DEAD: u8     = 0;
@@ -218,6 +254,7 @@ const BASE_NONE: u8       = 0;
 const BASE_STASH: u8      = 1;
 const BASE_SOLO_BASE: u8  = 2;
 const BASE_GROUP_BASE: u8 = 3;
+const BASE_KIND_SITE: u8  = 4; // GnomeZ 3: a key site; claimable, never destroyed, only changes owner (BASE_SITE plane = def)
 
 const CHILD_MATURITY_AGE: u16 = 250; // 1,000 ticks = 5 days (age increments every 4 ticks)
 
@@ -480,29 +517,10 @@ let hashW: i32 = 128;
 let hashH: i32 = 128;
 let hashN: i32 = 16384;
 
-let rngState: u32 = 0x12345678;
 let worldSeed: u32 = 1337;
 let activeLimit: i32 = 0;
 let freeCursor: i32 = 0;
 let uidNext: u32 = 1; // next agent uid (spawnAgent stores uidNext++ in AG_UID)
-
-@inline function randU32(): u32 {
-  let x = rngState;
-  x ^= x << 13;
-  x ^= x >> 17;
-  x ^= x << 5;
-  rngState = x;
-  return x;
-}
-
-@inline function randF(): f32 {
-  return <f32>(randU32() & 0x00FFFFFF) / 16777216.0;
-}
-
-@inline function randInt(n: i32): i32 {
-  if (n <= 1) return 0;
-  return <i32>(randU32() % <u32>n);
-}
 
 @inline function cfg(idx: i32): f32 {
   return load<f32>(CFG_PTR + (<usize>idx << 2));
@@ -567,7 +585,7 @@ function pushEvent(type: i32, argA: i32, argB: i32): void {
 }
 
 @inline function isPassable(t: u8): bool {
-  return t != TILE_WATER && t != TILE_WALL && t != TILE_MOUNTAIN;
+  return t != TILE_WATER && t != TILE_WALL && t != TILE_MOUNTAIN && t != TILE_FENCE;
 }
 
 function factionPalette(slot: i32): u32 {
@@ -806,18 +824,29 @@ function spawnAgent(
   // Handler skill: one human in six, by a hash of the slot so the rng stream (and every golden world) is unchanged.
   const skillHash: u32 = <u32>(slot + 1) * 2654435761;
   store<u8>(AG_SKILL + u, kind == KIND_HUMAN && (skillHash >> 16) % 6 == 0 ? SKILL_HANDLER : 0);
+  // GnomeZ 3 planes: zeroed for the slot; folk is assigned for humans (stub: always a gnome).
+  store<u8>(AG_CTRL + u, 0);
+  store<u8>(AG_FOLK + u, 0);
+  store<u8>(AG_STANDING + u, 0);
+  store<u8>(AG_RANK + u, 0);
+  store<u8>(AG_SERUM + u, 0);
+  store<u8>(AG_ORDER + u, 0);
+  store<u32>(AG_LOYAL + (u << 2), 0);
+  if (kind == KIND_HUMAN) assignFolk(slot, <i32>x, <i32>y);
   return slot;
 }
 
 // ---- Streaming hand-off (E3b): agent and base records through the staging buffer ----
-// Agent record, 56 B little endian (rect-relative x,y and targets; see the streaming contract):
+// Agent record, 64 B little endian (rect-relative x,y and targets; see the streaming contract):
 // 0 u32 uid | 4 f32 x | 8 f32 y | 12 f32 vx | 16 f32 vy | 20 i16 targetX | 22 i16 targetY | 24 u16 group
 // 26 u16 personality | 28 u16 age | 30 i16 homeBase | 32 u8 kind | 33 subkind | 34 hp | 35 hunger
 // 36 thirst | 37 energy | 38 invFood | 39 invWater | 40 invGear | 41 invMeds | 42 invMats | 43 state
 // 44 social | 45 i8 rep | 46 cooldown | 47 infection | 48 pdStrategy | 49 pdMem | 50 i8 adaptTrust
 // 51 missionFac | 52 birthCd | 53 tame (0 wild, else owner faction + 1) | 54 skill (bit 1 handler)
-// 55 zero
-const AGENT_REC_BYTES: i32 = 56;
+// 55 folk (0 gnome, 1 goblin) | 56 standing | 57 rank | 58 serum | 59 order | 60 u32 loyalUid
+// (ctrl is not part of the record: an imported agent always comes back with ctrl 0; the host must not let a
+// ctrl != 0 agent be exported, see the streamer rule in docs/roadmaps/gnomez-3.md E2)
+const AGENT_REC_BYTES: i32 = 64;
 // Base record, 24 B: 0 u8 kind | 1 u8 hp | 2 u16 x | 4 u16 y | 6 food | 8 water | 10 gear | 12 mats
 // 14 u16 pop | 16 u8 ownerKind (0 none, 1 agent, 2 group) | 17..19 zero | 20 u32 ownerUid
 const BASE_REC_BYTES: i32 = 24;
@@ -883,7 +912,12 @@ export function exportAgentsInRect(x0: i32, y0: i32, x1: i32, y1: i32, max: i32)
     store<u8>(r + 52, load<u8>(AG_BIRTH_CD + u));
     store<u8>(r + 53, load<u8>(AG_TAME + u));
     store<u8>(r + 54, load<u8>(AG_SKILL + u));
-    store<u8>(r + 55, 0);
+    store<u8>(r + 55, load<u8>(AG_FOLK + u));
+    store<u8>(r + 56, load<u8>(AG_STANDING + u));
+    store<u8>(r + 57, load<u8>(AG_RANK + u));
+    store<u8>(r + 58, load<u8>(AG_SERUM + u));
+    store<u8>(r + 59, load<u8>(AG_ORDER + u));
+    store<u32>(r + 60, load<u32>(AG_LOYAL + (u << 2)));
     n++;
 
     // The agent leaves the kernel: release the base it owned (the base stays, unowned).
@@ -966,6 +1000,13 @@ export function importAgents(n: i32, ox: i32, oy: i32): i32 {
     store<u8>(AG_BIRTH_CD + u, load<u8>(r + 52));
     store<u8>(AG_TAME + u, load<u8>(r + 53));
     store<u8>(AG_SKILL + u, load<u8>(r + 54));
+    store<u8>(AG_CTRL + u, 0);
+    store<u8>(AG_FOLK + u, load<u8>(r + 55));
+    store<u8>(AG_STANDING + u, load<u8>(r + 56));
+    store<u8>(AG_RANK + u, load<u8>(r + 57));
+    store<u8>(AG_SERUM + u, load<u8>(r + 58));
+    store<u8>(AG_ORDER + u, 0); // order slots are window-local: a record never carries one back in
+    store<u32>(AG_LOYAL + (u << 2), load<u32>(r + 60));
     store<u16>(AG_GROUP + (u << 1), grp);
     store<u16>(AG_PERSONALITY + (u << 1), load<u16>(r + 26));
     store<u16>(AG_AGE + (u << 1), load<u16>(r + 28));
@@ -1017,7 +1058,7 @@ export function exportBasesInRect(x0: i32, y0: i32, x1: i32, y1: i32): i32 {
     store<u16>(r + 12, load<u16>(BASE_MATS + (ub << 1)));
     store<u16>(r + 14, load<u16>(BASE_POP + (ub << 1)));
     store<u8>(r + 16, ownerKind);
-    store<u8>(r + 17, 0);
+    store<u8>(r + 17, load<u8>(BASE_SITE + ub)); // site def index + 1 (0 = not a site)
     store<u8>(r + 18, 0);
     store<u8>(r + 19, 0);
     store<u32>(r + 20, ownerUid);
@@ -1029,6 +1070,7 @@ export function exportBasesInRect(x0: i32, y0: i32, x1: i32, y1: i32): i32 {
       store<i16>(BASE_CELL + (<usize>cell << 1), -1);
     }
     store<u8>(BASE_KIND + ub, BASE_NONE);
+    store<u8>(BASE_SITE + ub, 0);
     store<i32>(BASE_OWNER + (ub << 2), -1);
     store<u16>(BASE_POP + (ub << 1), 0);
   }
@@ -1058,7 +1100,7 @@ export function importBases(n: i32, ox: i32, oy: i32): i32 {
   for (let i = 0; i < count; i++) {
     const r = SCENT_SCRATCH + (<usize>i * <usize>BASE_REC_BYTES);
     const kind = load<u8>(r);
-    if (kind == BASE_NONE || kind > BASE_GROUP_BASE) continue;
+    if (kind == BASE_NONE || kind > BASE_KIND_SITE) continue;
     const x = <i32>load<u16>(r + 2) + ox;
     const y = <i32>load<u16>(r + 4) + oy;
     if (x < 0 || x >= gridW || y < 0 || y >= gridH) continue;
@@ -1068,6 +1110,7 @@ export function importBases(n: i32, ox: i32, oy: i32): i32 {
     const ub = <usize>b;
     store<u8>(BASE_HP + ub, load<u8>(r + 1));
     store<u16>(BASE_POP + (ub << 1), load<u16>(r + 14));
+    if (kind == BASE_KIND_SITE) store<u8>(BASE_SITE + ub, load<u8>(r + 17));
     const uid = load<u32>(r + 20);
     if (load<u8>(r + 16) == 1 && uid != 0) {
       const slot = findAgentByUid(uid);
@@ -1083,7 +1126,7 @@ export function importBases(n: i32, ox: i32, oy: i32): i32 {
 }
 
 // ---- Streaming hand-off (E3c): one faction record through the staging buffer ----
-// Faction record, 192 B little endian (slot-indexed warTarget/republic/relations; the host remaps):
+// Faction record, 256 B little endian (slot-indexed warTarget/republic/relations; the host remaps):
 // 0 u8 level | 1 u8 ethos | 2 u16 x | 4 u16 y | 6 u16 pop | 8 f32 food | 12 f32 water | 16 f32 mats
 // 20 u32 color | 24 u32 kills | 28 u32 founded | 32 f32 wealth | 36 f32 priceFood | 40 f32 priceWater
 // 44 f32 priceGear | 48 f32 priceMats | 52 u32 tradeVol | 56..62 u8 ind[7] (water, workshop, clinic,
@@ -1092,7 +1135,8 @@ export function importBases(n: i32, ox: i32, oy: i32): i32 {
 // 76 u16 roadCy | 78 f32 gunpowder | 82 f32 ammo | 86 u8 chemWorks | 87 u8 metalWorks
 // 88 f32 resChem | 92 f32 resMetal (E6 research points; byte 63 holds the known-process bits, see FAC_KNOW)
 // 96..127 i8 relRow[32] | 128..159 i8 relCol[32] | 160..191 zero
-const FACTION_REC_BYTES: i32 = 192;
+// GnomeZ 3 (256 B): 192..223 policy record (32 B) | 224 u32 leaderUid | 228 u8 approval | 229..255 zero
+const FACTION_REC_BYTES: i32 = 256;
 
 // Republic bookkeeping as stepDiplomacyAndRepublics does it when a republic dies.
 function dissolveRepublic(rep: i32): void {
@@ -1152,6 +1196,9 @@ export function exportFaction(slot: i32, ox: i32, oy: i32): i32 {
   store<f32>(r + 88, load<f32>(FAC_RES_CHEM + (u << 2)));
   store<f32>(r + 92, load<f32>(FAC_RES_METAL + (u << 2)));
   store<u8>(r + 63, load<u8>(FAC_KNOW + u));
+  memory.copy(r + 192, FAC_POLICY + (u << 5), 32);
+  store<u32>(r + 224, load<u32>(FAC_LEADER + (u << 2)));
+  store<u8>(r + 228, load<u8>(FAC_APPROVAL + u));
   store<u16>(r + 70, recU16(<i32>load<u16>(FAC_ROAD_TX + (u << 1)) - ox));
   store<u16>(r + 72, recU16(<i32>load<u16>(FAC_ROAD_TY + (u << 1)) - oy));
   store<u16>(r + 74, recU16(<i32>load<u16>(FAC_ROAD_CX + (u << 1)) - ox));
@@ -1163,6 +1210,9 @@ export function exportFaction(slot: i32, ox: i32, oy: i32): i32 {
   }
 
   // Free the slot.
+  memory.fill(FAC_POLICY + (u << 5), 0, 32);
+  store<u32>(FAC_LEADER + (u << 2), 0);
+  store<u8>(FAC_APPROVAL + u, 0);
   store<u8>(FAC_ACTIVE + u, 0);
   store<u16>(FAC_POP + (u << 1), 0);
   store<u8>(FAC_WAR_TARGET + u, 255);
@@ -1258,6 +1308,9 @@ export function importFaction(ox: i32, oy: i32): i32 {
   store<f32>(FAC_RES_CHEM + (u << 2), load<f32>(r + 88));
   store<f32>(FAC_RES_METAL + (u << 2), load<f32>(r + 92));
   store<u8>(FAC_KNOW + u, load<u8>(r + 63));
+  memory.copy(FAC_POLICY + (u << 5), r + 192, 32);
+  store<u32>(FAC_LEADER + (u << 2), load<u32>(r + 224));
+  store<u8>(FAC_APPROVAL + u, load<u8>(r + 228));
   store<u8>(FAC_REPUBLIC + u, 255);
   store<u8>(FAC_ROAD_ACTIVE + u, load<u8>(r + 68));
   store<u16>(FAC_ROAD_TX + (u << 1), <u16>clampI(<i32>load<u16>(r + 70) + ox, 0, gridW - 1));
@@ -1398,6 +1451,14 @@ export function clearWindow(): void {
   memory.fill(FAC_RES_METAL, 0, MAX_FACTIONS << 2);
   memory.fill(FAC_KNOW, 0, MAX_FACTIONS);
   memory.fill(REP_ACTIVE, 0, MAX_REPUBLICS);
+  // GnomeZ 3: policies, leaders, approvals, orders and the base-site links go with the factions and bases.
+  // SITE_DEF is host-written and survives (the host re-marks site bases when it admits their chunks).
+  memory.fill(FAC_POLICY, 0, 0x400);
+  memory.fill(FAC_LEADER, 0, 0x80);
+  memory.fill(FAC_APPROVAL, 0, MAX_FACTIONS);
+  memory.fill(ORDERS, 0, 0x400);
+  memory.fill(BASE_SITE, 0, MAX_BASES);
+  memory.fill(REPEL, 0, <usize>gridN);
 }
 
 export function shiftWindow(dx: i32, dy: i32): i32 {
@@ -1417,6 +1478,7 @@ export function shiftWindow(dx: i32, dy: i32): i32 {
   shiftPlane(WATER_DEPTH, dx, dy);
   shiftPlane(FIRE_HEAT, dx, dy);
   shiftPlane(BURN_COOLDOWN, dx, dy);
+  shiftPlane(REPEL, dx, dy);
 
   // Agents: position, shifted target (own tile if it leaves the window), death when off-window.
   let killed: i32 = 0;
@@ -1462,6 +1524,7 @@ export function shiftWindow(dx: i32, dy: i32): i32 {
     const ny = <i32>load<u16>(BASE_Y + (ub << 1)) - dy;
     if (nx < 0 || nx >= W || ny < 0 || ny >= H) {
       store<u8>(BASE_KIND + ub, BASE_NONE);
+      store<u8>(BASE_SITE + ub, 0);
       store<i32>(BASE_OWNER + (ub << 2), -1);
       store<u16>(BASE_POP + (ub << 1), 0);
     } else {
@@ -1614,6 +1677,15 @@ function resetWorldState(seed: u32, size: i32): void {
   memory.fill(AG_BIRTH_CD, 0, MAX_AGENTS);
   memory.fill(AG_TAME, 0, MAX_AGENTS);
   memory.fill(AG_SKILL, 0, MAX_AGENTS);
+  memory.fill(AG_CTRL, 0, MAX_AGENTS);
+  memory.fill(AG_FOLK, 0, MAX_AGENTS);
+  memory.fill(AG_STANDING, 0, MAX_AGENTS);
+  memory.fill(AG_RANK, 0, MAX_AGENTS);
+  memory.fill(AG_SERUM, 0, MAX_AGENTS);
+  memory.fill(AG_ORDER, 0, MAX_AGENTS);
+  memory.fill(AG_LOYAL, 0, MAX_AGENTS * 4);
+  memory.fill(REPEL, 0, <usize>gridN);
+  memory.fill(FAC_POLICY, 0, 0xC00); // policies, leaders, approvals, orders, base-site links and site defs
   memory.fill(AG_UID, 0, MAX_AGENTS * 4);
   uidNext = 1;
   activeLimit = 0;
@@ -2132,8 +2204,9 @@ function createBase(kind: u8, x: i32, y: i32, owner: i32, food: i32, water: i32,
   for (let b = 0; b < MAX_BASES; b++) {
     const ub = <usize>b;
     if (load<u8>(BASE_KIND + ub) == BASE_NONE) {
-      const hp: u8 = kind == BASE_GROUP_BASE ? 100 : (kind == BASE_SOLO_BASE ? 75 : 40);
+      const hp: u8 = kind == BASE_KIND_SITE ? 255 : (kind == BASE_GROUP_BASE ? 100 : (kind == BASE_SOLO_BASE ? 75 : 40));
       store<u8>(BASE_KIND + ub, kind);
+      store<u8>(BASE_SITE + ub, 0);
       store<u8>(BASE_HP + ub, hp);
       store<u16>(BASE_X + (ub << 1), <u16>x);
       store<u16>(BASE_Y + (ub << 1), <u16>y);
@@ -2154,6 +2227,7 @@ function destroyBase(b: i32): void {
   if (b < 0 || b >= MAX_BASES) return;
   const ub = <usize>b;
   if (load<u8>(BASE_KIND + ub) == BASE_NONE) return;
+  if (load<u8>(BASE_KIND + ub) == BASE_KIND_SITE) return; // key sites are never destroyed, only change owner
   const bx = <i32>load<u16>(BASE_X + (ub << 1));
   const by = <i32>load<u16>(BASE_Y + (ub << 1));
   const cell = (by >> 2) * hashW + (bx >> 2);
@@ -2329,6 +2403,7 @@ function tryFoundSociety(leaderIdx: i32, x: i32, y: i32): void {
   store<u8>(AG_SOCIAL + <usize>leaderIdx, SOC_SOCIETY);
   store<u16>(AG_GROUP + (<usize>leaderIdx << 1), <u16>slot);
   claimTerritory(slot, x, y, 7, false);
+  onFactionFounded(slot, leaderIdx);
   pushEvent(EVT_FOUNDED, slot, (x << 11) | y);
 }
 
@@ -2367,7 +2442,7 @@ function decidePD(idx: i32, otherIdx: i32): bool {
   if (wb > 0.01 && (greed >= 8 || strat == STRAT_OPPORTUNIST || load<u8>(AG_SUBKIND + u) == ARCH_RAIDER)) {
     wealthTempt = <i32>(wb * wealthPressure() * 4.5);
   }
-  const base = coop + (trust >> 1) - (greed >> 1) + (adapt >> 2) + (otherRep >> 4) + desp - wealthTempt + randInt(5) - 2;
+  const base = coop + (trust >> 1) - (greed >> 1) + (adapt >> 2) + (otherRep >> 4) + desp - wealthTempt + randInt(5) - 2 + folkPdTrustBias(idx, otherIdx);
   let score = base;
 
   if (strat == STRAT_TFT) {
@@ -2393,6 +2468,21 @@ function decidePD(idx: i32, otherIdx: i32): bool {
   }
 
   return score >= 6;
+}
+
+// True when both agents are members of the same active faction.
+function sameFaction(ua: usize, ub: usize): bool {
+  return load<u8>(AG_SOCIAL + ua) == SOC_SOCIETY && load<u8>(AG_SOCIAL + ub) == SOC_SOCIETY &&
+    load<u16>(AG_GROUP + (ua << 1)) == load<u16>(AG_GROUP + (ub << 1));
+}
+
+// Policy work weights (policy.ts, 128 = neutral). A weight below 128 turns that share of this faction's
+// agents (picked by a hash of the slot, no RNG draw) from `chosen` to `other`.
+function workState(grp: i32, i: i32, chosen: u8, other: u8): u8 {
+  const w = policyWorkWeight(grp, chosen);
+  if (w >= 128) return chosen;
+  const h = <i32>((<u32>(i + 1) * 2654435761) >> 24);
+  return h < w * 2 ? chosen : other;
 }
 
 function resolvePrisonersDilemma(a: i32, b: i32): void {
@@ -2506,14 +2596,16 @@ function resolvePrisonersDilemma(a: i32, b: i32): void {
         }
       }
     } else if (socA != SOC_SOCIETY && socB == SOC_SOCIETY && <i32>grpB < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>grpB) != 0) {
-      if (load<u16>(FAC_POP + (<usize>grpB << 1)) < 180 && (load<u8>(FAC_ETHOS + <usize>grpB) != ETHOS_RAIDER || load<u8>(AG_SUBKIND + ua) == ARCH_RAIDER)) {
+      if (load<u16>(FAC_POP + (<usize>grpB << 1)) < 180 && (load<u8>(FAC_ETHOS + <usize>grpB) != ETHOS_RAIDER || load<u8>(AG_SUBKIND + ua) == ARCH_RAIDER) && policyAllowsRecruit(<i32>grpB, a)) {
         store<u8>(AG_SOCIAL + ua, SOC_SOCIETY);
         store<u16>(AG_GROUP + (ua << 1), grpB);
+        deed(a, DEED_RECRUIT);
       }
     } else if (socB != SOC_SOCIETY && socA == SOC_SOCIETY && <i32>grpA < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>grpA) != 0) {
-      if (load<u16>(FAC_POP + (<usize>grpA << 1)) < 180 && (load<u8>(FAC_ETHOS + <usize>grpA) != ETHOS_RAIDER || load<u8>(AG_SUBKIND + ub) == ARCH_RAIDER)) {
+      if (load<u16>(FAC_POP + (<usize>grpA << 1)) < 180 && (load<u8>(FAC_ETHOS + <usize>grpA) != ETHOS_RAIDER || load<u8>(AG_SUBKIND + ub) == ARCH_RAIDER) && policyAllowsRecruit(<i32>grpA, b)) {
         store<u8>(AG_SOCIAL + ub, SOC_SOCIETY);
         store<u16>(AG_GROUP + (ub << 1), grpA);
+        deed(b, DEED_RECRUIT);
       }
     }
     store<u8>(AG_STATE + ua, STATE_TRADE);
@@ -2571,6 +2663,7 @@ function resolvePrisonersDilemma(a: i32, b: i32): void {
   } else if (!aCoop && bCoop) {
     // A betrays B
     addStat(ST_PD_BETRAYALS, 1);
+    if (sameFaction(ua, ub)) deed(a, DEED_DEFECT_MEMBER);
     store<i8>(AG_REP + ua, <i8>clampI(repA - 16, -120, 120));
     const fB = <i32>load<u8>(AG_INV_FOOD + ub);
     const stealF = fB >= 2 ? 2 : fB;
@@ -2613,6 +2706,7 @@ function resolvePrisonersDilemma(a: i32, b: i32): void {
   } else if (aCoop && !bCoop) {
     // B betrays A
     addStat(ST_PD_BETRAYALS, 1);
+    if (sameFaction(ua, ub)) deed(b, DEED_DEFECT_MEMBER);
     store<i8>(AG_REP + ub, <i8>clampI(repB - 16, -120, 120));
     const fA = <i32>load<u8>(AG_INV_FOOD + ua);
     const stealF = fA >= 2 ? 2 : fA;
@@ -2740,7 +2834,7 @@ function stepHuman(i: i32, tick: i32): void {
       meds--;
       inf = 0;
     } else {
-      inf += 2;
+      if (!serumFrozen(i)) inf += 2; // Sourdraught freezes the infection
       if (inf >= 250) {
         store<u8>(AG_KIND + u, KIND_ZOMBIE);
         store<u8>(AG_SUBKIND + u, ZOM_RUNNER);
@@ -2764,6 +2858,18 @@ function stepHuman(i: i32, tick: i32): void {
   if (hp <= 0) {
     store<u8>(AG_KIND + u, KIND_DEAD);
     addStat(ST_DEATHS, 1);
+    return;
+  }
+
+  // Player and near-tier agents (control byte != 0): needs, infection and death only. The host decides and moves them.
+  if (ctrlOf(i) != 0) {
+    store<u8>(AG_HP + u, <u8>hp);
+    store<u8>(AG_HUNGER + u, <u8>hunger);
+    store<u8>(AG_THIRST + u, <u8>thirst);
+    store<u8>(AG_INV_FOOD + u, <u8>food);
+    store<u8>(AG_INV_WATER + u, <u8>water);
+    store<u8>(AG_INV_MEDS + u, <u8>meds);
+    store<u8>(AG_COOLDOWN + u, <u8>cd);
     return;
   }
 
@@ -3001,6 +3107,10 @@ function stepHuman(i: i32, tick: i32): void {
           if (zHp <= 0) {
             store<u8>(AG_KIND + <usize>nearZ, KIND_DEAD);
             addStat(ST_ZKILLS, 1);
+            deed(i, DEED_PUT_DOWN);
+            if (soc == SOC_SOCIETY && prevState == STATE_GUARD && <i32>load<u8>(FACTION_CLAIM + <usize>(ty * gridW + tx)) == <i32>grp + 1) {
+              deed(i, DEED_DEFEND); // a guard put a Hatless down inside its own faction's claim
+            }
             if (soc == SOC_SOCIETY) {
               const fkPtr = FAC_KILLS + (<usize>grp << 2);
               store<u32>(fkPtr, load<u32>(fkPtr) + 1);
@@ -3250,6 +3360,7 @@ function stepHuman(i: i32, tick: i32): void {
         }
       }
     } else if (dH2 <= 25.0) {
+      if (food > 2 || water > 2 || mats > 0) deed(i, DEED_GIVE);
       if (food > 1) {
         const dep = food - 1; food = 1;
         const p = FAC_FOOD + (<usize>grp << 2);
@@ -3278,9 +3389,9 @@ function stepHuman(i: i32, tick: i32): void {
       }
       state = STATE_GUARD;
     } else if (sub == ARCH_SCAVENGER || hunger < 65 || thirst < 65) {
-      state = STATE_SCAVENGE;
+      state = workState(<i32>grp, i, STATE_SCAVENGE, STATE_GUARD);
     } else {
-      state = STATE_GUARD;
+      state = workState(<i32>grp, i, STATE_GUARD, STATE_SCAVENGE);
     }
   } else if (soc == SOC_GROUP) {
     // Small group non-city base logic
@@ -3321,19 +3432,23 @@ function stepHuman(i: i32, tick: i32): void {
           const dep = clampI(food - 2, 0, 120 - bFood);
           food -= dep;
           store<u16>(BASE_FOOD + (ub << 1), <u16>(bFood + dep));
+          deed(i, DEED_GIVE);
         } else if (food <= 1 && bFood > 0) {
           const take = bFood > 2 ? 2 : bFood;
           food += take;
           store<u16>(BASE_FOOD + (ub << 1), <u16>(bFood - take));
+          deed(i, DEED_TAKE);
         }
         if (water > 2 && bWater < 120) {
           const depW = clampI(water - 2, 0, 120 - bWater);
           water -= depW;
           store<u16>(BASE_WATER + (ub << 1), <u16>(bWater + depW));
+          deed(i, DEED_GIVE);
         } else if (water <= 1 && bWater > 0) {
           const takeW = bWater > 2 ? 2 : bWater;
           water += takeW;
           store<u16>(BASE_WATER + (ub << 1), <u16>(bWater - takeW));
+          deed(i, DEED_TAKE);
         }
         if (gear > 45 && bGear < 150) {
           const depG = clampI(gear - 45, 0, 150 - bGear);
@@ -3427,19 +3542,23 @@ function stepHuman(i: i32, tick: i32): void {
           const dep = clampI(food - 2, 0, capF - bFood);
           food -= dep;
           store<u16>(BASE_FOOD + (ub << 1), <u16>(bFood + dep));
+          deed(i, DEED_GIVE);
         } else if (food <= 1 && bFood > 0) {
           const take = bFood > 2 ? 2 : bFood;
           food += take;
           store<u16>(BASE_FOOD + (ub << 1), <u16>(bFood - take));
+          deed(i, DEED_TAKE);
         }
         if (water > 2 && bWater < capW) {
           const depW = clampI(water - 2, 0, capW - bWater);
           water -= depW;
           store<u16>(BASE_WATER + (ub << 1), <u16>(bWater + depW));
+          deed(i, DEED_GIVE);
         } else if (water <= 1 && bWater > 0) {
           const takeW = bWater > 2 ? 2 : bWater;
           water += takeW;
           store<u16>(BASE_WATER + (ub << 1), <u16>(bWater - takeW));
+          deed(i, DEED_TAKE);
         }
         if (gear > 45 && bGear < capG) {
           const depG = clampI(gear - 45, 0, capG - bGear);
@@ -3494,8 +3613,24 @@ function stepHuman(i: i32, tick: i32): void {
     }
   }
 
+  // Faction orders (policy.ts): an agent with an order walks to its target unless a Hatless is close.
+  const ordX = orderTargetX(i);
+  if (ordX >= 0 && nearZ < 0) {
+    const odx = <f32>ordX - ax;
+    const ody = <f32>orderTargetY(i) - ay;
+    const od = Mathf.sqrt(odx * odx + ody * ody) + 0.001;
+    if (od > 2.0) {
+      vx = (odx / od) * spd * 0.95;
+      vy = (ody / od) * spd * 0.95;
+      state = STATE_RETURN;
+    } else {
+      vx = 0.0; vy = 0.0;
+      state = STATE_GUARD;
+    }
+  }
+
   // Roam / Scavenge steering
-  if ((vx == 0.0 && vy == 0.0) || (tick + i) % 75 == 0) {
+  if ((ordX < 0 || nearZ >= 0) && ((vx == 0.0 && vy == 0.0) || (tick + i) % 75 == 0)) {
     const tgtX = <f32>load<u16>(AG_TARGET_X + (u << 1));
     const tgtY = <f32>load<u16>(AG_TARGET_Y + (u << 1));
     const dtx = tgtX - ax;
@@ -3644,6 +3779,7 @@ function stepHuman(i: i32, tick: i32): void {
 
 function stepZombie(i: i32, tick: i32): void {
   const u = <usize>i;
+  if (ctrlOf(i) != 0) return; // near-tier Hatless: the host steers it; death comes from the host through hp
   let ax = load<f32>(AG_X + (u << 2));
   let ay = load<f32>(AG_Y + (u << 2));
   const sub = load<u8>(AG_SUBKIND + u);
@@ -3718,7 +3854,7 @@ function stepZombie(i: i32, tick: i32): void {
         const dmg = clampI(15 - (pGear >> 3) - (pSoc > 0 ? 3 : 0), 4, 16);
         const pHp = <i32>load<u8>(AG_HP + <usize>nearPrey) - dmg;
         if (pHp <= 0) {
-          if (pKind == KIND_HUMAN && randF() < cfg(CFG_INFECTION_CHANCE)) {
+          if (pKind == KIND_HUMAN && randF() < cfg(CFG_INFECTION_CHANCE) * folkInfectionMul(nearPrey)) {
             store<u8>(AG_KIND + <usize>nearPrey, KIND_ZOMBIE);
             store<u8>(AG_SUBKIND + <usize>nearPrey, ZOM_RUNNER);
             store<u8>(AG_HP + <usize>nearPrey, 90);
@@ -3732,7 +3868,7 @@ function stepZombie(i: i32, tick: i32): void {
           }
         } else {
           store<u8>(AG_HP + <usize>nearPrey, <u8>pHp);
-          if (pKind == KIND_HUMAN && load<u8>(AG_INFECTION + <usize>nearPrey) == 0 && randF() < cfg(CFG_INFECTION_CHANCE) * 0.40) {
+          if (pKind == KIND_HUMAN && load<u8>(AG_INFECTION + <usize>nearPrey) == 0 && randF() < cfg(CFG_INFECTION_CHANCE) * 0.40 * folkInfectionMul(nearPrey)) {
             store<u8>(AG_INFECTION + <usize>nearPrey, 1);
           }
         }
@@ -3785,6 +3921,22 @@ function stepZombie(i: i32, tick: i32): void {
       const ang = randF() * 6.283;
       vx = Mathf.cos(ang) * spd * 0.45;
       vy = Mathf.sin(ang) * spd * 0.45;
+    }
+  }
+
+  // Citronella: do not step onto a repelled tile. Try a sideways step, else back off (no RNG draw).
+  if (vx != 0.0 || vy != 0.0) {
+    const rx = <i32>clampF(ax + vx, 1.0, <f32>(gridW - 2));
+    const ry = <i32>clampF(ay + vy, 1.0, <f32>(gridH - 2));
+    if (repelAt(ry * gridW + rx) > 0) {
+      const sign: f32 = (i & 1) == 0 ? 1.0 : -1.0;
+      const svx = -vy * sign;
+      const svy = vx * sign;
+      if (repelAt(<i32>clampF(ay + svy, 1.0, <f32>(gridH - 2)) * gridW + <i32>clampF(ax + svx, 1.0, <f32>(gridW - 2))) > 0) {
+        vx = -vx; vy = -vy;
+      } else {
+        vx = svx; vy = svy;
+      }
     }
   }
 
@@ -3852,7 +4004,7 @@ function stepZombie(i: i32, tick: i32): void {
       if (b >= 0 && b < MAX_BASES) {
         const ub = <usize>b;
         const bKind = load<u8>(BASE_KIND + ub);
-        if (bKind >= BASE_SOLO_BASE) {
+        if (bKind >= BASE_SOLO_BASE && bKind != BASE_KIND_SITE) {
           const bdx = <i32>load<u16>(BASE_X + (ub << 1)) - tx;
           const bdy = <i32>load<u16>(BASE_Y + (ub << 1)) - ty;
           if (bdx * bdx + bdy * bdy <= 4) {
@@ -3924,6 +4076,7 @@ function stepAnimal(i: i32, tick: i32): void {
     addStat(ST_ANIMALS, -1);
     return;
   }
+  if (ctrlOf(i) != 0) return; // near-tier animal: the host steers it
 
   const tx = clampI(<i32>ax, 0, gridW - 1);
   const ty = clampI(<i32>ay, 0, gridH - 1);
@@ -4271,7 +4424,7 @@ function stepWater(tick: i32): void {
   for (let i = tPhase; i < gridN; i += 8) {
     const wd = <i32>load<u8>(WATER_DEPTH + <usize>i);
     const t = load<u8>(TILE_TYPE + <usize>i);
-    if (wd >= 24 && t != TILE_WATER && t != TILE_MOUNTAIN) {
+    if (wd >= 24 && t != TILE_WATER && t != TILE_MOUNTAIN && t != TILE_FENCE) {
       store<u8>(TILE_TYPE + <usize>i, TILE_WATER);
     } else if (wd >= 10 && wd < 24 && (t == TILE_GRASS || t == TILE_BEACH || t == TILE_FARM)) {
       store<u8>(TILE_TYPE + <usize>i, TILE_SWAMP);
@@ -4630,7 +4783,8 @@ function stepDiplomacyAndRepublics(tick: i32): void {
       }
       const repB = load<u8>(FAC_REPUBLIC + <usize>b);
       if (warInt > 0.01 && rel <= -35 && d2 < 180 * 180 && (repA == 255 || repA != repB)) {
-        if (load<u8>(FAC_WAR_TARGET + <usize>a) == 255 && load<u8>(FAC_WAR_TARGET + <usize>b) == 255 && randF() < 0.08 * warInt) {
+        if (load<u8>(FAC_WAR_TARGET + <usize>a) == 255 && load<u8>(FAC_WAR_TARGET + <usize>b) == 255 && policyWarAllowed(a, b) &&
+          randF() < 0.08 * warInt * (1.0 + <f32>max(siteWarWeight(a, b), siteWarWeight(b, a)) / 255.0)) {
           store<u8>(FAC_WAR_TARGET + <usize>a, <u8>b);
           store<u8>(FAC_WAR_TARGET + <usize>b, <u8>a);
           pushEvent(EVT_WAR_DECLARED, a, b);
@@ -5524,7 +5678,7 @@ function stepBases(tick: i32): void {
   for (let b = 0; b < MAX_BASES; b++) {
     const ub = <usize>b;
     const kind = load<u8>(BASE_KIND + ub);
-    if (kind == BASE_NONE) continue;
+    if (kind == BASE_NONE || kind == BASE_KIND_SITE) continue; // sites are run by stepSites (sites.ts)
     const bx0 = <i32>load<u16>(BASE_X + (ub << 1));
     const by0 = <i32>load<u16>(BASE_Y + (ub << 1));
     if (!isPassable(tileAt(bx0, by0))) {
@@ -5833,17 +5987,21 @@ export function stepTicks(count: i32): void {
       }
     }
 
+    stepRepel(tick, gridN);
     for (let i = 0; i < activeLimit; i++) {
       const k = load<u8>(AG_KIND + <usize>i);
-      if (k == KIND_HUMAN) stepHuman(i, tick);
+      if (k == KIND_HUMAN) { stepSerum(i, tick); stepHuman(i, tick); }
       else if (k == KIND_ZOMBIE) stepZombie(i, tick);
       else if (k == KIND_ANIMAL) stepAnimal(i, tick);
     }
+    stepOrders(tick, activeLimit);
+    stepLoyalty(tick, activeLimit);
 
     if ((tick & 7) == 0) {
       stepGroups(tick);
       stepSocieties(tick);
       stepBases(tick);
+      stepSites(tick);
     }
   }
   recountAll();
@@ -5871,6 +6029,7 @@ export function stepTicks(count: i32): void {
     case TILE_STREET:     return 0xFF4A4D52;
     case TILE_PARK:       return 0xFF3F6A38;
     case TILE_BRIDGE:     return 0xFF2B4A6B; // wood brown (#6B4A2B)
+    case TILE_FENCE:      return 0xFF6A7A8A;
     default:              return 0xFF334C2F;
   }
 }

@@ -20,7 +20,7 @@ import { createLedger, freezeStrip, reattachAllegiances, restoreStrip, type Fact
 import { emigrate, immigrate, synthesizeRecords, type SynthCounts } from './streamBand';
 
 const CELLS = CHUNK * CHUNK;
-const AGENT_BYTES = 56;
+const AGENT_BYTES = 64;
 const MAX_LOG = 4096;
 const NEAR = 256;
 const VISIT_TICKS = 8; // full tile sim ticks per visit to a chunk block outside the camera window

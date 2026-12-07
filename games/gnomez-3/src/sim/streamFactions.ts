@@ -1,7 +1,7 @@
 // Faction freezing and restoring for the streamed window (E6d).
 // A faction keeps a stable world id (wid) for its whole life; the kernel slot is only a window-local handle.
-// Record layout: see the comment above exportFaction in assembly/sim.ts (192 bytes, slot-indexed relations).
-import type { ChunkDelta, ChunkStore } from '../world/stream/types';
+// Record layout: see the comment above exportFaction in assembly/sim.ts (256 bytes, slot-indexed relations; 192..255 hold the GnomeZ 3 policy, leader and approval).
+import { FACTION_REC_BYTES, type ChunkDelta, type ChunkStore } from '../world/stream/types';
 import type { StreamKernel } from './kernelStream';
 
 export interface FactionLedger {
@@ -10,7 +10,7 @@ export interface FactionLedger {
   sync(k: StreamKernel): void; // register newly founded slots: new wid from a counter, keyed by (slot, founded tick)
 }
 
-const REC = 192; // FACTION_REC_BYTES
+const REC = FACTION_REC_BYTES;
 const MAX_FACTIONS = 32;
 const SOC_SOCIETY = 2;
 const OFF_WAR_TARGET = 64;

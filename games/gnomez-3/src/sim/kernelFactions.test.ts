@@ -23,7 +23,7 @@ const MAX_AGENTS = 262144;
 const KIND_DEAD = 0;
 const KIND_ANIMAL = 3;
 const SOC_SOCIETY = 2;
-const FAC_REC = 192;
+const FAC_REC = 256;
 const GRID = 512;
 const TILE_LIMIT = 18;
 const SEEDS = Array.from({ length: 19 }, (_, i) => 4242 + i);

@@ -38,7 +38,7 @@ describe('open world: classic mode untouched', () => {
 describe('open world: scenario import compatibility', () => {
   it('an old-style scenario imports without the new fields', () => {
     const old = JSON.stringify({
-      format: 'dead-grid.scenario/v1',
+      format: 'gnomez-3.scenario/v1',
       name: 'Old',
       seed: 99,
       params: { ...DEFAULT_PARAMS },
@@ -52,7 +52,7 @@ describe('open world: scenario import compatibility', () => {
 
   it('an open scenario clamps worldRegions and regionX and forces gridSize 2048', () => {
     const json = JSON.stringify({
-      format: 'dead-grid.scenario/v1',
+      format: 'gnomez-3.scenario/v1',
       name: 'Open',
       seed: 5,
       params: { ...DEFAULT_PARAMS, worldMode: 'open', worldRegions: 99, regionX: -3, regionY: 2 },
@@ -67,7 +67,7 @@ describe('open world: scenario import compatibility', () => {
 
   it('a classic scenario with a bogus worldMode loses the key', () => {
     const json = JSON.stringify({
-      format: 'dead-grid.scenario/v1',
+      format: 'gnomez-3.scenario/v1',
       name: 'Bogus',
       seed: 5,
       params: { ...DEFAULT_PARAMS, worldMode: 'bogus' },

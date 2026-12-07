@@ -1,6 +1,6 @@
 import { cloneLootTable, DEFAULT_LOOT_TABLE, DEFAULT_PARAMS, type SimParams } from './bridge';
 
-export const SCENARIOS_STORAGE_KEY = 'dead-grid.scenarios.v1';
+export const SCENARIOS_STORAGE_KEY = 'gnomez-3.scenarios.v1';
 
 export interface SavedScenario {
   id: string;
@@ -71,7 +71,7 @@ export function deleteScenario(
 export function exportScenarioJson(name: string, seed: number, params: SimParams): string {
   return JSON.stringify(
     {
-      format: 'dead-grid.scenario/v1',
+      format: 'gnomez-3.scenario/v1',
       name,
       seed,
       params,

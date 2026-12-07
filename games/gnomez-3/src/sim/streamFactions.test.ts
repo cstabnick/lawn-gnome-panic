@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createSim, DEFAULT_PARAMS, type DeadGridSim, type SimParams } from './bridge';
 import { createLedger, freezeStrip, reattachAllegiances, restoreStrip, type FactionLedger } from './streamFactions';
 import type { KernelViews, StreamKernel } from './kernelStream';
-import type { ChunkDelta, ChunkStore } from '../world/stream/types';
+import { FACTION_REC_BYTES, type ChunkDelta, type ChunkStore } from '../world/stream/types';
 
 const PARAMS: SimParams = {
   ...DEFAULT_PARAMS,
@@ -167,7 +167,7 @@ describe('freeze and restore strips', () => {
     const stored = api.faction(wid);
     expect(stored).not.toBeNull();
     const s = stored!;
-    expect(s.length).toBe(193 + 6 * s[192] + 4);
+    expect(s.length).toBe(FACTION_REC_BYTES + 1 + 6 * s[FACTION_REC_BYTES] + 4);
     // Slot-indexed war target and republic are remapped to "none"; relations are in the tail.
     expect(s[64]).toBe(255);
     expect(s[67]).toBe(255);
@@ -258,7 +258,7 @@ describe('freeze and restore strips', () => {
     expect(api.faction(wid)).not.toBeNull();
 
     // Another founding takes the freed slot: import a copy of the frozen record as a new faction.
-    const blockerRec = api.faction(wid)!.slice(0, 192);
+    const blockerRec = api.faction(wid)!.slice(0, FACTION_REC_BYTES);
     const blocker = k.importFaction(blockerRec, 0, 0);
     // The freed slot is the first free one, so the blocker takes it.
     expect(blocker).toBe(slot);

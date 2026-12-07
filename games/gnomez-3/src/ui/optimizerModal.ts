@@ -556,15 +556,15 @@ export class OptimizerModal {
     this.exportBtn.disabled = true;
     this.exportBtn.addEventListener('click', () => {
       if (this.mode === 'sweep' && this.lastSweep) {
-        this.downloadFile(exportSweepCsv(this.lastSweep), `dead-grid-sweep-${this.lastSweep.paramKey}.csv`, 'text/csv');
+        this.downloadFile(exportSweepCsv(this.lastSweep), `gnomez-3-sweep-${this.lastSweep.paramKey}.csv`, 'text/csv');
       } else if (this.mode === 'heatmap' && this.lastHeatmap) {
         this.downloadFile(
           exportHeatmapCsv(this.lastHeatmap),
-          `dead-grid-heatmap-${this.lastHeatmap.paramX}-${this.lastHeatmap.paramY}.csv`,
+          `gnomez-3-heatmap-${this.lastHeatmap.paramX}-${this.lastHeatmap.paramY}.csv`,
           'text/csv',
         );
       } else if (this.mode === 'ml' && this.lastOpt) {
-        this.downloadFile(exportOptimizerJson(this.lastOpt), `dead-grid-ml-${this.lastOpt.objective}.json`, 'application/json');
+        this.downloadFile(exportOptimizerJson(this.lastOpt), `gnomez-3-ml-${this.lastOpt.objective}.json`, 'application/json');
       }
     });
 

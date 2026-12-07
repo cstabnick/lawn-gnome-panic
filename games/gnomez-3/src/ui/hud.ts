@@ -733,12 +733,12 @@ export class Hud {
     exportBtn.className = 'dg-chip';
     exportBtn.textContent = 'Export JSON';
     exportBtn.addEventListener('click', () => {
-      const json = exportScenarioJson(this.scenarioNameInput.value || 'Dead Grid Scenario', this.seed, this.params);
+      const json = exportScenarioJson(this.scenarioNameInput.value || 'GnomeZ 3 Scenario', this.seed, this.params);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `dead-grid-scenario-${this.seed}.json`;
+      a.download = `gnomez-3-scenario-${this.seed}.json`;
       a.click();
       URL.revokeObjectURL(url);
     });

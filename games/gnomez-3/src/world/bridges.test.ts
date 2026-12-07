@@ -33,7 +33,8 @@ describe('bridge tiles', () => {
   it('keeps the BRIDGE id in step with the tile count', () => {
     expect(BRIDGE_TILE).toBe(18);
     expect(T.BRIDGE).toBe(18);
-    expect(TILE_COUNT).toBe(19);
+    expect(T.FENCE).toBe(19);
+    expect(TILE_COUNT).toBe(20);
   });
 
   it('an arterial road across a 3-tile river stamps BRIDGE on the water tiles only', () => {

@@ -30,7 +30,8 @@ declare global {
   }
 }
 
-async function main(): Promise<void> {
+/** The forked Dead Grid sandbox UI (the "watch" view). Called by src/app.ts. */
+export async function startWatch(): Promise<void> {
   const canvas = document.getElementById('game') as HTMLCanvasElement | null;
   const ui = document.getElementById('ui');
   if (!canvas || !ui) throw new Error('Missing #game or #ui element');
@@ -410,4 +411,3 @@ async function main(): Promise<void> {
   requestAnimationFrame(frame);
 }
 
-main();

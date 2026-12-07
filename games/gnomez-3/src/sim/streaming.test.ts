@@ -106,7 +106,7 @@ function population(env: Env): number {
       const warm = store.takeWarm(id);
       if (warm !== null) {
         store.putWarm(id, warm);
-        total += Math.floor(warm.length / 56);
+        total += Math.floor(warm.length / 64);
         continue;
       }
       const s = store.summary(id);

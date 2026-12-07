@@ -29,6 +29,44 @@ const BURN_COOLDOWN = 0x4c90000;
 const BASE_KIND = 0x5190000;
 const BASE_OWNER = 0x5192000;
 const AG_UID = 0x52e0000;
+// Agent planes the near tier, player agent, HUD and politics read and write.
+const SCENT_HEAT = 0x1810000;
+const AG_HP = 0x2290000;
+const AG_HUNGER = 0x22d0000;
+const AG_THIRST = 0x2310000;
+const AG_ENERGY = 0x2350000;
+const AG_INV_FOOD = 0x2390000;
+const AG_INV_WATER = 0x23d0000;
+const AG_INV_GEAR = 0x2410000;
+const AG_INV_MEDS = 0x2450000;
+const AG_INV_MATS = 0x2490000;
+const AG_STATE = 0x24d0000;
+const AG_PERSONALITY = 0x2690000;
+const AG_AGE = 0x2710000;
+const AG_TARGET_X = 0x2790000;
+const AG_TARGET_Y = 0x2810000;
+const AG_VX = 0x2a90000;
+const AG_VY = 0x2b90000;
+const AG_PD_MEM = 0x50d0000;
+const AG_MISSION_FAC = 0x5150000;
+const FAC_FOOD = 0x0008720;
+const FAC_WATER = 0x00087a0;
+const FAC_MATS = 0x0008820;
+// GnomeZ 3 planes (E1).
+const AG_CTRL = 0x5460000;
+const AG_FOLK = 0x54a0000;
+const AG_STANDING = 0x54e0000;
+const AG_RANK = 0x5520000;
+const AG_SERUM = 0x5560000;
+const AG_ORDER = 0x55a0000;
+const AG_LOYAL = 0x55e0000;
+const REPEL = 0x56e0000;
+const FAC_POLICY = 0x5ae0000;
+const FAC_LEADER = 0x5ae0400;
+const FAC_APPROVAL = 0x5ae0480;
+const ORDERS = 0x5ae0500;
+const BASE_SITE = 0x5ae0900;
+const SITE_DEF = 0x5ae0b00;
 
 const MAX_AGENTS = 262144;
 const MAX_FACTIONS = 32;
@@ -36,9 +74,11 @@ const MAX_BASES = 512;
 const MAX_GRID_N = 4194304;
 const ST_ACTIVE_AG = 22;
 
-const AGENT_REC_BYTES = 56;
+/** Agent record, 64 B (was 56 in Dead Grid): bytes 55 folk, 56 standing, 57 rank, 58 serum, 59 order, 60 u32 loyal uid. */
+const AGENT_REC_BYTES = 64;
 const BASE_REC_BYTES = 24;
-const FACTION_REC_BYTES = 192;
+/** Faction record, 256 B (was 192): 192..223 policy, 224 u32 leader uid, 228 u8 approval. */
+const FACTION_REC_BYTES = 256;
 
 export interface KernelViews {
   tile: Uint8Array; elevation: Uint8Array; lootFood: Uint8Array; lootWater: Uint8Array; lootGear: Uint8Array;
@@ -47,6 +87,39 @@ export interface KernelViews {
   agGroup: Uint16Array; agSocial: Uint8Array; agInfection: Uint8Array;
   facActive: Uint8Array; facFounded: Uint32Array; facX: Uint16Array; facY: Uint16Array; facPop: Uint16Array;
   baseKind: Uint8Array; baseOwner: Int32Array;
+  scent: Uint8Array;
+  agHp: Uint8Array; agHunger: Uint8Array; agThirst: Uint8Array; agEnergy: Uint8Array;
+  agInvFood: Uint8Array; agInvWater: Uint8Array; agInvGear: Uint8Array; agInvMeds: Uint8Array; agInvMats: Uint8Array;
+  agState: Uint8Array; agPersonality: Uint16Array; agAge: Uint16Array;
+  agTargetX: Uint16Array; agTargetY: Uint16Array; agVx: Float32Array; agVy: Float32Array;
+  agPdMem: Uint8Array; agMissionFac: Uint8Array;
+  facFood: Float32Array; facWater: Float32Array; facMats: Float32Array;
+  // GnomeZ 3
+  /** 0 kernel, 1 near tier, 2 player. */
+  ctrl: Uint8Array;
+  /** 0 gnome, 1 goblin. */
+  folk: Uint8Array;
+  standing: Uint8Array;
+  /** 0 member .. 4 leader. */
+  rank: Uint8Array;
+  /** Sourdraught freeze left, 8-tick units. */
+  serum: Uint8Array;
+  /** 0 none, else order slot + 1. */
+  order: Uint8Array;
+  /** Uid this agent is loyal to (0 = its faction). */
+  loyal: Uint32Array;
+  /** Citronella repel strength per window tile. */
+  repel: Uint8Array;
+  /** 32 policy records of 32 B (see the policy record layout in the roadmap). */
+  facPolicy: Uint8Array;
+  facLeader: Uint32Array;
+  facApproval: Uint8Array;
+  /** 64 order records of 16 B. */
+  orders: Uint8Array;
+  /** Per base slot: 0 not a site, else site def index + 1. */
+  baseSite: Uint8Array;
+  /** 16 site defs of 16 B. */
+  siteDef: Uint8Array;
 }
 
 export interface StreamKernel {
@@ -137,6 +210,42 @@ function buildViews(buf: ArrayBufferLike): KernelViews {
     facPop: new Uint16Array(buf, FAC_POP, MAX_FACTIONS),
     baseKind: new Uint8Array(buf, BASE_KIND, MAX_BASES),
     baseOwner: new Int32Array(buf, BASE_OWNER, MAX_BASES),
+    scent: new Uint8Array(buf, SCENT_HEAT, MAX_GRID_N),
+    agHp: new Uint8Array(buf, AG_HP, MAX_AGENTS),
+    agHunger: new Uint8Array(buf, AG_HUNGER, MAX_AGENTS),
+    agThirst: new Uint8Array(buf, AG_THIRST, MAX_AGENTS),
+    agEnergy: new Uint8Array(buf, AG_ENERGY, MAX_AGENTS),
+    agInvFood: new Uint8Array(buf, AG_INV_FOOD, MAX_AGENTS),
+    agInvWater: new Uint8Array(buf, AG_INV_WATER, MAX_AGENTS),
+    agInvGear: new Uint8Array(buf, AG_INV_GEAR, MAX_AGENTS),
+    agInvMeds: new Uint8Array(buf, AG_INV_MEDS, MAX_AGENTS),
+    agInvMats: new Uint8Array(buf, AG_INV_MATS, MAX_AGENTS),
+    agState: new Uint8Array(buf, AG_STATE, MAX_AGENTS),
+    agPersonality: new Uint16Array(buf, AG_PERSONALITY, MAX_AGENTS),
+    agAge: new Uint16Array(buf, AG_AGE, MAX_AGENTS),
+    agTargetX: new Uint16Array(buf, AG_TARGET_X, MAX_AGENTS),
+    agTargetY: new Uint16Array(buf, AG_TARGET_Y, MAX_AGENTS),
+    agVx: new Float32Array(buf, AG_VX, MAX_AGENTS),
+    agVy: new Float32Array(buf, AG_VY, MAX_AGENTS),
+    agPdMem: new Uint8Array(buf, AG_PD_MEM, MAX_AGENTS),
+    agMissionFac: new Uint8Array(buf, AG_MISSION_FAC, MAX_AGENTS),
+    facFood: new Float32Array(buf, FAC_FOOD, MAX_FACTIONS),
+    facWater: new Float32Array(buf, FAC_WATER, MAX_FACTIONS),
+    facMats: new Float32Array(buf, FAC_MATS, MAX_FACTIONS),
+    ctrl: new Uint8Array(buf, AG_CTRL, MAX_AGENTS),
+    folk: new Uint8Array(buf, AG_FOLK, MAX_AGENTS),
+    standing: new Uint8Array(buf, AG_STANDING, MAX_AGENTS),
+    rank: new Uint8Array(buf, AG_RANK, MAX_AGENTS),
+    serum: new Uint8Array(buf, AG_SERUM, MAX_AGENTS),
+    order: new Uint8Array(buf, AG_ORDER, MAX_AGENTS),
+    loyal: new Uint32Array(buf, AG_LOYAL, MAX_AGENTS),
+    repel: new Uint8Array(buf, REPEL, MAX_GRID_N),
+    facPolicy: new Uint8Array(buf, FAC_POLICY, MAX_FACTIONS * 32),
+    facLeader: new Uint32Array(buf, FAC_LEADER, MAX_FACTIONS),
+    facApproval: new Uint8Array(buf, FAC_APPROVAL, MAX_FACTIONS),
+    orders: new Uint8Array(buf, ORDERS, 64 * 16),
+    baseSite: new Uint8Array(buf, BASE_SITE, MAX_BASES),
+    siteDef: new Uint8Array(buf, SITE_DEF, 16 * 16),
   };
 }
 
@@ -207,7 +316,7 @@ export function createStreamKernel(ex: StreamExports): StreamKernel {
     },
 
     importAgents(recs, ox, oy) {
-      if (recs.length % AGENT_REC_BYTES !== 0) throw new Error('importAgents: length is not a multiple of 56');
+      if (recs.length % AGENT_REC_BYTES !== 0) throw new Error(`importAgents: length is not a multiple of ${AGENT_REC_BYTES}`);
       const imp = req(ex, 'importAgents');
       const { size } = staging();
       const per = Math.floor(size / AGENT_REC_BYTES);
@@ -253,7 +362,7 @@ export function createStreamKernel(ex: StreamExports): StreamKernel {
     },
 
     importFaction(rec, ox, oy) {
-      if (rec.length !== FACTION_REC_BYTES) throw new Error('importFaction: record must be 192 bytes');
+      if (rec.length !== FACTION_REC_BYTES) throw new Error(`importFaction: record must be ${FACTION_REC_BYTES} bytes`);
       const imp = req(ex, 'importFaction');
       const { bytes } = staging();
       bytes.set(rec, 0);

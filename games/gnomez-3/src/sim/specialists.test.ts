@@ -153,7 +153,7 @@ describe('specialists and research', () => {
     new Float32Array(b, ex.getFacResChemPtr(), MAX_FACTIONS)[FACTION] = 42.5;
     new Uint8Array(b, ex.getFacKnowPtr(), MAX_FACTIONS)[FACTION] = KNOW_CHEM;
     expect(ex.exportFaction(FACTION, 0, 0)).toBe(1);
-    const rec = new DataView(ex.memory.buffer, ex.getStagingPtr(), 192);
+    const rec = new DataView(ex.memory.buffer, ex.getStagingPtr(), 256);
     expect(rec.getFloat32(88, true)).toBeCloseTo(42.5, 5);
     expect(rec.getUint8(63)).toBe(KNOW_CHEM);
     const back = ex.importFaction(0, 0);

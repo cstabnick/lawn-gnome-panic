@@ -24,7 +24,7 @@ interface AgentKernel extends Kernel {
 const N = 1024;
 const MAX_AGENTS = 262144;
 const MAX_BASES = 512;
-const AGENT_REC = 56;
+const AGENT_REC = 64;
 const BASE_REC = 24;
 const KIND_DEAD = 0;
 const KIND_ANIMAL = 3;
@@ -98,7 +98,7 @@ interface AgentRec {
   missionFac: number;
 }
 
-// Decodes the 56-byte agent records of a copied staging batch (layout from the streaming contract).
+// Decodes the 64-byte agent records of a copied staging batch (layout from the streaming contract).
 function decodeAgents(c: Uint8Array): AgentRec[] {
   const out: AgentRec[] = [];
   for (let off = 0; off < c.length; off += AGENT_REC) {

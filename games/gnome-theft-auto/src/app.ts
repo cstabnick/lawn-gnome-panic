@@ -113,6 +113,7 @@ import { RACE_IDS } from './quests/races';
 import { SAVE_KEY as QUEST_SAVE_KEY } from './quests/quests';
 import { surfaceAt } from './terrain/surfaces';
 import * as terrain from './terrain/terrain';
+import { holdDead, holdMenu, holdMount, holdNoGun, holdScope, holdShooterSeat, holdStill, holdTaxi, holdWheel } from './app/inputHolds';
 import { createCulvert } from './app/rules/culvert';
 import { createSteamVent } from './app/rules/steamVent';
 import { createFraud } from './app/rules/fraud';
@@ -2177,39 +2178,37 @@ function frameBody(now: number): void {
   }
   // Dead: no controls; the camera pans slowly round the body instead.
   const inpBase = deathT > 0
-    ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false,
-        camYaw: dt * 0.5, camPitch: (0.75 - chase.pitch) * dt * 0.9 }
+    ? holdDead(rawInp, dt * 0.5, (0.75 - chase.pitch) * dt * 0.9)
     // Mid-sequence the gnome is busy getting in or out: no driving, no walking, no second enter.
     : mount
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false }
+      ? holdMount(rawInp)
     // S1 passenger seat shot: a quest NPC drives, the gnome rides in seat 1 and only aims (move keys / stick turn the aim) and fires.
     : shooterSeat
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, enterExit: false, switchGun: false, boost: false, horn: false, radio: false, banger: false,
-          camYaw: rawInp.camYaw - rawInp.moveX * dt * SEAT_AIM_RATE, camPitch: rawInp.camPitch + rawInp.moveY * dt * SEAT_AIM_RATE * 0.6 }
+      ? holdShooterSeat(rawInp, dt, SEAT_AIM_RATE)
     // In the Turfton Taxi: Mabel drives, the gnome sits (the camera still orbits).
     : taxi.riding()
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false, boost: false, horn: false, radio: false, banger: false }
+      ? holdTaxi(rawInp)
     // The Pay 'n' Glaze shop or the tuning garage is open: the controls are held (the camera still orbits by drag).
     // The birding scope is up: the gnome stands still, holds fire, and the look input steers the scope (birding.update).
     // Fishing: the rod is out, so the gnome (and the boat) hold still; the camera still turns to aim the cast (fishing.update).
     : fishing.active()
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, aim: false, reload: false, switchGun: false, enterExit: false, boost: false }
+      ? holdStill(rawInp)
     // Golf (golf/): the gnome stands over the ball; golf reads the raw input itself (aim, club, swing).
     // A pickup game at Drainpipe Court: court reads the raw input itself (move, shoot, pass, turbo, fake).
     : court.inputMode() === 'game'
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, aim: false, reload: false, switchGun: false, enterExit: false, boost: false }
+      ? holdStill(rawInp)
     // Shootaround (ball in hand) or riding a skateboard: fire and aim are the shot / flip and grab, never a gun.
     : court.inputMode() === 'shootaround' || skate.riding()
-      ? { ...rawInp, fire: false, aim: false, reload: false, switchGun: false }
+      ? holdNoGun(rawInp)
     : golf.addressing()
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, aim: false, reload: false, switchGun: false, enterExit: false, boost: false }
+      ? holdStill(rawInp)
     : birding.viewing()
-      ? { ...rawInp, moveX: 0, moveY: 0, jump: false, fire: false, aim: false, reload: false, switchGun: false, camYaw: 0, camPitch: 0 }
+      ? holdScope(rawInp)
     : garages.isOpen() || gunStore.isOpen() || modKit.isOpen() || hunting.isOpen() || birding.isOpen() || fishing.isOpen() || outskirts.isOpen() || lockup.isOpen() || phone.isOpen() || econOpen()
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, boost: false }
+      ? holdMenu(rawInp)
     // The weapon wheel is up: the mouse and sticks point at guns, so no firing, looking or entering (walking still works).
     : weaponWheel.isOpen()
-      ? { ...rawInp, fire: false, enterExit: false, reload: false, camYaw: 0, camPitch: 0, aim: false }
+      ? holdWheel(rawInp)
       : rawInp;
   // ?autopilot (demos, scripted checks): a racing driver takes the wheel at the Speedway (raceTrack/autopilot.ts).
   // ?questsim / the trainer's Quest sim tab: the quest bot's controls (questSim/input.ts; a no-op otherwise).

@@ -37,6 +37,55 @@ until they open one with `?profile=off`.
   batched every 10 s; the server rate-limits per address and keeps at most 500 per session. Needs a build with the
   platform service (`VITE_PLATFORM_URL`, `?platform=`, or localhost:8090).
 
+### Nested timing
+
+`timed()` calls nest. A `timed()` made inside another `timed()` (or directly inside an open `section()`) is a child
+of it. Name children `parent/child`. The parent keeps its inclusive total and also gets a `parent/self` entry: the
+time not spent in its children (no extra span):
+
+```ts
+timed('render', () => {
+  timed('render/shadow', () => shadowPass());      // 5 ms
+  timed('render/matrices', () => updateMatrices()); // 4 ms
+  // render is 15 ms in total; the frame reports render 15, render/shadow 5, render/matrices 4, render/self 6
+});
+```
+
+The `times` in a frame report are inclusive, so `render` already contains its children; read `render/self` to see
+what the parent does on its own.
+
+### Wrapping a library's methods
+
+`wrapTimed(obj, key, name)` replaces `obj[key]` with a wrapper that times each call under `name` while profiling (or
+live stats) is on. Off, the wrapper is one boolean check. It returns a function that restores the original. Use it
+to time three.js internals (the shadow pass, the matrix update) without editing the library:
+
+```ts
+import { wrapTimed } from '@lawn/profiler';
+const restore = wrapTimed(renderer, 'render', 'render'); // ...and name its children with a nested timed() if needed
+```
+
+A non-function key is a no-op (the returned restore does nothing).
+
+### GPU name
+
+`setGpuName('...')` stores the GPU name for the uploaded device info (`gpuName()` reads it back). The game reads the
+name from its own WebGL context (`WEBGL_debug_renderer_info`) and passes it in. The profiler never opens a second
+WebGL context for it: on phones a second context can evict the game's own. Until the game sets it, the name is `''`.
+
+### Reports as JSON (phones)
+
+Phones have no console, so `reportJson()` returns every kept report and sample as a JSON string (the same as
+`__lawnProfile.json()`). Put it on a button, or copy it from the console on a desktop. It is the way to get a phone's
+hitches into an issue.
+
+### Uploading from a phone on the LAN
+
+On a phone that opens the Vite dev server over the LAN (`http://<your-pc>:5173`), `localhost` is the phone, not your
+PC. In a dev build, when the build has no platform URL (`VITE_PLATFORM_URL` or `?platform=`), `upload` falls back to
+`http://<host>:8090/api` (the platform service on the dev machine). A configured platform URL always wins. The fallback
+is off outside dev and on `localhost` / `127.0.0.1`.
+
 ## Adding it to a game
 
 Nothing is required: a game that never imports this package is unaffected. To profile one:

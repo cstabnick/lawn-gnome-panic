@@ -155,6 +155,56 @@ describe('Profiler', () => {
   });
 });
 
+describe('nested timing', () => {
+  it('a timed() inside a timed() gets a parent/self entry with the time outside its children', () => {
+    const c = clock();
+    const p = new Profiler({ on: true, thresholdMs: 10, now: c.now, log: false });
+    p.beginFrame();
+    p.timed('render', () => {
+      c.advance(3);
+      p.timed('render/shadow', () => c.advance(5));
+      c.advance(2);
+      p.timed('render/matrices', () => c.advance(4));
+      c.advance(1);
+    });
+    p.endFrame();
+    expect(p.reports).toHaveLength(1);
+    const parts = new Map(p.reports[0].parts);
+    expect(parts.get('render')).toBe(15); // inclusive: children included
+    expect(parts.get('render/shadow')).toBe(5);
+    expect(parts.get('render/matrices')).toBe(4);
+    expect(parts.get('render/self')).toBe(6); // 15 - (5 + 4)
+    expect(p.reports[0].spans.map((s) => s.name)).toEqual(['render/shadow', 'render/matrices', 'render']);
+  });
+
+  it('children inside an open section give section/self when the section closes', () => {
+    const c = clock();
+    const p = new Profiler({ on: true, thresholdMs: 10, now: c.now, log: false });
+    p.beginFrame();
+    p.section('render');
+    c.advance(2);
+    p.timed('render/shadow', () => c.advance(5));
+    p.timed('render/matrices', () => c.advance(4));
+    c.advance(1);
+    p.endFrame();
+    const parts = new Map(p.reports[0].parts);
+    expect(parts.get('render')).toBe(12);
+    expect(parts.get('render/self')).toBe(3); // 12 - (5 + 4)
+    expect(parts.get('render/shadow')).toBe(5);
+  });
+
+  it('a timed() with no children produces no /self entry', () => {
+    const c = clock();
+    const p = new Profiler({ on: true, thresholdMs: 10, now: c.now, log: false });
+    p.beginFrame();
+    p.timed('work', () => c.advance(20));
+    p.endFrame();
+    expect(p.reports[0].parts).toEqual([['work', 20]]);
+    expect(p.reports[0].spans).toEqual([{ name: 'work', start: 0, ms: 20 }]);
+    expect(p.reports[0].parts.some(([n]) => n.endsWith('/self'))).toBe(false);
+  });
+});
+
 describe('config', () => {
   it('is off with no flag and nothing kept', () => {
     expect(readProfileConfig('', memStorage()).on).toBe(false);

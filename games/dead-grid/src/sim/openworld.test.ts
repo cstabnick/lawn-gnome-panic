@@ -91,7 +91,7 @@ describe('open world: loading a region', () => {
     }
     let max = 0;
     for (let i = 0; i < n; i++) if (sim.tileType[i] > max) max = sim.tileType[i];
-    expect(max).toBeLessThanOrEqual(17);
+    expect(max).toBeLessThanOrEqual(18); // 18 = BRIDGE (open world)
   });
 
   it('runs 1500 ticks in the open world with valid tiles and agents', async () => {
@@ -105,7 +105,7 @@ describe('open world: loading a region', () => {
 
     let maxTile = 0;
     for (let i = 0; i < 2048 * 2048; i++) if (sim.tileType[i] > maxTile) maxTile = sim.tileType[i];
-    expect(maxTile).toBeLessThanOrEqual(17);
+    expect(maxTile).toBeLessThanOrEqual(18); // 18 = BRIDGE (open world)
     expect(countWater(sim.tileType)).toBe(waterBefore);
 
     for (let i = 0; i < stats.activeAgents; i++) {

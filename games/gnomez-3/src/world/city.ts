@@ -7,6 +7,10 @@ import type { CityLayout, Lot, MacroWorld, RoadClass, RoadEdge, SettlementKind, 
 const BLOCK_MAX: Record<SettlementKind, number> = { hamlet: 24, town: 32, city: 40, military: 44, industrial: 44 };
 const MIN_LOT = 10;
 const CLEARANCE = 4; // tiles between a block edge and its lots (street clearance)
+// Hamlets (and towns under 40 tiles) are only 16-39 tiles in radius: with the full clearance and lot size most of them (70 of 128 in a 16-region world)
+// got no lot at all, so the nearest settlement had no buildings or search spots. Smaller lots and clearance for them.
+const HAMLET_MIN_LOT = 7;
+const HAMLET_CLEARANCE = 3;
 
 /** Rectangle with inclusive start and exclusive end (x1, y1 exclusive). */
 interface Rect { x0: number; y0: number; x1: number; y1: number }
@@ -77,27 +81,31 @@ export function layoutCity(w: MacroWorld, nodeId: number): CityLayout {
 
   // 3. Lots: shrink each block by the clearance, cut along the long side.
   const pending: PendingLot[] = [];
+  const small = n.kind === 'hamlet' || r < 40;
+  const MIN = small ? HAMLET_MIN_LOT : MIN_LOT;
+  const CLR = small ? HAMLET_CLEARANCE : CLEARANCE;
+  const [lotLo, lotHi] = small ? [8, 14] : [14, 26];
   for (const b of kept) {
-    const ax0 = b.x0 + CLEARANCE;
-    const ay0 = b.y0 + CLEARANCE;
-    const ax1 = b.x1 - CLEARANCE;
-    const ay1 = b.y1 - CLEARANCE;
+    const ax0 = b.x0 + CLR;
+    const ay0 = b.y0 + CLR;
+    const ax1 = b.x1 - CLR;
+    const ay1 = b.y1 - CLR;
     const aw = ax1 - ax0;
     const ah = ay1 - ay0;
-    if (aw < MIN_LOT || ah < MIN_LOT) continue;
+    if (aw < MIN || ah < MIN) continue;
     if (aw >= ah) {
       let cur = ax0;
-      while (ax1 - cur >= MIN_LOT) {
+      while (ax1 - cur >= MIN) {
         const rem = ax1 - cur;
-        const lw = Math.min(Math.round(rng.range(14, 26)), rem);
+        const lw = Math.min(Math.round(rng.range(lotLo, lotHi)), rem);
         pending.push({ x: cur, y: ay0, w: lw, h: ah, block: b });
         cur += lw;
       }
     } else {
       let cur = ay0;
-      while (ay1 - cur >= MIN_LOT) {
+      while (ay1 - cur >= MIN) {
         const rem = ay1 - cur;
-        const lh = Math.min(Math.round(rng.range(14, 26)), rem);
+        const lh = Math.min(Math.round(rng.range(lotLo, lotHi)), rem);
         pending.push({ x: ax0, y: cur, w: aw, h: lh, block: b });
         cur += lh;
       }
@@ -128,6 +136,21 @@ export function layoutCity(w: MacroWorld, nodeId: number): CityLayout {
     }
     return true;
   };
+
+  // Fallback: a settlement is never empty. When streets and arterials ate every lot, put one MIN-sized lot on the clear spot nearest the centre.
+  if (pending.every((p) => !clear(p))) {
+    let best: PendingLot | null = null;
+    let bd = Infinity;
+    for (let y = sq.y0; y + MIN <= sq.y1; y++) {
+      for (let x = sq.x0; x + MIN <= sq.x1; x++) {
+        const d = (x + MIN / 2 - cx) * (x + MIN / 2 - cx) + (y + MIN / 2 - cy) * (y + MIN / 2 - cy);
+        if (d >= bd || d > r * r) continue;
+        const cand: PendingLot = { x, y, w: MIN, h: MIN, block: { x0: x - 1, y0: y - 1, x1: x + MIN + 1, y1: y + MIN + 1 } };
+        if (clear(cand)) { best = cand; bd = d; }
+      }
+    }
+    if (best) pending.push(best);
+  }
 
   // 4-6. Zone, door, id and seed.
   const lots: Lot[] = [];

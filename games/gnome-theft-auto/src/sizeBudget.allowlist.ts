@@ -12,7 +12,6 @@ export const SIZE_ALLOWLIST: Readonly<Record<string, number>> = {
   'vehicle/vehicles.ts': 442,
   'engine/atmosphere.ts': 997,
   'minigames/gta-getaway.ts': 965,
-  'police/police.ts': 931,
   'types.ts': 907,
   'workplaces/firefighter/runtime.ts': 866,
   'npc/npcs.ts': 861,

@@ -29,13 +29,13 @@ interface Key {
 
 // Keyframes over the day. Hour 24 wraps to hour 0 (added in keyAt).
 const KEYS: Key[] = [
-  { h: 0, bg: 0x05081a, fog: 0x14203a, sunC: 0x8fa6d6, sunI: 0, ambSky: 0x2a3a6a, ambGround: 0x141a24, ambI: 0.22, stars: 1 },
-  { h: 5, bg: 0x0c1430, fog: 0x2a3350, sunC: 0xffb07a, sunI: 0, ambSky: 0x3a4a78, ambGround: 0x1a2028, ambI: 0.26, stars: 0.8 },
+  { h: 0, bg: 0x1c2c62, fog: 0x34487c, sunC: 0x8fa6d6, sunI: 0, ambSky: 0x6a82c8, ambGround: 0x2c3448, ambI: 0.42, stars: 1 },
+  { h: 5, bg: 0x1a2858, fog: 0x4a5a86, sunC: 0xffb07a, sunI: 0, ambSky: 0x6a7ab0, ambGround: 0x2c3040, ambI: 0.4, stars: 0.8 },
   { h: 7, bg: 0x4a6fa0, fog: 0xf2a57a, sunC: 0xffa066, sunI: 0.9, ambSky: 0x8a9ac0, ambGround: 0x3a3830, ambI: 0.5, stars: 0 },
   { h: 12, bg: 0x3f7fc0, fog: 0xc8dcea, sunC: 0xfff6e6, sunI: 1.6, ambSky: 0xb8d4ea, ambGround: 0x4a5a3a, ambI: 0.7, stars: 0 },
   { h: 17, bg: 0x4a72a8, fog: 0xf0c08a, sunC: 0xffc27a, sunI: 1.1, ambSky: 0xc0b0a0, ambGround: 0x44402e, ambI: 0.55, stars: 0 },
   { h: 19, bg: 0x1e2a50, fog: 0xe07a5a, sunC: 0xff8a5a, sunI: 0.3, ambSky: 0x6a5a7a, ambGround: 0x2a2428, ambI: 0.3, stars: 0.2 },
-  { h: 21, bg: 0x0a0f24, fog: 0x27305a, sunC: 0x8fa6d6, sunI: 0, ambSky: 0x2a3a6a, ambGround: 0x141a24, ambI: 0.25, stars: 0.9 },
+  { h: 21, bg: 0x1c2c62, fog: 0x34487c, sunC: 0x8fa6d6, sunI: 0, ambSky: 0x6a82c8, ambGround: 0x2c3448, ambI: 0.42, stars: 0.9 },
 ];
 
 const FOG_GREY = 0xb8bec4;
@@ -45,6 +45,11 @@ const MOON_MAX = 0.25;
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
+}
+
+/** Sum of the three 8-bit channels: a cheap brightness order for the night clamp. */
+function brightness(hex: number): number {
+  return ((hex >> 16) & 255) + ((hex >> 8) & 255) + (hex & 255);
 }
 
 function mixHex(a: number, b: number, t: number): number {
@@ -88,7 +93,9 @@ export function sunDirection(hour: number, season: number): Vec3 {
   return { x: x / len, y: y / len, z: z / len };
 }
 
-export function skyState(hour: number, weather: SkyWeather, season: number): SkyState {
+/** `fog01` (0..1) is the thickness of the fog or mist in effect; it pulls the clear and rain fog in. */
+export function skyState(hour: number, weather: SkyWeather, season: number, fog01 = 0): SkyState {
+  const fog = clamp(fog01, 0, 1);
   const k = keyAt(hour);
   const sunDir = sunDirection(hour, season);
   const moonDir: Vec3 = { x: -sunDir.x, y: -sunDir.y, z: -sunDir.z };
@@ -98,7 +105,8 @@ export function skyState(hour: number, weather: SkyWeather, season: number): Sky
   let background = k.bg;
   let fogColor = k.fog;
   let fogNear = 180;
-  let fogFar = 560;
+  // Clear: 380 m at night, 560 m in full day.
+  let fogFar = 380 + 180 * clamp(sunDir.y * 3, 0, 1);
   let sunMul = 1;
   let ambMul = 1;
   let starMul = 1;
@@ -111,12 +119,18 @@ export function skyState(hour: number, weather: SkyWeather, season: number): Sky
     fogNear = 5;
     fogFar = 90 + 50 * day;
     sunMul = 0.6; ambMul = 0.9; starMul = 0.2;
+    // At night the background may not be brighter than the fog it sits behind.
+    if (sunDir.y <= 0 && brightness(background) > brightness(fogColor)) background = fogColor;
   } else if (weather === 'rain') {
     fogColor = mixHex(fogColor, RAIN_GREY, 0.45);
     background = mixHex(background, RAIN_GREY, 0.45);
     fogNear = 60;
     fogFar = 260;
     sunMul = 0.55; ambMul = 0.8; starMul = 0.25;
+  }
+  if (weather !== 'fog') {
+    fogFar *= 1 - 0.45 * fog;
+    fogNear *= 1 - 0.5 * fog;
   }
 
   return {

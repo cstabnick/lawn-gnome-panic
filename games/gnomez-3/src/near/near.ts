@@ -148,6 +148,36 @@ function nearestPlayer(players: PlayerState[], x: number, z: number): Nearest {
   return NP;
 }
 
+const REPEL_SPEED = 1.4;
+
+function tileRepel(rp: Uint8Array, tx: number, ty: number): number {
+  return tx < 0 || ty < 0 || tx > 2047 || ty > 2047 ? 0 : rp[ty * 2048 + tx];
+}
+/** Citronella strength at a scene-metre position. */
+function repelAt(rp: Uint8Array, x: number, z: number): number {
+  return tileRepel(rp, Math.floor(x / TILE_M), Math.floor(z / TILE_M));
+}
+
+/** A Hatless's normal wish: go to the nearest player it hears, else its kernel target, else shamble about. */
+function zombieWant(nr: Near, state: number, tx: number, tz: number, players: PlayerState[], w: Want): void {
+  const x = nr.x, z = nr.z;
+  let best: PlayerState | null = null;
+  let bd2 = Infinity;
+  for (const p of players) {
+    const r = playerNoiseRadius(p);
+    const dx = p.pos.x - x, dz = p.pos.z - z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 <= r * r && d2 < bd2) { best = p; bd2 = d2; }
+  }
+  if (best) {
+    if (bd2 <= HEAR_STOP * HEAR_STOP) { w.x = 0; w.z = 0; return; }
+    toward(nr, best.pos.x, best.pos.z, Math.sqrt(bd2) < 14 ? 2.2 : 1.1, w);
+    return;
+  }
+  if ((state === ST.SHAMBLE || state === ST.CHASE) && Math.hypot(tx - x, tz - z) > 2) toward(nr, tx, tz, 0.9, w);
+  else wander(nr, 0.5, w);
+}
+
 /** Desired velocity and acceleration limit for one promoted agent. */
 function desire(nr: Near, views: KernelViews, players: PlayerState[], hatless: Near[], w: Want): void {
   const s = nr.slot;
@@ -157,21 +187,21 @@ function desire(nr: Near, views: KernelViews, players: PlayerState[], hatless: N
   w.accel = kind === KIND_ANIMAL ? 7 : 4;
 
   if (kind === KIND_ZOMBIE) {
-    let best: PlayerState | null = null;
-    let bd2 = Infinity;
-    for (const p of players) {
-      const r = playerNoiseRadius(p);
-      const dx = p.pos.x - x, dz = p.pos.z - z;
-      const d2 = dx * dx + dz * dz;
-      if (d2 <= r * r && d2 < bd2) { best = p; bd2 = d2; }
+    zombieWant(nr, state, tx, tz, players, w);
+    const rp = views.repel;
+    if (rp && (repelAt(rp, x, z) > 0 || repelAt(rp, x + w.x * 0.8, z + w.z * 0.8) > 0)) {
+      // Citronella: back away from the field, ignore noise and targets this frame.
+      const ptx = Math.floor(x / TILE_M), pty = Math.floor(z / TILE_M);
+      const gx = tileRepel(rp, ptx + 2, pty) - tileRepel(rp, ptx - 2, pty);
+      const gz = tileRepel(rp, ptx, pty + 2) - tileRepel(rp, ptx, pty - 2);
+      let dx = -gx, dz = -gz;
+      if (dx === 0 && dz === 0) {
+        dx = -(w.x !== 0 || w.z !== 0 ? w.x : nr.vx);
+        dz = -(w.x !== 0 || w.z !== 0 ? w.z : nr.vz);
+      }
+      const d = Math.hypot(dx, dz);
+      if (d > 1e-6) { w.x = (dx / d) * REPEL_SPEED; w.z = (dz / d) * REPEL_SPEED; } else { w.x = 0; w.z = 0; }
     }
-    if (best) {
-      if (bd2 <= HEAR_STOP * HEAR_STOP) { w.x = 0; w.z = 0; return; }
-      toward(nr, best.pos.x, best.pos.z, Math.sqrt(bd2) < 14 ? 2.2 : 1.1, w);
-      return;
-    }
-    if ((state === ST.SHAMBLE || state === ST.CHASE) && Math.hypot(tx - x, tz - z) > 2) toward(nr, tx, tz, 0.9, w);
-    else wander(nr, 0.5, w);
     return;
   }
 
@@ -394,8 +424,13 @@ export function createNearTier(): {
         }
         if (!found) { nr.vx = 0; nr.vz = 0; }
       }
+      const ox = nr.x, oz = nr.z;
       nr.x += nr.vx * STEP;
       nr.z += nr.vz * STEP;
+      const rp = views.repel;
+      if (rp && views.agKind[nr.slot] === KIND_ZOMBIE && repelAt(rp, nr.x, nr.z) > repelAt(rp, ox, oz)) {
+        nr.x = ox; nr.z = oz; nr.vx = 0; nr.vz = 0; // never deeper into the field than it started
+      }
       if (Math.hypot(nr.vx, nr.vz) > 0.15) nr.yaw = Math.atan2(nr.vx, nr.vz);
     }
 

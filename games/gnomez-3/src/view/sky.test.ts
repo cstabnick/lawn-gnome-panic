@@ -50,6 +50,56 @@ describe('skyState', () => {
   });
 });
 
+describe('night and fog', () => {
+  it('midnight is lit: ambient at least 0.45 and a moon in clear weather', () => {
+    const night = skyState(0, 'clear', 1);
+    expect(night.ambientIntensity).toBeGreaterThanOrEqual(0.45);
+    expect(night.moonIntensity).toBeGreaterThan(0);
+  });
+
+  it('midnight fog and background are dark blue-grey, not near-black', () => {
+    const { fogColor, background } = skyState(0, 'clear', 1);
+    for (const c of [fogColor, background]) {
+      const r = (c >> 16) & 255;
+      const g = (c >> 8) & 255;
+      const b = c & 255;
+      expect(r).toBeGreaterThanOrEqual(0x10);
+      expect(g).toBeGreaterThanOrEqual(0x10);
+      expect(b).toBeGreaterThan(r);
+      expect(b).toBeGreaterThan(g);
+    }
+    const fc = skyState(0, 'clear', 1).fogColor;
+    expect((fc >> 16) & 255).toBeGreaterThanOrEqual(0x18);
+    expect((fc >> 8) & 255).toBeGreaterThanOrEqual(0x18);
+    expect(fc & 255).toBeGreaterThanOrEqual(0x18);
+  });
+
+  it('clear night fog is nearer than clear noon fog', () => {
+    expect(skyState(0, 'clear', 1).fogFar).toBeLessThan(skyState(12, 'clear', 1).fogFar);
+  });
+
+  it('fog01 = 1 shortens the clear fog distance', () => {
+    expect(skyState(12, 'clear', 1, 1).fogFar).toBeLessThan(skyState(12, 'clear', 1, 0).fogFar);
+    expect(skyState(12, 'clear', 1, 1).fogNear).toBeLessThan(skyState(12, 'clear', 1, 0).fogNear);
+  });
+
+  it('fog weather keeps its near 5 and far at most 140 whatever fog01 is', () => {
+    for (const f of [0, 0.5, 1]) {
+      const s = skyState(3, 'fog', 1, f);
+      expect(s.fogNear).toBe(5);
+      expect(s.fogFar).toBeLessThanOrEqual(140);
+    }
+  });
+
+  it('fog weather at night never has a background brighter than its fog', () => {
+    for (const h of [22, 0, 2, 4]) {
+      const s = skyState(h, 'fog', 1);
+      const sum = (c: number): number => ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255);
+      expect(sum(s.background)).toBeLessThanOrEqual(sum(s.fogColor));
+    }
+  });
+});
+
 describe('createSky', () => {
   it('leaves exactly one DirectionalLight and one HemisphereLight after repeated updates', () => {
     const scene = new THREE.Scene();

@@ -11,7 +11,7 @@ const SUN_LIGHT_DIST = 400;   // only a direction matters for a directional ligh
 const STAR_COUNT = 600;
 
 export function createSky(scene: THREE.Scene, renderer: THREE.WebGLRenderer): {
-  update(clock: WorldClock, weather: SkyWeather): void;
+  update(clock: WorldClock, weather: SkyWeather, fog01?: number): void;
 } {
   // One-time renderer setup: filmic tone mapping, only if the game has none yet.
   if (renderer && renderer.toneMapping === THREE.NoToneMapping) {
@@ -109,9 +109,12 @@ export function createSky(scene: THREE.Scene, renderer: THREE.WebGLRenderer): {
 
   function apply(st: SkyState): void {
     // Lights.
-    sun.position.set(st.sunDir.x * SUN_LIGHT_DIST, st.sunDir.y * SUN_LIGHT_DIST, st.sunDir.z * SUN_LIGHT_DIST);
-    sun.color.setHex(st.sunColor);
-    sun.intensity = st.sunIntensity;
+    // At night the one directional light is the moon, so shapes and the player read as blue-lit.
+    const moonLit = st.sunIntensity < 0.05 && st.moonIntensity > 0;
+    const ld = moonLit ? st.moonDir : st.sunDir;
+    sun.position.set(ld.x * SUN_LIGHT_DIST, ld.y * SUN_LIGHT_DIST, ld.z * SUN_LIGHT_DIST);
+    sun.color.setHex(moonLit ? 0xa8bce8 : st.sunColor);
+    sun.intensity = moonLit ? st.moonIntensity * 3 : st.sunIntensity;
     sun.updateMatrixWorld();
     hemi.color.setHex(st.ambientSky);
     hemi.groundColor.setHex(st.ambientGround);
@@ -144,8 +147,8 @@ export function createSky(scene: THREE.Scene, renderer: THREE.WebGLRenderer): {
   }
 
   return {
-    update(clock: WorldClock, weather: SkyWeather): void {
-      cur = skyState(clock.hour, weather, clock.season);
+    update(clock: WorldClock, weather: SkyWeather, fog01 = 0): void {
+      cur = skyState(clock.hour, weather, clock.season, fog01);
       apply(cur);
     },
   };

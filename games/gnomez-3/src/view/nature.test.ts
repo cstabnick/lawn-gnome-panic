@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import type { KernelViews } from '../sim/kernelStream';
 import { T } from '../world/tiles';
-import { createNature } from './nature';
+import { createNature, NATURE_FADE } from './nature';
 import { scatterCell, bandSig, WINDOW_TILES } from './natureScatter';
 
 function viewsWith(fill: (tile: Uint8Array) => void): KernelViews {
@@ -32,6 +32,12 @@ function totalInstances(scene: THREE.Scene): number {
 function runUpdates(nature: ReturnType<typeof createNature>, views: KernelViews, times: number): void {
   for (let i = 0; i < times; i++) nature.update(CENTER, views, 0, 0);
 }
+
+describe('nature near-camera fade', () => {
+  it('fades out between a near and a far distance', () => {
+    expect(NATURE_FADE.far).toBeGreaterThan(NATURE_FADE.near);
+  });
+});
 
 describe('nature view', () => {
   it('a forest block yields instanced trees after enough update() calls', () => {

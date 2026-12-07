@@ -199,6 +199,49 @@ describe('near tier behaviour', () => {
   });
 });
 
+describe('near tier citronella', () => {
+  const R_TILES = 6;
+  const CX = 100, CZ = 100; // field centre, scene metres
+  function scenario(withField: boolean) {
+    const v = makeViews(32) as KernelViews & { repel: Uint8Array };
+    v.repel = new Uint8Array(2048 * 2048);
+    if (withField) {
+      for (let ty = 0; ty < 2048; ty++) {
+        if (Math.abs(ty - CZ / 2) > R_TILES + 1) continue;
+        for (let tx = 0; tx < 2048; tx++) {
+          if (Math.abs(tx - CX / 2) > R_TILES + 1) continue;
+          if (Math.hypot(tx + 0.5 - CX / 2, ty + 0.5 - CZ / 2) <= R_TILES) v.repel[ty * 2048 + tx] = 255;
+        }
+      }
+    }
+    for (let i = 0; i < 8; i++) place(v, i, 6000 + i, KIND_ZOMBIE, CX + 20 + (i % 3), CZ + (i - 4) * 1.5, ST_SHAMBLE);
+    return v;
+  }
+  function minDist(v: KernelViews): number {
+    let m = Infinity;
+    for (let i = 0; i < 8; i++) m = Math.min(m, Math.hypot(v.agX[i] * 2 - CX, v.agY[i] * 2 - CZ));
+    return m;
+  }
+  it('Hatless stop at the rim of a repel field; without it they reach the player', () => {
+    const p = player(1, CX, CZ, 5.4, 'sprint'); // loud, so they come
+    const free: NearEnv = { boxes: [], tileBlocked: () => false };
+    const v = scenario(true);
+    const tier = createNearTier();
+    let snaps = tier.step(0, [p], v, 0, 0, free);
+    let worst = Infinity;
+    for (let i = 0; i < Math.round(60 / DT); i++) { tier.step(DT, [p], v, 0, 0, free); worst = Math.min(worst, minDist(v)); }
+    void snaps;
+    expect(worst).toBeGreaterThanOrEqual(R_TILES * 2 - 1.5);
+
+    const v2 = scenario(false);
+    const tier2 = createNearTier();
+    let best = Infinity;
+    tier2.step(0, [p], v2, 0, 0, free);
+    for (let i = 0; i < Math.round(60 / DT); i++) { tier2.step(DT, [p], v2, 0, 0, free); best = Math.min(best, minDist(v2)); }
+    expect(best).toBeLessThan(3);
+  });
+});
+
 describe('near tier bites', () => {
   const free = (onBite?: NearEnv['onBite']): NearEnv => ({ boxes: [], tileBlocked: () => false, onBite });
 

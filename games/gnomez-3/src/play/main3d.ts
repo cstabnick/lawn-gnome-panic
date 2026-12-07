@@ -23,7 +23,7 @@ import {
 } from '../game/spawn';
 import { T } from '../world/tiles';
 import { newPlayer, type AgentSnap, type PlayerState, type ShapePreset, type Vec3 } from '../game/types';
-import { createNearTier } from '../near/near';
+import { createNearTier, playerNoiseRadius } from '../near/near';
 import { createHud } from '../ui/hud3d';
 import { createInventoryPanel } from '../ui/inventoryPanel';
 import { createPrompts } from '../ui/prompts';
@@ -36,6 +36,12 @@ import { createBuildings } from '../view/buildings';
 import { createChaseCamera } from '../view/camera';
 import { createNature } from '../view/nature';
 import { createSky } from '../view/sky';
+import { createLights, lanternSpots } from '../view/lights';
+import { weatherAt } from '../view/weather';
+import { sunDirection } from '../view/skyCurves';
+import { createAudio } from '../audio';
+import { createDirector, scanHorde } from '../audio/director';
+import type { BiomeId } from '../audio/types';
 import { createTerrain } from '../view/terrainMesh';
 import { createSession, sessionOrigin, startScene } from './session';
 import { createSnapper } from './snaps';
@@ -70,6 +76,8 @@ export async function startPlay(): Promise<void> {
   const shapeParam = q.get('shape') as ShapePreset | null;
   const preset: ShapePreset = shapeParam && SHAPES.includes(shapeParam) ? shapeParam : 'fenced-basin';
   const speed = Math.max(0, Number(q.get('speed') ?? 1)) || 1;
+  const hourQ = q.get('hour') !== null && Number.isFinite(Number(q.get('hour'))) ? Number(q.get('hour')) : null;
+  const weatherQ = q.get('weather');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -110,6 +118,20 @@ export async function startPlay(): Promise<void> {
   const nature = createNature(scene, heightAt);
   const agents = createAgentsView(scene, heightAt);
   const sky = createSky(scene, renderer);
+  const lights = createLights(scene, heightAt);
+  const audio = createAudio({ seed });
+  const director = createDirector();
+  let audioAt = -Infinity;
+  let audioState = director.step({
+    horde: { nearestM: Infinity, within30: 0, within60: 0 }, hour: 12, weather: 'clear', fog01: 0, hp: 100, infection: 0, hunted: false,
+    biome: 'grass', region: '', traits: [], panelOpen: false, menu: true, fightRecent: false,
+  }, 0);
+  let fightUntil = 0;
+  let stepAcc = 0;
+  let lastHour = -1;
+  let lanternKey = '';
+  const lanternIds = new Set<string>();
+  const FIELD_BURN_TICKS = 255 * 8; // a fresh repel stamp decays by 1 every 8 kernel ticks
   let chaseCam = createChaseCamera(camera);
   const snapper = createSnapper(5);
   const near = createNearTier();
@@ -222,6 +244,15 @@ export async function startPlay(): Promise<void> {
       if (state !== 'alive') return;
       const before = readNeeds(sim.stream.views, player.uid).infection;
       const r = useItem(inv, item, useCtx());
+      if (r.ok) {
+        if (item === 'brazier' || item === 'candle') {
+          const wx = origin.x * 2 + player.pos.x, wz = origin.y * 2 + player.pos.z;
+          lights.add({ id: `${item}:${Math.round(wx)},${Math.round(wz)}`, kind: item, wx, wz, untilTick: nowTick() + FIELD_BURN_TICKS });
+          audio.event(item);
+        } else if (item === 'torch' || item === 'sourgrass') audio.event('torch');
+        else if (item === 'food') audio.event('eat');
+        else if (item === 'water') audio.event('drink');
+      }
       panel.setMessage(r.message);
       if (!panel.isOpen()) prompts.say(r.message);
       if (item === 'meds' && r.ok && before >= 1 && before < 180) ach.cured();
@@ -230,6 +261,7 @@ export async function startPlay(): Promise<void> {
     onDrink: () => {
       if (state !== 'alive') return;
       const msg = waterNear() ? drinkFromWater(sim.stream.views, player.uid).message : 'No water here.';
+      if (waterNear()) audio.event('drink');
       panel.setMessage(msg);
       prompts.say(msg);
     },
@@ -293,6 +325,7 @@ export async function startPlay(): Promise<void> {
     near.flush(views);
     lotsAt = -Infinity;
     state = 'alive';
+    audio.event('respawn');
     syncCarried();
     prompts.say(`You are ${cur.name}.`, 2500);
     return true;
@@ -338,6 +371,7 @@ export async function startPlay(): Promise<void> {
     // The kernel does not turn a hp 0 gnome into a corpse by itself (it healed ours back to life): do it here.
     if (slot >= 0 && views.agKind[slot] === 1) { views.agHp[slot] = 0; views.agKind[slot] = 0; }
     unbindPlayer(views, uid);
+    audio.event('death');
     state = 'dead';
     player.uid = -1;
     searching = false;
@@ -390,6 +424,7 @@ export async function startPlay(): Promise<void> {
         if (got < want) left = true;
       }
       cur.searched++;
+      audio.event('loot');
       prompts.say(parts.length ? `Found: ${parts.join(', ')}${left ? ' (bag full)' : ''}` : left ? 'Too heavy to carry more.' : 'Nothing here.');
       syncCarried();
     }
@@ -403,6 +438,8 @@ export async function startPlay(): Promise<void> {
       const weapon = count(inv, 'gear', ctx) > 0 ? 'tool' : 'fist';
       const r = fighter.swing(views, sim.stream.activeAgents, player, weapon, now / 1000);
       if (r) {
+        audio.event(r.hit ? 'hit' : 'swing');
+        if (r.hit) fightUntil = performance.now() + 6000;
         if (r.killed) {
           prompts.say(r.targetKind === 2 ? 'Put down' : 'Down', 1200);
           if (r.targetKind === 2) {
@@ -486,6 +523,7 @@ export async function startPlay(): Promise<void> {
         boxes: buildings.colliders(), tileBlocked, activeCount: sim.stream.activeAgents,
         onBite: (zUid, p) => {
           const r = applyBite(sim.stream.views, p.uid, zUid);
+          audio.event('bite'); fightUntil = performance.now() + 6000;
           prompts.bite();
           prompts.say(r.infected ? 'Bitten. The moss is in you.' : 'Ouch!', 1500);
         },
@@ -529,7 +567,51 @@ export async function startPlay(): Promise<void> {
       if (now - needsAt > 250 && player.uid >= 0) { needs = readNeeds(views, player.uid); needsAt = now; }
       hud.update(needs, session.clock(), camYaw);
     });
-    guard('sky', () => sky.update(session.clock(), 'clear'));
+    guard('sky', () => {
+      const clock0 = session.clock();
+      const clock = hourQ !== null ? { ...clock0, hour: hourQ } : clock0; // ?hour=N pins the time of day (tests)
+      const w = weatherQ === 'fog' ? { weather: 'fog' as const, fog01: 1 } : weatherAt(seed, clock);
+      sky.update(clock, w.weather, w.fog01);
+      const sd = sunDirection(clock.hour, clock.season);
+      const night01 = Math.min(1, Math.max(0, 1 - (sd.y + 0.1) * 4));
+      guard('lights', () => {
+        lights.setCarried(state === 'alive' && inv.torchLit > 0 ? { x: player.pos.x, y: player.pos.y + 1.1, z: player.pos.z } : null);
+        const key = origin.x + ',' + origin.y + ',' + lots.length;
+        if (key !== lanternKey) {
+          lanternKey = key;
+          const spots = lanternSpots(lots, origin.x, origin.y);
+          const keep = new Set(spots.map((sp) => sp.id));
+          for (const id of lanternIds) if (!keep.has(id)) { lights.remove(id); lanternIds.delete(id); }
+          for (const sp of spots) { lights.add(sp); lanternIds.add(sp.id); }
+        }
+        lights.update(dt, { night01, camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z }, originX: origin.x, originY: origin.y, tick: nowTick() });
+      });
+      guard('audio', () => {
+        if (clock.hour >= 20 && lastHour >= 0 && lastHour < 20) audio.event('dusk');
+        if (clock.hour >= 6 && clock.hour < 7 && lastHour >= 0 && lastHour < 6) audio.event('dawn');
+        lastHour = clock.hour;
+        if (state === 'alive' && player.speed > 1) {
+          stepAcc += player.speed * dt;
+          if (stepAcc > 1.8) { stepAcc = 0; audio.event('step', playerNoiseRadius(player)); }
+        }
+        if (now - audioAt > 250) {
+          audioAt = now;
+          const px = player.pos.x, pz = player.pos.z;
+          const horde = scanHorde(views, sim.stream.activeAgents, px, pz);
+          const tx = Math.floor(px / 2), ty = Math.floor(pz / 2);
+          const tile = tx >= 0 && ty >= 0 && tx < 2048 && ty < 2048 ? views.tile[ty * 2048 + tx] : T.GRASS;
+          const biome: BiomeId = tile === T.WATER || tile === T.BEACH ? 'water' : tile === T.SWAMP ? 'swamp' : tile === T.FOREST || tile === T.TREE ? 'forest'
+            : tile === T.HILL ? 'hills' : tile === T.MOUNTAIN ? 'mountain'
+            : tile === T.ROAD || tile === T.TOWN || tile === T.CITY || tile === T.STREET || tile === T.BUILDING || tile === T.INDUSTRIAL || tile === T.FARM ? 'town' : 'grass';
+          audioState = director.step({
+            horde, hour: clock.hour, weather: w.weather, fog01: w.fog01, hp: needs.hp, infection: needs.infection,
+            hunted: horde.nearestM < 12 && state === 'alive', biome, region: '', traits: [],
+            panelOpen: panel.isOpen(), menu: state !== 'alive', fightRecent: now < fightUntil,
+          }, 0.25);
+        }
+        audio.update(audioState, dt);
+      });
+    });
     guard('render', () => renderer.render(scene, camera));
 
     if (++frames === 1) {
@@ -579,6 +661,8 @@ export async function startPlay(): Promise<void> {
     removeEventListener('resize', resize);
     input.dispose();
     hud.dispose();
+    audio.dispose();
+    lights.dispose();
     panel.dispose();
     prompts.dispose();
     removeEventListener('keydown', onKeyDown);

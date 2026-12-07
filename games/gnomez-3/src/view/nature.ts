@@ -16,7 +16,38 @@ const SINK_M = 0.1;
 /** Target height (m) of a tree at scale 1.0; Placement.scale 0.8..1.4 gives about 7.6..13.3 m. */
 const TREE_NOMINAL_M = 9.5;
 
+/** Near-camera fade for trees and props: fully hidden inside `near` m, fully drawn beyond `far` m (dithered). */
+export const NATURE_FADE = { near: 1.5, far: 5.0 } as const;
+
 interface Cell { sig: number; group: THREE.Group }
+
+/**
+ * Adds a dithered discard on the view-space distance from the camera. Nature materials are shared through the
+ * prefab cache, so this only ever runs on a clone (see fadeMaterial), never on a shared material.
+ */
+function patchNatureFade(mat: THREE.Material): void {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vNatureView;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvNatureView = -mvPosition.xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vNatureView;')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  float camD = length(vNatureView);
+  float fadeK = smoothstep(${NATURE_FADE.near.toFixed(2)}, ${NATURE_FADE.far.toFixed(2)}, camD);
+  if (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) > fadeK) discard;`);
+  };
+  mat.customProgramCacheKey = () => 'nature-fade';
+  mat.needsUpdate = true;
+}
+
+/** A private copy of a prefab material with the near-camera fade. Freed with its cell. */
+function fadeMaterial(src: THREE.Material): THREE.Material {
+  const mat = src.clone();
+  mat.userData.natureFade = true;
+  patchNatureFade(mat);
+  return mat;
+}
 
 /** Nominal scale per prefab id, measured once from its bounding box (cached; the geometry is shared). */
 const nominalScale = new Map<string, number>();
@@ -48,13 +79,25 @@ function buildCellGroup(placements: readonly Placement[], heightAt: (x: number, 
   }
   const group = new THREE.Group();
   for (const [id, matrices] of byId) group.add(buildPrefabInstances(id, matrices));
+  // Fade copies, one per shared source material, so the prefab cache stays untouched.
+  const fades = new Map<THREE.Material, THREE.Material>();
+  group.traverse((o) => {
+    const inst = o as THREE.InstancedMesh;
+    if (!inst.isInstancedMesh || Array.isArray(inst.material)) return;
+    let fade = fades.get(inst.material);
+    if (!fade) { fade = fadeMaterial(inst.material); fades.set(inst.material, fade); }
+    inst.material = fade;
+  });
   return group;
 }
 
-/** Frees the per-instance buffers of a cell. The prefab's shared geometry and materials are never touched. */
+/** Frees the per-instance buffers of a cell and its fade material copies. The prefab's shared geometry and materials are never touched. */
 function disposeCell(group: THREE.Group): void {
   group.traverse((o) => {
-    if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
+    const inst = o as THREE.InstancedMesh;
+    if (!inst.isInstancedMesh) return;
+    inst.dispose();
+    if (!Array.isArray(inst.material) && inst.material.userData.natureFade) inst.material.dispose();
   });
 }
 

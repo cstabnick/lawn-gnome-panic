@@ -141,7 +141,7 @@ describe('Dead Grid 256K WASM simulation', () => {
       roadDecayRate: 2.0,
     });
     const initialRoads = decaySim.readStats().roadTiles;
-    decaySim.step(400);
+    decaySim.step(2880); // 400 old-clock ticks, x7.2 (road decay is gated)
     expect(decaySim.readStats().roadTiles).toBeLessThan(initialRoads);
 
     const repSim = await createSim(1337, {
@@ -155,7 +155,7 @@ describe('Dead Grid 256K WASM simulation', () => {
       roadBuildCost: 0.4,
       roadDecayRate: 0.1,
     });
-    repSim.step(500);
+    repSim.step(3600); // 500 old-clock ticks, x7.2
     const stats = repSim.readStats();
     expect(stats.territoryTiles).toBeGreaterThan(500);
     expect(stats.republics).toBeGreaterThan(0);

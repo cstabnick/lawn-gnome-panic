@@ -47,7 +47,7 @@ async function worldWithBorder(): Promise<{ ex: TerritoryKernel; a: number; b: n
     setLootTable(ex);
     ex.generateWorld(seed, GRID, 0);
     for (let t = 0; t < 10; t++) {
-      ex.stepTicks(300);
+      ex.stepTicks(2160);
       const pair = borderPair(ex);
       if (pair) return { ex, ...pair };
     }
@@ -81,7 +81,7 @@ describe('territory expansion (E1)', () => {
       setLootTable(ex);
       ex.generateWorld(seed, GRID, 0);
       for (let t = 0; t < 10 && !found; t++) {
-        ex.stepTicks(300);
+        ex.stepTicks(2160);
         const slot = Array.from(facActive(ex)).findIndex((v, f) => v !== 0 && facPop(ex)[f] > 0);
         if (slot >= 0) found = { ex, slot };
       }
@@ -92,7 +92,7 @@ describe('territory expansion (E1)', () => {
 
     const before = claimedBy(ex, slot);
     expect(before).toBeGreaterThan(0);
-    ex.stepTicks(200);
+    ex.stepTicks(1440);
     expect(facActive(ex)[slot]).toBe(1);
     expect(facPop(ex)[slot]).toBeGreaterThan(0);
     expect(claimedBy(ex, slot)).toBeGreaterThan(before);
@@ -112,7 +112,7 @@ describe('territory expansion (E1)', () => {
     new Uint8Array(ex.memory.buffer, ex.getFacWarTargetPtr(), MAX_FACTIONS)[stronger] = weaker;
 
     const before = claimedBy(ex, stronger);
-    ex.stepTicks(300);
+    ex.stepTicks(2160);
     expect(facActive(ex)[stronger]).toBe(1);
     expect(claimedBy(ex, stronger)).toBeGreaterThan(before);
   });

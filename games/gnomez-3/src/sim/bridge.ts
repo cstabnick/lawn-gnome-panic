@@ -1389,37 +1389,37 @@ export class DeadGridSim {
       const argB = this.eventsView[base + 3];
       const name = settlementName(argA, this.seed);
       let text = '';
-      if (type === 1) text = `Day ${Math.floor(tick / 200)}: ${name} society founded`;
-      else if (type === 2) text = `Day ${Math.floor(tick / 200)}: ${name} upgraded to ${TIER_NAMES[argB] ?? 'Outpost'}`;
-      else if (type === 3) text = `Day ${Math.floor(tick / 200)}: ${name} fell`;
-      else if (type === 4) text = `Day ${Math.floor(tick / 200)}: Horde breached ${name}'s wall`;
-      else if (type === 5) text = `Day ${Math.floor(tick / 200)}: ${name} launched a raid`;
-      else if (type === 6) text = `Day ${Math.floor(tick / 200)}: Survivors banded into Group #${argA}`;
-      else if (type === 7) text = `Day ${Math.floor(tick / 200)}: ${name} began highway to ${settlementName(argB, this.seed)}`;
-      else if (type === 8) text = `Day ${Math.floor(tick / 200)}: ${republicName(argA, this.seed)} founded!`;
-      else if (type === 9) text = `Day ${Math.floor(tick / 200)}: ${settlementName(argB, this.seed)} joined ${republicName(argA, this.seed)}`;
+      if (type === 1) text = `Day ${Math.floor(tick / 1440)}: ${name} society founded`;
+      else if (type === 2) text = `Day ${Math.floor(tick / 1440)}: ${name} upgraded to ${TIER_NAMES[argB] ?? 'Outpost'}`;
+      else if (type === 3) text = `Day ${Math.floor(tick / 1440)}: ${name} fell`;
+      else if (type === 4) text = `Day ${Math.floor(tick / 1440)}: Horde breached ${name}'s wall`;
+      else if (type === 5) text = `Day ${Math.floor(tick / 1440)}: ${name} launched a raid`;
+      else if (type === 6) text = `Day ${Math.floor(tick / 1440)}: Survivors banded into Group #${argA}`;
+      else if (type === 7) text = `Day ${Math.floor(tick / 1440)}: ${name} began highway to ${settlementName(argB, this.seed)}`;
+      else if (type === 8) text = `Day ${Math.floor(tick / 1440)}: ${republicName(argA, this.seed)} founded!`;
+      else if (type === 9) text = `Day ${Math.floor(tick / 1440)}: ${settlementName(argB, this.seed)} joined ${republicName(argA, this.seed)}`;
       else if (type === 10) {
         const dNames = ['Wildfire', 'Flash Flood', 'Earthquake', 'Plague', 'Drought'];
-        text = `Day ${Math.floor(tick / 200)}: ${dNames[argA] ?? 'Disaster'} struck!`;
+        text = `Day ${Math.floor(tick / 1440)}: ${dNames[argA] ?? 'Disaster'} struck!`;
       } else if (type === 11) {
-        text = `Day ${Math.floor(tick / 200)}: ${name} terraformed wetlands`;
+        text = `Day ${Math.floor(tick / 1440)}: ${name} terraformed wetlands`;
       } else if (type === 12) {
         const indNames = ['Water Purifier', 'Scrap Workshop', 'Field Clinic', 'Generator Mill', 'Watchtower', 'Radio Tower', 'Greenhouse'];
-        text = `Day ${Math.floor(tick / 200)}: ${name} built ${indNames[argB] ?? 'Industry'}`;
+        text = `Day ${Math.floor(tick / 1440)}: ${name} built ${indNames[argB] ?? 'Industry'}`;
       } else if (type === 13) {
-        text = `Day ${Math.floor(tick / 200)}: ${name} caravan reached ${settlementName(argB, this.seed)}`;
+        text = `Day ${Math.floor(tick / 1440)}: ${name} caravan reached ${settlementName(argB, this.seed)}`;
       } else if (type === 14) {
-        text = `Day ${Math.floor(tick / 200)}: Raiders ambushed ${name} caravan!`;
+        text = `Day ${Math.floor(tick / 1440)}: Raiders ambushed ${name} caravan!`;
       } else if (type === 15) {
-        text = `Day ${Math.floor(tick / 200)}: ${name} declared war on ${settlementName(argB, this.seed)}!`;
+        text = `Day ${Math.floor(tick / 1440)}: ${name} declared war on ${settlementName(argB, this.seed)}!`;
       } else if (type === 16) {
-        text = `Day ${Math.floor(tick / 200)}: ${name} sent allied troops to ${settlementName(argB, this.seed)}`;
+        text = `Day ${Math.floor(tick / 1440)}: ${name} sent allied troops to ${settlementName(argB, this.seed)}`;
       } else if (type === 17) {
         const bName = BASE_KIND_NAMES[argA] ?? 'Stash';
-        text = `Day ${Math.floor(tick / 200)}: Survivors established a ${bName}`;
+        text = `Day ${Math.floor(tick / 1440)}: Survivors established a ${bName}`;
       } else if (type === 18) {
-        if (argA === 2) text = `Day ${Math.floor(tick / 200)}: A child was born in ${settlementName(argB, this.seed)}`;
-        else text = `Day ${Math.floor(tick / 200)}: A child was born to survivors`;
+        if (argA === 2) text = `Day ${Math.floor(tick / 1440)}: A child was born in ${settlementName(argB, this.seed)}`;
+        else text = `Day ${Math.floor(tick / 1440)}: A child was born to survivors`;
       }
       if (text) out.push({ tick, type, argA, argB, text });
     }

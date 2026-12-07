@@ -18,6 +18,15 @@ with politics, split multiplayer windows, and Watch mode.
   6. The E8/E10/E11 module files are empty placeholders; `spawn.ts`, `chronicle.ts` (`LifeRecord`) and `audio` (`AudioState`) have provisional signatures.
   7. `window.__deadGrid` and the Dead Grid HUD title are unchanged in watch mode.
   8. `@lawn/gamepad` and `@types/three` were added to the package (and `package-lock.json` changed); `TILE_NAMES` was missing 'Bridge' and now has 'Bridge' and 'Fence'.
+- E2 done: all 9 issues landed (workers for the nine, two Sonnet agents fixed the fallout). build:wasm, build, check:wasm, smoke (play, watch) and all tests pass. Notes for the E3 orchestrator:
+  1. Clock: day 1440 ticks, 7-day seasons; per-day world rules are gated by randF()<RATE_SCALE (table above stepTicks in sim.ts). Movement, AI, encounters and combat stay per tick, so fights per day are about 7x Dead Grid: the early human crash is steeper (4000 start, about 190 humans on day 1, then recovery); retune in E12 if needed. bridge.ts event text now uses tick/1440. Old tests were rescaled (about 7.2x ticks); import golden agX changed.
+  2. New host exports on the wasm: setCtrl, setGoblinShare, factionFolk, siteOwner, siteWarWeight, deed, noteGift, noteSave, placeRepel, setSerum, setSiteDef, markSiteBase. ctrlOf is not exported.
+  3. Policy byte 11 (targetSite) must be written 255 (none) by the host: zeroed memory means site def 0. Stance 1 (defend) never declares war. Only scavenge, guard and trade work weights take effect (no build, farm, research, haul states in sim.ts).
+  4. AS runtime has no heap: never use new StaticArray in assembly; policy.ts and standing.ts use scratch at 0x5AE0C00 (order counts), 0x5AE0D00 (dwell clocks), 0x5AE0F00 (loyalty leaders), past the layout end and inside the 96 MiB.
+  5. Site owner: BASE_OWNER holds -(faction+2) for sites; siteOwner(b) returns the faction or -1. Daily bonus at tick%1440==0.
+  6. Politics API (src/politics/politics.ts): createPoliticsState, stepPolitics (runs when tick%60==0), callReckoning(views,state,faction,callerUid,tick), attemptCoup(views,state,faction,uid,tick), breakaway(views,state,faction,uid): number[]. Approval deaths and battle terms are 0 (no baseline in state). 8-day headless run (4000 humans, seed 1337): 127 successions, 417 appointments, no reckonings or coups (approval stayed high); goblin share 21%.
+  7. Streamer: refuses a shift if a ctrl!=0 agent would leave, visit restores ctrl by uid, emigrate re-imports ctrl agents; WindowStreamer.setVisitsEnabled(on). claimTerritory no longer walls street tiles.
+  8. Citronella: horde without brazier reaches a lure (0.12 tiles), with a radius-3 brazier stays beyond 3 tiles. Zombie sight is only about 4-8 tiles (spatial hash).
 
 ## For the orchestrating session
 

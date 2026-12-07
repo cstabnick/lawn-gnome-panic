@@ -103,4 +103,33 @@ describe('persistence: population in unloaded chunks', () => {
     const after = totalPopulation(env);
     expect(Math.abs(after - before) / before).toBeLessThanOrEqual(0.1);
   }, TIMEOUT);
+
+  it('a controlled agent (ctrl 2) survives a shift, a visit and the restore: same uid, folk, standing and serum, exactly once', async () => {
+    const env = await setup();
+    await settle(env, 0, CAM_Y);
+    const v = env.sim.stream.views;
+    let i = 0;
+    while (i < env.sim.stream.activeAgents && v.agKind[i] === 0) i++;
+    expect(i).toBeLessThan(env.sim.stream.activeAgents);
+    // Inside the window, away from the strip a shift east would evict (x < 1024).
+    v.agX[i] = 1200;
+    v.agY[i] = 1000;
+    const uid = v.agUid[i] >>> 0;
+    v.ctrl[i] = 2;
+    v.folk[i] = 1;
+    v.standing[i] = 3;
+    v.serum[i] = 5;
+    expect(await settle(env, 1600, CAM_Y)).toBe('shifted');
+    for (const [cx, cy] of [[2, 2], [3, 2], [2, 3], [3, 3]]) await env.source.request(cx, cy);
+    expect(await env.streamer.visit(2, 2)).toBe(true);
+    const k = env.sim.stream;
+    const found: number[] = [];
+    for (let j = 0; j < k.activeAgents; j++) if (k.views.agKind[j] !== 0 && (k.views.agUid[j] >>> 0) === uid) found.push(j);
+    expect(found).toHaveLength(1);
+    const f = found[0];
+    expect(k.views.ctrl[f]).toBe(2);
+    expect(k.views.folk[f]).toBe(1);
+    expect(k.views.standing[f]).toBe(3);
+    expect(k.views.serum[f]).toBe(5);
+  }, TIMEOUT);
 });

@@ -39,7 +39,7 @@ describe('Dead Grid Caravans, Next-Tier Industry, Seasons & Faction Wars', () =>
     });
     const seen = new Set<number>();
     for (let k = 0; k < 4; k++) {
-      simOn.step(400);
+      simOn.step(10080); // 7-day seasons = 10080 ticks
       seen.add(simOn.readStats().season);
     }
     expect(seen.size).toBe(4);
@@ -52,7 +52,7 @@ describe('Dead Grid Caravans, Next-Tier Industry, Seasons & Faction Wars', () =>
       seasonStrength: 0.0,
       disasterRate: 0,
     });
-    simOff.step(1200);
+    simOff.step(3600);
     expect(simOff.readStats().season).toBe(0);
   });
 

@@ -36,7 +36,7 @@ async function worldWithFaction(): Promise<{ ex: WorksKernel; slot: number }> {
     setLootTable(ex);
     ex.generateWorld(seed, 512, 0);
     for (let t = 0; t < 10; t++) {
-      ex.stepTicks(300);
+      ex.stepTicks(2160);
       const slot = new Uint8Array(ex.memory.buffer, ex.getFacActivePtr(), MAX_FACTIONS).indexOf(1);
       if (slot >= 0) return { ex, slot };
     }
@@ -71,7 +71,7 @@ describe('chemical and metal works', () => {
   it('a faction that knows chemistry with a chemical works makes gunpowder', async () => {
     const { ex, slot } = await worldWithFaction();
     setWorks(ex, slot, { level: 3, chem: 1, metal: 0, mats: 50, know: KNOW_CHEM });
-    ex.stepTicks(64);
+    ex.stepTicks(512);
     const gp = f32(ex, ex.getFacGunpowderPtr(), slot);
     expect(gp).toBeGreaterThanOrEqual(1);
     expect(gp).toBeLessThanOrEqual(200);
@@ -80,7 +80,7 @@ describe('chemical and metal works', () => {
   it('no works without known tech: a works with the process unknown makes nothing', async () => {
     const { ex, slot } = await worldWithFaction();
     // Research cannot run in a classic world, so the process stays unknown and the works stays idle.
-    for (let t = 0; t < 64; t++) {
+    for (let t = 0; t < 512; t++) {
       setWorks(ex, slot, { level: 1, chem: 1, metal: 0, mats: 50, know: 0 });
       const before = f32(ex, ex.getFacGunpowderPtr(), slot);
       ex.stepTicks(1);
@@ -91,14 +91,14 @@ describe('chemical and metal works', () => {
   it('a republic alone does not unlock the works', async () => {
     const { ex, slot } = await worldWithFaction();
     setWorks(ex, slot, { level: 1, chem: 1, metal: 0, mats: 50, republic: 0, know: 0 });
-    ex.stepTicks(64);
+    ex.stepTicks(512);
     expect(f32(ex, ex.getFacGunpowderPtr(), slot)).toBe(0);
   });
 
   it('a faction that knows metallurgy with a metal works makes ammo from gunpowder', async () => {
     const { ex, slot } = await worldWithFaction();
     setWorks(ex, slot, { level: 3, chem: 1, metal: 1, mats: 50, know: KNOW_CHEM | KNOW_METAL });
-    ex.stepTicks(128);
+    ex.stepTicks(1024);
     const ammo = f32(ex, ex.getFacAmmoPtr(), slot);
     expect(ammo).toBeGreaterThanOrEqual(1);
     expect(ammo).toBeLessThanOrEqual(200);
@@ -110,7 +110,7 @@ describe('chemical and metal works', () => {
     // The works step runs every 32 ticks and needs 20 materials on its tick: within 256 ticks it builds.
     setWorks(ex, slot, { level: 1, chem: 0, metal: 0, mats: 200, know: KNOW_CHEM });
     const chem = new Uint8Array(ex.memory.buffer, ex.getFacIndChemPtr(), MAX_FACTIONS);
-    for (let t = 0; t < 256 && chem[slot] === 0; t++) {
+    for (let t = 0; t < 1856 && chem[slot] === 0; t++) {
       new Float32Array(ex.memory.buffer, ex.getFacMatsPtr(), MAX_FACTIONS)[slot] = 200;
       ex.stepTicks(1);
     }

@@ -185,7 +185,10 @@ import { stepSites, siteWarWeight } from './sites';
 import { policyAllowsRecruit, policyWorkWeight, policyWarAllowed, orderTargetX, orderTargetY, stepOrders } from './policy';
 import { deed, stepLoyalty } from './standing';
 export { placeRepel, setSerum } from './citronella';
-export { setSiteDef, markSiteBase } from './sites';
+export { setSiteDef, markSiteBase, siteOwner, siteWarWeight } from './sites';
+export { setCtrl } from './control';
+export { setGoblinShare, factionFolk } from './folk';
+export { deed, noteGift, noteSave } from './standing';
 
 // Deed kinds (same values as standing.ts and DEED_* in src/game/types.ts)
 const DEED_GIVE: i32 = 1;
@@ -256,7 +259,11 @@ const BASE_SOLO_BASE: u8  = 2;
 const BASE_GROUP_BASE: u8 = 3;
 const BASE_KIND_SITE: u8  = 4; // GnomeZ 3: a key site; claimable, never destroyed, only changes owner (BASE_SITE plane = def)
 
-const CHILD_MATURITY_AGE: u16 = 250; // 1,000 ticks = 5 days (age increments every 4 ticks)
+// Clock: 1 tick = 1 real second, 1440 ticks per day. Rules written for Dead Grid's 200-tick day keep
+// their per-day rate by firing with probability RATE_SCALE on each eligible tick (see stepTicks table).
+const DAY_TICKS: i32 = 1440;
+const RATE_SCALE: f32 = 200.0 / 1440.0;
+const CHILD_MATURITY_AGE: u16 = 250; // 250 age = 5 days (age +1 on a gated 4-tick slot = 50 per day)
 
 // Agent states
 const STATE_ROAM: u8     = 0;
@@ -537,7 +544,7 @@ let uidNext: u32 = 1; // next agent uid (spawnAgent stores uidNext++ in AG_UID)
 }
 
 @inline function currentSeason(tick: i32): i32 {
-  return cfg(CFG_SEASONS) > 0.01 ? ((tick / 400) & 3) : 0;
+  return cfg(CFG_SEASONS) > 0.01 ? ((tick / (DAY_TICKS * 7)) & 3) : 0;
 }
 
 @inline function stat(idx: i32): i32 {
@@ -2088,7 +2095,7 @@ function rebuildSpatialHash(): void {
 }
 
 function updateScentAndLoot(tick: i32): void {
-  if ((tick & 3) == 0) {
+  if ((tick & 3) == 0 && randF() < RATE_SCALE) {
     for (let y = 1; y < gridH - 1; y++) {
       const row = y * gridW;
       for (let x = 1; x < gridW - 1; x++) {
@@ -2119,12 +2126,12 @@ function updateScentAndLoot(tick: i32): void {
     }
     const stride = 128;
     const phase = tick & 127;
-    const prob = <i32>(respawnRate * 40.0);
+    const prob: f32 = respawnRate * 40.0 * RATE_SCALE;
     for (let i = phase; i < gridN; i += stride) {
       const t = load<u8>(TILE_TYPE + <usize>i);
       const rMult = lootMult(t, 3);
       if (rMult <= 0.01) continue;
-      if (<i32>(randU32() & 255) >= <i32>(<f32>prob * rMult)) continue;
+      if (<f32>(randU32() & 255) >= prob * rMult) continue;
       if (t == TILE_FARM) {
         const curF = load<u8>(LOOT_FOOD + <usize>i);
         if (curF < 55) store<u8>(LOOT_FOOD + <usize>i, <u8>clampI(curF + <i32>(10.0 * lootMult(t, 0) * farmSeaMult), 0, 255));
@@ -2163,7 +2170,7 @@ function claimTerritory(facId: i32, cx: i32, cy: i32, radius: i32, buildWalls: b
       const t = load<u8>(TILE_TYPE + <usize>idx);
       if (t == TILE_WATER || t == TILE_MOUNTAIN) continue;
       store<u8>(FACTION_CLAIM + <usize>idx, <u8>(facId + 1));
-      if (buildWalls && d2 >= wallInner && t != TILE_ROAD && t != TILE_WALL) {
+      if (buildWalls && d2 >= wallInner && t != TILE_ROAD && t != TILE_STREET && t != TILE_WALL) {
         if (abs(dx) > 1 && abs(dy) > 1) {
           store<u8>(TILE_TYPE + <usize>idx, TILE_WALL);
         }
@@ -2790,24 +2797,24 @@ function stepHuman(i: i32, tick: i32): void {
   if (cd > 0) cd--;
 
   let age = load<u16>(AG_AGE + (u << 1));
-  if ((tick & 3) == 0 && age < 65530) {
+  if ((tick & 3) == 0 && age < 65530 && randF() < RATE_SCALE) {
     age += 1;
     store<u16>(AG_AGE + (u << 1), age);
     if (age == CHILD_MATURITY_AGE && hp < 90) hp = 90;
   }
   const isChild = age < CHILD_MATURITY_AGE;
-  if (((tick + i) & 15) == 0) {
+  if (((tick + i) & 15) == 0 && randF() < RATE_SCALE) {
     const bcd = load<u8>(AG_BIRTH_CD + u);
     if (bcd > 0) store<u8>(AG_BIRTH_CD + u, bcd - 1);
   }
-  if (((tick + i) & 31) == 0) {
+  if (((tick + i) & 31) == 0 && randF() < RATE_SCALE) {
     const ad = <i32>load<i8>(AG_ADAPT_TRUST + u);
     if (ad > 0) store<i8>(AG_ADAPT_TRUST + u, <i8>(ad - 1));
     else if (ad < 0) store<i8>(AG_ADAPT_TRUST + u, <i8>(ad + 1));
   }
 
   // Hunger & Thirst demands (with optional seasonal modifiers; children drain at ~0.5x rate)
-  if ((tick & 7) == (i & 7) && (!isChild || (tick & 8) == 0)) {
+  if ((tick & 7) == (i & 7) && (!isChild || (tick & 8) == 0) && randF() < RATE_SCALE) {
     const sea = currentSeason(tick);
     const seaStr = cfg(CFG_SEASONS);
     const hSea: f32 = (sea == 3 && seaStr > 0.01) ? 1.0 + 0.30 * seaStr : 1.0;
@@ -3029,7 +3036,7 @@ function stepHuman(i: i32, tick: i32): void {
   }
 
   // Scavenge abandoned stashes or raid others' stashes/bases
-  if (!isChild && ((tick + i) & 15) == 0) {
+  if (!isChild && ((tick + i) & 15) == 0 && randF() < RATE_SCALE) {
     const cIdx = (ty >> 2) * hashW + (tx >> 2);
     if (cIdx >= 0 && cIdx < hashN) {
       const cb = <i32>load<i16>(BASE_CELL + (<usize>cIdx << 1));
@@ -3395,7 +3402,7 @@ function stepHuman(i: i32, tick: i32): void {
     }
   } else if (soc == SOC_GROUP) {
     // Small group non-city base logic
-    if (homeBase < 0 && zCount == 0 && (tick + i) % 30 == 0 && (mats >= 1 || food >= 4) && isNonCityBaseTile(tx, ty)) {
+    if (homeBase < 0 && zCount == 0 && (tick + i) % 30 == 0 && randF() < RATE_SCALE && (mats >= 1 || food >= 4) && isNonCityBaseTile(tx, ty)) {
       const depF = food > 2 ? food - 2 : 0;
       const depW = water > 2 ? water - 2 : 0;
       const b = createBase(BASE_GROUP_BASE, tx, ty, <i32>grp, depF, depW, 0, mats);
@@ -3491,12 +3498,12 @@ function stepHuman(i: i32, tick: i32): void {
         state = STATE_SCAVENGE;
       }
     }
-    if ((tick + i) % 64 == 0 && zCount == 0 && curTile != TILE_CITY) {
+    if ((tick + i) % 64 == 0 && randF() < RATE_SCALE && zCount == 0 && curTile != TILE_CITY) {
       tryFoundSociety(i, tx, ty);
     }
   } else {
     // Solo survivor stashes & hideouts (non-city)
-    if (homeBase < 0 && zCount == 0 && (tick + i) % 40 == 0 && (food >= 4 || water >= 4 || gear >= 30) && isNonCityBaseTile(tx, ty)) {
+    if (homeBase < 0 && zCount == 0 && (tick + i) % 40 == 0 && randF() < RATE_SCALE && (food >= 4 || water >= 4 || gear >= 30) && isNonCityBaseTile(tx, ty)) {
       const chance = (curTile == TILE_FOREST || curTile == TILE_TREE || curTile == TILE_HILL) ? 75 : 30;
       if (randInt(100) < chance) {
         const depF = food > 2 ? food - 2 : 0;
@@ -3587,7 +3594,7 @@ function stepHuman(i: i32, tick: i32): void {
     } else {
       state = STATE_SCAVENGE;
     }
-    if ((tick + i) % 100 == 0 && zCount == 0 && curTile != TILE_CITY) {
+    if ((tick + i) % 100 == 0 && randF() < RATE_SCALE && zCount == 0 && curTile != TILE_CITY) {
       tryFoundSociety(i, tx, ty);
     }
     if (sub == ARCH_RAIDER && cd == 0 && cfg(CFG_WEALTH_BANDITRY) > 0.01) {
@@ -3997,7 +4004,7 @@ function stepZombie(i: i32, tick: i32): void {
   }
 
   // Zombies damage nearby solo hideouts and group bases
-  if (((tick + i) & 7) == 0) {
+  if (((tick + i) & 7) == 0 && randF() < RATE_SCALE) {
     const cIdx = (ty >> 2) * hashW + (tx >> 2);
     if (cIdx >= 0 && cIdx < hashN) {
       const b = <i32>load<i16>(BASE_CELL + (<usize>cIdx << 1));
@@ -4203,14 +4210,14 @@ function stepAnimal(i: i32, tick: i32): void {
   } else {
     const curTile = tileAt(tx, ty);
     if (curTile == TILE_FOREST || curTile == TILE_TREE || curTile == TILE_GRASS || curTile == TILE_PARK) {
-      if (((tick + i) & 31) == 0) {
+      if (((tick + i) & 31) == 0 && randF() < RATE_SCALE) {
         const maxHp = sub == ANI_BOAR ? 70 : 55;
         if (hp < maxHp) {
           hp = clampI(hp + 4, 0, maxHp);
           store<u8>(AG_HP + u, <u8>hp);
         }
       }
-      if (((tick + i) & 127) == 0 && hp >= 40) {
+      if (((tick + i) & 127) == 0 && hp >= 40 && randF() < RATE_SCALE) {
         const cap = clampI(<i32>(cfg(CFG_INIT_ANIMALS) * 1.15), 0, 45000);
         if (cap > 0 && stat(ST_ANIMALS) < cap) {
           const fill = <f32>stat(ST_ANIMALS) / <f32>cap;
@@ -4345,6 +4352,7 @@ function updateRoads(tick: i32): void {
   for (let i = phase; i < gridN; i += stride) {
     const t = load<u8>(TILE_TYPE + <usize>i);
     if (t != TILE_ROAD && t != TILE_FARM && t != TILE_WALL) continue;
+    if (randF() >= RATE_SCALE) continue;
     const claim = <i32>load<u8>(FACTION_CLAIM + <usize>i);
     let cond = <i32>load<u8>(ROAD_COND + <usize>i);
     if (claim > 0 && claim <= MAX_FACTIONS) {
@@ -4376,7 +4384,7 @@ function updateRoads(tick: i32): void {
 
 function stepWater(tick: i32): void {
   const flowRate = cfg(CFG_WATER_FLOW);
-  if (flowRate <= 0.01 || (tick & 3) != 0) return;
+  if (flowRate <= 0.01 || (tick & 3) != 0 || randF() >= RATE_SCALE) return;
 
   memory.copy(WATER_SCRATCH, WATER_DEPTH, <usize>gridN);
   const stride = 4;
@@ -4436,7 +4444,7 @@ function stepWater(tick: i32): void {
 }
 
 function stepFire(tick: i32): void {
-  if ((tick & 3) != 0) return;
+  if ((tick & 3) != 0 || randF() >= RATE_SCALE) return;
   const phase = (tick >> 2) & 3;
   const spreadRaw = cfg(CFG_FIRE_SPREAD);
   let spreadCfg = spreadRaw >= 0.0 ? spreadRaw : 0.45;
@@ -4654,6 +4662,7 @@ function stepRoadConstruction(f: i32): void {
 }
 
 function stepTerritory(tick: i32): void {
+  if (randF() >= RATE_SCALE) return;
   // Organic nation-state territory expansion from claimed borders
   const phase = (tick >> 3) & 15;
   for (let y = 2 + phase; y < gridH - 2; y += 16) {
@@ -4758,7 +4767,7 @@ function stepDiplomacyAndRepublics(tick: i32): void {
   }
 
   // Form new Republics or join existing ones when FAC_REL >= 40, or declare war when hostile
-  if ((tick & 31) != 0) return;
+  if ((tick & 31) != 0 || randF() >= RATE_SCALE) return;
   const warInt = cfg(CFG_WAR_INTENSITY);
   for (let a = 0; a < MAX_FACTIONS; a++) {
     if (load<u8>(FAC_ACTIVE + <usize>a) == 0) continue;
@@ -4775,7 +4784,7 @@ function stepDiplomacyAndRepublics(tick: i32): void {
       const by = <i32>load<u16>(FAC_Y + (<usize>b << 1));
       const d2 = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
       // Peaceful neighbors warm diplomatic ties over time (faster with Radio Towers)
-      if (ethA != ETHOS_RAIDER && ethB != ETHOS_RAIDER && (tick & 63) == 0 && rel < 60 && d2 < 160 * 160) {
+      if (ethA != ETHOS_RAIDER && ethB != ETHOS_RAIDER && (tick & 63) == 0 && randF() < RATE_SCALE && rel < 60 && d2 < 160 * 160) {
         const boost = 4 + (<i32>load<u8>(FAC_IND_RADIO + <usize>a) > 0 || <i32>load<u8>(FAC_IND_RADIO + <usize>b) > 0 ? 2 : 0);
         rel = clampI(rel + boost, -100, 100);
         store<i8>(pAB, <i8>rel);
@@ -4860,7 +4869,7 @@ function canBuildMetal(f: i32): bool {
 // agents, then designates at most one new specialist per faction in a second pass (an adult roaming
 // human with no specialist skill). A faction needs pop >= 20 and level >= 2 to designate.
 function stepSpecialists(tick: i32): void {
-  if (!openWorldBridges || (tick & 63) != 0) return;
+  if (!openWorldBridges || (tick & 63) != 0 || randF() >= RATE_SCALE) return;
   memory.fill(SPEC_CHEM_COUNT, 0, MAX_FACTIONS);
   memory.fill(SPEC_ENG_COUNT, 0, MAX_FACTIONS);
   memory.fill(SPEC_DONE, 0, MAX_FACTIONS);
@@ -4914,7 +4923,7 @@ function advanceResearch(u: usize, resPlane: usize, bit: u8, workers: i32): void
 // Every 32 ticks, open world only: chemistry and metallurgy research by specialists, and the solo
 // lucky find (a rare chance each call, for a faction with people, that the process is already known).
 function stepResearch(tick: i32): void {
-  if (!openWorldBridges || (tick & 31) != 0) return;
+  if (!openWorldBridges || (tick & 31) != 0 || randF() >= RATE_SCALE) return;
   for (let f = 0; f < MAX_FACTIONS; f++) {
     const u = <usize>f;
     if (load<u8>(FAC_ACTIVE + u) == 0) continue;
@@ -4932,7 +4941,7 @@ function stepResearch(tick: i32): void {
 
 // Gunpowder and ammo, every 32 ticks. No RNG. A known process gets a works for 20 materials.
 function stepWorks(tick: i32): void {
-  if ((tick & 31) != 0) return;
+  if ((tick & 31) != 0 || randF() >= RATE_SCALE) return;
   const cost2: f32 = 2.0;
   const cost3: f32 = 3.0;
   const one: f32 = 1.0;
@@ -4986,7 +4995,7 @@ const TAME_RADIUS2: f32 = 9.0;
 
 function stepTaming(tick: i32): void {
   // Open-world only (like the herding rules): classic worlds keep their rng stream and goldens.
-  if (!openWorldBridges || (tick & 15) != 0) return;
+  if (!openWorldBridges || (tick & 15) != 0 || randF() >= RATE_SCALE) return;
   for (let h = 0; h < activeLimit; h++) {
     const hu = <usize>h;
     if (load<u8>(AG_KIND + hu) != KIND_HUMAN) continue;
@@ -5039,7 +5048,7 @@ function stepTaming(tick: i32): void {
 // Tamed animals haul materials home: a tamed deer or boar within 8 tiles of its owner's base adds
 // 0.5 materials to that faction (capped at 500). Open world only, every 64 ticks.
 function stepHaulage(tick: i32): void {
-  if (!openWorldBridges || (tick & 63) != 0) return;
+  if (!openWorldBridges || (tick & 63) != 0 || randF() >= RATE_SCALE) return;
   for (let i = 0; i < activeLimit; i++) {
     const iu = <usize>i;
     if (load<u8>(AG_KIND + iu) != KIND_ANIMAL) continue;
@@ -5058,7 +5067,7 @@ function stepHaulage(tick: i32): void {
 }
 
 function stepEconomy(tick: i32): void {
-  if ((tick & 15) != 0) return;
+  if ((tick & 15) != 0 || randF() >= RATE_SCALE) return;
 
   // 1. Update per-society commodity prices (demand / supply) & local production wealth
   for (let f = 0; f < MAX_FACTIONS; f++) {
@@ -5275,7 +5284,7 @@ function stepGroups(tick: i32): void {
     if (cnt <= 0) {
       store<u8>(GRP_ACTIVE + ug, 0);
       store<u16>(GRP_POP + (ug << 1), 0);
-    } else if (cnt == 1 && (tick & 63) == 0) {
+    } else if (cnt == 1 && (tick & 63) == 0 && randF() < RATE_SCALE) {
       // Dissolve stranded 1-person group so member returns to SOC_SOLO
       store<u8>(GRP_ACTIVE + ug, 0);
       store<u16>(GRP_POP + (ug << 1), 0);
@@ -5492,7 +5501,7 @@ function stepSocieties(tick: i32): void {
 
     const birthRate = cfg(CFG_BIRTH_RATE);
     const thresh: f32 = 28.0 / Mathf.max(0.2, growthMult * Mathf.max(0.1, birthRate));
-    if (birthRate > 0.01 && food > thresh && water > thresh && pop < 220 && (tick + f * 7) % 24 == 0) {
+    if (birthRate > 0.01 && food > thresh && water > thresh && pop < 220 && (tick + f * 7) % 24 == 0 && randF() < RATE_SCALE) {
       food -= 10.0;
       water -= 10.0;
       const fx = <f32>load<u16>(FAC_X + (u << 1));
@@ -5576,7 +5585,7 @@ function stepSocieties(tick: i32): void {
 
     // Organized Faction War Parties
     const warTgt = load<u8>(FAC_WAR_TARGET + u);
-    if (<i32>warTgt < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>warTgt) != 0 && pop >= 14 && (tick + f * 13) % 48 == 0) {
+    if (<i32>warTgt < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>warTgt) != 0 && pop >= 14 && (tick + f * 13) % 48 == 0 && randF() < RATE_SCALE) {
       let sent = 0;
       for (let ai = 0; ai < activeLimit && sent < 4; ai++) {
         const ua = <usize>ai;
@@ -5595,7 +5604,7 @@ function stepSocieties(tick: i32): void {
       for (let ally = 0; ally < MAX_FACTIONS; ally++) {
         if (ally == f || load<u8>(FAC_ACTIVE + <usize>ally) == 0) continue;
         if (load<u8>(FAC_REPUBLIC + <usize>ally) != myRep) continue;
-        if (load<u16>(FAC_POP + (<usize>ally << 1)) < 16 || (tick + ally * 11) % 32 != 0) continue;
+        if (load<u16>(FAC_POP + (<usize>ally << 1)) < 16 || (tick + ally * 11) % 32 != 0 || randF() >= RATE_SCALE) continue;
         let sentA = 0;
         for (let ai = 0; ai < activeLimit && sentA < 3; ai++) {
           const ua = <usize>ai;
@@ -5616,7 +5625,7 @@ function stepSocieties(tick: i32): void {
 
     // Wealth-driven banditry: rich settlements attract opportunistic raider parties
     const wb = cfg(CFG_WEALTH_BANDITRY);
-    if (wb > 0.01 && (tick & 31) == 0) {
+    if (wb > 0.01 && (tick & 31) == 0 && randF() < RATE_SCALE) {
       const fWealth = load<f32>(FAC_WEALTH + (u << 2));
       if (fWealth > 180.0) {
         const localRisk = clampF((fWealth - 180.0) / 1500.0, 0.0, 1.0) * wb * 0.18;
@@ -5718,7 +5727,7 @@ function stepBases(tick: i32): void {
         <i32>load<u16>(BASE_WATER + (ub << 1)) +
         <i32>load<u16>(BASE_GEAR + (ub << 1)) +
         <i32>load<u16>(BASE_MATS + (ub << 1));
-      if (totalLoot <= 0 || (tick & 63) == (b & 63)) {
+      if (totalLoot <= 0 || ((tick & 63) == (b & 63) && randF() < RATE_SCALE)) {
         const hp = <i32>load<u8>(BASE_HP + ub) - (totalLoot <= 0 ? 40 : 1);
         if (hp <= 0) {
           destroyBase(b);
@@ -5730,7 +5739,7 @@ function stepBases(tick: i32): void {
       kind == BASE_GROUP_BASE &&
       pop >= 2 &&
       birthRate > 0.01 &&
-      (tick + b * 11) % 48 == 0 &&
+      (tick + b * 11) % 48 == 0 && randF() < RATE_SCALE &&
       load<u16>(BASE_FOOD + (ub << 1)) >= 10 &&
       load<u16>(BASE_WATER + (ub << 1)) >= 10 &&
       randF() < 0.35 * birthRate
@@ -5918,11 +5927,47 @@ function recountAll(): void {
   setStat(ST_CHILDREN, children);
 }
 
+/*
+ * Clock rescale (E2). 1 tick = 1 real second; DAY_TICKS = 1440. Dead Grid ran a 200-tick day, so every
+ * periodic world rule keeps its per-day count: a rule that fired every P old ticks now fires on each
+ * eligible tick with probability RATE_SCALE = 200/1440 (same events per day as before).
+ * Season: 400 old ticks (2 days) -> 10080 (7 days). Day: tick / 200 -> tick / 1440.
+ *
+ *  Rule                                     old period (ticks)    per day    new
+ *  stepHuman hunger and thirst              8                     25         gate RATE_SCALE on the 8-slot
+ *  stepHuman age (CHILD_MATURITY 250)       4                     50         gate RATE_SCALE on the 4-slot
+ *  stepHuman birth cooldown decrement       16                    12.5       gate RATE_SCALE
+ *  stepBases birth cooldown set (80)        80 decrements        6.4 days   value kept, rate restored by gate
+ *  stepHuman adaptation trust decay         32                    6.25       gate RATE_SCALE
+ *  stepHuman stash scavenge scan            16                    12.5       gate RATE_SCALE
+ *  solo / group founding attempts           30, 40, 64, 100       per day    gate RATE_SCALE each
+ *  zombie damage to hideouts and bases      8                     25         gate RATE_SCALE
+ *  animal regen / breeding                  32 / 128              6.25 / 1.6 gate RATE_SCALE each
+ *  scent diffusion                          4                     50         gate RATE_SCALE
+ *  loot respawn (per cell, 128-phase)       chance prob           -          prob * RATE_SCALE (float compare)
+ *  road decay and repair (per tile)         16                    12.5       gate RATE_SCALE per tile
+ *  water flow                               4                     50         gate RATE_SCALE
+ *  fire spread                              4                     50         gate RATE_SCALE
+ *  burn cooldown decrement                  8 (inside fire pass)  25         unchanged (pass already gated)
+ *  natural disasters                        64, p * 0.12          -          p * 0.12 * RATE_SCALE
+ *  zombie migration                         128, 2 * rate         -          expected * RATE_SCALE
+ *  herd fallback respawn                    16                    90         gate RATE_SCALE
+ *  stepTerritory (called every 8)           8                     180        gate RATE_SCALE per call
+ *  stepDiplomacy / relation boost           32 / 64               -          gate RATE_SCALE
+ *  specialists / haulage / group dissolve   64                    -          gate RATE_SCALE
+ *  economy / taming / works / research      16 / 16 / 32 / 32     -          gate RATE_SCALE
+ *  societies birth / war / ally / warband   24 / 48 / 32 / 32     -          gate RATE_SCALE
+ *  bases siege attrition / base birth       64 / 48               -          gate RATE_SCALE
+ *
+ * Kept in ticks (responsiveness, not a per-day rate): movement and steering parity, AI retarget and
+ * encounter cadences (stepHuman encounter 4, steer 75, zombie retarget 50, graze 60), combat cooldowns
+ * (AG_COOLDOWN), and infection (inf += 2 per tick, about 125 s from Exposed to turning without serum).
+ */
 export function stepTicks(count: i32): void {
   for (let s = 0; s < count; s++) {
     const tick = stat(ST_TICK) + 1;
     setStat(ST_TICK, tick);
-    setStat(ST_DAY, tick / 200);
+    setStat(ST_DAY, tick / DAY_TICKS);
     setStat(ST_SEASON, currentSeason(tick));
 
     rebuildSpatialHash();
@@ -5933,7 +5978,7 @@ export function stepTicks(count: i32): void {
 
     // Organic natural disasters
     const dRate = cfg(CFG_DISASTER_RATE);
-    if (dRate > 0.01 && (tick & 63) == 0 && randF() < dRate * 0.12) {
+    if (dRate > 0.01 && (tick & 63) == 0 && randF() < dRate * 0.12 * RATE_SCALE) {
       const dx = 16 + randInt(gridW - 32);
       const dy = 16 + randInt(gridH - 32);
       const kind = randInt(5);
@@ -5946,7 +5991,7 @@ export function stepTicks(count: i32): void {
 
     const migRate = cfg(CFG_ZOMBIE_MIGRATION);
     if (migRate > 0.01 && (tick & 127) == 0) {
-      const expected = migRate * 2.0;
+      const expected = migRate * 2.0 * RATE_SCALE;
       const migCount = <i32>expected + (randF() < (expected - <f32><i32>expected) ? 1 : 0);
       for (let m = 0; m < migCount; m++) {
         const edge = randInt(4);
@@ -5963,7 +6008,7 @@ export function stepTicks(count: i32): void {
     }
 
     // Wilderness herd migration fallback so wildlife rebounds after disasters or heavy hunting
-    if ((tick & 15) == 0 && cfg(CFG_INIT_ANIMALS) >= 100.0) {
+    if ((tick & 15) == 0 && cfg(CFG_INIT_ANIMALS) >= 100.0 && randF() < RATE_SCALE) {
       const floorPop = clampI(<i32>(cfg(CFG_INIT_ANIMALS) * 0.25), 40, 10000);
       if (stat(ST_ANIMALS) < floorPop) {
         const pos = findSpawnTile(TILE_FOREST, TILE_GRASS);

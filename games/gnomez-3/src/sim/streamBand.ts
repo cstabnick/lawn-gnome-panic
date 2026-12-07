@@ -162,6 +162,68 @@ export function synthesizeRecords(
   return out;
 }
 
+/** Uid -> control byte of every live agent with ctrl != 0 (1 near tier, 2 player). */
+export function snapshotCtrl(k: StreamKernel): Map<number, number> {
+  const v = k.views;
+  const out = new Map<number, number>();
+  for (let i = 0; i < k.activeAgents; i++) {
+    const c = v.ctrl[i];
+    if (c !== 0 && v.agKind[i] !== 0) out.set(v.agUid[i] >>> 0, c);
+  }
+  return out;
+}
+
+/** Sets the control byte of each listed uid that is live in the kernel. Returns the uids not found. */
+export function applyCtrl(k: StreamKernel, ctrl: Map<number, number>): number[] {
+  const v = k.views;
+  const missing = new Set(ctrl.keys());
+  for (let i = 0; i < k.activeAgents; i++) {
+    if (v.agKind[i] === 0) continue;
+    const uid = v.agUid[i] >>> 0;
+    const c = ctrl.get(uid);
+    if (c === undefined) continue;
+    v.ctrl[i] = c;
+    missing.delete(uid);
+  }
+  return [...missing];
+}
+
+/**
+ * Like k.exportAgents over a rect, but agents with ctrl != 0 never leave: the kernel export removes them, so
+ * their records are re-imported at the same place with the same uid and ctrl byte. Returns the other records.
+ */
+export function exportNonCtrl(k: StreamKernel, x0: number, y0: number, x1: number, y1: number): Uint8Array {
+  const held = new Map<number, number>();
+  const v = k.views;
+  for (let i = 0; i < k.activeAgents; i++) {
+    const c = v.ctrl[i];
+    if (c === 0 || v.agKind[i] === 0) continue;
+    const ax = Math.floor(v.agX[i]), ay = Math.floor(v.agY[i]);
+    if (ax < x0 || ax >= x1 || ay < y0 || ay >= y1) continue;
+    held.set(v.agUid[i] >>> 0, c);
+  }
+  const recs = k.exportAgents(x0, y0, x1, y1);
+  if (held.size === 0) return recs;
+  const n = recs.length / AGENT_REC_BYTES;
+  const dv = new DataView(recs.buffer, recs.byteOffset, recs.byteLength);
+  const heldRecs: number[] = [];
+  const rest: number[] = [];
+  for (let i = 0; i < n; i++) {
+    (held.has(dv.getUint32(i * AGENT_REC_BYTES, true)) ? heldRecs : rest).push(i);
+  }
+  const pack = (idx: number[]): Uint8Array => {
+    const out = new Uint8Array(idx.length * AGENT_REC_BYTES);
+    idx.forEach((src, j) => out.set(recs.subarray(src * AGENT_REC_BYTES, (src + 1) * AGENT_REC_BYTES), j * AGENT_REC_BYTES));
+    return out;
+  };
+  if (heldRecs.length > 0) {
+    // Export positions are relative to the rect origin, so importing at the origin restores them in place.
+    k.importAgents(pack(heldRecs), x0, y0);
+    applyCtrl(k, held);
+  }
+  return pack(rest);
+}
+
 /** Window sides whose neighbouring chunks exist in the world. */
 function sides(regions: number, win: WindowState): { north: boolean; south: boolean; west: boolean; east: boolean } {
   const span = regions * WINDOW;
@@ -199,7 +261,7 @@ export function emigrate(k: StreamKernel, store: ChunkStore, regions: number, wi
 
   for (const job of jobs) {
     const [rx0, ry0, rx1, ry1] = job.rect;
-    const recs = k.exportAgents(rx0, ry0, rx1, ry1);
+    const recs = exportNonCtrl(k, rx0, ry0, rx1, ry1);
     const n = recs.length / AGENT_REC_BYTES;
     if (n === 0) continue;
     const dv = new DataView(recs.buffer, recs.byteOffset, recs.byteLength);

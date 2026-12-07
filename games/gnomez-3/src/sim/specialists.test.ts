@@ -107,14 +107,17 @@ function count(ex: SpecKernel, humans: number, bit: number): number {
   return n;
 }
 
+// Gated rules fire at RATE_SCALE = 200/1440 of their old rate, so old tick counts are multiplied by 7.2.
+const SLOW = 7.2;
+
 describe('specialists and research', () => {
   it('a faction with pop >= 20 and level 2 designates chemists, up to 3', async () => {
     const humans = 24;
     const ex = await world(humans);
     // One designation per faction per 64-tick pass, so three chemists need a few passes.
-    run(ex, humans, 256);
+    run(ex, humans, 256 * SLOW);
     expect(count(ex, humans, SKILL_CHEMIST)).toBe(3);
-    run(ex, humans, 256);
+    run(ex, humans, 256 * SLOW);
     expect(count(ex, humans, SKILL_CHEMIST)).toBe(3);
     // Once chemists are full, the engineer pool fills to 3 as well.
     expect(count(ex, humans, SKILL_ENGINEER)).toBe(3);
@@ -123,7 +126,7 @@ describe('specialists and research', () => {
   it('a faction below pop 20 designates no specialists', async () => {
     const humans = 6;
     const ex = await world(humans);
-    run(ex, humans, 256);
+    run(ex, humans, 256 * SLOW);
     expect(count(ex, humans, SKILL_CHEMIST | SKILL_ENGINEER)).toBe(0);
   });
 
@@ -133,14 +136,14 @@ describe('specialists and research', () => {
     const skill = new Uint8Array(ex.memory.buffer, ex.getAgSkillPtr(), MAX_AGENTS);
     for (let i = 0; i < humans; i++) skill[i] = SKILL_CHEMIST;
     const know = new Uint8Array(ex.memory.buffer, ex.getFacKnowPtr(), MAX_FACTIONS);
-    run(ex, humans, 6400, () => (know[FACTION] & KNOW_CHEM) !== 0);
+    run(ex, humans, 6400 * SLOW, () => (know[FACTION] & KNOW_CHEM) !== 0);
     expect(know[FACTION] & KNOW_CHEM).toBe(KNOW_CHEM);
   });
 
   it('a faction with no specialists gets no research points', async () => {
     const humans = 3;
     const ex = await world(humans);
-    run(ex, humans, 1000);
+    run(ex, humans, 1000 * SLOW);
     const resChem = new Float32Array(ex.memory.buffer, ex.getFacResChemPtr(), MAX_FACTIONS);
     const resMetal = new Float32Array(ex.memory.buffer, ex.getFacResMetalPtr(), MAX_FACTIONS);
     expect(resChem[FACTION]).toBe(0);

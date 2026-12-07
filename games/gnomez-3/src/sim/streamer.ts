@@ -17,7 +17,7 @@ import {
 import type { DeadGridSim } from './bridge';
 import type { StreamKernel, KernelViews } from './kernelStream';
 import { createLedger, freezeStrip, reattachAllegiances, restoreStrip, type FactionLedger } from './streamFactions';
-import { emigrate, immigrate, synthesizeRecords, type SynthCounts } from './streamBand';
+import { applyCtrl, emigrate, immigrate, snapshotCtrl, synthesizeRecords, type SynthCounts } from './streamBand';
 
 const CELLS = CHUNK * CHUNK;
 const AGENT_BYTES = 64;
@@ -102,6 +102,8 @@ export class WindowStreamer {
   private epoch = 0;
   private lastTick = 0;
   private pending = false;
+  private visitsEnabled = true;
+  private warnedCtrlShift = false;
 
   constructor(deps: { sim: DeadGridSim; world: MacroWorld; source: ChunkSource; store: ChunkStore; density: PopulationDensity }) {
     this.sim = deps.sim;
@@ -137,6 +139,15 @@ export class WindowStreamer {
     else if (ly < LO && oy > 0) dy = -CHUNK;
 
     if (dx !== 0 || dy !== 0) {
+      // A control-byte agent (player, near tier) must never leave the window: refuse the shift. Play mode moves the window.
+      if (this.ctrlLeaving(dx, dy)) {
+        if (!this.warnedCtrlShift) {
+          console.warn('WindowStreamer: shift refused, a controlled agent would leave the window');
+          this.warnedCtrlShift = true;
+        }
+        this.pending = false;
+        return 'idle';
+      }
       const incoming = this.incomingChunks(dx, dy);
       const missing = incoming.filter((p) => this.source.peek(p.cx, p.cy) === null);
       if (missing.length > 0) {
@@ -171,6 +182,11 @@ export class WindowStreamer {
     emigrate(k, this.store, this.regions, this.win, tick);
     immigrate(k, this.store, this.regions, this.win, tick, this.seed);
     if ((tick / SWEEP_TICKS) % VISIT_EVERY === 0) this.scheduleVisit(tick);
+  }
+
+  /** Turns visits on or off (play mode turns them off near players). Off: visit() is a no-op returning false. */
+  setVisitsEnabled(on: boolean): void {
+    this.visitsEnabled = on;
   }
 
   /**
@@ -240,7 +256,7 @@ export class WindowStreamer {
    * so the frame waits only for copies and admits. Resolves true when the visit ran.
    */
   async visit(cx: number, cy: number): Promise<boolean> {
-    if (this.visiting || !this.visitable(cx, cy)) return false;
+    if (!this.visitsEnabled || this.visiting || !this.visitable(cx, cy)) return false;
     const block = this.blockOf(cx, cy);
     for (const p of block) {
       if (this.source.peek(p.cx, p.cy) === null) {
@@ -253,6 +269,8 @@ export class WindowStreamer {
       const k = this.sim.stream;
       const camX = this.win.originX, camY = this.win.originY;
       this.ledger.sync(k);
+      // Control bytes are not in the agent record: remember them, and set them again after the camera window is back.
+      const ctrl = snapshotCtrl(k);
       this.evictWindow(true);
       k.clearWindow();
       this.ledger.sync(k);
@@ -268,6 +286,8 @@ export class WindowStreamer {
       this.win.originX = camX;
       this.win.originY = camY;
       this.admitSorted(this.windowChunks());
+      const lost = applyCtrl(k, ctrl);
+      if (lost.length > 0) console.warn(`WindowStreamer: visit lost ${lost.length} controlled agent(s)`);
       this.visits++;
       return true;
     } finally {
@@ -441,6 +461,21 @@ export class WindowStreamer {
 
     // 4. The shift never draws from the kernel's global RNG; restore it anyway.
     k.setRngState(rng);
+  }
+
+  /** True if a live agent with ctrl != 0 sits in the strip that a shift by (dx, dy) would evict. */
+  private ctrlLeaving(dx: number, dy: number): boolean {
+    const v = this.sim.stream.views;
+    const n = this.sim.stream.activeAgents;
+    for (let i = 0; i < n; i++) {
+      if (v.ctrl[i] === 0 || v.agKind[i] === 0) continue;
+      const ax = Math.floor(v.agX[i]), ay = Math.floor(v.agY[i]);
+      if (dx > 0 && ax < CHUNK) return true;
+      if (dx < 0 && ax >= CHUNK) return true;
+      if (dy > 0 && ay < CHUNK) return true;
+      if (dy < 0 && ay >= CHUNK) return true;
+    }
+    return false;
   }
 
   private leavingChunks(dx: number, dy: number): Array<{ p: ChunkPos; rect: Rect }> {

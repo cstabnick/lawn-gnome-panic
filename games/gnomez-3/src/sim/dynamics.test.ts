@@ -15,7 +15,7 @@ describe('Dynamic PD Genetics & Wildfire Containment', () => {
       sim.disasterWildfire(256, 256, 14);
       const initialFire = sim.readStats().activeFires;
 
-      sim.step(700);
+      sim.step(5040); // 700 old-clock ticks (day = 1440 ticks, fire gated by 200/1440)
       const after = sim.readStats();
 
       // Count charred or burned tiles
@@ -32,7 +32,7 @@ describe('Dynamic PD Genetics & Wildfire Containment', () => {
       expect(after.activeFires).toBeLessThanOrEqual(8);
       expect(burnPct).toBeLessThan(15);
     }
-  }, 15000);
+  }, 60000);
 
   it('extinguishes active fires immediately with brushExtinguish', async () => {
     const sim = await createSim(1337, {

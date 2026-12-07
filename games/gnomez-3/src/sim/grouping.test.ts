@@ -145,20 +145,25 @@ describe('Dead Grid Grouping, Spatial Balance & Industry', () => {
         ...DEFAULT_PARAMS,
         disasterRate: 0,
       });
-      sim.step(1200);
+      let prev = 0;
+      for (const t of [1200, 2880, 8640]) {
+        sim.step(t - prev);
+        prev = t;
+        console.log(`[Wildlife seed=${seed}] t=${t} animals=${sim.readStats().animals}`);
+      }
       const stats = sim.readStats();
       console.log(`[Wildlife seed=${seed}] t=1200 animals=${stats.animals} humans=${stats.humans} zombies=${stats.zombies}`);
       expect(stats.animals).toBeGreaterThanOrEqual(500);
       expect(stats.animals).toBeLessThanOrEqual(4000);
     }
-  }, 15000);
+  }, 90000);
 
   it('prevents back-and-forth tick oscillation for animals and survivors', async () => {
     const sim = await createSim(1337, {
       ...DEFAULT_PARAMS,
       disasterRate: 0,
     });
-    sim.step(400);
+    sim.step(2880); // 400 old-clock ticks, x7.2
 
     const stats0 = sim.readStats();
     const n = stats0.activeAgents;

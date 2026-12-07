@@ -168,13 +168,13 @@ describe('tamed animal haulage (open world)', () => {
 
     const tamed = await worldWith(11, 0, [{ kind: KIND_ANIMAL, x, y, faction: 0, tame: SELLER + 1 }]);
     const tamedMats = new Float32Array(tamed.memory.buffer, tamed.getFacMatsPtr(), MAX_FACTIONS);
-    stepPinned(tamed, 64, slot, x, y);
+    stepPinned(tamed, 512, slot, x, y);
     const tamedGain = tamedMats[SELLER];
     expect(tamedGain).toBeGreaterThan(0);
 
     const wild = await worldWith(11, 0, [{ kind: KIND_ANIMAL, x, y, faction: 0, tame: 0 }]);
     const wildMats = new Float32Array(wild.memory.buffer, wild.getFacMatsPtr(), MAX_FACTIONS);
-    stepPinned(wild, 64, slot, x, y);
+    stepPinned(wild, 512, slot, x, y);
     expect(wildMats[SELLER]).toBeLessThan(tamedGain);
   });
 });

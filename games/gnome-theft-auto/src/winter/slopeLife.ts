@@ -2,9 +2,9 @@
 // warm night light and chimney smoke, a lantern on the tow base. hill.ts buildSnowdropSlope calls it once and steps it.
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
-import { gnomeState, makeGnome } from '../gnomes';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { litWindow, prefabBox } from '../homes/pieces';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { LODGE, NURSERY_RUN, TEA_TRAY_RUN, TOW, WOOL_RUN } from './types';
 
 export interface SlopeLife {

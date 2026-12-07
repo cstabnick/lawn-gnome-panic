@@ -5,6 +5,7 @@ import type * as THREE from 'three';
 import type { Birding } from '../birding/birding';
 import { BIRDS } from '../birding/species';
 import type { Flock, FlockMode, PerchKind } from '../birding/types';
+import { clamp } from '../core/math';
 import type { MirrorChanges, MirrorEnt, OwnedEnt, SyncAdapter, SyncFrame, SyncLink } from './hub';
 import { qAngle, qPos, SYS, uqAngle, uqPos } from './protocol';
 
@@ -22,8 +23,6 @@ const EASE = 6;
 
 /** Where a mirrored flock's centre and heading are heading. */
 interface Aim { x: number; y: number; z: number; heading: number }
-
-const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 export function createBirdSync(link: SyncLink, d: BirdSyncDeps): SyncAdapter {
   let lead = true;

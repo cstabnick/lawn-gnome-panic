@@ -11,9 +11,10 @@
 // ticks and toks through setGnomletSound (D40).
 // While open, body[data-more="open"] tells input.ts and the pad reader to leave the game alone.
 
+import { el as elm, injectStyle } from '../core/dom';
 import { firstPad } from '@lawn/gamepad';
 import { ACTIONS, actionDef, isAvailable, isRegistered, onActionsChange, registerAction, runAction, type ActionId } from '../ui/actions';
-import { KEYS, MOVE_KEYS } from '../keys';
+import { KEYS, MOVE_KEYS } from '../engine/keys';
 import { ensureGlyphStyle, glyphText } from '../ui/glyphs';
 import { currentGlyphSet, onInputSourceChange, type GlyphSet } from '../ui/inputSource';
 import { visibleDockActions } from '../ui/dock';
@@ -147,18 +148,7 @@ export function toggleGnomletApp(appId: string): void {
 }
 
 function injectCss(): void {
-  if (document.getElementById('gta-gnomlet-style')) return;
-  const s = document.createElement('style');
-  s.id = 'gta-gnomlet-style';
-  s.textContent = GNOMLET_CSS;
-  document.head.append(s);
-}
-
-function elm<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
+  injectStyle('gta-gnomlet-style', GNOMLET_CSS);
 }
 
 function loadPins(): string[] {

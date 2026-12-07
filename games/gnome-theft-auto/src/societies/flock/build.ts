@@ -5,12 +5,12 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
-import { buildStaticCells } from '../../cull';
+import { buildStaticCells } from '../../engine/cull';
 import { buildGrassField, type GrassClump } from '../../unmown/tallGrass';
 import { prefabBox, textPlate } from '../../homes/pieces';
-import { placeRoundBox } from '../../collide';
-import { rectColliders } from '../../solidProps';
-import { heightAt } from '../../terrain';
+import { placeRoundBox } from '../../vehicle/collide';
+import { rectColliders } from '../../worldBuild/solidProps';
+import { heightAt } from '../../terrain/terrain';
 import type { Box } from '../../types';
 import { questDone } from '../../campus/questFlags';
 import { WADERS_REST } from '../config';
@@ -26,6 +26,7 @@ export interface WadersPlacement { id: string; x: number; y: number; z: number; 
 
 const dist = (ax: number, az: number, bx: number, bz: number): number => Math.hypot(ax - bx, az - bz);
 /** Distance from (px, pz) to the segment a..b. */
+// local on purpose: no zero-length guard (a zero-length segment gives NaN here, 0 in the shared distToSeg)
 function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
   const dx = bx - ax, dz = bz - az;
   const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)));

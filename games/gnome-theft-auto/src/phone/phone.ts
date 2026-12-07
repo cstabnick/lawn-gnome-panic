@@ -3,7 +3,7 @@
 // jobs, Sling-Lift, tubing, Bag, Kiln-Shield, Ledger, and later epics) shows up as a Gnomlet app without changes.
 // The "can I use the phone now" check (cutscene, shop open, knocked out) still applies to opening it and to each app.
 
-import { KEYS, isTyping } from '../keys';
+import { KEYS, isTyping } from '../engine/keys';
 import { registerAction } from '../ui/actions';
 import { closeGnomlet, isGnomletOpen, openGnomlet } from '../gnomlet/gnomlet';
 import { registerGnomletApp, type GnomletGroup } from '../gnomlet/registry';

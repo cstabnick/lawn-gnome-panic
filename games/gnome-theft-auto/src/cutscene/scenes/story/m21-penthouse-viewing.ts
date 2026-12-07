@@ -6,6 +6,7 @@ import type { SceneScript, ScriptActor, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { CAM_VEST_LOOK } from '../../cast';
 import { markOf, spot } from './kit';
+import { towards } from '../looks';
 
 type Look = NonNullable<ScriptActor['look']>;
 
@@ -43,7 +44,6 @@ const LANTERN: Vec3 = [113.5, ROOF + 1.4, -84.8];
 /** Warm practical on the lantern post. */
 const LANTERN_LIGHT = { at: LANTERN, color: 0xffb066, intensity: 7, range: 9, flicker: true } as const;
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- 1. Intro: the card on the mat ------------------------------------------------------------------------------------
 

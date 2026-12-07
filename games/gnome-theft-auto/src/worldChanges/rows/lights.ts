@@ -7,7 +7,7 @@ import { buildPrefab } from '@lawn/prefabs';
 import { coastSign } from '../../coast/sign';
 import { OBSERVATORY, CAMPUS } from '../../campus/types';
 import { GNOMECINO } from '../../config';
-import { anchorOf } from '../../sites';
+import { anchorOf } from '../../worldBuild/sites';
 import { registerWorldChange, type WorldChangeCtx } from '../registry';
 
 /** Place a prefab (scaled) at a ground point, yaw in radians. */

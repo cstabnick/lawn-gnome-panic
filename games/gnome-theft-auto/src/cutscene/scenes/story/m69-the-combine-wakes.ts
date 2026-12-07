@@ -101,6 +101,7 @@ export const M69_INTRO: SceneScript = {
   ],
 };
 
+// local on purpose: a function declaration, not the arrow in looks.ts
 function towards(a: Vec2, b: Vec2): number {
   return Math.atan2(b[0] - a[0], b[1] - a[1]);
 }

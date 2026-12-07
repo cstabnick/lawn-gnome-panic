@@ -1,7 +1,7 @@
 // E33 pads: level rectangles beside the mountain routes (lay-bys, the café terrace, lookouts, the summit platform).
 // terrain.ts calls applyPadRelief after every track and route has shaped the grid; surfaces read padSurfaceAt.
 // Pure: no three.js, no DOM.
-import type { SurfaceKind } from '../surfaces';
+import type { SurfaceKind } from '../terrain/surfaces';
 import type { Track } from '../raceTrack/trackDef';
 import { HATBRIM_PADS } from './defs/hatbrimPads';
 import { SPINE_PADS } from './defs/spineCut';

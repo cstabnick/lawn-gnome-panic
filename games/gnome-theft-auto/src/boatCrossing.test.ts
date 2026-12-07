@@ -2,10 +2,10 @@
 // with no dry bar: the water network is one navigable route (Wild World Epic 4, issue 1A).
 import { describe, expect, it } from 'vitest';
 import { VEHICLES, WORLD_HALF } from './config';
-import { stepBoat } from './boats';
-import { courseProfile } from './water';
-import { waterAt } from './terrain';
-import { steerToward } from './boatTraffic';
+import { stepBoat } from './vehicle/boats';
+import { courseProfile } from './water/water';
+import { waterAt } from './terrain/terrain';
+import { steerToward } from './traffic/boatTraffic';
 import type { Vehicle, World, VehicleKind } from './types';
 
 function route(): { x: number; z: number }[] {

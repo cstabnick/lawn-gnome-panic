@@ -7,7 +7,7 @@
 // Coordinates are world metres, x east, z south; yaw 0 faces +z and yaw = atan2(dx, dz), like the rest of the game.
 // `s` is the distance along the centre line in the direction of racing. Closed tracks: 0..length, 0 = start/finish
 // line. Open (point-to-point) tracks: 0 = control point 0, the start line is at startS() and the finish at finishS().
-import type { SurfaceKind } from '../surfaces';
+import type { SurfaceKind } from '../terrain/surfaces';
 
 /** A control point of the centre line. `lift` raises the road (m); `bank` raises the outside edge of a corner (m). */
 export interface TrackControl { x: number; z: number; lift?: number; bank?: number }

@@ -1,8 +1,8 @@
 // The coast's numbers agree with the ground: Driftwood's tow loop stays in water and drives through the whole slalom.
 import { describe, expect, it } from 'vitest';
 import { OCEAN_GATES, newRun, stepRun } from '../tubing/course';
-import { waterDepthAt } from '../water';
-import { heightAt } from '../terrain';
+import { waterDepthAt } from '../water/water';
+import { heightAt } from '../terrain/terrain';
 import { COAST } from './config';
 
 describe('the coast config', () => {

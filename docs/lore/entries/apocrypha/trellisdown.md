@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [the Trellis Hills]
-sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-162, games/gnome-theft-auto/src/data/levels/west-estates.level.json, games/gnome-theft-auto/src/sites.ts]
+sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-162, games/gnome-theft-auto/src/data/levels/west-estates.level.json, games/gnome-theft-auto/src/worldBuild/sites.ts]
 related: [trellisdown-vineyard, brassknock-manor, grape-dew, wisteria-brassknock, chicory-snips, mossy-wood, turfton, the-grand-combine-parts]
 ---
 

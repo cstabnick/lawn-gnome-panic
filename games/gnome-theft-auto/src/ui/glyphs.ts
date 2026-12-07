@@ -1,8 +1,9 @@
+import { injectStyle } from '../core/dom';
 // GTA's glyph adapter: turns an action (ui/actions.ts) into what the current device shows for it, and fills {action}
 // tokens in hint text. Keyboard: key caps ('E', 'Tab', 'Click'). Pad: the family's glyph (@lawn/gamepad glyphs).
 // Touch: no glyph; tokens become the touch words ('Fire', '☰ › Phone').
 import { glyphLabel, glyphName, glyphSvg, type PadButtonName, type PadFamily } from '@lawn/gamepad';
-import { KEYS, MOVE_KEYS, keyLabel } from '../keys';
+import { KEYS, MOVE_KEYS, keyLabel } from '../engine/keys';
 import type { CameraMode } from '../types';
 import { ACTIONS, actionDef, padBinding, type ActionId } from './actions';
 import { currentGlyphSet, type GlyphSet } from './inputSource';
@@ -159,12 +160,9 @@ export function ensureGlyphStyle(): void {
     styleAdded = true;
     return;
   }
-  const style = document.createElement('style');
-  style.id = 'gta-glyph-style';
-  style.textContent =
+  injectStyle('gta-glyph-style',
     '.gta-key{display:inline-block;min-width:1.5em;padding:0 .35em;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.85);border-bottom-width:3px;border-radius:5px;background:rgba(255,255,255,.14);color:#fff;font:800 .82em/1.35 system-ui,sans-serif;text-align:center;vertical-align:middle;text-shadow:none;}' +
     '.gta-glyph{display:inline-flex;vertical-align:middle;line-height:0;margin:0 .1em;}' +
-    '.gta-glyph svg{width:1.35em;height:1.35em;}';
-  document.head.appendChild(style);
+    '.gta-glyph svg{width:1.35em;height:1.35em;}');
   styleAdded = true;
 }

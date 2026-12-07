@@ -3,8 +3,9 @@
 // without the URL parameter.
 import type * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
+import { flag } from '../core/flags';
 import type { Fx, Player } from '../types';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { createFireView } from './view';
 import { createFireField, douse, fuelPoint, ignite, stepFires } from './sim';
 
@@ -16,9 +17,8 @@ const LIGHT_AT = 2;
 const DOUSE_AT = 8;
 
 export function installFireDemo(scene: THREE.Scene, fx: Fx, player: Player): FireDemo {
-  const params = new URLSearchParams(location.search);
-  if (!params.has('firedemo')) return { update() {} };
-  const dousing = params.get('firedemo') === 'douse';
+  if (flag('firedemo', { doc: 'start the fire demo: props burn on load; firedemo=douse starts them lit and then douses them', kind: 'dev' }) === null) return { update() {} };
+  const dousing = flag('firedemo', { doc: 'start the fire demo: props burn on load; firedemo=douse starts them lit and then douses them', kind: 'dev' }) === 'douse';
   const field = createFireField();
   const view = createFireView(scene, fx);
   const fuel: ReturnType<typeof fuelPoint>[] = [];

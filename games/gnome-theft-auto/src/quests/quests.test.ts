@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../audio', () => ({
+vi.mock('../engine/audio', () => ({
   play: vi.fn(),
   setEngine: vi.fn(),
   setSkid: vi.fn(),
   unlockAudio: vi.fn(),
 }));
 import { TESSIE, WORLD_HALF } from '../config';
-import { pushOutOfBoxes } from '../collide';
+import { pushOutOfBoxes } from '../vehicle/collide';
 import { EVENT_BULLETINS } from '../radio/content';
-import { buildWorld } from '../world';
+import { buildWorld } from '../worldBuild/world';
 import { GIVERS, QUESTS, questById } from './defs';
 import { STORY_QUESTS } from './story';
 import { SCENES } from '../cutscene/scenes';

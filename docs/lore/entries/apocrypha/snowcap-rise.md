@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [The High North]
-sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-160, docs/lore/rulings.md#r-241, games/gnome-theft-auto/src/data/levels/north-highlands.level.json, games/gnome-theft-auto/src/sites.ts]
+sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-160, docs/lore/rulings.md#r-241, games/gnome-theft-auto/src/data/levels/north-highlands.level.json, games/gnome-theft-auto/src/worldBuild/sites.ts]
 related: [frostbite-fells, snowdrop-slope, pail-pond, capwood, pinwheel-ridge, thermos-theo, ash-shovel-ernie, hatbrim]
 ---
 

@@ -3,13 +3,14 @@
 // prompt at a knocked-over quarry and Hazel's counter at the lodge, and keeps the save, the HUD and the achievements.
 // Local to each browser, like the other wildlife (critters.ts): the animals are not relayed online.
 import type * as THREE from 'three';
-import { isOpen, openSpot } from '../critters';
-import type { Economy } from '../economy';
+import { isOpen, openSpot } from '../npc/critters';
+import type { Economy } from '../save/economy';
 import { playAt, play2d } from '../sound';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Blip, Box, Fx, Hud, Player, Sfx, World } from '../types';
 import { toggleGnomletApp } from '../gnomlet/gnomlet';
 import { mountGnomletApp } from '../gnomlet/registry';
+import { flag } from '../core/flags';
 import { createHuntHud, type HuntHud } from './huntHud';
 import { createHuntStore, type HuntStore } from './huntSave';
 import { createLodge } from './lodge';
@@ -198,7 +199,7 @@ export function createHunting(deps: HuntDeps): Hunting {
 
   // Debug: ?hunt=<species id> spawns one 10 units in front of the player on the first frame.
   let debugSpawn = ((): string | null => {
-    try { return new URLSearchParams(location.search).get('hunt'); } catch { return null; }
+    try { return flag('hunt', { doc: 'spawn one quarry of this species in front of the player on the first frame', kind: 'dev' }); } catch { return null; }
   })();
 
   let px = 0, pz = 0;

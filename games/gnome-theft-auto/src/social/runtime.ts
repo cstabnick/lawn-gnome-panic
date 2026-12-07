@@ -2,8 +2,8 @@
 // makes townsgnomes answer (and sometimes fight), and makes them respond on their own (bumps, gunfire, aimed guns, remarks).
 import * as THREE from 'three';
 import type { Npc, Npcs, Player } from '../types';
-import { makeBubbleSprite } from '../ambientGnomes';
-import { heightAt } from '../terrain';
+import { makeBubbleSprite } from '../npc/ambientGnomes';
+import { heightAt } from '../terrain/terrain';
 import { provoke, reactTo, remarkFor, cool } from './mood';
 import { pickLockTarget } from './lockOn';
 import { sayLine } from './lines';

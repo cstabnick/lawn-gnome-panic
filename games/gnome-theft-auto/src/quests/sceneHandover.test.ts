@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
 
 installFakeDom();
-const { buildWorld } = await import('../world');
+const { buildWorld } = await import('../worldBuild/world');
 const { questById } = await import('./defs');
 const { vehicleMark } = await import('./stages');
 const { clearVehicleSpawn, stealDeliverRun } = await import('./objectivesDrive');

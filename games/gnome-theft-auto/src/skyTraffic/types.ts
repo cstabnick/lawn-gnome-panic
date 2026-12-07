@@ -4,7 +4,7 @@
 // engine sound and getting in all work as for any vehicle. They are flown by a cheap kinematic waypoint follower
 // (follow.ts), not by craft/flight.ts: a scripted path keeps takeoffs, landings and stunt loops believable and costs
 // a few multiplications per frame.
-import type { BrandId } from '../brands';
+import type { BrandId } from '../worldBuild/brands';
 import type { VehicleKind } from '../types';
 
 export interface Pt { x: number; z: number }

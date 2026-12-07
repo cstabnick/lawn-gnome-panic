@@ -1,6 +1,7 @@
 // Plays a SceneScript in the game: builds the stage (a room set, or the real world), its actors, vehicles and props,
 // moves them and the camera from timeline.ts samples, types the dialogue (subtitles.ts), fires audio cues (cueAudio.ts)
 // and triggers, and handles tap / key to finish a line, advance and skip.
+import { clamp } from '../core/math';
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import type { Mutter } from '@lawn/mutter';
@@ -8,9 +9,9 @@ import { speech } from '../voice/speech';
 import { voiceFor } from '../voice/voices';
 import type { GnomeLook } from '@lawn/gnome';
 import type { Vehicle } from '../types';
-import { beginMount, stepMount, type MountSeq } from '../mount';
-import { setDoorOpen } from '../vehicles';
-import { gnomeState } from '../gnomes';
+import { beginMount, stepMount, type MountSeq } from '../vehicle/mount';
+import { setDoorOpen } from '../vehicle/vehicles';
+import { gnomeState } from '../npc/gnomes';
 import { castOf, type ResolvedCast } from './cast';
 import { envFor } from './check';
 import { createStageActor, drawMountPose, poseActor, removeStageActor, type StageActor } from './actors';
@@ -18,7 +19,7 @@ import { createSubtitles, type Subtitles } from './subtitles';
 import { createCueAudio, type CueAudio, type EngineVoice } from './cueAudio';
 import { ROOM_ORIGIN, ROOM_THEMES, buildRoom, fitPrefab, type BuiltRoom } from './rooms';
 import { handBackAircraft, poseSceneVehicle, removeSceneVehicle, seatLocal, spawnSceneVehicle, vehicleGroundFor } from './sceneVehicles';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { SceneScript, ScriptActor, StageEnv, Timeline, TimedStep, SceneFrame, Vec3 } from './script';
 import { compile, eventsBetween, keyLightLevel, sampleFrame, sceneWeather, targetPoint, wantsFaceFill } from './timeline';
 import { lineTiming } from './textSpeed';
@@ -118,7 +119,6 @@ interface Playing {
 }
 
 const ZERO = new THREE.Vector3();
-const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** Builds the scene player. One instance per game; `play` runs one scene at a time. */
 export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: DirectorHooks): Director {
@@ -222,7 +222,7 @@ export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
       case 'horn': {
         const rec = c.vehicles.get(st.vehicle);
         // Loaded on demand, like cueAudio.ts: audio.ts touches window when it loads.
-        if (rec) void import('../audio').then((m) => m.playHorn(rec.v.kind));
+        if (rec) void import('../engine/audio').then((m) => m.playHorn(rec.v.kind));
         break;
       }
       case 'call': c.onTrigger?.(st.name, st.arg); break;

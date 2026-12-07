@@ -1,6 +1,6 @@
 // "Read the notices" (D58): a dense notice board keeps a short headline on its plate, and an interact spot in front of it
 // toasts the board's full lines one press at a time (as Hyssop's wall does), so the jokes reach a phone player too.
-import { addInteractSpot } from '../interactables';
+import { addInteractSpot } from '../services/interactables';
 
 /** How long each notice line stays up, ms. */
 export const NOTICE_TOAST_MS = 4200;

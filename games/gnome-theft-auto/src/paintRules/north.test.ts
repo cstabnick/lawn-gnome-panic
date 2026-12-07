@@ -2,8 +2,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TERRAIN, WORLD_HALF } from '../config';
 import { PAINT_KINDS } from '../landforms';
-import { GRID_N, heightGrid, resetTerrainOptions, setTerrainOptions } from '../terrain';
-import { paintAt, paintRawBytes, paintShadeBytes } from '../terrainPaint';
+import { GRID_N, heightGrid, resetTerrainOptions, setTerrainOptions } from '../terrain/terrain';
+import { paintAt, paintRawBytes, paintShadeBytes } from '../terrain/terrainPaint';
 import { northPaintRule } from './north';
 import type { PaintGrids } from './types';
 

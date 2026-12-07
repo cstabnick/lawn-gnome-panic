@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Npc, Npcs, Player } from '../types';
 
 // The bubble sprite and terrain height pull in the whole town; the runtime only needs their shape here.
-vi.mock('../ambientGnomes', async () => {
+vi.mock('../npc/ambientGnomes', async () => {
   const THREE = await import('three');
   return { makeBubbleSprite: () => new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true })) };
 });
-vi.mock('../terrain', () => ({ heightAt: () => 0 }));
+vi.mock('../terrain/terrain', () => ({ heightAt: () => 0 }));
 
 // The HUD needs a DOM; the test drives take() itself.
 const hudState = vi.hoisted(() => ({ queued: null as 'compliment' | 'taunt' | null }));

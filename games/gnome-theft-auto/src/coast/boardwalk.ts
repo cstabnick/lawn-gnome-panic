@@ -3,7 +3,7 @@
 // per material and per 60 m chunk along x (deckKit.ts Bins) so the cull system can drop far parts.
 import * as THREE from 'three';
 import type { Box } from '../types';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { addRooftop, rooftopById } from '../interiors/rooftops';
 import { COAST } from './config';
 import { Bins, deckSlabs, place, railLine, signAt, solid, solidProp } from './deckKit';

@@ -3,10 +3,11 @@
 // banner), crashes them when shot down, releases one the player steals, and despawns them by distance.
 import * as THREE from 'three';
 import type { Box, Fx, Hud, Sfx, Vehicle, World } from '../types';
-import { createVehicle, explodeVehicle, removeVehicle } from '../vehicles';
+import { createVehicle, explodeVehicle, removeVehicle } from '../vehicle/vehicles';
 import { floorUnder } from '../craft/aircraft';
-import { insideBox } from '../collide';
+import { insideBox } from '../vehicle/collide';
 import { activeWorldEvents } from '../events/api';
+import { flag } from '../core/flags';
 import { SKY } from './config';
 import { SKY_BEHAVIOURS, skyBehaviour } from './behaviours';
 import { followSpecFor, newFollow, stepFollow } from './follow';
@@ -214,7 +215,7 @@ export function createSkyTraffic(deps: SkyTrafficDeps): SkyTraffic {
   let pendingId: string | null = null;
   if (typeof location !== 'undefined') {
     try {
-      const q = new URLSearchParams(location.search).get('sky');
+      const q = flag('sky', { doc: 'sky traffic: 0 turns it off, or a route id to force', kind: 'dev' });
       if (q === '0') enabled = false;
       else if (q) pendingId = q;
     } catch {

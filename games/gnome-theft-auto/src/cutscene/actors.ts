@@ -1,11 +1,12 @@
 // Scene actors on screen: a gnome model per ScriptActor, posed each frame from its ActorSample (walk cycle, gestures,
 // talking bob, held prop), seated in a vehicle, or drawn through a mount.ts sequence.
+import { clamp01 } from '../core/math';
 import * as THREE from 'three';
 import { buildGear, type GnomeModel } from '@lawn/gnome';
-import { clearHandsUp, gnomeState, makeGnome } from '../gnomes';
-import { clearHands, poseHands } from '../driverHands';
-import { clearGunArms, isGunPrefab, poseGunArms } from '../gunHold';
-import type { MountPose } from '../mount';
+import { clearHandsUp, gnomeState, makeGnome } from '../npc/gnomes';
+import { clearHands, poseHands } from '../vehicle/driverHands';
+import { clearGunArms, isGunPrefab, poseGunArms } from '../weapons/gunHold';
+import type { MountPose } from '../vehicle/mount';
 import type { Vehicle } from '../types';
 import { animById } from '../anim';
 import { BLEND, applyPose, resetParts } from '../anim/animator';
@@ -36,7 +37,6 @@ export const LEGACY_GESTURES: ReadonlySet<string> = new Set<string>([
   'flinch', 'slump', 'think', 'clutch', 'beckon', 'tipHat', 'stomp', 'hug',
 ]);
 
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
 /** Pure pose for a gesture. Every rotation, pitch and bob eases in and out over the first and last 0.2 s. */
 export function gesturePose(name: Gesture, t: number, dur: number): GesturePose {

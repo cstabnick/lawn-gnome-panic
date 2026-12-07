@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BiomeId } from '../types';
-import type { DistrictId } from '../districts';
+import type { DistrictId } from '../worldBuild/districts';
 import { STREET_EVENTS } from './catalog';
 import { LIFE_EVENTS } from './catalog/life';
 import type { SpawnContext } from './types';

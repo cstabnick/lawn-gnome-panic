@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
 import { TRACKS } from '../raceTrack/tracks';
-import { drapedRibbon } from '../terrainMesh';
-import { heightAt } from '../terrain';
+import { drapedRibbon } from '../terrain/terrainMesh';
+import { heightAt } from '../terrain/terrain';
 import { jumpLips } from './plan';
 import { PIT_GAP } from './spots';
 

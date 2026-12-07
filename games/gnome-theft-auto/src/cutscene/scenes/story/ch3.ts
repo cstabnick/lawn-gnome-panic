@@ -7,8 +7,8 @@ import { markOf, rideOf, up } from './kit';
 import { CAM_VEST_LOOK } from '../../cast';
 import { CH3B_SCENES } from './ch3b';
 import { CH3C_SCENES } from './ch3c';
+import { towards } from '../looks';
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** The HOA raid: two vans in the two lanes of the z = 60 road, westbound from past the Bodega corner to the apron. */
 const RAID_VAN_1: Point[] = [[-30, 57.5], [-120, 57.5], [-150, 57.5]];

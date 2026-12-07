@@ -3,7 +3,7 @@
 // DOM only; every action goes through deps. Gamepad: D-pad / left stick moves a focus ring, A presses, B closes,
 // LB / RB switch garage tab.
 import { firstPad } from '@lawn/gamepad';
-import { KEYS, isTyping } from '../keys';
+import { KEYS, isTyping } from '../engine/keys';
 import { fillHint } from '../ui/glyphs';
 import type { LockupStore, StorageKind, StoredVehicle } from './types';
 

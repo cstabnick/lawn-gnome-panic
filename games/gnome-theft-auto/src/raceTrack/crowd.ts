@@ -2,6 +2,7 @@
 // Three InstancedMeshes (shirt, head, hat) share one instance order; per-instance colour gives the variety.
 import * as THREE from 'three';
 import type { Deck } from './track';
+import { mulberry32 } from '../core/math';
 
 export interface Crowd {
   /** Per frame. `excitement` 0..1 (a race running, a car going past); far from the player the crowd stands still. */
@@ -29,18 +30,6 @@ const SKINS = [0xf1c27d, 0xc68642, 0x8d5524];
 const BODY_Y = 0.25;
 const HEAD_Y = 0.58;
 const HAT_Y = 0.78;
-
-/** Small seeded PRNG so the crowd is identical on every load. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 interface Spectator {
   x: number;

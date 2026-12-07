@@ -1,19 +1,19 @@
 // Objective runners for vehicle-based story missions: steal-deliver, chase-follow, and convoy-ambush.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { angleDiff, pushOutOfBoxes } from '../collide';
+import { angleDiff, pushOutOfBoxes } from '../vehicle/collide';
 import { VEHICLES } from '../config';
-import { planRoute } from '../errands';
-import { gnomeState, makeGnome, randomTownLook } from '../gnomes';
+import { planRoute } from '../traffic/errands';
+import { gnomeState, makeGnome, randomTownLook } from '../npc/gnomes';
 import type { Blip, Box, Npc, Vehicle } from '../types';
 import { normalizeLoadout } from '@lawn/glaze';
-import { collideVehicles, createVehicle, removeVehicle, setVehicleLook, syncVehicleMesh } from '../vehicles';
+import { collideVehicles, createVehicle, removeVehicle, setVehicleLook, syncVehicleMesh } from '../vehicle/vehicles';
 import { restoreVehicle } from './questPins';
-import { driveToward } from '../npcChassis';
+import { driveToward } from '../vehicle/npcChassis';
 import { createFollowWatchdog, setFollowStats } from './followWatchdog';
 import type { ObjectiveDef, QuestDeps, Run } from './types';
-import { heightAt } from '../terrain';
-import { placeOnGround } from '../terrainMesh';
+import { heightAt } from '../terrain/terrain';
+import { placeOnGround } from '../terrain/terrainMesh';
 import { lowriderTapeWrap } from '../rutbottom/impound';
 
 const TARGET_COLOR = '#ff7a00';

@@ -2,9 +2,9 @@
 // hangar / boathouse storage use spawnCraft). Positions are offsets from the Desert Airfield's centre in world axes
 // (the runway runs along x at z = airfield.z; the Crop Dusters stand on the north apron at z + 18).
 import type * as THREE from 'three';
-import { pushOutOfBoxes } from '../collide';
+import { pushOutOfBoxes } from '../vehicle/collide';
 import { VEHICLES } from '../config';
-import { createVehicle } from '../vehicles';
+import { createVehicle } from '../vehicle/vehicles';
 import type { Vehicle, VehicleKind, World } from '../types';
 
 /** The three aircraft this workstream added (all spec.air). */

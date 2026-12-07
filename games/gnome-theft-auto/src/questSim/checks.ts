@@ -2,13 +2,13 @@
 // buildings, on water only for a boat objective), every scene and giver a quest names must exist, and every quest must
 // be offered from some save. Pure: reads quest data and the built world, runs no session.
 import { VEHICLES } from '../config';
-import { pushOutOfBoxes } from '../collide';
+import { pushOutOfBoxes } from '../vehicle/collide';
 import { SCENES } from '../cutscene/scenes';
 import { GIVERS } from '../quests/defs';
 import { interiorById } from '../interiors/registry';
 import type { QuestDef } from '../quests/types';
 import type { World } from '../types';
-import { waterAt } from '../terrain';
+import { waterAt } from '../terrain/terrain';
 import { neverOffered } from './prereqs';
 import { expectedScenes } from './runner';
 import type { Finding } from './types';
@@ -109,9 +109,17 @@ export function spotsOf(q: QuestDef, world?: World): Spot[] {
       case 'probe':
         if (o.at) add(step, 'probe.at', o.at[0], o.at[1], 1);
         break;
-      default:
-        // 'race' has no positions of its own (its grid and track come from races.ts).
+      case 'race': // no positions of its own (its grid and track come from races.ts)
+      case 'passenger':
+      case 'passenger-shoot':
+      case 'inspect':
         break;
+      default: {
+        // Exhaustive: a new objective kind fails to compile here until it says what spots it has.
+        const unhandled: never = o;
+        void unhandled;
+        break;
+      }
     }
   });
   return out;

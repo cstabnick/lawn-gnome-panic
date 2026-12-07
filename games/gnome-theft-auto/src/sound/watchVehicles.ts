@@ -39,6 +39,7 @@ const SKID_COOLDOWN = 1.2;
 const HORN_COOLDOWN = 2.5;
 const SWEEP_EVERY = 2;
 
+// local on purpose: computed with a modulo, so results can differ from the core wrapAngle in the last bits.
 /** Wrap an angle to -PI..PI. */
 export function wrapAngle(a: number): number {
   let x = (a + Math.PI) % (2 * Math.PI);

@@ -8,7 +8,7 @@ import { createBanner } from '../skyTraffic/banner';
 import type { SkyBanner } from '../skyTraffic/banner';
 import { SKY_ADS } from '../skyTraffic/ads';
 import { SKY_BEHAVIOURS } from '../skyTraffic/behaviours';
-import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicles';
+import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
 import type { Fx, Vehicle } from '../types';
 import { outranks } from './authority';
 import type { SyncAdapter, SyncFrame, SyncLink } from './hub';

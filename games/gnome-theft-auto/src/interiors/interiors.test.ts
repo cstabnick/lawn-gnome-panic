@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clampToWorld } from '../collide';
-import { groundAt, heightAt, waterAt } from '../terrain';
+import { clampToWorld } from '../vehicle/collide';
+import { groundAt, heightAt, waterAt } from '../terrain/terrain';
 import { floorUnder } from '../craft/aircraft';
 import {
   defineInterior, interiorAt, interiorToWorld, pocketOrigin, resetInteriorsForTest,

@@ -5,9 +5,9 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, shot } from '../../direct';
 import { carMark, markOf, up } from './kit';
+import { towards } from '../looks';
 
 const SV = 'side-valve-bay';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** Tansy's wrench wall and the bench with the cigar box, as the prologue and the Even Cut scenes place them. */
 const RACK: Vec2 = [-157.6, 74.2];

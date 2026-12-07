@@ -7,7 +7,7 @@ setting: apocrypha
 status: canon
 games: [gnome-company]
 aliases: [Cultist]
-sources: [games/gnome-company/README.md, games/gnome-company/src/shared/sim.ts, games/gnome-company/src/shared/catalog.ts, games/gnome-company/src/audio.ts]
+sources: [games/gnome-company/README.md, games/gnome-company/src/shared/sim.ts, games/gnome-company/src/shared/catalog.ts, games/gnome-company/src/engine/audio.ts]
 related: [great-deku-oak, cursed-house]
 ---
 

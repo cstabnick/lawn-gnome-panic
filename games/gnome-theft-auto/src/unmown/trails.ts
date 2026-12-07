@@ -4,10 +4,10 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { textPlate } from '../homes/pieces';
-import { heightAt, waterAt } from '../terrain';
-import { regionAt, trails } from '../levels';
+import { heightAt, waterAt } from '../terrain/terrain';
+import { regionAt, trails } from '../worldBuild/levels';
 import { valueNoise } from '../landforms/noise';
-import { TILE, groundTexture, planarUv } from '../textures';
+import { TILE, groundTexture, planarUv } from '../terrain/textures';
 import { BOARDWALK, STATION, UNMOWN_HIDES } from '../living/config';
 import { clearOfBoxes, pieceBox, placePieces, seeded, type Piece } from '../living/place';
 import type { Box } from '../types';
@@ -27,6 +27,7 @@ const UNMOWN_LANE: readonly Pt[] = [[-1400, -1020], [-1480, -1060], [-1540, -112
 const KEEP_CLEAR: readonly (readonly Pt[])[] = [UNMOWN_LOOP, REEDMERE_BOARDWALK, UNMOWN_LANE, BOARDWALK];
 const MIN_OFF = 2.5;
 
+// local on purpose: takes point tuples and computes x - a[0] - t*dx, not x - (a[0] + t*dx), so float rounding differs from core/math segDist
 function segDist(x: number, z: number, a: Pt, b: Pt): number {
   const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
   const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)) : 0;

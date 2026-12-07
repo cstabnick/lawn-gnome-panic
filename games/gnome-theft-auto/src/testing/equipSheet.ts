@@ -8,20 +8,21 @@ import * as THREE from 'three';
 import { allPrefabs, type PrefabDef } from '@lawn/prefabs';
 import { buildGear, createGnomeModel, SLOT_USE, type EquipSlot, type GnomeModel } from '@lawn/gnome';
 import { DEFAULT_LOOK, GUNS } from '../config';
-import { poseGunArms } from '../gunHold';
+import { poseGunArms } from '../weapons/gunHold';
+import { flag } from '../core/flags';
 
 /** Held as a gun in GTA (the gun pose): every GUNS prefab. Other games hold everything else in the plain hand placement. */
 const GUN_PREFABS = new Set(Object.values(GUNS).map((g) => g.prefab));
 
-const q = new URLSearchParams(location.search);
-const slot = (q.get('slot') ?? 'hand') as EquipSlot;
-const pose = q.get('pose') ?? 'both';
-const from = Number(q.get('from') ?? 0);
-const n = Number(q.get('n') ?? 40);
-const cols = Number(q.get('cols') ?? 8);
-const size = Number(q.get('size') ?? 180);
-const view = q.get('view') ?? 'three';
-const pick = q.get('ids')?.split(',').filter(Boolean);
+const DEV = { kind: 'dev' } as const;
+const slot = (flag('slot', { doc: 'equip sheet: slot to show (hand, head, back, neck)', ...DEV }) ?? 'hand') as EquipSlot;
+const pose = flag('pose', { doc: 'equip sheet: hand pose (rest, aim, both)', ...DEV }) ?? 'both';
+const from = Number(flag('from', { doc: 'equip sheet: first item index', ...DEV }) ?? 0);
+const n = Number(flag('n', { doc: 'equip sheet: how many items', ...DEV }) ?? 40);
+const cols = Number(flag('cols', { doc: 'equip sheet: columns in the grid', ...DEV }) ?? 8);
+const size = Number(flag('size', { doc: 'equip sheet: tile size in px', ...DEV }) ?? 180);
+const view = flag('view', { doc: 'equip sheet: camera view (side, front, back, three)', ...DEV }) ?? 'three';
+const pick = flag('ids', { doc: 'equip sheet: comma-separated prefab ids to show', ...DEV })?.split(',').filter(Boolean);
 
 const fits = (d: PrefabDef): boolean => d.uses.includes(SLOT_USE[slot] as never);
 const defs = pick

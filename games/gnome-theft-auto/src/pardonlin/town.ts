@@ -4,13 +4,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { StaticPrefabPlacement } from '@lawn/prefabs';
 import { flatLayer } from '@lawn/depth';
-import { buildStaticCells, registerCull, STATIC_CELL } from '../cull';
-import { setEuroZone } from '../euroRides';
+import { buildStaticCells, registerCull, STATIC_CELL } from '../engine/cull';
+import { setEuroZone } from '../vehicle/euroRides';
 import { euroBuilding } from '../eurokit/catalog';
 import { SIGN_FACE, signFaces } from '../eurokit/signs';
 import type { SignFace } from '@lawn/signs';
-import { heightAt } from '../terrain';
-import { propColliders } from '../solidProps';
+import { heightAt } from '../terrain/terrain';
+import { propColliders } from '../worldBuild/solidProps';
 import type { Box } from '../types';
 import { boundsOf, cornersOf, insideEuroYard } from './layout';
 import { buildingFootprint, propFootprint, type PlanSign } from './plan';
@@ -20,7 +20,7 @@ import { buildPardonlinGround } from './ground';
 import { townGroundPatches } from './frontFill';
 import { buildPardonlinNight } from './nightGlow';
 import { plateCanvasWidth } from '../homes/pieces';
-import { lazyCanvasTexture, TEXT_CANVAS_SCALE } from '../canvasMemory';
+import { lazyCanvasTexture, TEXT_CANVAS_SCALE } from '../engine/canvasMemory';
 
 /** Props that get their own collider here (the world build's automatic pass leaves them half covered by a neighbour). */
 const OWN_SOLID: ReadonlySet<string> = new Set([

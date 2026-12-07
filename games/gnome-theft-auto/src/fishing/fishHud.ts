@@ -2,8 +2,9 @@
 // charge and tension bars, the bait chip, a stop button and a hint line. 44 px+ targets. Writes the DOM only where a
 // value changed. Styled inline (no stylesheet of its own). The fishing toggle is a dock button; the catch journal is a
 // More menu action.
+import { clamp01 } from '../core/math';
 import { prefabIconElement } from '@lawn/prefabs';
-import { setActivityOn, setTouchActivity } from '../activityMode';
+import { setActivityOn, setTouchActivity } from '../engine/activityMode';
 import { registerAction } from '../ui/actions';
 import { dockButton } from '../ui/dock';
 import { fillHint } from '../ui/glyphs';
@@ -65,10 +66,6 @@ const FILL = 'position:absolute;left:0;top:0;right:0;bottom:0;transform-origin:0
 const TENSION_COLOURS = ['#6bbf4a', '#e0a83a', '#d9473a'];
 const SAFE_BAND = 0.6;
 const DANGER = 0.85;
-
-function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
 
 function makeButton(label: string, aria: string, css: string): HTMLButtonElement {
   const b = document.createElement('button');
@@ -356,6 +353,7 @@ export function createFishHud(ui: HTMLElement, input: FishInput, onJournal: () =
   };
 
   // Pulse keyframes for the bite (one style element, inside our own container).
+  // local on purpose: appended to our own container, not document.head, and it has no id to dedupe on
   const style = document.createElement('style');
   style.textContent = '@keyframes gta-fish-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}';
   box.appendChild(style);

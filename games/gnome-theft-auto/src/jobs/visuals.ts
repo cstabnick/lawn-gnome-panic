@@ -6,15 +6,16 @@ import { buildPrefab } from '@lawn/prefabs';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
 import type { World } from '../types';
 import { createAnimator, type Animator } from '../anim/animator';
-import { registerCull } from '../cull';
-import { circleClearOfStreets } from '../parking';
-import { heightAt, slopeAt, waterAt } from '../terrain';
+import { registerCull } from '../engine/cull';
+import { circleClearOfStreets } from '../vehicle/parking';
+import { heightAt, slopeAt, waterAt } from '../terrain/terrain';
 import { boxesBlocked, findSafeSpot } from '../lockup/safeSpot';
 import type { SpotProbe } from '../lockup/types';
-import { gnomeState, makeGnome } from '../gnomes';
-import { passengerCount, seatPos } from '../seats';
+import { gnomeState, makeGnome } from '../npc/gnomes';
+import { passengerCount, seatPos } from '../vehicle/seats';
 import { JOBS } from './defs';
 import type { Box, JobId, ParcelKind, Vehicle } from './types';
+import { mulberry32 } from '../core/math';
 
 export const MAX_WAITING = 3;
 export const MAX_SEATED = 10;
@@ -79,18 +80,6 @@ const DISPATCH_ANIM: Record<JobId | 'tubes', string> = {
 const MARKER_GEO = new THREE.ConeGeometry(0.12, 0.28, 8);
 MARKER_GEO.rotateX(Math.PI); // apex down
 const MARKER_MAT = new THREE.MeshBasicMaterial({ color: 0xffd23f });
-
-/** A small deterministic rng (mulberry32). */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** The same look for the same seed on every client (passengers are relayed online by seed). */
 export function lookFromSeed(seed: number): GnomeLook {

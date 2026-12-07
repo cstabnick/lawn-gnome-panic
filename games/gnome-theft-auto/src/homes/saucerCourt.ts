@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { DEFAULT_LOOK } from '../config';
-import { makeGnome } from '../gnomes';
-import { heightAt } from '../terrain';
+import { makeGnome } from '../npc/gnomes';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { buildPieces, litWindow, textPlate, type HomePiece } from './pieces';
 import { addNoticeSpot } from './notices';

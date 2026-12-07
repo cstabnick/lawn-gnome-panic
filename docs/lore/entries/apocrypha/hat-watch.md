@@ -7,7 +7,7 @@ setting: apocrypha
 status: canon
 games: [gnome-theft-auto]
 aliases: [Watch]
-sources: [games/gnome-theft-auto/src/config.ts, games/gnome-theft-auto/src/police.ts]
+sources: [games/gnome-theft-auto/src/config.ts, games/gnome-theft-auto/src/police/police.ts]
 related: [turfton, spade-guard]
 ---
 

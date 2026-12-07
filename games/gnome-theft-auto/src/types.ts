@@ -3,12 +3,12 @@
 // Turning right (clockwise seen from above) DECREASES yaw. The camera sits behind, so screen-right is the gnome's right.
 import type * as THREE from 'three';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
-import type { SimDrive } from './simdrive';
-import type { MountPose } from './mount';
+import type { SimDrive } from './vehicle/simdrive';
+import type { MountPose } from './vehicle/mount';
 import type { GlazeRig, Loadout } from '@lawn/glaze';
-import type { GunLoadout, ModdedGun } from './gunMods';
+import type { GunLoadout, ModdedGun } from './weapons/gunMods';
 import type { AirSpec, AirState } from './craft/model';
-import type { SkimState } from './skim';
+import type { SkimState } from './vehicle/skim';
 import type { ReactionKind, SocialMemory, Temper } from './social/types';
 
 export type VehicleKind =
@@ -428,7 +428,7 @@ export interface Input {
   /** Change the label of the touch enter/exit button (e.g. "Steal", "Exit", hidden when null). */
   setEnterLabel(label: string | null): void;
   /** R1 FX03 activity mode: keep only these cluster buttons (and the stick or not); null gives the mode's buttons back. */
-  setActivity(t: import('./activityMode').TouchActivity | null): void;
+  setActivity(t: import('./engine/activityMode').TouchActivity | null): void;
   /** D30: the gun is put away (activityMode.activityHidesGun()): hide Guns / Reload / Aim / Fire on foot. */
   setHolstered(on: boolean): void;
   /** Seat shot (passenger shooting in a car): hide the driving buttons (gas, brake, horn, boost, handbrake/hop, radio, banger); Fire, Reload and Enter stay. Sets body[data-seatshot]. */

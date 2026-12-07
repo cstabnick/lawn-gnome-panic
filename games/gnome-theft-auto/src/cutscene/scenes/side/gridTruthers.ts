@@ -4,9 +4,10 @@
 // sky and the bodega front, not against black ground. Re-directed against
 // docs/design/gnome-theft-auto/direction/bible.md; notes per scene in
 // docs/design/gnome-theft-auto/direction/scenes/sq-grid-truthers-*.md.
-import type { SceneScript, Vec2 } from '../../script';
+import type { SceneScript } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { above, castRide, markOf, walkOf } from './kit';
+import { towards } from '../looks';
 
 const MOSSLEY = markOf('bodega-front', 'mossley');
 const PLAYER = markOf('bodega-front', 'player');
@@ -14,7 +15,6 @@ const BURT = markOf('bodega-front', 'burt');
 const PACE = walkOf('bodega-front', 'mossley');
 const SWEEP = walkOf('bodega-front', 'bodega');
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** The intro's two-hander: the player and Mossley on one side of the line. */
 const TALK = coverage('mossley', 'you', 1);

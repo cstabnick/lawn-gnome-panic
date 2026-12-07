@@ -6,11 +6,11 @@ import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
 import { coastSign } from '../../coast/sign';
-import { registerCull } from '../../cull';
-import { HYDRANT_SPOTS } from '../../destructibles';
-import { gnomeState, makeGnome, randomTownLook } from '../../gnomes';
-import { anchorOf } from '../../sites';
-import { heightAt } from '../../terrain';
+import { registerCull } from '../../engine/cull';
+import { HYDRANT_SPOTS } from '../../services/destructibles';
+import { gnomeState, makeGnome, randomTownLook } from '../../npc/gnomes';
+import { anchorOf } from '../../worldBuild/sites';
+import { heightAt } from '../../terrain/terrain';
 import type { World } from '../../types';
 
 export interface Station {

@@ -8,11 +8,11 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, exchangeLooks, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, spot, up } from './kit';
+import { HOA_LOOK } from '../looks';
 
 const BEND = 'theo-bend-dawn';
 const FOOT = 'bootlace-tow-foot';
 const DOOR = 'woolly-sock-door';
-const HOA_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 
 // ---- 1. Intro: the bend at first light --------------------------------------------------------------------------------------
 const B_THEO = markOf(BEND, 'theo');

@@ -5,11 +5,10 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards, HOA_LOOK } from '../looks';
 
 const MCD = 'mulch-club-door';
 const THRONE = 'brenda-throne';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
-const HOA_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 const BIKER_LOOK = { hat: 0xf06aa8, shirt: 0xf6b6d2, pants: 0x6a2a4a };
 
 // ---- The Mulch Club's side door (intro, outro) ----------------------------------------------------------------------------

@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HIGHWAYS } from '../config';
 import { distToPolyline } from '../landforms/noise';
 import type { Track } from '../raceTrack/trackDef';
-import { heightAt, naturalHeightAt, resetTerrainOptions, setTerrainOptions, waterAt } from '../terrain';
+import { heightAt, naturalHeightAt, resetTerrainOptions, setTerrainOptions, waterAt } from '../terrain/terrain';
 import { BRIM_GAP_SPOTS } from './defs/brimGapRoad';
 import { BRIM_WALK_SPOTS } from './defs/brimWalk';
 import { HATBAND_SPOTS } from './defs/hatband';
@@ -15,7 +15,7 @@ import { padDistance, padLocal } from './pads';
 import { ROUTES } from './routes';
 import type { PadDef, RouteDef, RouteSpot } from './types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
 
 const ROAD = ROUTES['brim-gap-road'];

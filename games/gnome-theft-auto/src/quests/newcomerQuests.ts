@@ -5,7 +5,7 @@
 // and leaves a small perk (perks.ts). They unlock along the story (unlocks.ts) so a new player meets each one naturally.
 // Every stamp but the optional party one counts toward the Newcomers' Card achievement (NEWCOMER_CARD_IDS).
 import { AIRFIELD, SIDE_VALVE } from '../config';
-import { GUN_STORE } from '../gunStore';
+import { GUN_STORE } from '../weapons/gunStore';
 import { HIDE } from '../birding/types';
 import { LODGE } from '../hunting/species';
 import { SHOP as BENT_PIN } from '../fishing/types';

@@ -2,7 +2,7 @@
 import type { GnomeLook } from '@lawn/gnome';
 import { TAGS_CAR, TAGS_CART, TAGS_CRAFT_PAINT_ONLY, TAGS_CRAFT_TUNED, TAGS_REPAIR_ONLY, TAGS_TWO_WHEEL, TAGS_WORKHORSE } from './glaze/tags';
 import type { BiomeId, GunKind, MountStyle, VehicleKind, VehicleSpec } from './types';
-import { LAYOUT, REGIONS, REGION_BIOMES, biomeAtPoint, highways, marker, markerNum, regionOf } from './levels';
+import { LAYOUT, REGIONS, REGION_BIOMES, biomeAtPoint, highways, marker, markerNum, regionOf } from './worldBuild/levels';
 export type { BiomeId };
 
 // The layout constants below are read from the level documents (src/data/levels), not typed in here.
@@ -31,7 +31,7 @@ export const GAME_ID = 'gnome-theft-auto';
 // Turfton (the city) is a grid in the middle. Six regions fill the rest of the old 1800 x 1800 square (four wedges
 // split along the diagonals, Loch Moss and Tallgrass Commons in the west corners; borders are polygons in the region
 // documents), joined to the city by winding highways. Since GTA batch 3 (E01) the map is 2800 x 2800: four band regions
-// (Snowcap Rise north, Saltbucket Shore south, Rootwell east, Trellisdown west) ring the old square, and src/sites.ts
+// (Snowcap Rise north, Saltbucket Shore south, Rootwell east, Trellisdown west) ring the old square, and src/worldBuild/sites.ts
 // reserves named ground in them for later content. Ground height comes from terrain.ts heightAt(x, z) (flat, y = 0,
 // while TERRAIN.amplitude is 0); biomes differ by colour, props, roads and landmarks.
 /** Playable area is x, z in [-WORLD_HALF, WORLD_HALF]. */

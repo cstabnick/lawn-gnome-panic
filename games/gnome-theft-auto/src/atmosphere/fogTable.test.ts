@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VIEW } from '../config';
-import { applyWeatherLook, computeAtmosphereState, timeLabelForPhase } from '../atmosphere';
+import { applyWeatherLook, computeAtmosphereState, timeLabelForPhase } from '../engine/atmosphere';
 import { WEATHER_LOOK } from '../weather/config';
 import {
   FOG_TIMES, FOG_TO_SKY_TABLE, FOG_WEATHERS, fogFade, fogToSky, hexDistance, horizonHex, toSkyAt,

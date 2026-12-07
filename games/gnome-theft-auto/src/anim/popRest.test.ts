@@ -1,7 +1,7 @@
 // W5-6: the last two kinds with a hips pop (pot-rod, snail-coach) now pass their bar at the pace of the climb; every kind is under 0.1 m a frame.
 import { describe, expect, it } from 'vitest';
-import { ANGLES, clipRun } from '../mountClipProbe';
-import { groundKinds } from '../vehicleBody';
+import { ANGLES, clipRun } from '../vehicle/mountClipProbe';
+import { groundKinds } from '../vehicle/vehicleBody';
 import { popRun } from './hipPopProbe';
 import type { VehicleKind } from '../types';
 

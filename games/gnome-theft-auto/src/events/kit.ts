@@ -4,16 +4,16 @@
 // the game's vehicle list, so they can be stolen and wrecked.
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
-import { angleDiff } from '../collide';
-import type { Economy } from '../economy';
-import { gnomeState, makeGnome, randomGnomeName, randomTownLook } from '../gnomes';
-import { perkRewardScale } from '../perks';
-import { roadRoute, type Pt } from '../route';
-import { heightAt } from '../terrain';
+import { angleDiff } from '../vehicle/collide';
+import type { Economy } from '../save/economy';
+import { gnomeState, makeGnome, randomGnomeName, randomTownLook } from '../npc/gnomes';
+import { perkRewardScale } from '../save/perks';
+import { roadRoute, type Pt } from '../traffic/route';
+import { heightAt } from '../terrain/terrain';
 import { offRoad, pickAnchor } from './spots';
 import type { Fx, Hud, Npc, Npcs, Player, Sfx, Vehicle, Watch, World } from '../types';
-import { createVehicle, exitPoint, removeVehicle, syncVehicleMesh } from '../vehicles';
-import { driveToward, stepNpcCar } from '../npcChassis';
+import { createVehicle, exitPoint, removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
+import { driveToward, stepNpcCar } from '../vehicle/npcChassis';
 import type { Actor, Car, CarOpts, EventAnchor, EventKit, GnomeOpts } from './types';
 
 /** A say() toast is shown only when the player is this close to the speaker. */

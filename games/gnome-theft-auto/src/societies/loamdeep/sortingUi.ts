@@ -2,6 +2,7 @@
 // one of Loamdeep's six halls; the player taps the matching pigeonhole before the clock runs out. Touch, mouse and keys
 // 1-6 all work; Escape or "Stop" quits. DOM only, built when opened: never touches `document` at import time.
 import { HALL_IDS, HALL_NAMES, SOCIETY_CAST, type HallId } from '../../societies/config';
+import { injectStyle } from '../../core/dom';
 
 export interface SortingResult { sorted: number; misses: number; seconds: number; quit: boolean }
 export interface SortingOpts {
@@ -93,12 +94,7 @@ export function openSortingGame(ui: HTMLElement, opts: SortingOpts): void {
   }
   openRef?.close(true);
 
-  if (!document.getElementById(STYLE_ID)) {
-    const st = document.createElement('style');
-    st.id = STYLE_ID;
-    st.textContent = CSS;
-    document.head.appendChild(st);
-  }
+  injectStyle(STYLE_ID, CSS);
 
   const letters = makeLetters(opts.letters, opts.rand);
   const total = letters.length;

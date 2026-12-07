@@ -2,7 +2,7 @@
 // Cocoa snack item.
 import { registerGnomletApp, type GnomletCtx } from '../gnomlet/registry';
 import { formatAcorns, kitBtn, kitCard, kitEl, kitMsg, kitSection, NONE, sentenceCase } from '../gnomlet/kit';
-import { itemDef, registerItem } from '../inventory';
+import { itemDef, registerItem } from '../save/inventory';
 import type { WinterStore } from './save';
 import type { RunId } from './types';
 import { formatTime } from './course';

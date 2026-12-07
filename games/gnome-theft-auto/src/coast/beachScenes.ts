@@ -7,12 +7,12 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildStaticPrefabs, getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
 import type { Box } from '../types';
-import type { AmbientGnomeDef } from '../ambientGnomes';
-import { registerCull } from '../cull';
-import { heightAt } from '../terrain';
-import { courseProfile, waterDepthAt } from '../water';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
+import { registerCull } from '../engine/cull';
+import { heightAt } from '../terrain/terrain';
+import { courseProfile, waterDepthAt } from '../water/water';
 import { coastSign, signPostBoxes } from './sign';
-import { propColliders } from '../solidProps';
+import { propColliders } from '../worldBuild/solidProps';
 
 /** The treasure X (quests/coastQuests.ts CHART_X, step 1 of Bilge's chart). Keep in step with that constant. */
 export const CHART_X: readonly [number, number] = [-520, 1170];

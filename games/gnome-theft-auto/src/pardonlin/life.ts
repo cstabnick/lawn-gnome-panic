@@ -3,10 +3,10 @@
 import type * as THREE from 'three';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
 import { buildPrefab, buildStaticPrefabs } from '@lawn/prefabs';
-import { gnomeState, makeGnome } from '../gnomes';
-import { heightAt, waterAt } from '../terrain';
-import { animStride, newAnimClock, stepAnimClock, type AnimClock } from '../animStride';
-import { ROUNDABOUTS } from '../roundabouts';
+import { gnomeState, makeGnome } from '../npc/gnomes';
+import { heightAt, waterAt } from '../terrain/terrain';
+import { animStride, newAnimClock, stepAnimClock, type AnimClock } from '../npc/animStride';
+import { ROUNDABOUTS } from '../traffic/roundabouts';
 import { BRIDGE_KEEP, thymesDist, townRoads } from './groundPlan';
 import { pathPoints } from './layout';
 import { createQueueCrowds } from './queues';

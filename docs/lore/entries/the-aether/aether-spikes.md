@@ -6,7 +6,7 @@ tier: setting
 setting: the-aether
 status: canon
 games: [aether-board]
-sources: [games/aether-board/src/world.ts, games/aether-board/src/view/world.ts, games/aether-board/src/descent/ui.ts]
+sources: [games/aether-board/src/worldBuild/world.ts, games/aether-board/src/view/world.ts, games/aether-board/src/descent/ui.ts]
 related: [the-aether, ley-lines]
 ---
 

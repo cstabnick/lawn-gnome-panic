@@ -7,7 +7,7 @@ import type { Lockup } from '../lockup/runtime';
 import { createSlingRig, type SlingRig } from '../lockup/sling';
 import type { SlingPhase, SlingState } from '../lockup/types';
 import { Interp } from '@lawn/mp/interp';
-import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicles';
+import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
 import type { Vehicle, VehicleKind } from '../types';
 import { VEHICLE_CODES } from '../net';
 import type { MirrorEnt, MirrorChanges, OwnedEnt, SyncAdapter, SyncFrame, SyncLink } from './hub';

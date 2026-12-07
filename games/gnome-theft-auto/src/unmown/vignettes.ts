@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Box } from '../types';
-import type { AmbientGnomeDef } from '../ambientGnomes';
-import { heightAt } from '../terrain';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
+import { heightAt } from '../terrain/terrain';
 import { textPlate } from '../homes/pieces';
 import { LAST_DANDELION, STATION, UNMOWN_HIDES, BOARDWALK } from '../living/config';
 import { placePieces, roadDist, seeded, type Piece } from '../living/place';
@@ -17,6 +17,7 @@ const LOOP: readonly (readonly [number, number])[] = [
   [-900, -1560], [-750, -1460], [-550, -1440], [-330, -1560], [-300, -1460],
 ];
 
+// local on purpose: takes point tuples and computes x - a[0] - t*dx, not x - (a[0] + t*dx), so float rounding differs from core/math segDist
 function segDist(x: number, z: number, a: readonly [number, number], b: readonly [number, number]): number {
   const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
   const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)) : 0;

@@ -2,9 +2,9 @@
 // and the limbs. Pure; used by exit.probe.test.ts (writes the baseline table). Reads only fields the old lerp exit and the
 // new climb exit both have; the climb's own (climbSample, limb signals) are read when they exist.
 import { VEHICLES } from '../config';
-import { exitLocal } from '../seats';
-import { heightAt } from '../terrain';
-import { beginMount, stepMount, toWorld, type MountPose } from '../mount';
+import { exitLocal } from '../vehicle/seats';
+import { heightAt } from '../terrain/terrain';
+import { beginMount, stepMount, toWorld, type MountPose } from '../vehicle/mount';
 import type { VehicleKind } from '../types';
 import { DT, isBent, measureLimbs, probeVehicle } from './climbProbe';
 import { BODY } from './procedural/climb';

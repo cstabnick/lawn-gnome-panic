@@ -11,8 +11,8 @@
 // Pure: no three.js, no DOM.
 import landscapeJson from '../data/landscape.json';
 import { AIRFIELD, BASE, CITY_HALF, WORLD_HALF } from '../config';
-import { REGION_DOCS, REGION_IDS, LAYOUT, trails } from '../levels';
-import { reservedRects } from '../sites';
+import { REGION_DOCS, REGION_IDS, LAYOUT, trails } from '../worldBuild/levels';
+import { reservedRects } from '../worldBuild/sites';
 import { roadDistAt, waterDistAt } from './fields';
 import { distToPolyline, fbm, nearestOnPolyline, ridged, smoothstep } from './noise';
 

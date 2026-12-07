@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
-import { districtAt } from '../districts';
+import { districtAt } from '../worldBuild/districts';
 import { LANDMARKS } from './landmarks';
 
 describe('the Tattler Building', () => {
@@ -16,7 +16,7 @@ describe('the Tattler Building', () => {
 
   it('is built into the world: a tower stands on its block, inside Park & Arts', async () => {
     installFakeDom();
-    const { buildWorld } = await import('../world');
+    const { buildWorld } = await import('../worldBuild/world');
     const { landmarkPlaces } = await import('./index');
     const world = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
     const place = landmarkPlaces().find((p) => p.id === 'tattler-building');

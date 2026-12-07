@@ -1,5 +1,5 @@
 // W4-17 brand iconography: the brand table's types. Pure data (no three.js, no DOM) so tests and tools can import it.
-// Not to be confused with src/brands.ts (the Turfton mower/billboard brands): this folder is the shop/fuel/food brands
+// Not to be confused with src/worldBuild/brands.ts (the Turfton mower/billboard brands): this folder is the shop/fuel/food brands
 // with a sign-builder logo each. Import files in this folder by name (./brands/table), never './brands'.
 
 export type BrandKind = 'food' | 'drink' | 'fuel' | 'pharmacy' | 'bank' | 'bikes' | 'hardware' | 'guns' | 'bakery' | 'cafe';

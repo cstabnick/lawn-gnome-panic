@@ -3,9 +3,10 @@
 // player only. Deterministic: a seeded mulberry32 draws every random number, so a build always looks the same.
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
-import { placeOnGround } from '../terrainMesh';
-import { heightAt } from '../terrain';
+import { placeOnGround } from '../terrain/terrainMesh';
+import { heightAt } from '../terrain/terrain';
 import { playAt } from '../sound';
+import { mulberry32 } from '../core/math';
 import type { World } from '../types';
 import type { Track } from '../raceTrack/trackDef';
 import type { Area, MountainDeps } from './deps';
@@ -26,17 +27,6 @@ const WIND_RANGE = 70;
 /** Route clearance grid: 2 m cells, a cell is blocked when its centre is within BLOCK_R (+ half a diagonal) of a route. */
 const CELL = 2;
 const BLOCK_R = 9;
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function cellKey(ix: number, iz: number): number {
   return (ix + 4096) * 8192 + (iz + 4096);

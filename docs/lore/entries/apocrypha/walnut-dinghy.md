@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Walnut, The Dinghy]
-sources: [games/gnome-theft-auto/src/boats.ts, docs/lore/rulings.md, games/gnome-theft-auto/src/wildAchievements.ts]
+sources: [games/gnome-theft-auto/src/vehicle/boats.ts, docs/lore/rulings.md, games/gnome-theft-auto/src/services/wildAchievements.ts]
 related: [loch-moss, southern-drainage-canal, the-everspring, gravy-boat, clog-cruiser, turfton-waterworks]
 ---
 

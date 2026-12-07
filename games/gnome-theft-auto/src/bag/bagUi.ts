@@ -2,7 +2,7 @@
 // fun items for sale, delivered straight into the bag. The body lives in the Gnomlet tablet (mountGnomletApp, D37) and
 // is built with the Gnomlet kit; every action goes through deps.
 import { prefabIconElement } from '@lawn/prefabs';
-import { ITEMS, STACK_MAX, type Inventory, type ItemDef } from '../inventory';
+import { ITEMS, STACK_MAX, type Inventory, type ItemDef } from '../save/inventory';
 import { closeGnomlet, isGnomletOpen, openGnomlet } from '../gnomlet/gnomlet';
 import { formatAcorns, kitBtn, kitCard, kitEl, kitEmpty, kitMsg, kitTabs } from '../gnomlet/kit';
 

@@ -1,7 +1,7 @@
 // The interior runtime (E05): door prompts, entering and leaving (fade + teleport), building the room on entry and
 // disposing it on leaving, in-room spots, indoor light, ambience and the change listeners.
 import * as THREE from 'three';
-import { addInteractSpot } from '../interactables';
+import { addInteractSpot } from '../services/interactables';
 import { setAmbienceOverride } from '../sound/bus';
 import { createKit, disposeGroup } from './kit';
 import type { WallDecor } from './kit';

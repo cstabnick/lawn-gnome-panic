@@ -16,6 +16,7 @@ function rank(e: SlideEvent): number {
 }
 
 /** Shortest signed angle from a to b. */
+// local on purpose: argument order is (from, to) and the wrap uses < and > (the shared angleDiff is (to, from) with <=)
 function angleDiff(a: number, b: number): number {
   let d = (b - a) % TAU;
   if (d > Math.PI) d -= TAU;

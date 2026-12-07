@@ -3,7 +3,7 @@
 // here. coast/index.ts steps it once a frame; modules make their materials and pools at build time.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import type { TimeLabel } from '../atmosphere';
+import type { TimeLabel } from '../engine/atmosphere';
 
 /** How dark each time label is for the coast's lights (0 = lights off, 1 = full night). */
 const LABEL_NIGHT: Record<TimeLabel, number> = {

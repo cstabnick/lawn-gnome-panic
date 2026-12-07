@@ -5,7 +5,7 @@ import { createPortalHost, type LedgerEntry } from '@lawn/portal';
 import { getAchievement } from '@lawn/achievements';
 import { buyItem, earnAcorns, loadOakcount, spendAcorns, spendChips, winChips } from '@lawn/oakcount';
 import type { GtaNet } from '../net';
-import { getAudioOutput } from '../audio';
+import { getAudioOutput } from '../engine/audio';
 import type { Hud, Player } from '../types';
 
 /** The rope's door, on the building's west face. */

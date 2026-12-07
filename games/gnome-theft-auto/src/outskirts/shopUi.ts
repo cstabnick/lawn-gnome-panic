@@ -2,9 +2,10 @@
 // Dew. Phone-friendly: every button is at least 44 px, nothing needs hover, Escape or the close button dismisses it.
 // Modelled on fishing/shopUi.ts. The rows come from the caller (shops.ts), so this file knows nothing about the economy.
 import { prefabIconElement } from '@lawn/prefabs';
-import { KEYS } from '../keys';
+import { KEYS } from '../engine/keys';
 import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';
 import { currentGlyphSet } from '../ui/inputSource';
+import { el, injectStyle } from '../core/dom';
 
 export interface SheetRow {
   id: string;
@@ -54,23 +55,8 @@ const CSS = `
 #gta-pw-shop .pw-foot{margin-top:10px;padding-top:8px;border-top:1px solid rgba(90,55,25,0.25);font-size:12px;color:#3b2a1a;opacity:0.7;text-align:center;overflow:hidden;text-overflow:ellipsis;}
 `;
 
-function injectStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = CSS;
-  document.head.appendChild(style);
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
 export function createShopSheet(ui: HTMLElement, cb: ShopSheetCallbacks): ShopSheet {
-  injectStyle();
+  injectStyle(STYLE_ID, CSS);
   ensureGlyphStyle();
   let opened = false;
 

@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { VEHICLES } from './config';
-import { heightAt } from './terrain';
-import { STUNT_RAMPS } from './stunts';
-import { attachRampGround } from './ramps';
+import { heightAt } from './terrain/terrain';
+import { STUNT_RAMPS } from './services/stunts';
+import { attachRampGround } from './worldBuild/ramps';
 import type { Vehicle, World } from './types';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 // simdrive.ts reads location.search when it loads; the test runs in node.
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
-const { ARCADE_AIR, stepVehicle } = await import('./vehicles');
-const { createSimDrive, stepChassis, SIM_AIR } = await import('./simdrive');
+const { ARCADE_AIR, stepVehicle } = await import('./vehicle/vehicles');
+const { createSimDrive, stepChassis, SIM_AIR } = await import('./vehicle/simdrive');
 
 const world = { boxes: [], half: 2000 } as unknown as World;
 const DT = 1 / 60;

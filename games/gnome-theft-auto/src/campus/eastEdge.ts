@@ -6,10 +6,10 @@ import { LAYER, flatLayer } from '@lawn/depth';
 import { getPrefab } from '@lawn/prefabs';
 import type { JobsDeps } from '../jobs/types';
 import type { Box } from '../types';
-import { createAmbientGnomes, type AmbientGnomeDef } from '../ambientGnomes';
+import { createAmbientGnomes, type AmbientGnomeDef } from '../npc/ambientGnomes';
 import { buildPieces, planPieces, signBoard, textPlate, type HomePiece, type SignBoardOpts } from '../homes/pieces';
-import { heightAt } from '../terrain';
-import { paintAt } from '../terrainPaint';
+import { heightAt } from '../terrain/terrain';
+import { paintAt } from '../terrain/terrainPaint';
 import { FIELD_STATION, type RootwellPart } from './types';
 
 const S = FIELD_STATION;

@@ -1,7 +1,7 @@
 // W4-17: paints a @lawn/signs face on a canvas (steps in packages/signs/README.md) and wraps it as a three texture.
 import * as THREE from 'three';
 import type { SignFace } from '@lawn/signs';
-import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../engine/canvasMemory';
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;

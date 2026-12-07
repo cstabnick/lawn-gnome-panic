@@ -1,3 +1,4 @@
+import { injectStyle } from '../core/dom';
 // The Gnomlet's tablet look (W4-19): bezel, glass glare, inner shadow, status bar, shutter, pressed tiles. Generated CSS
 // only (no image files). Appended after GNOMLET_CSS, so it overrides the plain frame there. The glare moves with the
 // device tilt (--tilt-x / --tilt-y, -1..1, set from deviceorientation) or sweeps slowly when there is no tilt sensor.
@@ -70,12 +71,7 @@ export function buildStatusBar(clock: HTMLElement): HTMLElement {
 
 /** Injects the CSS (after GNOMLET_CSS, so call it from createGnomlet) and follows the device tilt for the glare. Returns a disposer. */
 export function applyTabletStyle(panel: HTMLElement): () => void {
-  if (!document.getElementById(STYLE_ID)) {
-    const s = document.createElement('style');
-    s.id = STYLE_ID;
-    s.textContent = TABLET_CSS;
-    document.head.append(s);
-  }
+  injectStyle(STYLE_ID, TABLET_CSS);
   if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) return () => {};
   let raf = 0;
   let tx = 0;

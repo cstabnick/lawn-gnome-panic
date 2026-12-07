@@ -8,6 +8,7 @@
 // The plan lives in a "plane": u is the horizontal distance from the climb's foot point P0 towards the seat, y is the height
 // in the vehicle's local space. Everything is vehicle-local, so a vehicle that moves or leans carries the steps, the hand
 // and the seat with it and the gnome holds on. enter.ts turns a sample into limb angles.
+import { clamp } from '../../core/math';
 import type { VehicleSpec } from '../../types';
 
 /** The gnome model's own sizes (packages/gnome/src/model.ts): hip and shoulder pivot heights, limb reach (m), hip and shoulder offsets. */
@@ -58,7 +59,6 @@ export interface ClimbPlan {
   riseMetres: number;
 }
 
-const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 const ease = (p: number): number => p * p * (3 - 2 * p);
 
 /** Heights (above the gnome's ground) of the steps a seat at `seatY` needs: one for most seats, two for a tall seat. A spec's own `climb` heights win. */

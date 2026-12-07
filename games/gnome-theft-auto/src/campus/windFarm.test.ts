@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { homeOf } from '../homes/data';
-import { trails } from '../levels';
+import { trails } from '../worldBuild/levels';
 import { installFakeDom } from '../testing/fakeDom';
 import type { Box } from '../types';
 import { WIND_FARM } from './types';

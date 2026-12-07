@@ -3,8 +3,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { VehicleKind } from '../types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
-vi.mock('../terrain', async (orig) => (await import('./slopeTerrain')).mockTerrain(await orig<object>()));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
+vi.mock('../terrain/terrain', async (orig) => (await import('./slopeTerrain')).mockTerrain(await orig<object>()));
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
 const { runStrip } = await import('./slopeRig');
 const { slopeWorld, SCENARIOS } = await import('./slopeTerrain');

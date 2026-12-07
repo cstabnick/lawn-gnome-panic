@@ -1,10 +1,10 @@
 // Saltbucket Shore's life (E11 issue 3B): the vignette table, the residents and the blips. Pure data checks, no DOM.
 import { describe, expect, it } from 'vitest';
 import { getPrefab } from '@lawn/prefabs';
-import { waterDepthAt } from '../water';
+import { waterDepthAt } from '../water/water';
 import * as THREE from 'three';
-import { ambientFeetY } from '../ambientGnomes';
-import { heightAt } from '../terrain';
+import { ambientFeetY } from '../npc/ambientGnomes';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { buildBoardwalk } from './boardwalk';
 import { COAST } from './config';

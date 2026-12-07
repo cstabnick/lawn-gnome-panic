@@ -8,7 +8,7 @@
 // The runtime half (registerAction / runAction) lets the More menu and the dock run an action without importing the
 // module that owns it: each module registers its own handler.
 import type { PadButtonName } from '@lawn/gamepad';
-import type { KeyAction, MOVE_KEYS } from '../keys';
+import type { KeyAction, MOVE_KEYS } from '../engine/keys';
 import type { CameraMode } from '../types';
 
 export type ActionId =

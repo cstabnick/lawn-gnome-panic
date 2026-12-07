@@ -3,7 +3,7 @@
 //   WRITE_STAGE_DOC=1 npx vitest run src/quests/stages.doc.test.ts      (from games/gnome-theft-auto)
 // Everything above the "<!-- GENERATED -->" line in the document is hand-written and kept.
 import { it } from 'vitest';
-import { REGIONS, type RegionId } from '../levels';
+import { REGIONS, type RegionId } from '../worldBuild/levels';
 import { QUESTS } from './defs';
 import { CAST, STAGES, type Stage, vehicleMark } from './stages';
 
@@ -102,7 +102,7 @@ function generate(): string {
     for (const s of list) out.push(stageSection(s));
   }
   out.push('## Built for these stages (prefab parts lists)', '');
-  out.push('The stages marked new were built in the world from `@lawn/prefabs` set dressing (`src/stageSets.ts` builds every stage\'s `set`; solid props get colliders):', '');
+  out.push('The stages marked new were built in the world from `@lawn/prefabs` set dressing (`src/worldBuild/stageSets.ts` builds every stage\'s `set`; solid props get colliders):', '');
   for (const s of STAGES.filter((x) => x.built === 'new')) {
     out.push(`- **${s.name}** \`${s.id}\` at ${xz(s.center)}: ${s.set.map((p) => `\`${p.prefab}\`${p.scale && p.scale !== 1 ? ` x${p.scale}` : ''}`).join(', ')}`);
   }

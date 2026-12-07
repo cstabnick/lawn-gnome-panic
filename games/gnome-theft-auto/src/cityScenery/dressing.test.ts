@@ -8,7 +8,7 @@ import type { World } from '../types';
 import type { CityDressingPlan } from './install';
 import type { GroundPatch } from './types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 
 interface R { minX: number; maxX: number; minZ: number; maxZ: number }
 
@@ -27,7 +27,7 @@ const overlapBy = (a: R, b: R, tol: number): boolean =>
   Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX) > tol && Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ) > tol;
 
 async function build(): Promise<{ world: World; before: R[]; plan: CityDressingPlan }> {
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   const { installSkyways } = await import('../highways/install');
   const { planCityDressing } = await import('./install');
   const world = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
@@ -73,8 +73,8 @@ describe('city dressing on the real map', () => {
 
   it('new colliders keep off lanes, sidewalks, water and decks', async () => {
     const { roadDistance } = await import('./site');
-    const { onSidewalk } = await import('../parking');
-    const { waterLevelAt } = await import('../water');
+    const { onSidewalk } = await import('../vehicle/parking');
+    const { waterLevelAt } = await import('../water/water');
     const { deckContactsAt } = await import('../highways/deck');
     const bad: string[] = [];
     for (const c of plan.site.colliders) {
@@ -133,7 +133,7 @@ describe('city dressing on the real map', () => {
   });
 
   it('stands on the ground', async () => {
-    const { heightAt } = await import('../terrain');
+    const { heightAt } = await import('../terrain/terrain');
     // Never floating; wide pieces may sit sunk to their lowest corner on a slope.
     const bad = [plan.parks, plan.street, plan.fringe].flatMap((p) => p.dress).filter((d) => {
       const dy = d.y - heightAt(d.x, d.z);

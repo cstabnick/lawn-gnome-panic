@@ -1,5 +1,5 @@
 // Test terrain for the slope probe (W4-4): replaces the real terrain.ts height functions with one analytic profile, so a
-// 15-degree strip is exact. Only used by *.test.ts through vi.mock('../terrain', ...).
+// 15-degree strip is exact. Only used by *.test.ts through vi.mock('../terrain/terrain', ...).
 import type { GroundProbe } from '@lawn/vehicle';
 
 /** The ground height at (x, z); swap `fn` per scenario. */
@@ -39,7 +39,7 @@ const probe: GroundProbe = {
   },
 };
 
-/** vi.mock('../terrain', async (orig) => (await import('./slopeTerrain')).mockTerrain(await orig())) */
+/** vi.mock('../terrain/terrain', async (orig) => (await import('./slopeTerrain')).mockTerrain(await orig())) */
 export function mockTerrain<T extends object>(orig: T): T {
   return {
     ...orig,

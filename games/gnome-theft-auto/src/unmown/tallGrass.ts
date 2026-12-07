@@ -6,9 +6,9 @@
 // olive root, green and straw tips, a few oat seed heads on the tall kind), one metre tall at scale 1, so an instance's
 // scale.y is its height. One InstancedMesh per kind per 64 m cell, no shadows cast, each cell culled as a 'prop'.
 import * as THREE from 'three';
-import { registerCull } from '../cull';
-import { heightAt, waterAt } from '../terrain';
-import { regionAt, trails } from '../levels';
+import { registerCull } from '../engine/cull';
+import { heightAt, waterAt } from '../terrain/terrain';
+import { regionAt, trails } from '../worldBuild/levels';
 import { roadDist, seeded } from '../living/place';
 import { BOARDWALK, BOARDWALK_WIDTH, PLATFORM, STATION, UNMOWN_HIDES } from '../living/config';
 import { CLEARINGS, LONG_MEADOW, MARSH_WATER, MOWER_STRIPE, MOWN_STRIP, OLDROOT, PRESERVE, inRect, type Rect } from './clearings';
@@ -32,6 +32,7 @@ const HIDE_KEEP_CLEAR = 9;
 /** The hides' `look` points (hides.ts SPECS), in UNMOWN_HIDES order. */
 const HIDE_LOOK: readonly Pt[] = [[-1160, -1665], [-560, -1640], [-1695, -1400]];
 
+// local on purpose: computes x - ax - t*dx, not x - (ax + t*dx), so float rounding differs from core/math segDist
 function segDist(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
   const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
   const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;

@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPieces, textPlate, type HomePiece } from '../homes/pieces';
-import { placeRoundBox } from '../collide';
-import { heightAt } from '../terrain';
+import { placeRoundBox } from '../vehicle/collide';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { VINEYARD, type Footprint, type Rect, type Spot } from './types';
 

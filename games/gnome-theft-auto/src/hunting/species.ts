@@ -3,7 +3,7 @@
 // lies there a gnome with a Tuft License combs a tuft of fur or feather from it (sometimes a rarer keepsake); then it
 // gets up and runs off. Tufts and keepsakes sell at the Tuft & Tally Lodge in Mossy Wood (ruling R-141).
 // A debug trainer can spawn any species by id: hunting.spawn(id, x, z) (src/hunting/hunting.ts).
-import type { RegionId } from '../levels';
+import type { RegionId } from '../worldBuild/levels';
 
 export type SpeciesId =
   | 'hedgehog'

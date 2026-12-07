@@ -5,10 +5,10 @@
 // checks it (clear of the road and the rails, near the road, inside the pad). No three.js.
 //
 // Frame conventions (track.frame): lat > 0 is the RIGHT of travel (south of an eastbound road), curv > 0 turns right.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import type { PlanProp, PlanSign, Vignette } from '../pardonlin/plan';
 import type { Track } from '../raceTrack/trackDef';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { BRIM_GAP_SPOTS } from './defs/brimGapRoad';
 import { HATBRIM_PADS } from './defs/hatbrimPads';
 import { ALL_PADS, padDistance } from './pads';

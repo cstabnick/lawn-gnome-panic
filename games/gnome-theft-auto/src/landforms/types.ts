@@ -1,5 +1,5 @@
 // The contract every region's landform module (src/landforms/<region>.ts) implements. Pure: no three.js, no DOM.
-import type { RegionId } from '../levels';
+import type { RegionId } from '../worldBuild/levels';
 
 /**
  * What the ground can be painted as. Each kind drives like a SurfaceKind and looks like a ground texture

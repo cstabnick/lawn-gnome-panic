@@ -1,7 +1,7 @@
 // The sign atlas: 12 company signs and 4 murals painted on one 1024 x 1024 canvas.
 import * as THREE from 'three';
-import { BRANDS } from '../brands';
-import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../canvasMemory';
+import { BRANDS } from '../worldBuild/brands';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../engine/canvasMemory';
 
 /** Sign ids 0-11 (512 x 128 cells, 4:1) and mural ids 12-15 (256 x 256 cells, 1:1). */
 export const SIGN = {

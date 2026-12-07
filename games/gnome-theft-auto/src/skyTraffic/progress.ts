@@ -1,7 +1,7 @@
 // Sky-traffic achievements and the saved list of ads read (docs/roadmaps/gta-npc-planes.md). The saved list holds the
 // ad ids the player has read plus three flags ('#spotted', '#torn', '#downed'). Storage is localStorage when it works,
 // memory otherwise; every write tells the cloud save through notifySaveChanged().
-import { notifySaveChanged } from '../saveHook';
+import { defineStore, type Store } from '../save/store';
 import type { AdDef } from './types';
 
 export const SKY_SAVE_KEY = 'gta-sky-v1';
@@ -32,26 +32,26 @@ function defaultStorage(): SkyStorage | null {
   try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; }
 }
 
-function loadSeen(s: SkyStorage | null): Set<string> {
-  if (!s) return new Set();
-  try {
-    const raw: unknown = JSON.parse(s.getItem(SKY_SAVE_KEY) ?? '[]');
-    return new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
-  } catch {
-    return new Set();
-  }
+/** Storage that keeps nothing: used when the browser gives no storage, so saves still tell the cloud save. */
+const NO_STORAGE: SkyStorage = { getItem: () => null, setItem: () => {} };
+
+/** The saved list (cloud, key 'gta-sky-v1'): ad ids read plus the flags. */
+function seenStore(storage: SkyStorage | null): Store<string[]> {
+  return defineStore<string[]>({
+    key: 'gta-sky-v1',
+    sync: 'cloud',
+    fallback: () => [],
+    parse: (raw) => (Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []),
+    storage: storage ?? NO_STORAGE,
+  });
 }
 
 export function createSkyProgress(ach: SkyAchievements, storage: SkyStorage | null = defaultStorage()): SkyProgress {
-  const seen = loadSeen(storage);
+  const store = seenStore(storage);
+  const seen = new Set(store.load());
 
   function save(): void {
-    if (storage) {
-      try { storage.setItem(SKY_SAVE_KEY, JSON.stringify([...seen])); } catch {
-        // keep going in memory
-      }
-    }
-    notifySaveChanged();
+    store.save([...seen]);
   }
 
   function addFlag(flag: string): void {

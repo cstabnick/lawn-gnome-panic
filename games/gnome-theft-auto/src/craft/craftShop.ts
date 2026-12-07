@@ -1,12 +1,13 @@
 // The Wingwright's Slipway: a bottom sheet that paints and tunes the boat or aircraft the player sits in, while it is stopped.
 // Opened by its own 44 px button, the L key (KEYS.craftShop) or the 'gta:craft-shop' window event (gamepad D-pad up).
+import { injectStyle } from '../core/dom';
 import { defaultLoadout, normalizeLoadout, type Loadout } from '@lawn/glaze';
-import { GLAZE_CSS, type Panel, type PanelCtx } from '../glazeUi';
-import { glazePanelsFor } from '../glazePanels';
+import { GLAZE_CSS, type Panel, type PanelCtx } from '../glaze/glazeUi';
+import { glazePanelsFor } from '../glaze/glazePanels';
 import { offers } from '../glaze/tags';
-import { ownedLoadout, saveOwnedLoadout } from '../glazeStore';
-import { isTyping, KEYS } from '../keys';
-import { aboveGround } from '../terrain';
+import { ownedLoadout, saveOwnedLoadout } from '../glaze/glazeStore';
+import { isTyping, KEYS } from '../engine/keys';
+import { aboveGround } from '../terrain/terrain';
 import { registerAction } from '../ui/actions';
 import { dockButton } from '../ui/dock';
 import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';
@@ -71,18 +72,8 @@ const CRAFT_CSS = `
 
 function injectStyles(): void {
   ensureGlyphStyle();
-  if (!document.getElementById(GLAZE_STYLE_ID)) {
-    const style = document.createElement('style');
-    style.id = GLAZE_STYLE_ID;
-    style.textContent = GLAZE_CSS;
-    document.head.appendChild(style);
-  }
-  if (!document.getElementById(CRAFT_STYLE_ID)) {
-    const style = document.createElement('style');
-    style.id = CRAFT_STYLE_ID;
-    style.textContent = GLAZE_CSS.split('#gta-glaze').join('#gta-craft-shop') + CRAFT_CSS;
-    document.head.appendChild(style);
-  }
+  injectStyle(GLAZE_STYLE_ID, GLAZE_CSS);
+  injectStyle(CRAFT_STYLE_ID, GLAZE_CSS.split('#gta-glaze').join('#gta-craft-shop') + CRAFT_CSS);
 }
 
 interface OpenState {

@@ -1,7 +1,7 @@
 // Mowing progress: the Mowed total (and per kind), Lawn Service on a mower, the two mowing achievements (fed in batches),
 // and the save (key 'gta-mowing-v1'). record() and update() run every mow / frame: no allocation there.
-import type { StorageLike } from '../saveIO';
-import { notifySaveChanged } from '../saveHook';
+import type { StorageLike } from '../save/saveIO';
+import { defineStore } from '../save/store';
 import { FLORA } from './kinds';
 
 export const MOW_SAVE_KEY = 'gta-mowing-v1';
@@ -34,6 +34,11 @@ export function parseMowSave(raw: string | null): MowSave {
   } catch {
     return emptyMowSave();
   }
+  return parseMowJson(o);
+}
+
+/** The same tolerant parse, from already-parsed JSON (what defineStore hands its parse hook). */
+export function parseMowJson(o: unknown): MowSave {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return emptyMowSave();
   const r = o as Record<string, unknown>;
   const s = emptyMowSave();
@@ -92,14 +97,9 @@ function defaultStorage(): StorageLike | null {
 export function createMowRewards(deps: MowRewardsDeps): MowRewards {
   const storage: StorageLike | null = deps.storage !== undefined ? deps.storage : defaultStorage();
 
-  let save: MowSave = emptyMowSave();
-  if (storage) {
-    try {
-      save = parseMowSave(storage.getItem(MOW_SAVE_KEY));
-    } catch {
-      save = emptyMowSave();
-    }
-  }
+  // No storage (null) persists nothing; otherwise the save goes through the registry store (key 'gta-mowing-v1').
+  const store = storage ? defineStore<MowSave>({ key: 'gta-mowing-v1', sync: 'cloud', fallback: emptyMowSave, parse: parseMowJson, storage }) : null;
+  let save: MowSave = store ? store.load() : emptyMowSave();
   // The first-mow toast is shown once ever: a save that already has mows counts as seen.
   let toasted = save.total > 0;
 
@@ -112,13 +112,9 @@ export function createMowRewards(deps: MowRewardsDeps): MowRewards {
   function write(): void {
     dirty = false;
     sinceWrite = 0;
-    if (!storage) return;
-    try {
-      storage.setItem(MOW_SAVE_KEY, JSON.stringify(save));
-      notifySaveChanged();
-    } catch {
-      // a full or blocked localStorage must not break play
-    }
+    if (!store) return;
+    // store.save swallows a full or blocked localStorage: it must not break play
+    store.save(save);
   }
 
   return {

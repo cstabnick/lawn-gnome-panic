@@ -3,11 +3,11 @@
 import { describe, it, vi } from 'vitest';
 import type { VehicleKind } from '../types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
 const { runStrip } = await import('./slopeRig');
 const { slopeWorld } = await import('./slopeTerrain');
-const { heightAt } = await import('../terrain');
+const { heightAt } = await import('../terrain/terrain');
 
 /** Start x, z, unit direction, mean grade (from the scan). */
 export const STRIPS = [

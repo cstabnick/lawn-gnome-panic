@@ -9,11 +9,11 @@ installFakeDom();
 type Mods = {
   harvest: typeof import('./harvest');
   runtime: typeof import('./runtime');
-  terrain: typeof import('../terrain');
+  terrain: typeof import('../terrain/terrain');
 };
 let m: Mods;
 beforeAll(async () => {
-  m = { harvest: await import('./harvest'), runtime: await import('./runtime'), terrain: await import('../terrain') };
+  m = { harvest: await import('./harvest'), runtime: await import('./runtime'), terrain: await import('../terrain/terrain') };
 }, 60000);
 beforeEach(() => { (globalThis as { localStorage?: Storage }).localStorage?.clear(); });
 

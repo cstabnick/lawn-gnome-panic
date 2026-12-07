@@ -1,11 +1,12 @@
 // Sim jobs: the on-duty HUD widget (meter, timer, comfort stars, next stop) and the 44 px job-action button
 // (also the I key, keys.ts KEYS.jobAction, and the gamepad's right-stick press, defs.ts JOB_PAD_BUTTON).
 import { firstPad } from '@lawn/gamepad';
-import { KEYS, isTyping } from '../keys';
+import { KEYS, isTyping } from '../engine/keys';
 import { glyphText } from '../ui/glyphs';
 import { currentGlyphSet, onInputSourceChange } from '../ui/inputSource';
 import { JOBS, JOB_PAD_BUTTON } from './defs';
 import type { JobId } from './types';
+import { el, injectStyle } from '../core/dom';
 
 export interface JobHudView {
   job: JobId;
@@ -59,18 +60,9 @@ body.gta-in-scene #gta-job-hud{display:none!important}
 `;
 
 function injectCss(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement('style');
-  s.id = STYLE_ID;
-  s.textContent = CSS;
-  document.head.append(s);
+  injectStyle(STYLE_ID, CSS);
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  e.className = cls;
-  return e;
-}
 
 export function createJobHud(ui: HTMLElement): JobHud {
   injectCss();

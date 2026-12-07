@@ -3,9 +3,9 @@
 // and call buildPieces; nothing here knows about any one home.
 import * as THREE from 'three';
 import { buildPrefab, getPrefab, type StaticPrefabPlacement, type Swatch } from '@lawn/prefabs';
-import { buildStaticCells } from '../cull';
-import { heightAt } from '../terrain';
-import { lazyCanvasTexture, TEXT_CANVAS_SCALE, type LazyCanvasTexture } from '../canvasMemory';
+import { buildStaticCells } from '../engine/cull';
+import { heightAt } from '../terrain/terrain';
+import { lazyCanvasTexture, TEXT_CANVAS_SCALE, type LazyCanvasTexture } from '../engine/canvasMemory';
 import type { Box } from '../types';
 
 /** One prefab stood in the world. */

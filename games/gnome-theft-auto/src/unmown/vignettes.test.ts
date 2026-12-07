@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Box } from '../types';
-import { regionAt } from '../levels';
+import { regionAt } from '../worldBuild/levels';
 import { roadDist } from '../living/place';
 import { buildUnmownVignettes, unmownPeople } from './vignettes';
 

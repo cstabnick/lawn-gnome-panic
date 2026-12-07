@@ -2,37 +2,37 @@
 import * as THREE from 'three';
 import { createGnomeModel, getMyGnome } from '@lawn/gnome';
 import { createAchievementTracker } from '@lawn/achievements';
-import { isAudioRunning, play, playHorn, setEngine, setSkid, unlockAudio } from './audio';
+import { isAudioRunning, play, playHorn, setEngine, setSkid, unlockAudio } from './engine/audio';
 import { createWorldSound, playAt, soundStats } from './sound';
-import { createAtmosphere, TIME_LAPSE } from './atmosphere';
+import { createAtmosphere, TIME_LAPSE } from './engine/atmosphere';
 import { forceWeather, forcedWeather, getWeather, isWeatherEnabled, onWeather, updateWeather, weatherAt, weatherRegion } from './weather';
 import { WEATHER_LINES, WEATHER_LOOK, weatherOvercast } from './weather/config';
 import { createWeatherView } from './weather/render';
 import { initWeatherOptions } from './weather/options';
 import { createWeatherAchievements } from './weather/achievements';
-import { createChaseCamera, vehicleFrame } from './camera';
+import { createChaseCamera, vehicleFrame } from './engine/camera';
 import { createLookGovernor, forEachBulkStep, forEachStep, timingFor } from './loop/frameClock';
-import { createCasings } from './casings';
-import { KEYS, isTyping } from './keys';
+import { createCasings } from './weapons/casings';
+import { KEYS, isTyping } from './engine/keys';
 import { registerAction } from './ui/actions';
-import { fpHiddenBody, syncFpBody } from './firstPerson';
-import { getFirstPersonPref, setFirstPersonPref } from './viewPrefs';
+import { fpHiddenBody, syncFpBody } from './engine/firstPerson';
+import { getFirstPersonPref, setFirstPersonPref } from './save/viewPrefs';
 import {
   BAIL_MIN_ALTITUDE, BIOME_NAMES, CULVERT_PORTALS, DEFAULT_LOOK, GUNS, GUN_ORDER, HEAT, MOWER_TINTS, PAY_N_GLAZE, VEHICLE_SHOT_DAMAGE, PLAYER, CRACK_LINES, RUNOVER_LINES, SIDE_VALVE, STEAL_LINES, VIEW, CRACKED_TEXT, TESSIE, TAXI,
 } from './config';
-import { createDestructibles } from './destructibles';
-import { bailVelocity, shouldBail, startCoast, stepCoasting } from './bail';
-import { createVending } from './vending';
-import { DISTRICT_NAMES, districtAt } from './districts';
-import { createEasterEggs } from './easterEggs';
-import { createEconomy } from './economy';
-import { createEncounters } from './encounters';
-import { createFx } from './fx';
-import { createGarages } from './garages';
-import { clearHandsUp } from './gnomes';
+import { createDestructibles } from './services/destructibles';
+import { bailVelocity, shouldBail, startCoast, stepCoasting } from './police/bail';
+import { createVending } from './services/vending';
+import { DISTRICT_NAMES, districtAt } from './worldBuild/districts';
+import { createEasterEggs } from './services/easterEggs';
+import { createEconomy } from './save/economy';
+import { createEncounters } from './npc/encounters';
+import { createFx } from './engine/fx';
+import { createGarages } from './services/garages';
+import { clearHandsUp } from './npc/gnomes';
 import { createHud, regionCardText } from './hud';
-import { landmarkBlips, placeBlips } from './mapPois';
-import { createInteractables, addInteractSpot } from './interactables';
+import { landmarkBlips, placeBlips } from './map/mapPois';
+import { createInteractables, addInteractSpot } from './services/interactables';
 import { createGnomecinoDoor } from './portal/gnomecinoDoor';
 import { buildRooftops, createInteriors, createRoofLife, currentInterior } from './interiors';
 import { buildDoublePotRoof, DOUBLE_POT_ROOF_ARRIVAL } from './interiors/showcase/doublePot';
@@ -41,12 +41,12 @@ import { buildTownHomes } from './homes/townHomes';
 import { buildOuterHomes } from './homes/outerHomes';
 import './homes/interiors';
 import { updateHomeWindows } from './homes/pieces';
-import { updateUndersides } from './undersides';
+import { updateUndersides } from './vehicle/undersides';
 import { createHomeVisits } from './homes/visits';
 import { createDecorPanel } from './home/decorUi';
 import { FLAT_ID } from './home/types';
 import { installHome, type HomeRuntime } from './home/runtime';
-import { createIntroTour } from './introTour';
+import { createIntroTour } from './services/introTour';
 import { createCutscene } from './quests/cutscene';
 import { SCENES } from './cutscene/scenes';
 import { runCutsceneCheck } from './cutscene/checkStage';
@@ -57,18 +57,18 @@ import { setRadioVoiceBusy } from './radio/radioVoice';
 import { EVENT_BULLETINS, STATIONS } from './radio/content';
 import { SPEAKER_MAX_DIST } from './radio/spatial';
 import { createQuests } from './quests/quests';
-import { roadRoute } from './route';
-import { createTaxi } from './taxi';
-import { createInput } from './input';
-import { createSimDrive, getSetup, getTune, resetSetup, setSetup, setTune, simActive, stepSimDrive, updateRiderLean } from './simdrive';
-import { createOptions } from './options';
+import { roadRoute } from './traffic/route';
+import { createTaxi } from './services/taxi';
+import { createInput } from './engine/input';
+import { createSimDrive, getSetup, getTune, resetSetup, setSetup, setTune, simActive, stepSimDrive, updateRiderLean } from './vehicle/simdrive';
+import { createOptions } from './engine/options';
 import { installTrainer } from './trainer/install';
 import { createNet, VEHICLE_CODES, type NetStatus, type Ride } from './net';
-import { getMapPlayers } from './mapPrefs';
-import { passengerCount, SeatBook } from './seats';
-import { createNpcs } from './npcs';
+import { getMapPlayers } from './map/mapPrefs';
+import { passengerCount, SeatBook } from './vehicle/seats';
+import { createNpcs } from './npc/npcs';
 import { createPlayer, setChuteHook } from './player';
-import { createAmbientGnomes } from './ambientGnomes';
+import { createAmbientGnomes } from './npc/ambientGnomes';
 import { pardonlinResidents } from './pardonlin/plans';
 import { createPardonlinLife } from './pardonlin/life';
 import { createPardonlinSound } from './pardonlin/sound';
@@ -82,20 +82,20 @@ import { rewardChip } from './quests/story/rewards';
 import { isBeforeTheEvenCut } from './quests/questSave';
 import { storyGrants, storyMarkers, type StoryGrant } from './quests/storyMarks';
 import { STORY_ROWS } from './quests/storyRows';
-import { PLACE_STYLE } from './mapIcons';
-import { createCritters } from './critters';
+import { PLACE_STYLE } from './map/mapIcons';
+import { createCritters } from './npc/critters';
 import { createLivingWorld } from './living/runtime';
 import { createHunting } from './hunting/hunting';
 import { createBirding } from './birding/birding';
 import { createFishing } from './fishing/fishing';
 import { createOutskirts } from './outskirts';
 import { REGION_LIFE } from './critters/index';
-import { createAmbulances } from './ambulance';
-import { createWatch } from './police';
+import { createAmbulances } from './police/ambulance';
+import { createWatch } from './police/police';
 import { createRemotes } from './remotes';
 import { installOnline, type Online } from './online/install';
 import { createParty } from './party';
-import { createStunts } from './stunts';
+import { createStunts } from './services/stunts';
 import { installSkyways } from './highways/install';
 import { buildLockupMarking } from './lockup/marking';
 import { createHighways } from './highways/system';
@@ -111,81 +111,86 @@ import { autopilotInput } from './raceTrack/autopilot';
 import { questSimInput } from './questSim/input';
 import { RACE_IDS } from './quests/races';
 import { SAVE_KEY as QUEST_SAVE_KEY } from './quests/quests';
-import { surfaceAt } from './surfaces';
-import * as terrain from './terrain';
-import { aboveGround, heightAt } from './terrain';
+import { surfaceAt } from './terrain/surfaces';
+import * as terrain from './terrain/terrain';
+import { holdDead, holdMenu, holdMount, holdNoGun, holdScope, holdShooterSeat, holdStill, holdTaxi, holdWheel } from './app/inputHolds';
+import { createCulvert } from './app/rules/culvert';
+import { createSteamVent } from './app/rules/steamVent';
+import { createFraud } from './app/rules/fraud';
+import { createNearMiss } from './app/rules/nearMiss';
+import { aboveGround, heightAt } from './terrain/terrain';
 import { flyerExit, flyerHeight } from './craft/exitGuard';
-import { markLoaded, reportCrash } from './crashReport';
+import { markLoaded, reportCrash } from './engine/crashReport';
 import { speedFraction } from './sound/engineModel';
-import { createTraffic } from './traffic';
+import { createTraffic } from './traffic/traffic';
 import type { BiomeId, Blip, CameraMode, Driver, HudRoute, Npc, Vehicle, VehicleKind } from './types';
-import { beginMount, doorsOf, mountKindOf, stepMount, type MountSeq } from './mount';
+import { beginMount, doorsOf, mountKindOf, stepMount, type MountSeq } from './vehicle/mount';
 import {
   collideVehicles, createVehicle, damageVehicle, dropMulchSlick, explodeVehicle, hopLowrider, repaintVehicle,
   repairVehicle, setDamageHook, setDoorOpen, setVehicleHeadlights, stepKnock, stepVehicle, syncVehicleMesh, updateMulchSlicks, beginVehicleFrame,
   setVehicleLook, seatWorld, mendVehicle,
-} from './vehicles';
-import { isBoat, stepIdleBoats } from './boats';
-import { createBoatTraffic } from './boatTraffic';
-import { checkSink, stepSunk } from './swim';
-import { createWakes } from './wake';
-import { seaState, setWaveQualityTier, tickWaveClock } from './waves';
-import { initWaveDetail } from './waveOptions';
-import { createVibeNpcs } from './vibeNpcs';
-import { createWeapons } from './weapons';
-import { createGunStore } from './gunStore';
-import { createGunModKit } from './gunModKit';
-import { createWeaponWheel } from './weaponWheel';
+} from './vehicle/vehicles';
+import { isBoat, stepIdleBoats } from './vehicle/boats';
+import { createBoatTraffic } from './traffic/boatTraffic';
+import { checkSink, stepSunk } from './vehicle/swim';
+import { createWakes } from './traffic/wake';
+import { seaState, setWaveQualityTier, tickWaveClock } from './water/waves';
+import { initWaveDetail } from './water/waveOptions';
+import { createVibeNpcs } from './npc/vibeNpcs';
+import { createWeapons } from './weapons/weapons';
+import { createGunStore } from './weapons/gunStore';
+import { createGunModKit } from './weapons/gunModKit';
+import { createWeaponWheel } from './weapons/weaponWheel';
 import { ANIMS } from './anim';
 import { createEmoteMenu } from './anim/emoteMenu';
 import { createPlayerEmote, myEmoteTiles } from './anim/playerEmote';
 import { createSocial } from './social/runtime';
 import { createIdleFidget } from './anim/playerIdle';
 import { setAnimWorld } from './anim/persona';
-import { createAimHud } from './aimHud';
-import { playGunShot } from './gunSounds';
-import { aimZoom, decodeGunWire, encodeGunWire, loadoutIds, stepAim } from './gunMods';
-import { buyMods, fitLoadout, fittedLoadout, onGunModsChange } from './gunModStore';
-import { crackAchievements, modFitAchievements, shotAchievements } from './gunAchievements';
-import { buildWorldAsync } from './world';
+import { createAimHud } from './weapons/aimHud';
+import { playGunShot } from './weapons/gunSounds';
+import { aimZoom, decodeGunWire, encodeGunWire, loadoutIds, stepAim } from './weapons/gunMods';
+import { buyMods, fitLoadout, fittedLoadout, onGunModsChange } from './weapons/gunModStore';
+import { crackAchievements, modFitAchievements, shotAchievements } from './weapons/gunAchievements';
+import { buildWorldAsync } from './worldBuild/world';
 import { mark as markLoadTime } from '@lawn/profiler';
 import { beginPlantHarvest } from './flora/harvest';
 import { createFlora } from './flora/runtime';
-import { createPhysicsAchievements } from './physicsAchievements';
+import { createPhysicsAchievements } from './vehicle/physicsAchievements';
 import { setTowerNight } from './towers';
-import { createWorldDetails } from './worldDetails';
+import { createWorldDetails } from './worldBuild/worldDetails';
 import { buildFuelStations } from './brands/stationsBuild';
 import { buildShopSigns } from './brands/shopSignsBuild';
-import { createDirectorViews } from './trafficDirectorsView';
-import { createWaveWatch, nowSeconds } from './trafficDirectors';
-import { createLapWatch } from './roundabouts';
+import { createDirectorViews } from './traffic/trafficDirectorsView';
+import { createWaveWatch, nowSeconds } from './traffic/trafficDirectors';
+import { createLapWatch } from './traffic/roundabouts';
 import { installCityDressing } from './cityScenery/install';
 import { buildHoaLockupDoor } from './city/megaBlock';
-import { buildStageMarks, buildStageSets, noStageSets } from './stageSets';
-import { createWorldEvents } from './worldEvents';
+import { buildStageMarks, buildStageSets, noStageSets } from './worldBuild/stageSets';
+import { createWorldEvents } from './services/worldEvents';
 import { createEventDirector } from './events/director';
 import { bindWorldEvents } from './events/api';
-import { createPerkEffects } from './perkEffects';
+import { createPerkEffects } from './save/perkEffects';
 import { installCityHub, type CityHub } from './city/install';
 import { SOCIAL_ANIMS } from './anim/social';
-import { createTessieWorld } from './tessie';
-import { CAPTAIN_CLAY, CRITTER_ACHIEVEMENTS, recordHelm, type HelmStorage } from './wildAchievements';
-import { SUNDAY_DRIVER, recordOddRide } from './oddRides';
-import { euroRideAchievements, recordEuroRide } from './euroRides';
+import { createTessieWorld } from './services/tessie';
+import { CAPTAIN_CLAY, CRITTER_ACHIEVEMENTS, recordHelm, type HelmStorage } from './services/wildAchievements';
+import { SUNDAY_DRIVER, recordOddRide } from './vehicle/oddRides';
+import { euroRideAchievements, recordEuroRide } from './vehicle/euroRides';
 import { buildEuroShowcase } from './eurokit/showcase';
-import { applyVariant, parkLegally, planParked } from './fleet';
+import { applyVariant, parkLegally, planParked } from './services/fleet';
 import { mulberry32 as fleetRng } from '@lawn/level';
 import { shareVehicle } from './online/shared';
-import { circleClearOfStreets } from './parking';
-import { createFleetRuntime, worldParkingGround, worldSpotChecks } from './fleetRuntime';
+import { circleClearOfStreets } from './vehicle/parking';
+import { createFleetRuntime, worldParkingGround, worldSpotChecks } from './services/fleetRuntime';
 import { createCraftRuntime } from './craft/craftRuntime';
 import { createSkyTraffic } from './skyTraffic/runtime';
 import { bindSkyTraffic } from './skyTraffic/api';
 import { createPhone } from './phone/phone';
 import { installJobs } from './jobs/runtime';
 import { installWorkplaces, type Workplaces } from './workplaces';
-import { activityHidesGun, setActivityOn, setInteriorSource } from './activityMode';
-import { isClientVehicle } from './glazeClient';
+import { activityHidesGun, setActivityOn, setInteriorSource } from './engine/activityMode';
+import { isClientVehicle } from './glaze/glazeClient';
 import { registerJobsTrainer } from './jobs/trainer';
 import { installTubing } from './tubing/runtime';
 import { installCoast } from './coast';
@@ -200,32 +205,32 @@ import { installGlenLife } from './lochMoss/life';
 import { installSocieties, type Societies } from './societies';
 import { installDewdrop } from './dewdrop/runtime';
 import { installWorldChanges } from './worldChanges/runtime';
-import { installHobbyIntros } from './hobbyIntros';
+import { installHobbyIntros } from './services/hobbyIntros';
 import type { JobsDeps } from './jobs/types';
 import { createLockup } from './lockup/runtime';
 // E08 economy, ownership and inventory (docs/roadmaps/gta-batch-3/E08/contracts.md).
-import { createOwnership, installOwnership } from './ownership';
-import { createInventory, installInventory } from './inventory';
+import { createOwnership, installOwnership } from './save/ownership';
+import { createInventory, installInventory } from './save/inventory';
 import { createDealers } from './dealers/runtime';
 import { dealerPrice, UNLISTED_VALUE } from './dealers/config';
 import { createInsurance } from './lockup/insurance';
-import { createLedger } from './ledger';
+import { createLedger } from './save/ledger';
 import { createBag } from './bag/runtime';
 import { createPickups, pickupSpots } from './bag/pickups';
-import { setRepairHook } from './glazePanelRepair';
-import { ECON_ACH } from './econAchievements';
+import { setRepairHook } from './glaze/glazePanelRepair';
+import { ECON_ACH } from './save/econAchievements';
 import { boxesBlocked, findSafeSpot } from './lockup/safeSpot';
 import { LOCKUP } from './lockup/config';
 import { ensureRideNear } from './quests/ensureRide';
 import { enterLabelFor } from './ui/enterLabel';
-import { buildEstates } from './lockup/estates';
-import { waterDepthAt } from './water';
+import { buildLockupEstates } from './lockup/estates';
+import { waterDepthAt } from './water/water';
 import { ROOTWELL_AIRFIELD, RUN_OVER, SPAWN as FLEET_NEAR, WORLD_HALF } from './config';
-import { runOverHit } from './runOver';
+import { runOverHit } from './police/runOver';
 import type { GnomeLook } from '@lawn/gnome';
 import { createSetupGate, gapHoursSince } from './setup/prelude';
 import { getSceneSetup } from './setup/option';
-import { readPosition, validatePosition, writePosition, type SavedPosition } from './positionSave';
+import { readPosition, validatePosition, writePosition, type SavedPosition } from './save/positionSave';
 import { interiorById } from './interiors/registry';
 import { SHOP_DOORS, setGunCounter, setGlazeCounter } from './shops/interiors';
 import { openGlazeAtCounter } from './shops/glazeCounter';
@@ -238,21 +243,21 @@ import type { ShopId } from './shops/types';
 import { activeWorldEvents } from './events/api';
 import { mountSteamConnect } from '@lawn/gamepad';
 import { defaultLoadout, encodeLoadout, isStockLoadout, normalizeLoadout, type Loadout } from '@lawn/glaze';
-import { ownedLoadout } from './glazeStore';
-import { glazeAchievements } from './glazeAchievements';
-import { createGlazeStage, type GlazeStage } from './glazeStage';
-import { beginFrame, endFrame, initPerf, section } from './perf';
-import { cullAll, cullStats, registerLate, registerScenery, setCullScale, syncCullSet, updateCull } from './cull';
-import { createQualityGovernor, initialTier, shadowFrame } from './quality';
+import { ownedLoadout } from './glaze/glazeStore';
+import { glazeAchievements } from './glaze/glazeAchievements';
+import { createGlazeStage, type GlazeStage } from './glaze/glazeStage';
+import { beginFrame, endFrame, initPerf, section } from './engine/perf';
+import { cullAll, cullStats, registerLate, registerScenery, setCullScale, syncCullSet, updateCull } from './engine/cull';
+import { createQualityGovernor, initialTier, shadowFrame } from './engine/quality';
 import { createUnderglowLights } from './lights/underglowLights';
-import { followSunShadow, sizeSunShadow } from './sunShadow';
-import { regionAt } from './levels';
+import { followSunShadow, sizeSunShadow } from './engine/sunShadow';
+import { regionAt } from './worldBuild/levels';
 // UI pass (docs/roadmaps/gta-ui-pass.md): input-source tracking for glyphs, one button style, the contextual dock, the More menu.
 import { installInputSource, currentInputSource } from './ui/inputSource';
 import { registerGuideApp, type GuideDeps } from './guide/guideApp';
 import { createGuideWalk } from './guide/guideWalk';
 import { shouldAutoStart, withGuideDone } from './guide/flow';
-import { notifySaveChanged } from './saveHook';
+import { notifySaveChanged } from './save/saveHook';
 import { ensureButtonStyle, getTouchLayout } from './ui/style';
 import { ensureGlyphStyle } from './ui/glyphs';
 import { createDock } from './ui/dock';
@@ -260,7 +265,7 @@ import { createGnomlet, setGnomletClock, setGnomletSound } from './gnomlet/gnoml
 import { playUiSound } from './sound/ui';
 import { registerGnomeyBird } from './gnomlet/apps/gnomeyBird';
 import { hideLoading, loadingBreath, loadingProgress } from './loading/loader';
-import { bandAchievement } from './bandAchievements';
+import { bandAchievement } from './worldBuild/bandAchievements';
 
 // Phones: a lighter render keeps the frame rate up (fewer pixels, a smaller shadow map): quality.ts starts them on 'medium'.
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -1075,7 +1080,7 @@ cityHub = installCityHub({
   },
 });
 // Hangar Two (Desert Airfield) and the Mossbank Boathouse (Loch Moss): buyable garages for aircraft and boats (lockup/estates.ts).
-world.boxes.push(...buildEstates(scene).boxes);
+world.boxes.push(...buildLockupEstates(scene).boxes);
 // Parks, street scenery and the fringe (cityScenery/install.ts): after every collider above, so it keeps clear of them.
 // ?dressing=0 leaves it out (perf before/after on the same build).
 const cityDressing = stageParams.get('dressing') === '0' ? { update() {} } : installCityDressing(scene, world);
@@ -1980,15 +1985,17 @@ let lastHeatLevel = 0;
 let questHinted = false;
 let handbrakeOn = false;
 let driftT = 0;
-let fraudCooldown = 0;
-let culvertCooldown = 0;
-let steamCooldown = 0;
+// Small rules lifted out of frameBody (src/app/rules/): each owns its cooldowns.
+const culvert = createCulvert({ portals: CULVERT_PORTALS, player, syncVehicleMesh, play, toast: (s) => hud.toast(s) });
+const steamVent = createSteamVent({ hopLowrider, airBlast: (x, y, z, dx, dz) => fx.airBlast(x, y, z, dx, dz), play, toast: (s) => hud.toast(s) });
+const fraud = createFraud({
+  player, playerRadius: PLAYER.radius, setWeaponsVisible: (on) => weapons.setVisible(on),
+  onRagdollImpact: (speed, x, z) => economy.onPlayerRagdollImpact(speed, x, z), play, toast: (s, ms) => hud.toast(s, ms),
+});
+const nearMiss = createNearMiss({ aboveGround, earn: (n, why) => economy.earn(n, why), callout: (a, b) => hud.callout?.(a, b) });
 let trailCooldown = 0;
-let nearMissStreak = 0;
 let routeT = 0;
 let route: HudRoute | null = null;
-let nearMissResetT = 0;
-const nearMissCooldowns = new Map<number, number>();
 let last = performance.now();
 // The look last sent to the other players (identity: a vehicle's look object changes on every change).
 let sentLook: Loadout | null | undefined;
@@ -2171,39 +2178,37 @@ function frameBody(now: number): void {
   }
   // Dead: no controls; the camera pans slowly round the body instead.
   const inpBase = deathT > 0
-    ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false,
-        camYaw: dt * 0.5, camPitch: (0.75 - chase.pitch) * dt * 0.9 }
+    ? holdDead(rawInp, dt * 0.5, (0.75 - chase.pitch) * dt * 0.9)
     // Mid-sequence the gnome is busy getting in or out: no driving, no walking, no second enter.
     : mount
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false }
+      ? holdMount(rawInp)
     // S1 passenger seat shot: a quest NPC drives, the gnome rides in seat 1 and only aims (move keys / stick turn the aim) and fires.
     : shooterSeat
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, enterExit: false, switchGun: false, boost: false, horn: false, radio: false, banger: false,
-          camYaw: rawInp.camYaw - rawInp.moveX * dt * SEAT_AIM_RATE, camPitch: rawInp.camPitch + rawInp.moveY * dt * SEAT_AIM_RATE * 0.6 }
+      ? holdShooterSeat(rawInp, dt, SEAT_AIM_RATE)
     // In the Turfton Taxi: Mabel drives, the gnome sits (the camera still orbits).
     : taxi.riding()
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, switchGun: false, reload: false, boost: false, horn: false, radio: false, banger: false }
+      ? holdTaxi(rawInp)
     // The Pay 'n' Glaze shop or the tuning garage is open: the controls are held (the camera still orbits by drag).
     // The birding scope is up: the gnome stands still, holds fire, and the look input steers the scope (birding.update).
     // Fishing: the rod is out, so the gnome (and the boat) hold still; the camera still turns to aim the cast (fishing.update).
     : fishing.active()
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, aim: false, reload: false, switchGun: false, enterExit: false, boost: false }
+      ? holdStill(rawInp)
     // Golf (golf/): the gnome stands over the ball; golf reads the raw input itself (aim, club, swing).
     // A pickup game at Drainpipe Court: court reads the raw input itself (move, shoot, pass, turbo, fake).
     : court.inputMode() === 'game'
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, aim: false, reload: false, switchGun: false, enterExit: false, boost: false }
+      ? holdStill(rawInp)
     // Shootaround (ball in hand) or riding a skateboard: fire and aim are the shot / flip and grab, never a gun.
     : court.inputMode() === 'shootaround' || skate.riding()
-      ? { ...rawInp, fire: false, aim: false, reload: false, switchGun: false }
+      ? holdNoGun(rawInp)
     : golf.addressing()
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, aim: false, reload: false, switchGun: false, enterExit: false, boost: false }
+      ? holdStill(rawInp)
     : birding.viewing()
-      ? { ...rawInp, moveX: 0, moveY: 0, jump: false, fire: false, aim: false, reload: false, switchGun: false, camYaw: 0, camPitch: 0 }
+      ? holdScope(rawInp)
     : garages.isOpen() || gunStore.isOpen() || modKit.isOpen() || hunting.isOpen() || birding.isOpen() || fishing.isOpen() || outskirts.isOpen() || lockup.isOpen() || phone.isOpen() || econOpen()
-      ? { ...rawInp, moveX: 0, moveY: 0, lift: 0, jump: false, fire: false, enterExit: false, boost: false }
+      ? holdMenu(rawInp)
     // The weapon wheel is up: the mouse and sticks point at guns, so no firing, looking or entering (walking still works).
     : weaponWheel.isOpen()
-      ? { ...rawInp, fire: false, enterExit: false, reload: false, camYaw: 0, camPitch: 0, aim: false }
+      ? holdWheel(rawInp)
       : rawInp;
   // ?autopilot (demos, scripted checks): a racing driver takes the wheel at the Speedway (raceTrack/autopilot.ts).
   // ?questsim / the trainer's Quest sim tab: the quest bot's controls (questSim/input.ts; a no-op otherwise).
@@ -2645,63 +2650,9 @@ function frameBody(now: number): void {
   bag.update(dt);
   snackPickups.update(dt, player.x, player.z, !player.vehicle && deathT <= 0);
   gunStore.update(dt);
-  culvertCooldown = Math.max(0, culvertCooldown - dt);
-  steamCooldown = Math.max(0, steamCooldown - dt);
-  if (!player.airborne && deathT <= 0 && culvertCooldown <= 0 && (!v || !v.spec.flies)) {
-    const dtDist = Math.hypot(player.x - CULVERT_PORTALS.downtown.x, player.z - CULVERT_PORTALS.downtown.z);
-    const cnDist = Math.hypot(player.x - CULVERT_PORTALS.canal.x, player.z - CULVERT_PORTALS.canal.z);
-    if (dtDist <= 4.5 || cnDist <= 4.5) {
-      culvertCooldown = 4;
-      const dest = dtDist <= 4.5 ? CULVERT_PORTALS.canal : CULVERT_PORTALS.downtown;
-      const nx = dest.x + 6;
-      const nz = dest.z + 6;
-      if (v) {
-        v.x = nx; v.z = nz; v.speed *= 0.4;
-        syncVehicleMesh(v, 0);
-        player.updateRiding(0, 0);
-      } else {
-        player.respawn(nx, nz, player.yaw);
-      }
-      play('door');
-      hud.toast('Under-Deck Culvert: shortcut through the storm drain!');
-    }
-  }
-  if (v && !v.spec.flies && steamCooldown <= 0 && Math.hypot(v.x - (-255), v.z - (-60)) <= 7) {
-    steamCooldown = 2.5;
-    if (!hopLowrider(v)) v.vy = Math.max(v.vy, 9);
-    fx.airBlast(-255, 0.5, -60, 0, 0);
-    play('bump');
-    hud.toast('Compost Steam Vent!');
-  }
-  fraudCooldown = Math.max(0, fraudCooldown - dt);
-  if (!v && !player.airborne && !player.ragdolling && deathT <= 0 && fraudCooldown <= 0) {
-    for (const veh of vehicles) {
-      if (veh.driver !== 'npc' || Math.abs(veh.speed) <= 4) continue;
-      const dx = player.x - veh.x;
-      const dz = player.z - veh.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist <= veh.spec.radius + PLAYER.radius + 0.3) {
-        fraudCooldown = 2;
-        const nx = dist > 0.01 ? dx / dist : 1;
-        const nz = dist > 0.01 ? dz / dist : 0;
-        player.x += nx * 0.8;
-        player.z += nz * 0.8;
-        player.hurt(0.12);
-        // A proper hit (not a nudge) knocks the gnome flat: thrown along the vehicle's travel and up, then it gets up.
-        const hitSpeed = Math.abs(veh.speed);
-        if (hitSpeed > 8) {
-          const dir = Math.sign(veh.speed) || 1;
-          const f = Math.min(hitSpeed, 25);
-          player.ragdoll(Math.sin(veh.yaw) * dir * f * 0.8 + nx * 2, 3 + f * 0.3, Math.cos(veh.yaw) * dir * f * 0.8 + nz * 2);
-          weapons.setVisible(false);
-        }
-        play('bump');
-        const payout = economy.onPlayerRagdollImpact(Math.abs(veh.speed), player.x, player.z);
-        if (payout > 0) hud.toast(`KILN-SHIELD FRAUD: +${payout} Acorns!`, 4000);
-        break;
-      }
-    }
-  }
+  culvert.update(dt, v, deathT > 0);
+  steamVent.update(dt, v);
+  fraud.update(dt, vehicles, !v, deathT > 0);
   section('fx');
   fx.update(dt);
   section('world-life');
@@ -2725,32 +2676,7 @@ function frameBody(now: number): void {
   world.updateLamps?.(dt, vehicles, simX, simZ, fx, play);
   encounters.update(dt, player, vehicles);
 
-  // Near-miss detector: threading past moving NPC traffic at high speed awards Acorns & boost.
-  if (nearMissResetT > 0) {
-    nearMissResetT -= dt;
-    if (nearMissResetT <= 0) nearMissStreak = 0;
-  }
-  for (const [id, cd] of nearMissCooldowns) {
-    if (cd - dt <= 0) nearMissCooldowns.delete(id);
-    else nearMissCooldowns.set(id, cd - dt);
-  }
-  if (v && !v.spec.flies && aboveGround(v.x, v.y, v.z) <= 0.5 && Math.abs(v.speed) >= 18) {
-    for (const ov of vehicles) {
-      if (ov === v || ov.driver !== 'npc' || ov.exploded || nearMissCooldowns.has(ov.id)) continue;
-      const d = Math.hypot(v.x - ov.x, v.z - ov.z);
-      const minGap = v.spec.radius + ov.spec.radius;
-      if (d > minGap && d < minGap + 2.4) {
-        nearMissCooldowns.set(ov.id, 4);
-        nearMissStreak++;
-        nearMissResetT = 4.5;
-        const bonus = 15 * Math.min(4, nearMissStreak);
-        economy.earn(bonus, 'Near Miss');
-        v.boost = Math.min(100, (v.boost ?? 100) + 12);
-        hud.callout?.('NEAR MISS!', nearMissStreak > 1 ? `x${nearMissStreak} (+${bonus} Acorns)` : `+${bonus} Acorns`);
-        break;
-      }
-    }
-  }
+  nearMiss.update(dt, v, vehicles);
 
   section('atmosphere');
   atmosphere?.update(dt, simX, simZ, biome, player.airborne || !!v?.spec.flies);

@@ -3,11 +3,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { HIGHWAYS, ROAD_WIDTH } from '../config';
 import { planPieces } from '../homes/pieces';
-import { siteRect } from '../sites';
+import { siteRect } from '../worldBuild/sites';
 import { EDGE_BAND, EDGE_SIGN, figwort, planEastEdge } from './eastEdge';
 import { FIELD_STATION } from './types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 
 const plan = planEastEdge();
 const site = FIELD_STATION.site;

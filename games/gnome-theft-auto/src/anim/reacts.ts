@@ -1,4 +1,5 @@
 // Reactions: fear, pain and falls. One AnimDef per id in REACT_IDS (types.ts), in that order.
+import { clamp01 } from '../core/math';
 import type { AnimDef, ReactAnimId, Vec3 } from './types';
 
 const TAU = Math.PI * 2;
@@ -6,7 +7,6 @@ const TAU = Math.PI * 2;
 const s = (t: number, d: number, k = 1): number => Math.sin((TAU * k * t) / d);
 /** cos over k whole cycles of a d-second loop. */
 const c = (t: number, d: number, k = 1): number => Math.cos((TAU * k * t) / d);
-const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 /** Smoothstep: 0 -> 1 with eased ends. */
 const ease = (x: number): number => {
   const u = clamp01(x);

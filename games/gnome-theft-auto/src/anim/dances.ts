@@ -1,5 +1,6 @@
 // The five dances (DANCE_IDS order). All loop: each pose is built from sin/cos of 2*PI*k*t/duration with whole k,
 // so pose(0) and pose(duration) match and the loop wraps seamlessly. Pure: no Math.random, no state.
+import { lerp } from '../core/math';
 import type { AnimDef, AnimPose, DanceAnimId } from './types';
 
 const TAU = Math.PI * 2;
@@ -7,7 +8,6 @@ const TAU = Math.PI * 2;
 const s = (t: number, d: number, k = 1) => Math.sin((TAU * k * t) / d);
 /** cos of a whole-number multiple of one cycle. */
 const c = (t: number, d: number, k = 1) => Math.cos((TAU * k * t) / d);
-const lerp = (a: number, b: number, w: number) => a + (b - a) * w;
 
 // Robot: 8 steps of 0.3 s. Index 7 equals index 0 so the loop wraps without a jump.
 const ROBOT_STEP = 0.3;

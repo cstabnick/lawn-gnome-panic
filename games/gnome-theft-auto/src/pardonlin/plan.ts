@@ -1,7 +1,7 @@
 // What a Pardonlin district plan is (E30): plain data that town.ts turns into meshes, colliders and sign text, and that
 // layout.test.ts checks (clear of roads, paths and the river; no two buildings overlapping; vignettes, signs and
 // residents per district). Pure types and small helpers, no three.js.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import { euroBuilding } from '../eurokit/catalog';
 import type { EuroPlacement } from '../eurokit/street';
 import type { GroundPatch } from './groundPlan';

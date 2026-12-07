@@ -1,5 +1,6 @@
 // The character intro card (L105): a name, a role and one line slide in over a freeze-frame flash. The director shows
 // it for the 'intro' scene step; quests and anything else outside a cutscene call showCharacterIntro().
+import { injectStyle } from '../core/dom';
 import type { CharacterIntro } from './castIntros';
 import { createCueAudio, type CueAudio } from './cueAudio';
 
@@ -62,11 +63,7 @@ body[data-intro-freeze="on"] canvas { filter: saturate(.2) contrast(1.15) bright
 `;
 
 function ensureStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = CSS;
-  document.head.appendChild(style);
+  injectStyle(STYLE_ID, CSS);
 }
 
 /** Build the card inside `parent` (the director's overlay, or the game's #ui). */

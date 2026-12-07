@@ -1,6 +1,6 @@
 // The Anthill's flanks (FX14 B6): lived in, and clear of the run-up, the landing area, the road and the doors.
 import { describe, expect, it } from 'vitest';
-import { trails } from '../levels';
+import { trails } from '../worldBuild/levels';
 import { planMoundDressing } from './moundDressing';
 import { OBSERVATORY } from './types';
 

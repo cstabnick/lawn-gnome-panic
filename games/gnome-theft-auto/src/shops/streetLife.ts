@@ -1,6 +1,6 @@
 // Street life at each shop front (W4-5): a queue of townsgnomes, a loiterer, a parked delivery van. Pure data and helpers
 // (no three.js, no DOM). Local frame as in fronts.ts: the door at the origin, the street toward local +z, turned by yaw.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import type { VehicleKind } from '../types';
 import type { ShopId } from './types';
 

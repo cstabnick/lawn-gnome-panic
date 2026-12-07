@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { getPrefab } from '@lawn/prefabs';
-import { registerCull } from '../cull';
+import { registerCull } from '../engine/cull';
 import { lightPool, nightGlowMat } from '../coast/nightLights';
 import { buildPieces, prefabBox, textPlate, type HomePiece } from '../homes/pieces';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { varyHandTree } from '../trees/handPlaced';
 import { CAMPUS, CAMPUS_BUILDINGS } from './types';
@@ -143,6 +143,7 @@ function pathSegs(): Seg[] {
   return segs;
 }
 
+// local on purpose: takes a Seg and returns the distance minus half the road width
 function distToSeg(px: number, pz: number, s: Seg): number {
   const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1];
   const l2 = dx * dx + dz * dz || 1;

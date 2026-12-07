@@ -1,6 +1,6 @@
 // Interior space (E05): every point with x >= INTERIOR_MIN_X (5000, sites.ts) belongs to an interior pocket, never to
 // the world. Pure and tiny on purpose: collide.ts and terrain.ts import it on their hot paths.
-import { INTERIOR_MIN_X } from '../sites';
+import { INTERIOR_MIN_X } from '../worldBuild/sites';
 
 export { INTERIOR_MIN_X };
 

@@ -1,7 +1,7 @@
 // W5-5 probe: writes the per-kind hip height step table. `PROBE_OUT=<file.md> npx vitest run src/anim/hipPop.probe.test.ts`
 import { describe, expect, it } from 'vitest';
-import { groundKinds } from '../vehicleBody';
-import { ANGLES } from '../mountClipProbe';
+import { groundKinds } from '../vehicle/vehicleBody';
+import { ANGLES } from '../vehicle/mountClipProbe';
 import { popRun, type PopResult } from './hipPopProbe';
 
 const NODE_FS = 'node:fs';

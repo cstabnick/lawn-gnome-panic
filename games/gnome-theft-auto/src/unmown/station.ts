@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { Box } from '../types';
-import { heightAt } from '../terrain';
-import { buildStaticCells } from '../cull';
+import { heightAt } from '../terrain/terrain';
+import { buildStaticCells } from '../engine/cull';
 import { textPlate } from '../homes/pieces';
 import { defineInterior, interiorById } from '../interiors/registry';
 

@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [The Steamer, Loch Moss Ferry]
-sources: [games/gnome-theft-auto/src/boats.ts, docs/lore/rulings.md, games/gnome-theft-auto/src/wildAchievements.ts]
+sources: [games/gnome-theft-auto/src/vehicle/boats.ts, docs/lore/rulings.md, games/gnome-theft-auto/src/services/wildAchievements.ts]
 related: [loch-moss, the-everspring, mossy-wood, turfton-waterworks, walnut-dinghy]
 ---
 

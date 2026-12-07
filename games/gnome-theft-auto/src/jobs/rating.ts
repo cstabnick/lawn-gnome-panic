@@ -1,8 +1,8 @@
 // Sim jobs: ride comfort, stars, pay and scores. Pure maths on plain data (no DOM, no three.js).
 import type { ComfortState, GigState, JobId, JobPerks, PayResult, Personality, Sample, Surge } from './types';
 import { JOB_TUNING } from './defs';
+import { clamp } from '../core/math';
 
-const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const wrap = (a: number): number => {
   const t = Math.PI * 2;
   return ((((a + Math.PI) % t) + t) % t) - Math.PI;

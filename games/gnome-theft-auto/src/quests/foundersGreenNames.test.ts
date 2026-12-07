@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { PARKS, parkNameNow } from '../parks/blocks';
 import { CONDEMNED_NAME, GREEN_NAME, greenName } from '../parks/greenOpen';
-import { placeBlips } from '../mapPois';
+import { placeBlips } from '../map/mapPois';
 import { COMMS } from './comms';
 import { COAST_GIVERS } from './coastQuests';
 import { GLAZE_GIVERS } from './glazeQuests';

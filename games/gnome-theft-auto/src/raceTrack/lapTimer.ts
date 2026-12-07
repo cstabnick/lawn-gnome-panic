@@ -3,7 +3,7 @@
 import type { Vehicle, VehicleKind } from '../types';
 import { raceActive } from './state';
 import { GateTracker, TRACK, locate } from './track';
-import { notifySaveChanged } from '../saveHook';
+import { defineStore } from '../save/store';
 
 export const LAP_SAVE_KEY = 'gta-speedway-laps-v1';
 
@@ -67,38 +67,40 @@ function storage(): Storage | undefined {
   }
 }
 
-function readSave(): LapSave {
+function parseLapSave(raw: unknown): LapSave {
   const best: LapSave['best'] = {};
-  try {
-    const raw = storage()?.getItem(LAP_SAVE_KEY);
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      const bestRaw = (parsed as { best?: unknown } | null)?.best;
-      if (bestRaw && typeof bestRaw === 'object') {
-        for (const [kind, entry] of Object.entries(bestRaw as Record<string, unknown>)) {
-          const e = entry as { time?: unknown; splits?: unknown } | null;
-          if (e && typeof e.time === 'number' && Array.isArray(e.splits)) {
-            best[kind as VehicleKind] = {
-              time: e.time,
-              splits: e.splits.filter((n): n is number => typeof n === 'number'),
-            };
-          }
-        }
+  const bestRaw = (raw as { best?: unknown } | null | undefined)?.best;
+  if (bestRaw && typeof bestRaw === 'object') {
+    for (const [kind, entry] of Object.entries(bestRaw as Record<string, unknown>)) {
+      const e = entry as { time?: unknown; splits?: unknown } | null;
+      if (e && typeof e.time === 'number' && Array.isArray(e.splits)) {
+        best[kind as VehicleKind] = {
+          time: e.time,
+          splits: e.splits.filter((n): n is number => typeof n === 'number'),
+        };
       }
     }
-  } catch {
-    /* unreadable save: start fresh */
   }
   return { best };
 }
 
+/** The lap store; an unreadable save or no storage starts fresh (the store's fallback). */
+function lapStore() {
+  return defineStore<LapSave>({
+    key: LAP_SAVE_KEY,
+    sync: 'cloud',
+    fallback: () => ({ best: {} }),
+    parse: parseLapSave,
+    storage: storage(),
+  });
+}
+
+function readSave(): LapSave {
+  return lapStore().load();
+}
+
 function writeSave(save: LapSave): void {
-  try {
-    storage()?.setItem(LAP_SAVE_KEY, JSON.stringify(save));
-    notifySaveChanged();
-  } catch {
-    /* no storage: the bests still count for this session */
-  }
+  lapStore().save(save);
 }
 
 /** m:ss.t */
@@ -121,6 +123,7 @@ export function createLapTimer(ui: HTMLElement, onLap: (info: LapInfo) => void):
   let msgTone = '';
   let msgUntil = 0;
 
+  // local on purpose: appends to ui when document.head is missing; the shared injectStyle needs document.head
   if (!cssAdded) {
     const style = document.createElement('style');
     style.id = 'gta-lap-timer-css';

@@ -2,7 +2,7 @@
 // pace of a body, with the contact points carried by the vehicle. The probe (climbProbe.ts) runs the whole mount sequence.
 import { describe, expect, it } from 'vitest';
 import { VEHICLES } from '../config';
-import { beginMount, seatWorld, stepMount } from '../mount';
+import { beginMount, seatWorld, stepMount } from '../vehicle/mount';
 import { DT, PROBE_KINDS, probeEnter, probeVehicle } from './climbProbe';
 import { BODY, PACE, gripSeconds, planClimb, routeOf, sampleClimb, stepHeightsOf } from './procedural/climb';
 

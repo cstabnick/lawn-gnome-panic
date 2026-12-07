@@ -1,7 +1,7 @@
 // Shopkeeper quips (W4-8): what the staff say as you buy, or fail to. One table per shop, grouped by what was bought.
 // `{item}` is the name of the thing bought, `{tag}` its group word. Nothing here changes what a shop sells or charges.
 import { modById, type Loadout } from '@lawn/glaze';
-import { getMod } from '../gunMods';
+import { getMod } from '../weapons/gunMods';
 import type { ShopId } from './types';
 
 export const AMMU_GROUPS = ['optic', 'muzzle', 'frame', 'ammo', 'finish', 'charm'] as const;

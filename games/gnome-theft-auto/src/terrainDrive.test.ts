@@ -4,16 +4,16 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VehicleController, qRotate, qYaw, v3 } from '@lawn/vehicle';
 import { AIRFIELD, VEHICLES } from './config';
-import { angleDiff } from './collide';
-import { heightAt, resetTerrainOptions, setTerrainOptions, slopeAt, terrainProbe } from './terrain';
+import { angleDiff } from './vehicle/collide';
+import { heightAt, resetTerrainOptions, setTerrainOptions, slopeAt, terrainProbe } from './terrain/terrain';
 import type { VehicleKind, World } from './types';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 
 // simdrive.ts reads location.search when it loads; the test runs in node.
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
-const { createVehicle, stepVehicle, syncVehicleMesh } = await import('./vehicles');
-const { createSimDrive, mowerConfig, stepSimDrive } = await import('./simdrive');
+const { createVehicle, stepVehicle, syncVehicleMesh } = await import('./vehicle/vehicles');
+const { createSimDrive, mowerConfig, stepSimDrive } = await import('./vehicle/simdrive');
 
 const world = { boxes: [], half: 900, biomeAt: () => 'desert', airfield: AIRFIELD } as unknown as World;
 const KIND: VehicleKind = 'ride-on';

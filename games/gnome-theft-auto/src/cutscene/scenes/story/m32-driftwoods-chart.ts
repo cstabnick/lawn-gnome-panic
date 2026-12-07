@@ -5,11 +5,11 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 const TRAILER = 'driftwood-chart-trailer';
 const TOLL = 'new-puddle-lock-toll';
 const DUNE = 'saltcut-dune-line';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- 1. Intro: the chart on the stubble -------------------------------------------------------------------------------------
 const T_DRIFT = markOf(TRAILER, 'driftwood');

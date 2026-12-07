@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { getPrefab } from '@lawn/prefabs';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { gnomeState, makeGnome } from '../gnomes';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { lightPool, nightGlowMat, onCoastNight } from '../coast/nightLights';
 import { buildPieces, planPieces, prefabBox, signBoard, textPlate, type HomePiece } from '../homes/pieces';
 import type { JobsDeps } from '../jobs/types';
-import { heightAt } from '../terrain';
-import { addGroundToGeometry } from '../terrainMesh';
+import { heightAt } from '../terrain/terrain';
+import { addGroundToGeometry } from '../terrain/terrainMesh';
 import type { Box } from '../types';
 import { ROOTWELL_FIELD, type RootwellPart } from './types';
 

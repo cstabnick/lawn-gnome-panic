@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Box } from '../types';
-import { groundHeight } from '../collide';
+import { groundHeight } from '../vehicle/collide';
 import { checkFrame, checkPath, pointBlocked, segmentHit, type LosWorld } from './los';
 import type { ActorSample, CameraSample, SceneFrame, ScenePath } from './script';
 

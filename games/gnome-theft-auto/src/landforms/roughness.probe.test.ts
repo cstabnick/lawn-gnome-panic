@@ -4,7 +4,7 @@
 //   PROBE_OUT=../../docs/roadmaps/gta-world-fill/wave3/w3-1/baseline.json npx vitest run src/landforms/roughness.probe.test.ts
 // (from games/gnome-theft-auto). The game's tsconfig has no node types, so node modules load untyped (as terrainMap.probe.test.ts does).
 import { describe, expect, it } from 'vitest';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { WORLD_HALF } from '../config';
 
 const NODE = { fs: 'node:fs', path: 'node:path' };

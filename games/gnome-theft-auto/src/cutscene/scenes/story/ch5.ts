@@ -9,7 +9,8 @@ import type { GnomeLook } from '@lawn/gnome';
 import type { SceneScript, ScriptProp, Step, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { markOf, rideOf, spot, up } from './kit';
-import { combineProp, CROSSING_CLEAR, CROSSING_CLOSED, JAM_Z, K_YOU, ROAD_LAMP, THRONE_ROAD, VESPER_BARE, X_VESPER } from './m70-even-cut';
+import { combineProp } from './combineProps';
+import { CROSSING_CLEAR, CROSSING_CLOSED, JAM_Z, K_YOU, ROAD_LAMP, THRONE_ROAD, VESPER_BARE, X_VESPER } from './m70-even-cut';
 
 /** The Mayor's third coat: glossy fire-engine red, still wet. */
 const MULCH_LOOK: Partial<GnomeLook> = { hat: 0xe0201c, shirt: 0xe0201c, pants: 0xb81814 };

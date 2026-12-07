@@ -3,6 +3,7 @@
 import type { SceneScript, ScriptActor, Vec2 } from '../../script';
 import { coverage, cut, shot } from '../../direct';
 import { carMark, markOf, pathOf, rideOf, spot, up } from './kit';
+import { HOA_LOOK, PORCELAIN_GUARD_LOOK } from '../looks';
 
 /** Heading (radians, 0 = +z, PI/2 = +x) from `a` towards `b`. */
 function heading(a: Vec2, b: Vec2): number {
@@ -23,7 +24,6 @@ function markActor(stageId: string, id: string, who: string, n: number, look: Sc
 
 const CHAUFFEUR_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 const FRANK_LOOK = { hat: 0x8b5a2b, shirt: 0x6b4a2e };
-const GUARD_LOOK = { hat: 0xf4f4f8, shirt: 0xe6e8f0, skin: 0xfafafa };
 const WELDER_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 const ERNIE_LOOK = { hat: 0x555555, shirt: 0x6b4a2e };
 
@@ -44,7 +44,6 @@ const FORGE_WELDER_A = markOf('compost-heap', 'hoa-welder', 0);
 const CAM_MARK = markOf('side-valve-bay', 'turncoat-cam');
 
 const YARD = 'granny-barn';
-const HOA_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 
 /**
  * Chapter 2 sprinkler gauntlet, opener: Rooster on the windmill with his prophecy, then the barn. Granny's silo is

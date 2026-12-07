@@ -2,7 +2,7 @@
 // following seas outrun head seas, a steep sea gets a boat airborne and slams it, and the same run is deterministic.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { VEHICLES } from '../config';
-import { resetWaves, setSeaState, setWaveDetail, waveDrift, waveHeight, WAVES } from '../waves';
+import { resetWaves, setSeaState, setWaveDetail, waveDrift, waveHeight, WAVES } from '../water/waves';
 import type { BoatState, DriveControls } from '../types';
 import { hullSpecOf, stepHull, type HullBody } from './hull';
 import type { WaterSampler } from './model';

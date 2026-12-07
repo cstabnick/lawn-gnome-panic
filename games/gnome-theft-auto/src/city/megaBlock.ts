@@ -1,14 +1,14 @@
 // The Double Pot (L92, E01 2B): two downtown block footprints joined over street x = 120 by a roof slab, so the road
 // runs through a tunnel in one long 2x1 tower. The two halves are ordinary TowerSpecs (world.ts addTower, styled by
-// src/towers/); this file adds the slab. Numbers match the `double-pot` site (src/sites.ts): x 69..171, z -111..-69.
+// src/towers/); this file adds the slab. Numbers match the `double-pot` site (src/worldBuild/sites.ts): x 69..171, z -111..-69.
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { lightPool } from '../coast/nightLights';
-import { buildStaticCells } from '../cull';
+import { buildStaticCells } from '../engine/cull';
 import { litWindow, textPlate } from '../homes/pieces';
-import { siteRect } from '../sites';
-import { notePropSolids, placementOf } from '../solidProps';
-import { undersideMat } from '../undersides';
+import { siteRect } from '../worldBuild/sites';
+import { notePropSolids, placementOf } from '../worldBuild/solidProps';
+import { undersideMat } from '../vehicle/undersides';
 
 /** The Double Pot (L92 mega block): two block footprints joined over street x = 120 by a roof slab (the tunnel roof). */
 export const MEGA_BLOCK = {

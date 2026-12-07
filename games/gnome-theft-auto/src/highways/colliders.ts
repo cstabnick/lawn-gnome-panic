@@ -10,9 +10,10 @@
 // grid) slides along the deck until it is clear, or is dropped.
 import { CITY_HALF, HIGHWAYS, ROAD_LINES, ROAD_PITCH, ROAD_WIDTH } from '../config';
 import type { Box } from '../types';
+import { segDist } from '../core/math';
 import { deckContactsAt, deckSamples, skywayDefs, type DeckSample } from './deck';
 import { SKYWAY } from './skyways';
-import { siteRect } from '../sites';
+import { siteRect } from '../worldBuild/sites';
 
 /**
  * R3-G1: the Double Pot's street plates ("DOUBLE POT · 2 FOR 1", 3.6 m wide, city/megaBlock.ts buildPotStreet) sit at the
@@ -44,13 +45,6 @@ export interface Bent {
   dirZ: number;
   /** The two column centres (left, right), each SKYWAY.columnSize square, from the land up to deckY - SKYWAY.slab. */
   columns: [{ x: number; z: number }, { x: number; z: number }];
-}
-
-function segDist(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
-  const vx = bx - ax, vz = bz - az;
-  const l2 = vx * vx + vz * vz || 1e-9;
-  const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / l2));
-  return Math.hypot(x - (ax + vx * t), z - (az + vz * t));
 }
 
 /**

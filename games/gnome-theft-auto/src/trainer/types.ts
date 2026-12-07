@@ -1,9 +1,9 @@
 // Save Trainer contracts (docs/roadmaps/gta-save-trainer.md). Type-only: importing this file costs nothing at runtime.
 import type * as THREE from 'three';
-import type { Economy } from '../economy';
-import type { AtmosphereController } from '../atmosphere';
-import type { CritterRuntime } from '../critters';
-import type { FleetRuntime } from '../fleetRuntime';
+import type { Economy } from '../save/economy';
+import type { AtmosphereController } from '../engine/atmosphere';
+import type { CritterRuntime } from '../npc/critters';
+import type { FleetRuntime } from '../services/fleetRuntime';
 import type { Hunting } from '../hunting/hunting';
 import type { Lockup } from '../lockup/runtime';
 import type { PlayerEmote } from '../anim/playerEmote';

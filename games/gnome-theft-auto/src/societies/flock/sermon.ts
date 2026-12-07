@@ -4,7 +4,7 @@
 import type { SocietyDeps, SocietyPart } from '../config';
 import { SOCIETY_EVENTS, WADERS_REST } from '../config';
 import { updateSocietySave } from '../save';
-import { addInteractSpot } from '../../interactables';
+import { addInteractSpot } from '../../services/interactables';
 import { playAt } from '../../sound/bus';
 
 const LINE_SECONDS = 2.5;

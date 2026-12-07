@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab } from '@lawn/prefabs';
-import { gnomeState, makeGnome, randomTownLook } from '../gnomes';
+import { gnomeState, makeGnome, randomTownLook } from '../npc/gnomes';
 import type { Blip, Npc, Vehicle } from '../types';
-import { collideVehicles, createVehicle, removeVehicle, syncVehicleMesh } from '../vehicles';
-import { driveToward } from '../npcChassis';
+import { collideVehicles, createVehicle, removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
+import { driveToward } from '../vehicle/npcChassis';
 import type { ObjectiveDef, QuestDeps, QuestSave, Run } from './types';
-import { heightAt } from '../terrain';
-import { placeOnGround } from '../terrainMesh';
-import { trackBeam } from '../questMarkerPrefs';
+import { heightAt } from '../terrain/terrain';
+import { placeOnGround } from '../terrain/terrainMesh';
+import { trackBeam } from '../map/questMarkerPrefs';
 
 const TARGET_COLOR = '#ff7a00';
 const ALT_COLOR = '#7cf0ff';

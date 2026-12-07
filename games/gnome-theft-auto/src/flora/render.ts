@@ -3,7 +3,7 @@
 // about its base) and flags only its 16 floats for upload, so a mow or a regrow frame costs one small buffer update.
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
-import { registerCull } from '../cull';
+import { registerCull } from '../engine/cull';
 import type { PlantStore } from './types';
 
 export interface PlantRender {

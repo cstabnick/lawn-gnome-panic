@@ -3,9 +3,9 @@
 // meshes, colliders, sign text and gnomes; plan.test.ts checks it. No three.js here, only the track's own maths.
 // World metres, x east, z south. On this track lat > 0 is the OUTSIDE of its corners (south on the start straight, east at
 // the Berm, west on the pit straight); lat < 0 is the infield.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import type { PlanProp, PlanSign, Vignette } from '../pardonlin/plan';
-import { inSite } from '../sites';
+import { inSite } from '../worldBuild/sites';
 import { TRACKS } from '../raceTrack/tracks';
 import { BOWL_GATE, CLARY_SPOT, GRANDSTAND, PIT_GAP, PITS, STARTER_TOWER, TEASEL_SPOT } from './spots';
 

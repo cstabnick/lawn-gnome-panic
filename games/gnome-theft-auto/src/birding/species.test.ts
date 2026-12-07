@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BIRDS, birdById } from './species';
-import { REGION_IDS } from '../levels';
+import { REGION_IDS } from '../worldBuild/levels';
 
 describe('birding species table', () => {
   it('has 36 rows with unique kebab-case ids', () => {

@@ -1,10 +1,10 @@
 // Gnomey Bird (L94): a small flap-through-the-gaps game on the Gnomlet. Rules live in gnomeyBirdSim.ts.
 import { getMyGnome } from '@lawn/gnome';
-import { canvasDpr } from '../../canvasMemory';
+import { canvasDpr } from '../../engine/canvasMemory';
 import { playUiSound } from '../../sound/ui';
 import { registerGnomletApp } from '../registry';
-import { KEYS } from '../../keys';
-import { notifySaveChanged } from '../../saveHook';
+import { KEYS } from '../../engine/keys';
+import { defineStore } from '../../save/store';
 import { GB, newGame, flap, step, type GbState } from './gnomeyBirdSim';
 
 export interface GnomeyBirdDeps {
@@ -12,20 +12,27 @@ export interface GnomeyBirdDeps {
   unlock(id: string): void;
 }
 
-const SAVE_KEY = 'gta-gnomeybird-v1';
-let best = readBest();
+/** The best score (cloud save, key 'gta-gnomeybird-v1', stored as { best }). A missing or broken value reads as 0. */
+const bestStore = defineStore<{ best: number }>({
+  key: 'gta-gnomeybird-v1',
+  sync: 'cloud',
+  fallback: () => ({ best: 0 }),
+  parse: (json) => {
+    const n = Number((json as { best?: number } | null)?.best);
+    return { best: Number.isFinite(n) && n > 0 ? Math.floor(n) : 0 };
+  },
+});
+let best = bestStore.load().best;
 
-function readBest(): number {
-  try {
-    const n = Number((JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') as { best?: number }).best);
-    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-  } catch { return 0; }
+/** The best score so far (read once from the save at load). */
+export function bestScore(): number {
+  return best;
 }
 
-function writeBest(n: number): void {
+/** Record a new best and save it (cloud save). */
+export function writeBest(n: number): void {
   best = n;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ best: n })); } catch { /* storage blocked */ }
-  notifySaveChanged();
+  bestStore.save({ best: n });
 }
 
 const css = (n: number): string => '#' + (n & 0xffffff).toString(16).padStart(6, '0');
@@ -42,7 +49,7 @@ export function registerGnomeyBird(deps: GnomeyBirdDeps): void {
     order: 30,
     detail: () => (best ? `Best ${best}` : 'Flap through the hedges'),
     open: (root) => {
-      best = readBest();
+      best = bestStore.load().best;
       const look = getMyGnome()?.look;
       const hat = look ? css(look.hat) : '#d93636';
       const coat = look ? css(look.shirt) : '#2f64c9';

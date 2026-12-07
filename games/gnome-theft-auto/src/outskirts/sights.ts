@@ -1,8 +1,8 @@
 // Pebblewick's set pieces and easter eggs (SIGHTS in town.ts): the welcome on arrival, the wishing well, the town
 // hall bell, the water tower valve, the notice board, the Old Chrome Combine, and the town's spot sounds.
 import { mulberry32 } from '@lawn/level';
-import type { TimeLabel } from '../atmosphere';
-import type { Economy } from '../economy';
+import type { TimeLabel } from '../engine/atmosphere';
+import type { Economy } from '../save/economy';
 import { playAt } from '../sound';
 import type { Hud, Sfx } from '../types';
 import type { TownNpcs } from './npcs';

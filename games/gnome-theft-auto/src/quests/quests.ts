@@ -2,13 +2,13 @@
 // tracks objectives on the HUD, awards Acorns/Kiln-Debt paydown, and triggers radio bulletins.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { notifySaveChanged } from '../saveHook';
+import { notifySaveChanged } from '../save/saveHook';
 import { catchUpHeld, isBeforeTheEvenCut, mergeQuestSaves, migrateFinaleSave, parseSavesJson } from './questSave';
 import type { GnomeLook } from '@lawn/gnome';
-import { randomTownLook } from '../gnomes';
-import { heightAt } from '../terrain';
-import { placeOnGround } from '../terrainMesh';
-import { trackBeam } from '../questMarkerPrefs';
+import { randomTownLook } from '../npc/gnomes';
+import { heightAt } from '../terrain/terrain';
+import { placeOnGround } from '../terrain/terrainMesh';
+import { trackBeam } from '../map/questMarkerPrefs';
 import type { Blip, Npc, World } from '../types';
 import { GIVERS, QUESTS } from './defs';
 import { SCENES } from '../cutscene/scenes';
@@ -104,8 +104,6 @@ export interface Quests {
   /** E23 L101: the active quest's pins (vehicles, NPCs, props, the player's quest ride). */
   pins?: QuestPins;
 }
-
-type Maker = (obj: never, deps: QuestDeps, save: QuestSave, changed: () => void, say: (t: string) => void) => Run;
 
 /** A target snaps to a walk point only this near its `near` spot (E21: the far edges have few walk points, and a
  *  target 500 m from its spot is worse than one stood exactly where the quest put it). */
@@ -383,45 +381,43 @@ const visitRun = (obj: Extract<ObjectiveDef, { kind: 'visit' }>, deps: QuestDeps
   };
 };
 
-/** The objective kinds. A new kind is one entry here. */
-const OBJECTIVE_KINDS: Record<ObjectiveDef['kind'], Maker> = {
-  crack: crackRun as unknown as Maker,
-  visit: visitRun as unknown as Maker,
-  'steal-deliver': ((obj: Extract<ObjectiveDef, { kind: 'steal-deliver' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    stealDeliverRun(obj, deps, changed, say)) as unknown as Maker,
-  'chase-follow': ((obj: Extract<ObjectiveDef, { kind: 'chase-follow' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    chaseFollowRun(obj, deps, changed, say)) as unknown as Maker,
-  'convoy-ambush': ((obj: Extract<ObjectiveDef, { kind: 'convoy-ambush' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    convoyAmbushRun(obj, deps, changed, say)) as unknown as Maker,
-  'air-drop': ((obj: Extract<ObjectiveDef, { kind: 'air-drop' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    airDropRun(obj, deps, changed, say)) as unknown as Maker,
-  'survive-derby': ((obj: Extract<ObjectiveDef, { kind: 'survive-derby' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    surviveDerbyRun(obj, deps, changed, say)) as unknown as Maker,
-  'boss-combine': ((obj: Extract<ObjectiveDef, { kind: 'boss-combine' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    bossCombineRun(obj, deps, changed, say)) as unknown as Maker,
-  choice: ((obj: Extract<ObjectiveDef, { kind: 'choice' }>, deps: QuestDeps, save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    choiceRun(obj, deps, save, changed, say)) as unknown as Maker,
-  'tessie-sightings': ((obj: Extract<ObjectiveDef, { kind: 'tessie-sightings' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    tessieSightingsRun(obj, deps, changed, say)) as unknown as Maker,
-  'tessie-buoys': ((obj: Extract<ObjectiveDef, { kind: 'tessie-buoys' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    tessieBuoysRun(obj, deps, changed, say)) as unknown as Maker,
-  'tessie-escort': ((obj: Extract<ObjectiveDef, { kind: 'tessie-escort' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    tessieEscortRun(obj, deps, changed, say)) as unknown as Maker,
-  'tessie-ride': ((obj: Extract<ObjectiveDef, { kind: 'tessie-ride' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    tessieRideRun(obj, deps, changed, say)) as unknown as Maker,
-  race: ((obj: Extract<ObjectiveDef, { kind: 'race' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    raceRun(obj, deps, changed, say)) as unknown as Maker,
-  checkpoints: ((obj: Extract<ObjectiveDef, { kind: 'checkpoints' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    checkpointsRun(obj, deps, changed, say)) as unknown as Maker,
-  probe: ((obj: Extract<ObjectiveDef, { kind: 'probe' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    probeRun(obj, deps, changed, say)) as unknown as Maker,
-  passenger: ((obj: Extract<ObjectiveDef, { kind: 'passenger' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    passengerRun(obj, deps, changed, say)) as unknown as Maker,
-  'passenger-shoot': ((obj: Extract<ObjectiveDef, { kind: 'passenger-shoot' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    passengerShootRun(obj, deps, changed, say)) as unknown as Maker,
-  inspect: ((obj: Extract<ObjectiveDef, { kind: 'inspect' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    inspectRun(obj, deps, changed, say)) as unknown as Maker,
+/** One objective kind: how to start its run. `Record` over every kind, so a new kind in `ObjectiveDef` fails to compile
+ *  here until it has an entry (and in objectiveFlags.ts until it says whether it needs a ride / is a shoot-out). */
+type ObjectiveMake<K extends ObjectiveDef['kind']> = (
+  obj: Extract<ObjectiveDef, { kind: K }>, deps: QuestDeps, save: QuestSave, changed: () => void, say: (t: string) => void,
+) => Run;
+
+/** Runners that do not read the quest save. */
+const noSave = <K extends ObjectiveDef['kind']>(
+  run: (obj: Extract<ObjectiveDef, { kind: K }>, deps: QuestDeps, changed: () => void, say: (t: string) => void) => Run,
+): ObjectiveMake<K> => (obj, deps, _save, changed, say) => run(obj, deps, changed, say);
+
+const OBJECTIVES: { [K in ObjectiveDef['kind']]: ObjectiveMake<K> } = {
+  crack: crackRun,
+  visit: visitRun,
+  'steal-deliver': noSave(stealDeliverRun),
+  'chase-follow': noSave(chaseFollowRun),
+  'convoy-ambush': noSave(convoyAmbushRun),
+  'air-drop': noSave(airDropRun),
+  'survive-derby': noSave(surviveDerbyRun),
+  'boss-combine': noSave(bossCombineRun),
+  choice: (obj, deps, save, changed, say) => choiceRun(obj, deps, save, changed, say),
+  'tessie-sightings': noSave(tessieSightingsRun),
+  'tessie-buoys': noSave(tessieBuoysRun),
+  'tessie-escort': noSave(tessieEscortRun),
+  'tessie-ride': noSave(tessieRideRun),
+  race: noSave(raceRun),
+  checkpoints: noSave(checkpointsRun),
+  probe: noSave(probeRun),
+  passenger: noSave(passengerRun),
+  'passenger-shoot': noSave(passengerShootRun),
+  inspect: noSave(inspectRun),
 };
+
+/** The one place the kind-to-runner correlation is asserted: `obj` is the entry for its own `kind`. */
+function startObjective(obj: ObjectiveDef, deps: QuestDeps, save: QuestSave, changed: () => void, say: (t: string) => void): Run {
+  return (OBJECTIVES[obj.kind] as ObjectiveMake<ObjectiveDef['kind']>)(obj as never, deps, save, changed, say);
+}
 
 export { mergeQuestSaves };
 
@@ -598,9 +594,8 @@ export function createQuests(
     run?.cleanup();
     const save = saves[q.id];
     const obj = q.objectives[save.step];
-    const maker = OBJECTIVE_KINDS[obj.kind];
-    run = maker(
-      obj as never,
+    run = startObjective(
+      obj,
       deps,
       save,
       () => {

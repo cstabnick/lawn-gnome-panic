@@ -9,7 +9,7 @@
 // fringe, new settlements) can hand its plants over with addMowablePlants and batch only what it gets back.
 import * as THREE from 'three';
 import { buildPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
-import { setStaticPlantFilter } from '../cull';
+import { setStaticPlantFilter } from '../engine/cull';
 import { FLORA, mowableAt, plantKindIndex } from './kinds';
 import type { PlantSeed } from './types';
 

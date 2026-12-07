@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PAD_FAMILIES, glyphLabel, type PadButtonName } from '@lawn/gamepad';
-import { KEYS, MOVE_KEYS } from '../keys';
+import { KEYS, MOVE_KEYS } from '../engine/keys';
 import { ACTIONS, padBinding, registerAction, runAction, isAvailable, type PadMode } from './actions';
 
 const MODES: PadMode[] = ['foot', 'drive', 'fly', 'chute', 'any'];

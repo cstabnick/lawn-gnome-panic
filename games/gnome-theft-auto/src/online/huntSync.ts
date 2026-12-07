@@ -26,6 +26,7 @@ const EASE = 8;
 
 interface Target { x: number; y: number; z: number; yaw: number }
 
+// local on purpose: atan2 returns (-PI, PI], core/math wrapAngle returns [-PI, PI)
 function wrapAngle(a: number): number {
   return Math.atan2(Math.sin(a), Math.cos(a));
 }

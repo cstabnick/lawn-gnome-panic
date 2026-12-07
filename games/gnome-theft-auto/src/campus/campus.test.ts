@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { AIRFIELDS, HIGHWAYS, ROAD_WIDTH, ROOTWELL_AIRFIELD, VEHICLES } from '../config';
 import { initAir, stepAir } from '../craft/flight';
 import type { AirBody } from '../craft/model';
-import { inSite, siteRect } from '../sites';
-import { STUNT_RAMPS } from '../stunts';
+import { inSite, siteRect } from '../worldBuild/sites';
+import { STUNT_RAMPS } from '../services/stunts';
 import {
   CAMPUS, CAMPUS_BUILDINGS, type CampusBuilding, OBSERVATORY, ROOTWELL_FIELD, WIND_FARM,
 } from './types';

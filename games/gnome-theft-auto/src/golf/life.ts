@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { DEFAULT_LOOK } from '../config';
-import { gnomeState, makeGnome } from '../gnomes';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { buildPieces, prefabBox, textPlate, type HomePiece } from '../homes/pieces';
 import { playAt } from '../sound/bus';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { softPointsMaterial } from '../weather/render';
 import {

@@ -2,7 +2,8 @@
 // lazy chunk loaded on first open, so a closed trainer costs nothing (no DOM, no per-frame work).
 // Open it: F9 or ` (keys.ts), Options > Save Trainer (window event 'gta:trainer'), the floating button under ?debug, or
 // ?trainer[=<tab id>] at start.
-import { isTyping, KEYS } from '../keys';
+import { flag } from '../core/flags';
+import { isTyping, KEYS } from '../engine/keys';
 import type { TrainerCtx } from './types';
 
 type PanelModule = typeof import('./panel');
@@ -47,8 +48,7 @@ export function installTrainer(ctx: TrainerCtx): void {
       void toggleTrainer();
     }
   });
-  const params = new URLSearchParams(location.search);
-  if (params.has('debug')) {
+  if (flag('debug', { doc: 'Show the on-screen Save Trainer button (dev)', kind: 'dev' }) !== null) {
     const b = document.createElement('button');
     b.type = 'button';
     b.id = 'gta-trainer-fab';
@@ -59,8 +59,8 @@ export function installTrainer(ctx: TrainerCtx): void {
     b.addEventListener('click', () => void toggleTrainer());
     ctx.ui.appendChild(b);
   }
-  if (params.has('trainer')) {
-    const tab = params.get('trainer') || undefined;
+  if (flag('trainer', { doc: 'Open the Save Trainer on load, optionally on this tab (dev)', kind: 'dev' }) !== null) {
+    const tab = flag('trainer', { doc: 'Open the Save Trainer on load, optionally on this tab (dev)', kind: 'dev' }) || undefined;
     window.setTimeout(() => void openTrainer(tab), 1500);
   }
 }

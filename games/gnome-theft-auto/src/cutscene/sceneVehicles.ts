@@ -3,10 +3,10 @@
 import type * as THREE from 'three';
 import { normalizeLoadout } from '@lawn/glaze';
 import { VEHICLES } from '../config';
-import { coverLift } from '../seatCover';
-import { heightAt, waterAt } from '../terrain';
+import { coverLift } from '../vehicle/seatCover';
+import { heightAt, waterAt } from '../terrain/terrain';
 import type { Vehicle, VehicleKind } from '../types';
-import { createVehicle, removeVehicle, setVehicleHeadlights, setVehicleLook, syncVehicleMesh } from '../vehicles';
+import { createVehicle, removeVehicle, setVehicleHeadlights, setVehicleLook, syncVehicleMesh } from '../vehicle/vehicles';
 import type { ScriptVehicle, Vec3, VehicleSample } from './script';
 
 /** How a kind moves: on wheels, afloat, or in the air. */

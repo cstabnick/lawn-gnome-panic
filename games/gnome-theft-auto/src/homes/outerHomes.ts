@@ -3,8 +3,8 @@
 // outerHomePieces() lists the prefabs (and so the colliders); buildOuterHomes() adds them plus plates, lit windows,
 // small ground decals and Frank himself. Diggs' walk-in interior (`diggs-bungalow`) is another builder's.
 import * as THREE from 'three';
-import { makeGnome } from '../gnomes';
-import { heightAt } from '../terrain';
+import { makeGnome } from '../npc/gnomes';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { buildPieces, litWindow, textPlate, type HomePiece } from './pieces';
 import { HOME_DOORS } from './types';

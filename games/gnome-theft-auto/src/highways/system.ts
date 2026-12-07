@@ -1,6 +1,6 @@
 // Skyway runtime (docs/roadmaps/gta-highways.md, H2.2): walls for the player's vehicle and feet, and two achievements.
-import type { Pushed } from '../collide';
-import { groundAt } from '../terrain';
+import type { Pushed } from '../vehicle/collide';
+import { groundAt } from '../terrain/terrain';
 import type { Player, Vehicle } from '../types';
 import { deckContactsAt, pushOutOfDecks, railGaps, skywayLength } from './deck';
 import { kindOf } from './skyways';

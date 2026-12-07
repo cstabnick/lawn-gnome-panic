@@ -4,14 +4,14 @@
 import * as THREE from 'three';
 import type { StaticPrefabPlacement } from '@lawn/prefabs';
 import { flatLayer } from '@lawn/depth';
-import { createAmbientGnomes } from '../ambientGnomes';
-import { roundBox } from '../collide';
-import { buildStaticCells } from '../cull';
+import { createAmbientGnomes } from '../npc/ambientGnomes';
+import { roundBox } from '../vehicle/collide';
+import { buildStaticCells } from '../engine/cull';
 import type { Area, AreaDeps } from '../dirtCountry/types';
 import { homeOf, registerHome } from '../homes/data';
 import { buildSignText } from '../pardonlin/town';
 import { playAt } from '../sound';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Blip, World } from '../types';
 import { nearTrack } from '../raceTrack/tracks';
 import { CAPWOOD_PLAN, CLEARINGS, FOREST_CENTRE, FOREST_FLOOR, FOREST_RECT, HUT_COLLIDER, RING_R, RING_TOADSTOOLS, WARDEN_DOOR } from './forestPlan';

@@ -6,7 +6,7 @@ tier: game
 setting: the-yard
 status: canon
 games: [gnome-golf]
-sources: [games/gnome-golf/README.md, games/gnome-golf/src/ambient.ts, games/gnome-golf/src/audio.ts]
+sources: [games/gnome-golf/README.md, games/gnome-golf/src/ambient.ts, games/gnome-golf/src/engine/audio.ts]
 related: [island-links, sea-mower]
 ---
 

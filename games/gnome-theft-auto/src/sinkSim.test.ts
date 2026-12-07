@@ -2,11 +2,11 @@
 // and app.ts used to read v.sim.ctrl.telemetry right after it: a TypeError that stopped the frame loop (the game froze).
 import { describe, expect, it, vi } from 'vitest';
 import { VEHICLES } from './config';
-import { checkSink } from './swim';
-import { heightAt, waterAt } from './terrain';
+import { checkSink } from './vehicle/swim';
+import { heightAt, waterAt } from './terrain/terrain';
 import type { Vehicle } from './types';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 
 // node:fs is loaded untyped: the game's tsconfig has no node types.
 const NODE_FS = 'node:fs';

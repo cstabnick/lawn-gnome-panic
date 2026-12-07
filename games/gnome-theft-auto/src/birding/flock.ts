@@ -1,5 +1,6 @@
 // Birding: the flock simulation. Pure: plain data, no three.js, no DOM, no allocation per step.
 // Yaw 0 faces +z. Heading from a direction (dx, dz) is atan2(dx, dz). Forward of a yaw is (sin, cos), right is (cos, -sin).
+import { clamp } from '../core/math';
 import { BIRDING } from './types';
 import type { Bird, BirdSpecies, Flock, FlockEnv, FlockFrame, FlockMode, FlightStyle, PerchKind, PerchSpot } from './types';
 
@@ -14,10 +15,6 @@ const WATER_OR_SHORE: readonly PerchKind[] = ['water', 'shore'];
 /** Set by threatened(): where the flock is flushed from. */
 let threatX = 0;
 let threatZ = 0;
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
-}
 
 /** Wraps an angle to [-PI, PI). */
 function wrap(a: number): number {

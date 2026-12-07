@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createEconomy } from '../economy';
+import { createEconomy } from '../save/economy';
 import type { JobsDeps } from '../jobs/types';
-import { createInventory, installInventory, type InventoryStorage, count } from '../inventory';
-import { clearProperties, createOwnership, installOwnership } from '../ownership';
+import { createInventory, installInventory, type InventoryStorage, count } from '../save/inventory';
+import { clearProperties, createOwnership, installOwnership } from '../save/ownership';
 import { BEDS, CROFT, FARM } from './types';
 
 vi.mock('../sound/bus', () => ({ playAt: vi.fn(() => true) }));

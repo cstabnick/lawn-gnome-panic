@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
-import { createAmbientGnomes, type AmbientGnomeDef } from '../ambientGnomes';
-import { buildStaticCells } from '../cull';
+import { createAmbientGnomes, type AmbientGnomeDef } from '../npc/ambientGnomes';
+import { buildStaticCells } from '../engine/cull';
 import { buildSignText } from '../pardonlin/town';
 import type { PlanSign } from '../pardonlin/plan';
 import { playAt } from '../sound';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Area, AreaDeps } from '../dirtCountry/types';
 import type { Box, World } from '../types';
 import type { MeetCast, MeetSpot, StreetMeet } from './types';

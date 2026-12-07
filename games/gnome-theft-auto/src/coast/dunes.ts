@@ -5,14 +5,14 @@ import * as THREE from 'three';
 import { mulberry32 } from '@lawn/level';
 import { buildPrefab, buildPrefabInstances, getPrefab } from '@lawn/prefabs';
 import type { Box } from '../types';
-import { registerCull } from '../cull';
-import { heightAt } from '../terrain';
+import { registerCull } from '../engine/cull';
+import { heightAt } from '../terrain/terrain';
 import { roadDistAt } from '../landforms';
 import { strandEdgeZ } from '../paintRules/coast';
-import { waterDepthAt } from '../water';
+import { waterDepthAt } from '../water/water';
 import { COAST, type Rect } from './config';
 import { shadowed } from './deckKit';
-import { propColliders } from '../solidProps';
+import { propColliders } from '../worldBuild/solidProps';
 
 /** The Spokewheel's site (x -300..-220, z 1060..1140): no grass, no fence. */
 const WHEEL_SITE: Rect = { minX: -300, maxX: -220, minZ: 1060, maxZ: 1140 };

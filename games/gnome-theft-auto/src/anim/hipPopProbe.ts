@@ -1,7 +1,7 @@
 // W5-5 probe: the per-frame move of the hips (the pose's height plus the model's 0.3 hip pivot) over a whole entry or exit, for
 // every ground kind from 8 approach angles. Pure; used by hipPop.probe.test.ts (the table) and crawl.test.ts (the limit).
-import { beginMount, stepMount } from '../mount';
-import { ANGLES, clipVehicle, DT } from '../mountClipProbe';
+import { beginMount, stepMount } from '../vehicle/mount';
+import { ANGLES, clipVehicle, DT } from '../vehicle/mountClipProbe';
 import type { VehicleKind } from '../types';
 import { BODY } from './procedural/climb';
 

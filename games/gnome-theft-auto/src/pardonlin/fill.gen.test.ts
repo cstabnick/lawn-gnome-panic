@@ -16,7 +16,7 @@ describe('Pardonlin planting data', () => {
   it.skipIf(!process.env.GEN_FILL)('regenerates fill.data.ts from the plans without planting', async () => {
     // The biome scatter (box balls, trees) is built first and the planting keeps clear of its colliders.
     installFakeDom();
-    const { buildBiomes } = await import('../biomes');
+    const { buildBiomes } = await import('../worldBuild/biomes');
     const avoid = buildBiomes(new THREE.Scene()).boxes.filter((b) => b.minX < -1380).map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }));
     const pieces = generateFill(buildTown([]), undefined, avoid);
     const rows = pieces.map(([k, x, z, v]) => `  ['${k}', ${x}, ${z}, ${v}],`);

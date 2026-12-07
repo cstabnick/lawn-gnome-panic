@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { siteRect } from '../sites';
+import { siteRect } from '../worldBuild/sites';
 import { HOME_DOORS } from './types';
 import { planPieces } from './pieces';
 import { townHomePieces } from './townHomes';

@@ -1,3 +1,4 @@
+import { injectStyle } from '../core/dom';
 // One look for every on-screen game button: round 44 px (or 56 / 64 / 84 for the touch cluster), dark glass, white
 // ring, bold label. Modules add the classes instead of writing their own inline button styles.
 //   .gta-btn            the base: dark translucent fill, 2px white ring, white bold text, no tap highlight, pointer-events:auto
@@ -35,10 +36,7 @@ let styled = false;
 export function ensureButtonStyle(): void {
   if (styled || typeof document === 'undefined') return;
   styled = true;
-  const s = document.createElement('style');
-  s.id = 'gta-btn-style';
-  s.textContent = BUTTON_CSS;
-  document.head.appendChild(s);
+  injectStyle('gta-btn-style', BUTTON_CSS);
 }
 
 export function getTouchLayout(): TouchLayout {

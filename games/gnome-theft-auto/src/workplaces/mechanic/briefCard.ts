@@ -1,3 +1,4 @@
+import { injectStyle } from '../../core/dom';
 // E24 mechanic: the work-order card (client, brief, wants, parts budget, one "On it" button). DOM only, appended to #ui.
 export interface BriefCardView {
   client: string;
@@ -22,12 +23,7 @@ const CSS = `
 /** Show the card (replaces one already up). Closes on "On it", Enter or Escape, then calls `onOk`. */
 export function showBriefCard(ui: HTMLElement, v: BriefCardView, onOk?: () => void): { close(): void; isOpen(): boolean } {
   if (typeof document === 'undefined') return { close() {}, isOpen: () => false };
-  if (!document.getElementById(STYLE_ID)) {
-    const st = document.createElement('style');
-    st.id = STYLE_ID;
-    st.textContent = CSS;
-    document.head.appendChild(st);
-  }
+  injectStyle(STYLE_ID, CSS);
   document.getElementById('gta-brief-card')?.querySelector('button')?.click();
   const el = document.createElement('div');
   el.id = 'gta-brief-card';

@@ -1,6 +1,6 @@
 // Helpers for the side-quest scenes: read a stage spot (quests/stages.ts) and a cast member's own vehicle, so scenes are
 // written against the same marks, cameras and glaze looks the world uses. Pure data in, plain script data out.
-import { heightAt } from '../../../terrain';
+import { heightAt } from '../../../terrain/terrain';
 import { castById, stageById, type Stage } from '../../../quests/stages';
 import type { CamShot, Point, ScriptVehicle, Vec2, Vec3 } from '../../script';
 

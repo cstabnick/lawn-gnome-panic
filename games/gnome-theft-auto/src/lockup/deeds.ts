@@ -1,6 +1,5 @@
 // The deeds: which estates (Hangar Two 'air', the Mossbank Boathouse 'water') the player has bought. Pure data + localStorage.
-import { notifySaveChanged } from '../saveHook';
-import { ESTATES } from './config';
+import { defineStore } from '../save/store';
 import type { DeedStore, EstateKind, EstatesSave, LockupStorage, StorageKind } from './types';
 
 /** localStorage when the browser exposes it and it is not blocked; null otherwise. */
@@ -16,41 +15,37 @@ function isObj(x: unknown): x is Record<string, unknown> {
   return !!x && typeof x === 'object' && !Array.isArray(x);
 }
 
-/** The owned flags read from storage. Never throws: anything unreadable means nothing owned. */
-function loadOwned(storage: LockupStorage | null): Record<EstateKind, boolean> {
-  const owned: Record<EstateKind, boolean> = { air: false, water: false };
-  if (!storage) return owned;
-  let parsed: unknown;
-  try {
-    const raw = storage.getItem(ESTATES.saveKey);
-    if (raw === null) return owned;
-    parsed = JSON.parse(raw);
-  } catch {
-    return owned;
-  }
-  if (!isObj(parsed) || parsed.v !== 1 || !isObj(parsed.owned)) return owned;
+function noneOwned(): EstatesSave {
+  return { v: 1, owned: { air: false, water: false } };
+}
+
+/** The owned flags from the parsed save. Garbage means nothing owned. */
+function parseOwned(parsed: unknown): EstatesSave {
+  const out = noneOwned();
+  if (!isObj(parsed) || parsed.v !== 1 || !isObj(parsed.owned)) return out;
   const flags = parsed.owned;
   for (const kind of ['air', 'water'] as const) {
-    if (flags[kind] === true) owned[kind] = true;
+    if (flags[kind] === true) out.owned[kind] = true;
   }
-  return owned;
+  return out;
 }
 
 export function createDeedStore(storage: LockupStorage | null = defaultStorage()): DeedStore {
-  const owned = loadOwned(storage);
+  // No storage (null) persists nothing; otherwise the save goes through the registry store (key 'gta-estates-v1').
+  const store = storage ? defineStore<EstatesSave>({
+    key: 'gta-estates-v1',
+    sync: 'cloud',
+    fallback: noneOwned,
+    parse: parseOwned,
+    storage,
+  }) : null;
+  const owned: Record<EstateKind, boolean> = (store ? store.load() : noneOwned()).owned;
   const listeners = new Set<() => void>();
 
-  /** Write the flags (when there is storage), tell the save hook, then call the listeners. */
+  /** Write the flags (when there is storage), then call the listeners. store.save swallows storage errors. */
   function persist(): void {
-    if (storage) {
-      try {
-        const save: EstatesSave = { v: 1, owned: { air: owned.air, water: owned.water } };
-        storage.setItem(ESTATES.saveKey, JSON.stringify(save));
-        notifySaveChanged();
-      } catch {
-        // storage may be full or blocked: the change still holds this visit
-      }
-    }
+    const save: EstatesSave = { v: 1, owned: { air: owned.air, water: owned.water } };
+    store?.save(save);
     for (const cb of listeners) cb();
   }
 

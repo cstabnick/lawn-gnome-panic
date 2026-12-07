@@ -1,7 +1,7 @@
 // The pure parts of the 'passenger' runner: boarding condition, damage check, banter timing, look.
 import { describe, expect, it } from 'vitest';
 import { CAST } from '../cutscene/cast';
-import { randomTownLook } from '../gnomes';
+import { randomTownLook } from '../npc/gnomes';
 import { BANTER_FIRST, BANTER_GAP, STOP_SPEED, banterDue, canStopFor, isGroundSpec, passengerLook, rescueLine, tooRough } from './objectivesPassenger';
 
 describe('passenger runner helpers', () => {

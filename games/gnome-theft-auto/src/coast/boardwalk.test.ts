@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { rooftopById, rooftopSurfaceBelow } from '../interiors/rooftops';
-import { groundAt, heightAt } from '../terrain';
+import { groundAt, heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { buildBoardwalk } from './boardwalk';
 import { COAST } from './config';

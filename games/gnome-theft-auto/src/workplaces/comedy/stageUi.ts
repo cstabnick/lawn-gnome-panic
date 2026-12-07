@@ -1,6 +1,7 @@
 // E24 comedy: the captions overlay and the Double Down button. DOM only, appended to #ui. The root ignores pointers and
 // only the buttons take them, so the 3D stage behind keeps its own input.
 import type { CrowdReaction, StageUi, StageUiOpts } from './types';
+import { injectStyle } from '../../core/dom';
 
 const ROOT_ID = 'gta-stage-ui';
 const STYLE_ID = 'gta-stage-ui-css';
@@ -63,12 +64,7 @@ const rnd = (a: number, b: number): number => a + Math.random() * (b - a);
 export function openStageUi(ui: HTMLElement, opts: StageUiOpts): StageUi {
   if (typeof document === 'undefined') return NOOP;
 
-  if (!document.getElementById(STYLE_ID)) {
-    const st = document.createElement('style');
-    st.id = STYLE_ID;
-    st.textContent = CSS;
-    document.head.appendChild(st);
-  }
+  injectStyle(STYLE_ID, CSS);
   document.getElementById(ROOT_ID)?.remove();
 
   const h = (tag: string, cls = '', text = ''): HTMLElement => {

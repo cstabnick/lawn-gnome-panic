@@ -10,9 +10,9 @@ const env = (globalThis as unknown as { process: { env: Record<string, string | 
 
 it.skipIf(!env.env.PROBE)('probe', async () => {
   installFakeDom();
-  const { buildWorld } = await import('../world');
-  const { heightAt, waterAt } = await import('../terrain');
-  const { regionAt, highways } = await import('../levels');
+  const { buildWorld } = await import('../worldBuild/world');
+  const { heightAt, waterAt } = await import('../terrain/terrain');
+  const { regionAt, highways } = await import('../worldBuild/levels');
   const { ROAD_LINES, CITY_HALF } = await import('../config');
   const { stageSetBoxes } = await import('./stages');
   const world = buildWorld(new THREE.Scene(), undefined as unknown as THREE.WebGLRenderer);

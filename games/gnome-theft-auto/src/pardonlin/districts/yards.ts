@@ -5,7 +5,7 @@
 //   - Old Town: shared courtyards (three blocks) laid in gravel or worn setts: washing lines, benches, a pump or a bird
 //     bath, bicycles against the walls, pots on the steps.
 // Pure data (../plan.ts). Walls and gates come from ../yardKit.ts; every piece is an existing prefab.
-import type { AmbientGnomeDef } from '../../ambientGnomes';
+import type { AmbientGnomeDef } from '../../npc/ambientGnomes';
 import { PI, yardKit, type YardKit } from '../yardKit';
 import type { DistrictPlan } from '../plan';
 

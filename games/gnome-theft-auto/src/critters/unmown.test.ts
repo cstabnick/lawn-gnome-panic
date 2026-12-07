@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CRITTER_SPECS } from '../critters';
-import { regionAt } from '../levels';
+import { CRITTER_SPECS } from '../npc/critters';
+import { regionAt } from '../worldBuild/levels';
 import { unmownLife } from './unmown';
 
 const BOARDWALK: [number, number][] = [[-1100, -1560], [-1100, -1625], [-1150, -1625], [-1150, -1695]];

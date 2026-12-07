@@ -2,7 +2,7 @@
 // scale is multiplied by a factor from its region's range, picked by a position hash (no random numbers are drawn, so
 // tree placement and every later scatter stay exactly where they were), then clamped so the tree is no taller than the
 // region's cap. All ranges and caps live in TREE_HEIGHTS below.
-import type { RegionId } from '../levels';
+import type { RegionId } from '../worldBuild/levels';
 
 export interface TreeHeightRule {
   /** Height factor range applied to the scale the scatter drew (log-uniform between them: sapling to old giant). */

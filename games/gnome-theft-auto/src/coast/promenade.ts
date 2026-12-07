@@ -2,7 +2,7 @@
 // bunting between the lamps, bins, a deckchair stack, coin-op telescopes facing the sea, and the gnomes out for a stroll.
 import * as THREE from 'three';
 import type { Box } from '../types';
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import { COAST } from './config';
 import { Bins, MATS, placeAt, solid } from './deckKit';
 import { nightGlowMat } from './nightLights';

@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { TESSIE } from '../config';
-import { heightAt, waterAt } from '../terrain';
-import { createVehicle, removeVehicle } from '../vehicles';
+import { heightAt, waterAt } from '../terrain/terrain';
+import { createVehicle, removeVehicle } from '../vehicle/vehicles';
 import type { Blip, Vehicle } from '../types';
 import type { ObjectiveDef, QuestDeps, Run } from './types';
 

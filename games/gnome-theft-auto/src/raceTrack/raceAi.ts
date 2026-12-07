@@ -1,15 +1,16 @@
 // Rival drivers for the Speedway races: cars on the shared NPC driving model (npcChassis: pure-pursuit steer, throttleFor)
 // that follow the centre line at a racer's own pace, line and nerve. The exported signatures are the contract.
 import type * as THREE from 'three';
-import { gnomeState, makeGnome, randomTownLook } from '../gnomes';
+import { gnomeState, makeGnome, randomTownLook } from '../npc/gnomes';
 import type { RaceRival } from '../quests/types';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
 import type { Vehicle, VehicleKind, World } from '../types';
-import { createVehicle, removeVehicle, repairVehicle, syncVehicleMesh } from '../vehicles';
-import { pursuitCurvature, steerForCurvature, stepNpcCar, throttleFor } from '../npcChassis';
+import { createVehicle, removeVehicle, repairVehicle, syncVehicleMesh } from '../vehicle/vehicles';
+import { pursuitCurvature, steerForCurvature, stepNpcCar, throttleFor } from '../vehicle/npcChassis';
 import { SPEEDWAY } from './track';
 import { isStreetTrack } from './tracks';
 import type { Track } from './trackDef';
+import { mulberry32 as seeded } from '../core/math';
 
 export interface Rival {
   def: RaceRival;
@@ -68,18 +69,6 @@ interface DriverState {
 }
 
 const states = new WeakMap<Rival, DriverState>();
-
-/** A small seeded generator (mulberry32) so a rival's weave and mistakes repeat per seed. */
-function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function hashName(name: string): number {
   let h = 2166136261;

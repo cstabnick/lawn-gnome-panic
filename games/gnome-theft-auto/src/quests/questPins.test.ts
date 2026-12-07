@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Npc, Vehicle } from '../types';
-import { createVehicle, explodeVehicle } from '../vehicles';
+import { createVehicle, explodeVehicle } from '../vehicle/vehicles';
 import { createQuestPins, restoreVehicle } from './questPins';
 
 const car = (x = 0, z = 0): Vehicle => createVehicle(new THREE.Scene(), 'ride-on', x, z, 0);

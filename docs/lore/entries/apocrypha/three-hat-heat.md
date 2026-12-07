@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [3-Hat Heat, 4-Hat Heat]
-sources: [docs/design/gnome-theft-auto/story.md, games/gnome-theft-auto/src/police.ts]
+sources: [docs/design/gnome-theft-auto/story.md, games/gnome-theft-auto/src/police/police.ts]
 related: [hat-watch, pay-n-glaze, hoa, spade-guard]
 ---
 

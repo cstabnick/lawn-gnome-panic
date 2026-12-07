@@ -1,7 +1,7 @@
 // W4-6: the Pay 'n' Glaze menu shows exactly what a vehicle's `customize` tags say, and no menu code names a vehicle.
 import { describe, expect, it } from 'vitest';
 import { VEHICLES } from '../config';
-import { glazePanelsFor } from '../glazePanels';
+import { glazePanelsFor } from './glazePanels';
 import { CUSTOMIZE_TAGS, type CustomizeTag, type VehicleKind, type VehicleSpec } from '../types';
 import { OPTION_FOR_TAG, customizationsFor, offers } from './tags';
 import { registerCraftPanels } from '../craft/craftPanels';
@@ -70,8 +70,8 @@ describe('customize tags (W4-6)', () => {
     const fs = (await import(/* @vite-ignore */ NODE_FS)) as Fs;
     const root = new URL('../', import.meta.url);
     const files = [
-      'glazePanels.ts', 'glazeShop.ts', 'glazeUi.ts', 'glazePanelPaint.ts', 'glazePanelWheels.ts', 'glazePanelLights.ts',
-      'glazePanelBody.ts', 'glazePanelTrim.ts', 'glazePanelRepair.ts', 'craft/craftPanels.ts', 'craft/craftShop.ts', 'glaze/tags.ts',
+      'glaze/glazePanels.ts', 'glaze/glazeShop.ts', 'glaze/glazeUi.ts', 'glaze/glazePanelPaint.ts', 'glaze/glazePanelWheels.ts', 'glaze/glazePanelLights.ts',
+      'glaze/glazePanelBody.ts', 'glaze/glazePanelTrim.ts', 'glaze/glazePanelRepair.ts', 'craft/craftPanels.ts', 'craft/craftShop.ts', 'glaze/tags.ts',
     ];
     const forbiddenWords = ['isGlazeKind', 'isCraftKind', 'GLAZE_KINDS', 'CRAFT_GLAZE_KINDS', 'NO_RIG_PANELS', 'appliesTo', 'tuneApplies'];
     const quotedKind = new RegExp(`['"\`](${kinds.map((k) => k.replace(/[-]/g, '\\-')).join('|')})['"\`]`);

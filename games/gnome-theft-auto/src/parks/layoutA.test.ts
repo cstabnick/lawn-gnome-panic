@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { installFakeDom } from '../testing/fakeDom';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { World } from '../types';
 import type { Site } from '../cityScenery/site';
 import type { DressPlan } from '../cityScenery/types';
@@ -10,7 +10,7 @@ import { PARKS, type ParkDef } from './blocks';
 import { parkCtx, type ParkCtx } from './kit';
 import { layoutBandstandGreen, layoutGnorwin, layoutKilnsideRec } from './layoutA';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 
 let createSite: typeof import('../cityScenery/site').createSite;
 let emptyPlan: typeof import('../cityScenery/types').emptyPlan;
@@ -37,7 +37,7 @@ describe('park layouts A', () => {
     installFakeDom();
     ({ createSite } = await import('../cityScenery/site'));
     ({ emptyPlan } = await import('../cityScenery/types'));
-    const { buildWorld } = await import('../world');
+    const { buildWorld } = await import('../worldBuild/world');
     const { installSkyways } = await import('../highways/install');
     world = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
     installSkyways(new THREE.Scene(), world);

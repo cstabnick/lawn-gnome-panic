@@ -4,14 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { installFakeDom } from '../testing/fakeDom';
 import { CAMPS } from './camps';
 import { MAX_CAMPS } from './types';
-import { ITEMS } from '../inventory';
-import { reservedRects } from '../sites';
-import { roadDistance } from '../critters';
-import { waterAt } from '../terrain';
-import { regionAt } from '../levels';
+import { ITEMS } from '../save/inventory';
+import { reservedRects } from '../worldBuild/sites';
+import { roadDistance } from '../npc/critters';
+import { waterAt } from '../terrain/terrain';
+import { regionAt } from '../worldBuild/levels';
 import type { World } from '../types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 
 describe('hunter camps', () => {
   it('data is well formed', () => {
@@ -27,7 +27,7 @@ describe('hunter camps', () => {
 
   it('every camp is on dry open ground off roads, sites and colliders', async () => {
     installFakeDom();
-    const { buildWorld } = await import('../world');
+    const { buildWorld } = await import('../worldBuild/world');
     const world: World = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
     const rects = reservedRects();
     const bad: string[] = [];

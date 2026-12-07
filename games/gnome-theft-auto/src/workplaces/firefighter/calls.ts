@@ -2,6 +2,7 @@
 // scored. Pure: no three.js, no DOM. Same seed, same call.
 import { starsForScore, type Stars } from '../../jobs/workDefs';
 import type { CallFire, CallKind, CallOutcome, CallPlace, CallProp, CallRescue, CallScore, FireCall } from './types';
+import { mulberry32 as rng } from '../../core/math';
 
 /** Mossy Wood clearings for toadstool calls (world x, z; the runtime finds clear ground near each). */
 export const FOREST_PLACES: readonly CallPlace[] = [
@@ -75,18 +76,6 @@ const QUOTES: Record<Stars, string> = {
 
 type Rng = () => number;
 
-/** Mulberry32: a small seeded generator. */
-function rng(seed: number): Rng {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 function pick<T>(r: Rng, xs: readonly T[]): T {
   return xs[Math.floor(r() * xs.length)];
 }
@@ -95,6 +84,7 @@ function between(r: Rng, a: number, b: number): number {
   return a + (b - a) * r();
 }
 
+// local on purpose: Math.max(lo, Math.min(hi, v)) nests the other way round from the shared clamp
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }

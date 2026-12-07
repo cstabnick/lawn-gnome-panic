@@ -1,5 +1,6 @@
 // The first-start walk-through: a bottom speech card from Big Dog, one line per step, Next / Skip (with a confirm).
 // The pure step logic lives in flow.ts; this file is only the card and its input.
+import { injectStyle } from '../core/dom';
 import { prefabIconElement } from '@lawn/prefabs';
 import { Z } from '../ui/layers';
 import { advance, askSkip, cancelSkip, confirmSkip, isDone, startFlow, type GuideFlow } from './flow';
@@ -29,9 +30,7 @@ color:#ffd23f;font:800 14px system-ui,sans-serif;cursor:pointer;touch-action:man
 `;
 
 export function createGuideWalk(ui: HTMLElement, deps: GuideDeps): GuideWalk {
-  const style = document.createElement('style');
-  style.textContent = CSS;
-  document.head.appendChild(style);
+  injectStyle('gta-guideWalk-style', CSS);
 
   const root = document.createElement('div');
   root.id = 'gta-guide-walk';

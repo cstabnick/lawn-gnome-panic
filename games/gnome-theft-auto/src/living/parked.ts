@@ -3,7 +3,7 @@
 // rides in each hamlet, European rides by the Grand Wicket. world.ts adds them to world.parked once every collider is
 // built; a spot inside a collider or in water is dropped. Yaw follows the nearest road.
 import { HIGHWAYS } from '../config';
-import { waterAt } from '../terrain';
+import { waterAt } from '../terrain/terrain';
 import type { Box, ParkedSpot, VehicleKind } from '../types';
 
 interface Candidate { x: number; z: number; kind: VehicleKind; yaw?: number; yard?: boolean }

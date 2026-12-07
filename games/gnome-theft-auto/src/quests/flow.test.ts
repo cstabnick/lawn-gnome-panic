@@ -3,7 +3,7 @@
 // scene is the quest's script cutscene, or, when it has none, the first visit objective's scene.
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../audio', () => ({
+vi.mock('../engine/audio', () => ({
   play: vi.fn(),
   setEngine: vi.fn(),
   setSkid: vi.fn(),

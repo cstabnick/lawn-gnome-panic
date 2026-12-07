@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { flatLayer, LAYER } from '@lawn/depth';
 import type { StaticPrefabPlacement } from '@lawn/prefabs';
-import { createAmbientGnomes } from '../ambientGnomes';
-import { buildStaticCells } from '../cull';
+import { createAmbientGnomes } from '../npc/ambientGnomes';
+import { buildStaticCells } from '../engine/cull';
 import type { Area, AreaDeps } from '../dirtCountry/types';
 import { buildSignText } from '../pardonlin/town';
 import { propFootprint } from '../pardonlin/plan';
@@ -15,9 +15,10 @@ import type { Track, TrackFord } from '../raceTrack/trackDef';
 import { TRACKS } from '../raceTrack/tracks';
 import { playAt } from '../sound';
 import { softPointsMaterial } from '../weather/render';
-import { heightAt, normalAt, waterAt } from '../terrain';
+import { heightAt, normalAt, waterAt } from '../terrain/terrain';
 import type { Blip, Box, World } from '../types';
 import { runPlan } from './runPlan';
+import { mulberry32 } from '../core/math';
 
 /** The start paddock's centre, for the blip and the crowd murmur. */
 const PADDOCK = { x: 90, z: -760 } as const;
@@ -77,17 +78,6 @@ function bedTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
-}
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 function seedOf(id: string): number {

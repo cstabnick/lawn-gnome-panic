@@ -1,7 +1,8 @@
 // The dealership showroom sheet (E08, L29): a bottom sheet of vehicle cards for one dealership, with a Kiln-Shield
 // cover toggle and a Buy button per card. DOM only; every action goes through deps.
+import { el, injectStyle } from '../core/dom';
 import { prefabIconElement } from '@lawn/prefabs';
-import { KEYS } from '../keys';
+import { KEYS } from '../engine/keys';
 import type { DealerDef } from './config';
 
 export interface DealerCard {
@@ -90,9 +91,7 @@ const CSS = `
 `;
 
 export function createDealerUi(ui: HTMLElement, deps: DealerUiDeps): DealerUi {
-  const style = document.createElement('style');
-  style.textContent = CSS;
-  document.head.appendChild(style);
+  injectStyle('gta-dealer-ui-style', CSS);
 
   const root = document.createElement('div');
   root.id = 'gta-dealer';
@@ -121,12 +120,6 @@ export function createDealerUi(ui: HTMLElement, deps: DealerUiDeps): DealerUi {
   backdrop.addEventListener('click', (e) => {
     if (e.target === backdrop) close();
   });
-
-  function el(tag: string, cls?: string): HTMLElement {
-    const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    return node;
-  }
 
   /** One labelled bar (Speed or Handling): the fill is value / max, kept between 8 % and 100 %. */
   function statRow(label: string, value: number, max: number, color: string): HTMLElement {

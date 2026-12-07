@@ -3,11 +3,11 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
-import { buildStaticCells } from '../../cull';
+import { buildStaticCells } from '../../engine/cull';
 import { textPlate } from '../../homes/pieces';
-import { placeRoundBox } from '../../collide';
-import { placementOf, propColliders, rectColliders } from '../../solidProps';
-import { heightAt } from '../../terrain';
+import { placeRoundBox } from '../../vehicle/collide';
+import { placementOf, propColliders, rectColliders } from '../../worldBuild/solidProps';
+import { heightAt } from '../../terrain/terrain';
 import type { Box } from '../../types';
 import { BURROW_DOOR } from '../config';
 

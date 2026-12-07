@@ -2,7 +2,7 @@
 // The light count never changes (three recompiles every lit material when it does): idle lights sit at intensity 0.
 // Pure selection (pickLit, fadeFactor) is separate from the three.js side so it can be tested without a renderer.
 import * as THREE from 'three';
-import type { Tier } from '../quality';
+import type { Tier } from '../engine/quality';
 
 /** Lights in the pool per quality tier. Phones (min/low/medium) stay at 4 or fewer, desktop 'high' gets 8. */
 export const POOL_SIZE: Record<Tier, number> = { min: 1, low: 2, medium: 2, high: 8 };

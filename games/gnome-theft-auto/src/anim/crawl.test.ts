@@ -1,8 +1,8 @@
 // W5-5: the hips rise along the climb instead of popping over a sill, and the crawl and sit-up are drawn.
 import { describe, expect, it } from 'vitest';
-import { beginMount, stepMount } from '../mount';
-import { clipVehicle, ANGLES, DT } from '../mountClipProbe';
-import { groundKinds } from '../vehicleBody';
+import { beginMount, stepMount } from '../vehicle/mount';
+import { clipVehicle, ANGLES, DT } from '../vehicle/mountClipProbe';
+import { groundKinds } from '../vehicle/vehicleBody';
 import { popRun } from './hipPopProbe';
 import { createEnterLayer, crawlPose, CRAWL, solveEnterSignals } from './procedural/enter';
 import { toSignals } from './procedural/layer';

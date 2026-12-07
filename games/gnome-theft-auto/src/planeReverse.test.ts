@@ -4,9 +4,9 @@ import { initAir, PLANE_REVERSE_FRAC, stepAir } from './craft/flight';
 import type { AirBody } from './craft/model';
 import type { Vehicle, World } from './types';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
-const { stepVehicle } = await import('./vehicles');
+const { stepVehicle } = await import('./vehicle/vehicles');
 
 const DT = 1 / 60;
 const spec = VEHICLES['hedge-hopper'].air!;

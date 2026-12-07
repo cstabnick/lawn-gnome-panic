@@ -4,9 +4,9 @@
 // (a seed from the site id), so every client builds the same yard.
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
-import { registerCull } from '../cull';
-import { propColliders } from '../solidProps';
-import { heightAt } from '../terrain';
+import { registerCull } from '../engine/cull';
+import { propColliders } from '../worldBuild/solidProps';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { deckContactsAt, deckSamples, type DeckSample } from './deck';
 import { SKYWAYS, SKYWAY_SITES, type SkywayCrack, type SkywayDef, type SkywaySite } from './skyways';

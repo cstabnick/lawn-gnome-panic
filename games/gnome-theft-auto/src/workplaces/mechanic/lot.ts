@@ -5,11 +5,11 @@ import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { World } from '../../types';
 import { PAY_N_GLAZE } from '../../config';
 import { coastSign } from '../../coast/sign';
-import { registerCull } from '../../cull';
-import { circleClearOfStreets } from '../../parking';
+import { registerCull } from '../../engine/cull';
+import { circleClearOfStreets } from '../../vehicle/parking';
 import { boxesBlocked, findSafeSpot } from '../../lockup/safeSpot';
 import type { SpotProbe } from '../../lockup/types';
-import { heightAt, slopeAt, waterAt } from '../../terrain';
+import { heightAt, slopeAt, waterAt } from '../../terrain/terrain';
 
 export interface ClientLot {
   /** The work-order board: stand here on foot for the "Take a work order" prompt. */

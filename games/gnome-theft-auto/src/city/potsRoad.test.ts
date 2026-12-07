@@ -5,12 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import type { VehicleKind, World } from '../types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
 
-const { buildWorld } = await import('../world');
-const { createVehicle, stepVehicle } = await import('../vehicles');
-const { angleDiff } = await import('../collide');
+const { buildWorld } = await import('../worldBuild/world');
+const { createVehicle, stepVehicle } = await import('../vehicle/vehicles');
+const { angleDiff } = await import('../vehicle/collide');
 const { buildRooftops } = await import('../interiors/rooftopsBuild');
 
 const ROAD_X = 120;

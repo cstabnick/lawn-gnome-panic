@@ -3,8 +3,8 @@
 // white reflector posts along the roads and the red-and-white poles along the Hatband.
 import type * as THREE from 'three';
 import { getPrefab } from '@lawn/prefabs';
-import { buildStaticCells } from '../cull';
-import { heightAt } from '../terrain';
+import { buildStaticCells } from '../engine/cull';
+import { heightAt } from '../terrain/terrain';
 import type { Track } from '../raceTrack/trackDef';
 import type { Box } from '../types';
 import { ALL_PADS, padDistance } from './pads';

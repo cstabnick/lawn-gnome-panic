@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createChaseCamera } from './camera';
+import { createChaseCamera } from './engine/camera';
 import type { CameraMode, InputState, World } from './types';
 
 const ZERO_INPUT: InputState = {

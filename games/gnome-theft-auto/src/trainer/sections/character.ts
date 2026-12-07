@@ -5,7 +5,7 @@ import { achievementsForGame } from '@lawn/achievements';
 import { allPrefabs, getPrefab } from '@lawn/prefabs';
 import { buildGear, gearSlotFor, type EquipSlot } from '@lawn/gnome';
 import { MAX_HEAT } from '../../config';
-import { clearPerkOverride, grantPerk, listPerks, revokePerk } from '../../perks';
+import { clearPerkOverride, grantPerk, listPerks, revokePerk } from '../../save/perks';
 import { registerTrainerSection } from '../registry';
 import { markTrainerModified } from '../mark';
 import { button, grid, heading, input, note, row, select, status } from '../ui';

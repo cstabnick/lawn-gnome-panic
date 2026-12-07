@@ -1,7 +1,7 @@
 // Founders' Green sports save, gta-sports-v1 (E19 A17): pickup games and shootarounds (Drainpipe Court), the skateboard,
 // combo and line bests (the Gutter Bowls). Tolerant parse like golf/save.ts: anything broken falls back field by field.
 import { SKATE_LINES, type LineId } from '../skate/types';
-import { notifySaveChanged } from '../saveHook';
+import { defineStore } from '../save/store';
 import { SPORTS_SAVE_KEY, type SportsSave, type SportsStore } from './types';
 
 export { SPORTS_SAVE_KEY };
@@ -47,6 +47,11 @@ export function parseSportsSave(raw: string | null): SportsSave {
   } catch {
     return emptySportsSave();
   }
+  return sportsFromJson(parsed);
+}
+
+/** The validation half of parseSportsSave, on the already-parsed JSON (what defineStore hands its parse). */
+function sportsFromJson(parsed: unknown): SportsSave {
   if (!isRecord(parsed)) return emptySportsSave();
 
   const out = emptySportsSave();
@@ -126,31 +131,22 @@ function memoryStorage(): SportsStorage {
   };
 }
 
-function loadData(storage: SportsStorage): SportsSave {
-  try {
-    return parseSportsSave(storage.getItem(SPORTS_SAVE_KEY));
-  } catch {
-    return emptySportsSave();
-  }
-}
-
 function isLineId(id: string): id is LineId {
   return SKATE_LINES.some((l) => l.id === id);
 }
 
 /** The sports store. Reads the save once, keeps it in memory, writes it back after every change. */
 export function createSportsStore(storage?: Pick<Storage, 'getItem' | 'setItem'>): SportsStore {
-  const store: SportsStorage = storage ?? resolveDefaultStorage() ?? memoryStorage();
-  const d = loadData(store);
+  const backing = defineStore<SportsSave>({
+    key: SPORTS_SAVE_KEY,
+    sync: 'cloud',
+    fallback: emptySportsSave,
+    parse: sportsFromJson,
+    storage: storage ?? resolveDefaultStorage() ?? memoryStorage(),
+  });
+  const d = backing.load();
 
-  const save = (): void => {
-    try {
-      store.setItem(SPORTS_SAVE_KEY, JSON.stringify(d));
-    } catch {
-      // Storage quota or private-mode access failure is non-fatal.
-    }
-    notifySaveChanged();
-  };
+  const save = (): void => backing.save(d);
 
   return {
     data: () => d,

@@ -10,7 +10,7 @@
 //
 // Conventions: world x/z in metres. yaw 0 faces +z (south), PI/2 faces +x (east), PI faces -z (north): the game's
 // forward vector is (sin yaw, cos yaw). Heights in camera spots are metres ABOVE the ground at that x/z.
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { CLOVERFIELD_STAGES } from './stages/cloverfield';
 import { EAST_STAGES } from './stages/east';

@@ -6,9 +6,9 @@ import type { JobsDeps } from '../jobs/types';
 import { JOB_WIRE, TOW_CMD, TOW_EMPTY, TOW_NPC, decodeTow, encodeTow, type TowSlotWire, type TowWire } from '../jobs/protocol';
 import { SYS } from '../online/protocol';
 import type { MirrorChanges, OwnedEnt, SyncAdapter, SyncLink } from '../online/hub';
-import { heightAt, waterAt } from '../terrain';
-import { waveSlope, waveTime } from '../waves';
-import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicles';
+import { heightAt, waterAt } from '../terrain/terrain';
+import { waveSlope, waveTime } from '../water/waves';
+import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
 import type { Blip, InputState, Vehicle } from '../types';
 import { skiPose } from './skiPose';
 import { COAST, COAST_ACH } from '../coast/config';
@@ -94,6 +94,7 @@ export function followLoop(loop: readonly (readonly [number, number])[], s: numb
 }
 
 /** Wrap an angle into -PI..PI. */
+// local on purpose: the atan2 form gives (-PI, PI], the shared wrapAngle gives [-PI, PI)
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** The ocean tow run, for the quest listener (E11): a gate passed or the finish, with what the rider sits on. */

@@ -1,7 +1,7 @@
 // Park layouts A (docs/roadmaps/gta-parks-and-fringe.md, issue 1H): Gnorwin Clayfoot Park (additions round the
 // existing fountain), Bandstand Green, Kilnside Rec. Block-local metres (kit.ts): u along +x, v along +z from the
 // block centre. Every piece goes through the Site, so anything that does not fit is skipped.
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { MarkTile } from '../cityScenery/types';
 import {
   bench, floorPatch, gnome, lamp, localRect, noticeboard, patch, perimeter, put, tree, wishSpot, type ParkCtx,

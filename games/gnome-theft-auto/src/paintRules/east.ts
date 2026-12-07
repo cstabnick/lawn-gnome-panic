@@ -7,7 +7,7 @@ import { TERRAIN, WORLD_HALF } from '../config';
 import { PAINT_KINDS, type PaintKind } from '../landforms';
 import { WIND_FARM } from '../campus/types';
 import { distToPolyline, smoothstep, valueNoise } from '../landforms/noise';
-import { inRockSite } from '../terrainPaint';
+import { inRockSite } from '../terrain/terrainPaint';
 import { cellSlope, forCellsIn, setOverlay, type PaintGrids } from './types';
 
 export const DUST_SEAM_X = 905;

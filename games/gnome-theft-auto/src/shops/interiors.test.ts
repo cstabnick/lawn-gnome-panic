@@ -5,7 +5,7 @@ import '../interiors';
 import { interiorById } from '../interiors/registry';
 import { createInteriors } from '../interiors/runtime';
 import { createKit } from '../interiors/kit';
-import { GUN_STORE } from '../gunStore';
+import { GUN_STORE } from '../weapons/gunStore';
 import { PAY_N_GLAZE } from '../config';
 import { SHOP_DOORS, AMMU_INTERIOR, GLAZE_INTERIOR, setGunCounter } from './interiors';
 import { SHOP_IDS } from './types';

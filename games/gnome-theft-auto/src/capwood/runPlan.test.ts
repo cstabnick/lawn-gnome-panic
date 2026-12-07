@@ -8,8 +8,8 @@ installFakeDom();
 
 const { runPlan } = await import('./runPlan');
 const { TRACKS, ALL_TRACKS } = await import('../raceTrack/tracks');
-const { SITES, inSite } = await import('../sites');
-const { setTerrainOptions, resetTerrainOptions, heightAt } = await import('../terrain');
+const { SITES, inSite } = await import('../worldBuild/sites');
+const { setTerrainOptions, resetTerrainOptions, heightAt } = await import('../terrain/terrain');
 
 const T = TRACKS['capwood-run'];
 const ALLOWED_SITES = ['rally-route', 'toadstool-forest'];

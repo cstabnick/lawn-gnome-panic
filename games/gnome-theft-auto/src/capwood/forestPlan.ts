@@ -1,10 +1,11 @@
 // Capwood's plan (E14): every placement, sign, vignette and resident of the toadstool forest as plain, seeded data.
 // forest.ts turns it into meshes and colliders; forest.test.ts checks it (inside the site, clear of the Capwood Run,
 // the hut, the Great Ring and the six cap-count spots, no two stems overlapping). No three.js here.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import type { PlanProp, PlanSign, Vignette } from '../pardonlin/plan';
 import { nearTrack } from '../raceTrack/tracks';
 import { CAP_COUNT_SPOTS, GREAT_RING, WARDEN_HUT } from './spots';
+import { mulberry32 } from '../core/math';
 
 /** The `toadstool-forest` site rectangle (x 100..400, z -1280..-1080). */
 export const FOREST_RECT = { minX: 100, maxX: 400, minZ: -1280, maxZ: -1080 } as const;
@@ -55,17 +56,6 @@ export const CLEARINGS: readonly { x: number; z: number; r: number }[] = [
 
 /** Props that were placed by hand (the keep-outs do not apply to them). */
 export const HAND_PLACED = new Set<PlanProp>();
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Collider a stem gets (walk and drive under the caps: the box tops out below the cap). */
 function stemSolid(id: string, s: number): PlanProp['solid'] {

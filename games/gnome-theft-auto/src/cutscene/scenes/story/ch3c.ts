@@ -8,6 +8,7 @@ import { carMark, markOf, spot, up } from './kit';
 
 const BASIN = 'birdbath-basin';
 
+// local on purpose: tuple-typed parameters (not the Vec2 arrow in looks.ts)
 const towards = (a: [number, number], b: [number, number]): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /**

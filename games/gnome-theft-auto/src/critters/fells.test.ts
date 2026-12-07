@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createCritters, type CritterCtx, type CritterDeps, type CritterRuntime } from '../critters';
+import { createCritters, type CritterCtx, type CritterDeps, type CritterRuntime } from '../npc/critters';
 import type { Fx, World } from '../types';
 import { BEAR_SHRUGS, fellsLife, nightRose, SGNOWME_LINES, sgnowmeLook, SNOWMAN_COUNT } from './fells';
 

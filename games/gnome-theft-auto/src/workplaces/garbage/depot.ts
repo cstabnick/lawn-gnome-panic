@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { GnomeModel } from '@lawn/gnome';
-import { anchorOf, siteRect } from '../../sites';
+import { anchorOf, siteRect } from '../../worldBuild/sites';
 import type { World } from '../../types';
 import { coastSign } from '../../coast/sign';
-import { registerCull } from '../../cull';
-import { gnomeState, makeGnome, randomTownLook } from '../../gnomes';
-import { heightAt } from '../../terrain';
+import { registerCull } from '../../engine/cull';
+import { gnomeState, makeGnome, randomTownLook } from '../../npc/gnomes';
+import { heightAt } from '../../terrain/terrain';
 
 export interface Depot {
   /** Where the Bin Lorry is parked for a round (facing out of the gate). */

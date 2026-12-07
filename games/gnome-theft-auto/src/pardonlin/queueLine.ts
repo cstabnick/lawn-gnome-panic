@@ -5,9 +5,9 @@
 import * as THREE from 'three';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
 import { createAnimator, type Animator } from '../anim/animator';
-import { gnomeState, makeGnome } from '../gnomes';
-import { heightAt } from '../terrain';
-import { animStride, newAnimClock, stepAnimClock, type AnimClock } from '../animStride';
+import { gnomeState, makeGnome } from '../npc/gnomes';
+import { heightAt } from '../terrain/terrain';
+import { animStride, newAnimClock, stepAnimClock, type AnimClock } from '../npc/animStride';
 import { bakeGnomeCrowd, CONTINENTAL_CROWD_LOOKS, CROWD_BASE_LOOK, type CrowdMember } from './crowd';
 import { PLATZ_QUEUE, queueSlots } from './activityLogic';
 

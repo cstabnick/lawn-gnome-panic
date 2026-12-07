@@ -4,11 +4,11 @@
 // the current page once the save is in place). window.__questSim is the page's API.
 import * as THREE from 'three';
 import { BAIL_MIN_ALTITUDE } from '../config';
-import { KEYS } from '../keys';
+import { KEYS } from '../engine/keys';
 import { SAVE_KEY } from '../quests/quests';
-import { groundAt, heightAt } from '../terrain';
+import { groundAt, heightAt } from '../terrain/terrain';
 import type { TrainerCtx } from '../trainer/types';
-import { createVehicle, syncVehicleMesh } from '../vehicles';
+import { createVehicle, syncVehicleMesh } from '../vehicle/vehicles';
 import type { DriveControls, Npc, Vehicle, VehicleKind } from '../types';
 import { setQuestSimInput } from './input';
 import { QUEST_PLANS } from './plans';

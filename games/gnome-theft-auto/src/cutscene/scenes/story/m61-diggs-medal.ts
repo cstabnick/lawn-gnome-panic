@@ -12,6 +12,7 @@
 import type { SceneScript, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, insert, pullOut, pushIn, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 const YARD = 'diggs-yard';
 const SHED = 'hoa-lost-property';
@@ -23,7 +24,6 @@ const NAIL = up(WALL[0], WALL[1], 1.2);
 /** The deck chair at the edge of the half-dug hole (E10 outerHomes.ts: chair at 611.7, 215.8, hole at 609, 215.8). */
 const CHAIR: Vec2 = [611.9, 215.8];
 const GATE_IN: Vec2 = [615, 209.8];
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- 1. Intro: the roster wall -----------------------------------------------------------------------------------------------
 const I_DIGGS = markOf(YARD, 'diggs');

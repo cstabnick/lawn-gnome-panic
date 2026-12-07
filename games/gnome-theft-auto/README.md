@@ -13,17 +13,17 @@ Drainage Canal to the Puddle Sea (see Wild World below).
 The world is level documents (`@lawn/level`): one `src/data/levels/<region>.level.json` per region (`turfton`,
 `dust-flats`, `mossy-wood`, `frostbite-fells`, `cloverfield-farms`, `loch-moss`, `tallgrass-commons`), authored
 region-local and placed by `src/data/world.layout.json` (origins, world size, highway order). Each region's border is
-a polygon (`data.border`); `regionAt(x, z)` in `src/levels.ts` says which region a point is in. A document holds the
+a polygon (`data.border`); `regionAt(x, z)` in `src/worldBuild/levels.ts` says which region a point is in. A document holds the
 region's highways and reserved water (`paths` of kind `road` / `water`),
 its hand-placed prefabs (`props`; `solid: true` adds a box collider), its named points (`markers`: landmarks, quest
 givers, Fort Sandpit and the airfield, setpiece anchors, reserved zones, walk points) and the seed of its scatter
-generator (`base`; trees, cacti, villages and farms are still generated in `src/biomes.ts`). `src/levels.ts` loads
+generator (`base`; trees, cacti, villages and farms are still generated in `src/worldBuild/biomes.ts`). `src/worldBuild/levels.ts` loads
 them in world coordinates; `src/config.ts` derives its layout constants (`HIGHWAYS`, `BASE`, `AIRFIELD`...) from them.
 Edit them in the level editor: `npm run level-editor`, then `?game=gnome-theft-auto&level=dust-flats`.
 
-Ground height comes from one function, `heightAt(x, z)` in `src/terrain.ts` (with `normalAt`, `aboveGround`, the
+Ground height comes from one function, `heightAt(x, z)` in `src/terrain/terrain.ts` (with `normalAt`, `aboveGround`, the
 vehicle ground probe `terrainProbe()` and `waterAt`). Roads, Turfton and the big sites are flattened on top of
-the relief, and the ground mesh is built in 128 m chunks (`src/terrainMesh.ts`). The shipped relief amplitude
+the relief, and the ground mesh is built in 128 m chunks (`src/terrain/terrainMesh.ts`). The shipped relief amplitude
 (`TERRAIN.amplitude` in `config.ts`) is 1 (each region's landforms in `src/landforms/`); `?terrain=0` flattens it, and
 `?terrain=hill` puts a 6 m test hill on the east highway in the Dust Flats (x 545, z 30) to drive and walk over.
 
@@ -69,9 +69,9 @@ A 5-chapter story campaign (*Prologue: Fresh Out the Kiln* through *Chapter 5: T
 - **Side-quest pacing:** each side quest (and Tessie) opens after one story quest, in `SIDE_UNLOCKS`
   (`src/quests/unlocks.ts`, the one table to edit). A "NEW SIDE QUEST" banner announces it; the Quest Journal (J) lists
   Open, Locked (with the beat that opens each) and Done. Old saves keep anything already started or finished.
-- **Route:** a dashed line along the roads (`src/route.ts`) on both maps to the active objective, or to a giver you
+- **Route:** a dashed line along the roads (`src/traffic/route.ts`) on both maps to the active objective, or to a giver you
   tap in the journal's Open tab.
-- **Turfton Taxi** (`src/taxi.ts`, numbers in `TAXI` in `config.ts`): call it with 🚕, Y or D-pad left; Mabel Kerbstone
+- **Turfton Taxi** (`src/services/taxi.ts`, numbers in `TAXI` in `config.ts`): call it with 🚕, Y or D-pad left; Mabel Kerbstone
   drives the `gta-taxi` prefab up, you get in (E), and she takes you back to the Central Bus Stop with a short drive
   and a fade. Fare 10-60 Acorns by distance. Not while the Hat Watch is on you, on a contract, driving, swimming or
   falling. Achievement: Meter's Running (3 rides, Cabbie Cap).
@@ -111,17 +111,17 @@ Tuning lives in `src/config.ts`; contracts between modules in `src/types.ts`.
 ## Wild World
 
 - **Regions:** seven regions on an 1800 x 1800 map (Turfton, the Dust Flats, Mossy Wood, Frostbite Fells, Cloverfield
-  Farms, Loch Moss, Tallgrass Commons), one level document each in `src/data/levels/`; hills from `src/terrain.ts`
+  Farms, Loch Moss, Tallgrass Commons), one level document each in `src/data/levels/`; hills from `src/terrain/terrain.ts`
   and `src/landforms/`.
 - **Water and boats:** the Everspring river from the Fells through Loch Moss and Mossy Wood to the Puddle Sea, the
   Southern Drainage Canal, five road bridges (Fellsmelt, Ravine, Bracken, Culvert, Clover), New Puddle Marina and the
   Loch Moss dock. Five boats (Walnut Dinghy, Gravy Boat, Clog Cruiser, Watering-Can Steamer, HOA Patrol Boat), driven
   with the mower controls; gnomes bob in water and cannot fire; mowers stall in deep water.
-- **Wildlife** (`src/critters.ts`, `src/critters/`, local to each browser): Cloverfield herds (tip a cow on foot, herd
+- **Wildlife** (`src/npc/critters.ts`, `src/critters/`, local to each browser): Cloverfield herds (tip a cow on foot, herd
   with the Combine or Mulch Spreader), the Drey Gang squirrels (raids, stolen mowers, scatter them by shooting),
   Fells snowmen, sgnowmes and polar bears who only shrug, Tallgrass Commons giant grass (hides you from the Hat Watch)
   and bees (knock a hive, lose the swarm). Animals are knocked over and run off; they never die.
-- **Tessie** (`src/tessie.ts`, `src/quests/tessieQuest.ts`): the side quest unlocks after The Salvage Raid (chapter 3; older saves keep their earlier rolled beat), then
+- **Tessie** (`src/services/tessie.ts`, `src/quests/tessieQuest.ts`): the side quest unlocks after The Salvage Raid (chapter 3; older saves keep their earlier rolled beat), then
   Driftwood waits on the Loch Moss shore; afterwards Tessie surfaces now and then and can be ridden.
 - **Achievements:** Herd It Through the Grapevine, Tipping Point, Drey Day, Snow Joke, Unbearably Chill, Bee Line,
   Captain Clay (every boat), plus the four Tessie ones; each gives gear.
@@ -142,7 +142,7 @@ Townsgnomes, traffic and the Hat Watch are local to each browser.
 
 Everyone online shows their name over their head. Other players are dots on the minimap (one pinned to the rim when it is off the map, so you can still see which way) and names on the big map; Options > Multiplayer > Players on the map turns those dots off (on by default, per browser).
 
-**Passengers:** a mower has seats. Stand beside another player's mower and press E (Ride on touch) to ask for a seat. The driver's game hands out the first free seat (`src/seats.ts`: the seat list lives on the driver's page, a seat is seat 0 for the driver and 1.. for passengers, and `spec.passengerSeats` in `src/config.ts` places them). A rider sits in their seat and goes where the driver goes; E gets them off, and the driver getting out puts every rider off. Seats are on the open mowers, the Push-Mower Bike, Ride-On, Zero-Turn, Combine, Crop Duster, Whirligig, Lowrider, Boot Float and Mulch-Spreader. The Snail-Coach and HOA van have none yet, as their cabins are closed. Earn the Carpool achievement (ride along once).
+**Passengers:** a mower has seats. Stand beside another player's mower and press E (Ride on touch) to ask for a seat. The driver's game hands out the first free seat (`src/vehicle/seats.ts`: the seat list lives on the driver's page, a seat is seat 0 for the driver and 1.. for passengers, and `spec.passengerSeats` in `src/config.ts` places them). A rider sits in their seat and goes where the driver goes; E gets them off, and the driver getting out puts every rider off. Seats are on the open mowers, the Push-Mower Bike, Ride-On, Zero-Turn, Combine, Crop Duster, Whirligig, Lowrider, Boot Float and Mulch-Spreader. The Snail-Coach and HOA van have none yet, as their cabins are closed. Earn the Carpool achievement (ride along once).
 
 Online is on by default: the page joins the public town as it loads, with no menu. The HUD shows
 "Online: N in Turfton" under the minimap. The connection is `resumable`: a phone that switches apps gets its seat back
@@ -155,7 +155,7 @@ Online is on by default: the page joins the public town as it loads, with no men
   stand-in `document`) and compares every collider, walk point, parked mower, prefab placement and scene object with
   `src/data/layout.golden.json`, captured before the world moved into documents. Never regenerate it for a refactor;
   only for a deliberate layout change (`UPDATE_GOLDEN=1 npx vitest run src/layout.golden.test.ts`).
-  `src/levels.test.ts` validates the documents.
+  `src/worldBuild/levels.test.ts` validates the documents.
 
 
 `?debug` exposes the live modules as `window.__gta` (player, vehicles, npcs, watch, world, chase, hud, weapons) for
@@ -166,7 +166,7 @@ scripted checks.
 Every ground vehicle you drive (Push-Mower Bike, Ride-On, Zero-Turn Racer, Combine) uses `@lawn/vehicle` (see `packages/vehicle/README.md`): suspension and
 weight transfer, Pacejka tyres, speed-aware steering, traction control and a handbrake slide. Traffic and the flyers (Crop Duster, Whirligig) stay arcade.
 
-- **Each vehicle drives like itself.** `src/handling.ts` holds a *profile* per vehicle: a stock setup of 11 tuning knobs (top speed, pickup, brakes, grip, balance, steering lock, driver aids, handbrake, weight, suspension, ride height; neutral is 1, balance 0) and the *range* a garage may move each knob within. The bike is light and lively, the zero-turn grips and flicks its tail on the handbrake, the combine pushes wide and rolls. A new vehicle is a profile entry, not new physics.
+- **Each vehicle drives like itself.** `src/vehicle/handling.ts` holds a *profile* per vehicle: a stock setup of 11 tuning knobs (top speed, pickup, brakes, grip, balance, steering lock, driver aids, handbrake, weight, suspension, ride height; neutral is 1, balance 0) and the *range* a garage may move each knob within. The bike is light and lively, the zero-turn grips and flicks its tail on the handbrake, the combine pushes wide and rolls. A new vehicle is a profile entry, not new physics.
 - **Weight shift.** The rider leans to the outside of a turn (turn left and the gnome rocks a little right) on top of the chassis's own roll and pitch. Subtle on purpose; `LEAN_MAX` and `profile.lean` in `handling.ts` set it. It works under Arcade too (from speed and yaw rate).
 - **Driving realism is a cheat.** The gear button under the minimap (or O, or Start on a pad) opens Options > Cheats > Driving realism: Arcade (the original flat model), Casual (default), Open World, Simcade, and the silly ones, Drift Mower and Dewy Lawn. It changes every ground vehicle live and is remembered per browser. `?tune=<id>` picks one for a visit, `?drive=arcade` starts in Arcade.
 - **Garages:** *Pay 'n' Glaze* (`PAY_N_GLAZE.bay`, see "Pay 'n' Glaze" below) is the custom shop; *Side-Valve Salvage* (`SIDE_VALVE.bay`) opens a mobile-friendly handling modal over the other ten `@lawn/vehicle` knobs (`getSetup` / `setSetup` / `resetSetup`). The old ride-height knob is now the Pay 'n' Glaze ride-height slider.
@@ -201,12 +201,12 @@ Everything stands round the Great Spill, the giant Tall-One junk the track was b
 
 ## Pay 'n' Glaze (vehicle customisation)
 
-Drive a ground vehicle into the Pay 'n' Glaze bay (a button appears, or press T): the shop **warps you to a showroom off the map** (a great tilted clay pot with a lit doorway, a rack of spray cans, a giant wrench, tyres, buckets and dirt; `src/glazeStage.ts`, built from `glaze-stage-*` prefabs) while the world carries on around where you left, and warps you back on Done. Tabs: **Paint** (colour, 11 finishes, 16 special sprays with colour and lucky number, neon underglow), **Wheels** (ride height, 11 tyres, 12 rims, rim colour, wheel size, front and rear camber), **Lights** (12 headlight styles, 10 beam colours, a beam preview), **Body** (11 spoilers, 11 seats, 10 steering wheels, 13 hood ornaments, up to 4 of 12 extras), **Trim** (5 grilles, 5 bumpers, 5 canopies, 4 mirrors, 4 exhausts, 7 horns you can hear) and **Handling** (the Side-Valve knobs). The vehicle changes live under the sheet while the camera orbits it; the price is itemised; Buy charges Acorns and saves the loadout for that vehicle model in this browser, and any vehicle of that model you drive next wears it. *Quick Respray* is the old 50 Acorn repair, new coat and heat clear.
+Drive a ground vehicle into the Pay 'n' Glaze bay (a button appears, or press T): the shop **warps you to a showroom off the map** (a great tilted clay pot with a lit doorway, a rack of spray cans, a giant wrench, tyres, buckets and dirt; `src/glaze/glazeStage.ts`, built from `glaze-stage-*` prefabs) while the world carries on around where you left, and warps you back on Done. Tabs: **Paint** (colour, 11 finishes, 16 special sprays with colour and lucky number, neon underglow), **Wheels** (ride height, 11 tyres, 12 rims, rim colour, wheel size, front and rear camber), **Lights** (12 headlight styles, 10 beam colours, a beam preview), **Body** (11 spoilers, 11 seats, 10 steering wheels, 13 hood ornaments, up to 4 of 12 extras), **Trim** (5 grilles, 5 bumpers, 5 canopies, 4 mirrors, 4 exhausts, 7 horns you can hear) and **Handling** (the Side-Valve knobs). The vehicle changes live under the sheet while the camera orbits it; the price is itemised; Buy charges Acorns and saves the loadout for that vehicle model in this browser, and any vehicle of that model you drive next wears it. *Quick Respray* is the old 50 Acorn repair, new coat and heat clear.
 
 - Built on `@lawn/glaze` (`packages/glaze/README.md`): `vehicles.ts` builds every ground vehicle with `buildGlazeBody` + `attachLoadout`, so the shop, other players and tests all drive the same `Loadout`. Flyers and boats are not dressed.
-- Where things go on each vehicle (lamps, decal panels, steering grips) is hand-tuned in `src/glazeMounts.ts`; the Ride-On's wheel is moved into the gnome's lap by a game-private variant of its prefab (the shared catalogue prefab is untouched).
-- **Hands on the wheel:** `src/driverHands.ts` swings the driver's arms onto grip markers under the steering pivot (`reachArm` in `@lawn/glaze`), eased in and out, for you, traffic drivers and online players. Vehicles with no gripable wheel keep the resting pose.
-- **Suspension:** the body rides on springs over the wheels (`src/suspension.ts`, `rig.setSuspension`): it dips under braking, squats on acceleration, rolls in corners, heaves over bumps and lifts on a lowrider hop. A visual effect only; the driving model is unchanged.
+- Where things go on each vehicle (lamps, decal panels, steering grips) is hand-tuned in `src/glaze/glazeMounts.ts`; the Ride-On's wheel is moved into the gnome's lap by a game-private variant of its prefab (the shared catalogue prefab is untouched).
+- **Hands on the wheel:** `src/vehicle/driverHands.ts` swings the driver's arms onto grip markers under the steering pivot (`reachArm` in `@lawn/glaze`), eased in and out, for you, traffic drivers and online players. Vehicles with no gripable wheel keep the resting pose.
+- **Suspension:** the body rides on springs over the wheels (`src/vehicle/suspension.ts`, `rig.setSuspension`): it dips under braking, squats on acceleration, rolls in corners, heaves over bumps and lifts on a lowrider hop. A visual effect only; the driving model is unchanged.
 - Ride height lowers or lifts the body (and the rider and the wheel) over the wheels, and sets the physics model's centre-of-mass height (`comHeightFor` in `handling.ts`): slammed is steadier, lifted rolls more. It replaces the old Side-Valve "Ride height" knob.
 - **Online:** your look is sent as a short text code (a `look` message) when it changes and re-sent to each player who joins.
 - Achievements with gear rewards: New Coat. Who Dis?, Slammed, Camber Gang, Show Pony, Full Glaze.

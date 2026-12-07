@@ -3,10 +3,10 @@
 import type * as THREE from 'three';
 import { decodeLoadout, defaultLoadout, encodeLoadout, isStockLoadout } from '@lawn/glaze';
 import type { Birding } from '../birding/birding';
-import { applyVariant, fleetEntry } from '../fleet';
-import { createVehicle, damageVehicle, explodeVehicle, repairVehicle, setVehicleLook, syncVehicleMesh } from '../vehicles';
+import { applyVariant, fleetEntry } from '../services/fleet';
+import { createVehicle, damageVehicle, explodeVehicle, repairVehicle, setVehicleLook, syncVehicleMesh } from '../vehicle/vehicles';
 import { createParkSync, type ParkSync } from './parkSync';
-import type { Economy } from '../economy';
+import type { Economy } from '../save/economy';
 import type { EventDirector } from '../events/director';
 import type { Fishing } from '../fishing/fishing';
 import type { Hunting } from '../hunting/hunting';

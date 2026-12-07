@@ -1,8 +1,9 @@
 // The Unmown checklist (E31): "Spot the Species", the preserve's own little activity. Twelve things to see in the
 // Unmown: birds (ticked when the birding journal has them), animals (ticked by standing near one inside the preserve)
 // and one plant (the Last Dandelion). Local to this browser, saved under CHECKLIST_KEY. Pure: no three.js, no DOM.
-import type { CritterKind } from '../critters';
+import type { CritterKind } from '../npc/critters';
 import { LAST_DANDELION } from '../living/config';
+import { defineStore } from '../save/store';
 
 export type ChecklistKind = 'bird' | 'animal' | 'plant';
 
@@ -52,18 +53,20 @@ export interface ChecklistStore {
  *  keeps an in-memory set instead (like the other GTA stores). */
 export function createChecklistStore(storage?: Pick<Storage, 'getItem' | 'setItem'> | null): ChecklistStore {
   const ids = new Set(CHECKLIST.map((e) => e.id));
-  const seen = new Set<string>();
-  try {
-    const raw = storage?.getItem(CHECKLIST_KEY);
-    const arr: unknown = raw ? JSON.parse(raw) : [];
-    if (Array.isArray(arr)) for (const v of arr) if (typeof v === 'string' && ids.has(v)) seen.add(v);
-  } catch { /* garbage: start empty */ }
+  const backing = defineStore<string[]>({
+    key: CHECKLIST_KEY,
+    sync: 'cloud',
+    fallback: () => [],
+    parse: (arr) => (Array.isArray(arr) ? arr.filter((v): v is string => typeof v === 'string' && ids.has(v)) : []),
+    storage: storage ?? { getItem: () => null, setItem: () => {} },
+  });
+  const seen = new Set<string>(backing.load());
   return {
     seen: () => seen,
     mark(id) {
       if (!ids.has(id) || seen.has(id)) return false;
       seen.add(id);
-      try { storage?.setItem(CHECKLIST_KEY, JSON.stringify([...seen])); } catch { /* memory only */ }
+      backing.save([...seen]);
       return true;
     },
     complete: () => seen.size === ids.size,

@@ -18,14 +18,14 @@
 // Stages: quests/stages/story/s46-starfall-at-the-anthill.ts. Notes: direction/scenes/<scene id>.md.
 import type { ScriptActor, SceneScript, Step, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, exchangeLooks, insert, pushIn, reaction, shot } from '../../direct';
-import { heightAt } from '../../../terrain';
+import { heightAt } from '../../../terrain/terrain';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 type Look = NonNullable<ScriptActor['look']>;
 
 /** HOA technicians: the black hat and a white survey coat (the quest's crack targets wear the same). */
 const TECH_LOOK: Look = { hat: 0x18181e, shirt: 0xe8e4d8, pants: 0x3a3a40 };
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 const NOTES = (id: string): string => `docs/design/gnome-theft-auto/direction/scenes/${id}.md`;
 
 // ---- p1: the Long Shelf steps, night ------------------------------------------------------------------------------

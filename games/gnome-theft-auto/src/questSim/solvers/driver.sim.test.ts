@@ -1,9 +1,9 @@
 // Quest sim: the driver solvers (walk, drive the road graph, fly) run headless, each in its own session.
 import '../globals';
 import { describe, expect, it } from 'vitest';
-import { planRoute } from '../../errands';
+import { planRoute } from '../../traffic/errands';
 import { nearestRoadNode } from '../../highways/roads';
-import { heightAt } from '../../terrain';
+import { heightAt } from '../../terrain/terrain';
 import type { RoadNode } from '../../types';
 import { buildSimWorld, openSession } from '../harness';
 import { ALL_CHEATS } from '../types';

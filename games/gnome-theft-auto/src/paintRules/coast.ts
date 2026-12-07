@@ -2,10 +2,10 @@
 // (and a straight rectangle round the town at |x| 460, z 1000). Here the sand line becomes a wavy band 20-40 m wider than
 // the kernel's, fading into the grass through a sandy-grass overlay, with grass islands inside the sand near the line.
 // The town's sand rectangle gets the same feathering on its sides and its north edge.
-import { regionAt } from '../levels';
+import { regionAt } from '../worldBuild/levels';
 import { fbm, valueNoise } from '../landforms/noise';
 import { roadDistAt } from '../landforms';
-import { waterDepthAt } from '../water';
+import { waterDepthAt } from '../water/water';
 import { forCellsIn, paintCode, setOverlay, type PaintGrids } from './types';
 
 const SAND = paintCode('sand'), GRASS = paintCode('grass');

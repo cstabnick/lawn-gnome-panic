@@ -1,9 +1,9 @@
 // Countryside herds (E16): red deer in herds (one stag, hinds, fawns) and hill goats. Deer bolt together from a gnome on
 // foot, a vehicle or a gunshot, graze now and then, and get up offended when knocked over (the default knock-over).
 // Nothing dies (R-021): a shot deer lies down, gets up and runs off.
-import { CRITTER_SPECS, type Critter, type CritterCtx, type CritterKind, type CritterRuntime, openSpot, type RegionLife } from '../critters';
+import { CRITTER_SPECS, type Critter, type CritterCtx, type CritterKind, type CritterRuntime, openSpot, type RegionLife } from '../npc/critters';
 import { MAX_HERD, type HerdDef } from '../country/types';
-import { regionAt } from '../levels';
+import { regionAt } from '../worldBuild/levels';
 
 /** Where the herds live (world coordinates; each is nudged to open ground in its region). */
 export const HERDS: readonly HerdDef[] = [

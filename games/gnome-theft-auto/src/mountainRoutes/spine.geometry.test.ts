@@ -3,13 +3,13 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { HIGHWAYS } from '../config';
 import { distToPolyline } from '../landforms/noise';
 import { TRACKS } from '../raceTrack/tracks';
-import { heightAt, naturalHeightAt, resetTerrainOptions, setTerrainOptions } from '../terrain';
+import { heightAt, naturalHeightAt, resetTerrainOptions, setTerrainOptions } from '../terrain/terrain';
 import { padDistance } from './pads';
 import { ROUTES } from './routes';
 import { SPINE_CUT, SPINE_CUT_SPOTS, SPINE_PADS } from './defs/spineCut';
 import { ARCH_HEIGHT, ARCH_SCALE } from './spinePlan';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
 
 const T = ROUTES['spine-cut'];

@@ -20,6 +20,7 @@
 import type { ScriptActor, ScriptProp, ScriptVehicle, SceneScript, Step, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, insert, pullOut, pushIn, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 type Look = NonNullable<ScriptActor['look']>;
 
@@ -29,7 +30,6 @@ const MARSHAL_LOOK: Look = { hat: 0x18181e, shirt: 0xd8c24a, pants: 0x3a3228 };
 /** The Flock of the One Leg: grey robes (societies/flock/life.ts GREY). */
 const FLOCK_LOOK: Look = { shirt: 0x8d9096, pants: 0x6f7378, hat: 0x9aa0a8 };
 const HOA_TINT = 0x222226;
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- The test line and the machine on it ------------------------------------------------------------------------------
 // From the middle of the course past the hedge's south end, across the ninth fairway, to the Kicked Board (W14's scar,

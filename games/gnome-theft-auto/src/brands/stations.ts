@@ -1,7 +1,7 @@
 // W4-17: roadside fuel stations. Pure (no three.js, no DOM): which site holds which brand, and where the tall pole sign
 // stands. The slot markers (epic 'W4-17', src/data/levels) reserve the ground; stationsBuild.ts builds it.
-import { highways } from '../levels';
-import { anchorOf, siteById, type SiteId } from '../sites';
+import { highways } from '../worldBuild/levels';
+import { anchorOf, siteById, type SiteId } from '../worldBuild/sites';
 import { brandById } from './table';
 import type { BrandSignPlacement } from './types';
 

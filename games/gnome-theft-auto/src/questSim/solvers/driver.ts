@@ -1,10 +1,10 @@
 // Quest sim: getting about for real, without the instantTravel cheat. Walking (player.updateFoot through ctx.walk),
 // driving along the road graph (world.roads, planRoute in errands.ts, decks included) with ctx.drive, and flying a
 // flyer to a point at a height. Timed runs and chases use these; everything else may teleport.
-import { angleDiff } from '../../collide';
-import { planRoute } from '../../errands';
+import { angleDiff } from '../../vehicle/collide';
+import { planRoute } from '../../traffic/errands';
 import { nearestRoadNode, nodeY } from '../../highways/roads';
-import { groundAt } from '../../terrain';
+import { groundAt } from '../../terrain/terrain';
 import type { RoadNode, Vehicle } from '../../types';
 import type { SimCtx } from '../types';
 import { SimFail } from '../types';

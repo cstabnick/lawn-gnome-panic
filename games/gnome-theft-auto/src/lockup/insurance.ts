@@ -2,12 +2,12 @@
 // buttons and insured write-offs with Reclaim buttons. A reclaimed vehicle comes back to its garage at full health (call
 // it in with the Sling-Lift). Subscribes to the Lock-Up's write-offs to file them with ownership.ts.
 import { VEHICLES } from '../config';
-import { ECON_ACH } from '../econAchievements';
+import { ECON_ACH } from '../save/econAchievements';
 import { mountGnomletApp } from '../gnomlet/registry';
 import { closeGnomlet, isGnomletOpen, openGnomlet } from '../gnomlet/gnomlet';
 import { formatAcorns, kitBtn, kitCard, kitChip, kitEl, kitEmpty, kitMsg, kitSection } from '../gnomlet/kit';
-import type { Economy } from '../economy';
-import type { Ownership } from '../ownership';
+import type { Economy } from '../save/economy';
+import type { Ownership } from '../save/ownership';
 import type { Phone } from '../phone/phone';
 import type { Sfx } from '../types';
 import type { Lockup } from './runtime';

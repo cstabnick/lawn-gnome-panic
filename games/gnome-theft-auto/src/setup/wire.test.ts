@@ -1,6 +1,6 @@
 // W4-10c wire-level: the stored gta-position-v1 `t` -> gap -> gate, as app.ts does it.
 import { describe, expect, it } from 'vitest';
-import { encodePosition, readPosition } from '../positionSave';
+import { encodePosition, readPosition } from '../save/positionSave';
 import { createSetupGate, gapHoursSince } from './prelude';
 import type { SceneScript } from '../cutscene/script';
 

@@ -39,7 +39,7 @@ cottages on stilts, with a ladder down to the ground and a step for a boat.
 - Motifs: wattle fences, reed beds, mossy stone walls, cairns, cottages on stilts.
 - Palette: wood and stone walls, slate and moss roofs, blue flowers.
 - In the game: theme `loch-moss` in `src/data/regionThemes.json`. The loch drains down the ravine river, the canal
-  and the farm river to the Puddle Sea, and a boat can follow it the whole way (`src/water.ts`).
+  and the farm river to the Puddle Sea, and a boat can follow it the whole way (`src/water/water.ts`).
 
 ## Loose threads
 

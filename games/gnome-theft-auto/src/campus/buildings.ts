@@ -9,7 +9,7 @@ import { getPrefab } from '@lawn/prefabs';
 import { buildPieces, litWindow, textPlate, type HomePiece } from '../homes/pieces';
 import { homeOf, registerHome } from '../homes/data';
 import { nightGlowMat } from '../coast/nightLights';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { CAMPUS, CAMPUS_BUILDINGS, type CampusBuilding, type CampusBuildingId } from './types';
 

@@ -7,8 +7,8 @@
 // Profiles are built lazily from heightAt at the control points; resetDecks() drops them (terrain.ts calls it whenever
 // the terrain options change).
 import type { GroundHit, Vec3 } from '@lawn/vehicle';
-import type { Pushed } from '../collide';
-import { heightAt } from '../terrain';
+import type { Pushed } from '../vehicle/collide';
+import { heightAt } from '../terrain/terrain';
 import { SKYWAY, SKYWAYS, type SkywayDef } from './skyways';
 
 /** A stretch of one rail that is open: a crack, or where another deck joins (a junction). */

@@ -1,6 +1,6 @@
 // Weather view (E06): rain streaks, snow (or frost-glaze) flakes and a cloud layer, pooled round the camera.
 import * as THREE from 'three';
-import type { Tier } from '../quality';
+import type { Tier } from '../engine/quality';
 import type { WeatherState } from './types';
 import { WEATHER_TIERS } from './config';
 

@@ -55,17 +55,17 @@ async function buildOnce(seed: number): Promise<Lines> {
   const out: Lines = {};
   try {
     const { beginPlantHarvest, drainHarvest } = await import('../flora/harvest');
-    const { buildWorld } = await import('../world');
+    const { buildWorld } = await import('../worldBuild/world');
     const { installSkyways } = await import('../highways/install');
     const { buildLockupMarking } = await import('../lockup/marking');
-    const { buildStageSets } = await import('../stageSets');
+    const { buildStageSets } = await import('../worldBuild/stageSets');
     const { buildTown } = await import('../outskirts/build');
-    const { buildEstates } = await import('../lockup/estates');
+    const { buildLockupEstates } = await import('../lockup/estates');
     const { installCityDressing } = await import('../cityScenery/install');
     const { spawnAirfieldCraft } = await import('../craft/spawns');
-    const { planParked, parkLegally } = await import('../fleet');
+    const { planParked, parkLegally } = await import('../services/fleet');
     const { SPAWN } = await import('../config');
-    const { worldParkingGround } = await import('../fleetRuntime');
+    const { worldParkingGround } = await import('../services/fleetRuntime');
     const { mulberry32: levelRng } = await import('@lawn/level');
     const { spawnPlan } = await import('../hunting/hunting');
 
@@ -77,7 +77,7 @@ async function buildOnce(seed: number): Promise<Lines> {
     buildStageSets(scene, world.boxes);
     const town = step(out, 'town', () => buildTown(scene));
     if (town) world.boxes.push(...town.boxes);
-    world.boxes.push(...buildEstates(scene).boxes);
+    world.boxes.push(...buildLockupEstates(scene).boxes);
     installCityDressing(scene, world);
     const craft = spawnAirfieldCraft(scene, world, []);
     const seeds = drainHarvest();

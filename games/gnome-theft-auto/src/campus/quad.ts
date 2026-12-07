@@ -4,7 +4,7 @@
 import type * as THREE from 'three';
 import { getPrefab } from '@lawn/prefabs';
 import { buildPieces, type HomePiece } from '../homes/pieces';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { varyHandTree } from '../trees/handPlaced';
 import type { Box } from '../types';
 import { DEAN_ROUTE, MOW_ROUTE, STUDENT_ROUTES } from './life';
@@ -52,6 +52,7 @@ export const QUAD_WALKS: readonly { a: Pt; b: Pt }[] = (() => {
   return out;
 })();
 
+// local on purpose: takes Pt pairs, not six numbers
 export function distToSegment(x: number, z: number, a: Pt, b: Pt): number {
   const dx = b[0] - a[0], dz = b[1] - a[1];
   const l2 = dx * dx + dz * dz;

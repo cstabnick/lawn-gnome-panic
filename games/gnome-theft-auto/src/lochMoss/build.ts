@@ -3,12 +3,12 @@
 // name plate. Deterministic; the lead calls it once from world.ts.
 import * as THREE from 'three';
 import type { StaticPrefabPlacement } from '@lawn/prefabs';
-import { buildStaticCells } from '../cull';
+import { buildStaticCells } from '../engine/cull';
 import { textPlate } from '../homes/pieces';
-import { propColliders } from '../solidProps';
-import { heightAt } from '../terrain';
+import { propColliders } from '../worldBuild/solidProps';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
-import { waterLevelAt } from '../water';
+import { waterLevelAt } from '../water/water';
 import { GLEN_JETTY, GLEN_SIGN, GLEN_VILLAGE_NAME, glenPlacements, onJettyDeck } from './layout';
 
 /** The prefab's deck top above its origin (tarn-jetty: 0.5 m). */

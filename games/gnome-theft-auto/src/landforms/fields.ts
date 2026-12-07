@@ -3,7 +3,7 @@
 // so a river course moved in a document moves its clearance with it.
 import { distToSeg } from '@lawn/level';
 import { WORLD_HALF } from '../config';
-import { REGION_IDS, REGIONS, highways, regionAt, waterBodies, waterPaths, type RegionId } from '../levels';
+import { REGION_IDS, REGIONS, highways, regionAt, waterBodies, waterPaths, type RegionId } from '../worldBuild/levels';
 import { wasmBuildDistanceFields } from '../wasm/gtaWasm';
 
 const MC = 4;

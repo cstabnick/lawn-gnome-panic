@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
-import { aboveGround, groundAt, heightAt, terrainProbe } from '../terrain';
+import { aboveGround, groundAt, heightAt, terrainProbe } from '../terrain/terrain';
 import { deckCeilingAbove, deckContactsAt, deckSamples, deckSurfaceBelow, pushOutOfDecks, railGaps, skywayDefs } from './deck';
 import { PAVEMENT_KEEP, ROAD_KEEP, followedStreet, roadDistance, skywayBents, skywayColliders } from './colliders';
 import { SKYWAY } from './skyways';
@@ -121,7 +121,7 @@ describe('skyway decks', () => {
 
   it('the world leaves room for the skyways (nothing inside an embankment or poking into a viaduct)', async () => {
     installFakeDom();
-    const { buildWorld } = await import('../world');
+    const { buildWorld } = await import('../worldBuild/world');
     const world = buildWorld(new THREE.Scene(), undefined as unknown as THREE.WebGLRenderer);
     const ours = new Set(skywayColliders());
     const bad: string[] = [];

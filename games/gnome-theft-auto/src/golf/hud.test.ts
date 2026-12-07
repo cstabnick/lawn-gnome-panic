@@ -1,7 +1,7 @@
 // Hedgeworth's golf HUD (A4). Node has no DOM, so this file brings a tiny element stand-in (as winterApp.test.ts does).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createGolfHud, shortClub } from './hud';
-import { activityHidesGun, currentTouchActivity, resetActivityMode } from '../activityMode';
+import { activityHidesGun, currentTouchActivity, resetActivityMode } from '../engine/activityMode';
 import type { CardView, HudAction, HudView } from './types';
 
 class FakeEl {

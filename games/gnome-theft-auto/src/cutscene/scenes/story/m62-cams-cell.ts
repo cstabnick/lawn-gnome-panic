@@ -10,6 +10,7 @@ import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, spot, up } from './kit';
 import { CAM_VEST_LOOK } from '../../cast';
+import { towards } from '../looks';
 
 const LOCK = 'cams-lockup';
 
@@ -30,7 +31,6 @@ const GAP: Vec2 = [114.85, -97.6];
 const BUNK_LIFT = 0.55;
 const WATCH_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- 1. Intro: the broom, and the call ---------------------------------------------------------------------------------------
 

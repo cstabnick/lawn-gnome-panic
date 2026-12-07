@@ -6,15 +6,16 @@ import { LAYER, flatLayer } from '@lawn/depth';
 import type { JobsDeps } from '../jobs/types';
 import type { CountryPart } from '../country/types';
 import type { Blip } from '../types';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { playAt } from '../sound/bus';
 import { textPlate } from '../homes/pieces';
-import { activeInventory, addItem, count, registerItem } from '../inventory';
-import { buyProperty, onPropertyChange, ownsProperty, registerProperty } from '../ownership';
+import { activeInventory, addItem, count, registerItem } from '../save/inventory';
+import { buyProperty, onPropertyChange, ownsProperty, registerProperty } from '../save/ownership';
 import { setCroftOwned } from '../country/croft';
 import { emitHarvest } from './events';
-import { applyOffline, bedSecondsLeft, bedStatus, harvest, oakReady, oakSecondsLeft, parseFarm, plantCrop, plantOak, serializeFarm,
+import { applyOffline, bedSecondsLeft, bedStatus, harvest, newFarm, oakReady, oakSecondsLeft, parseFarm, plantCrop, plantOak,
   shakeOak, stepFarm, waterBed } from './state';
+import { defineStore } from '../save/store';
 import { BED, BED_CROPS, BEDS, CROFT, CROPS, FARM, cropDef, type CropId, type FarmEvent, type FarmState } from './types';
 
 /** What the Farm app (farmApp.ts) and other modules use. */
@@ -54,14 +55,6 @@ function clock(sec: number): string {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 }
 
-function storage(): Storage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
 /** A prefab stood at (x, ground + lift, z), or null when the id is not in the catalogue. */
 function prefabAt(id: string, x: number, z: number, lift: number): THREE.Object3D | null {
   if (!getPrefab(id)) return null;
@@ -92,24 +85,22 @@ export function installFarm(deps: JobsDeps): FarmRuntime {
 
   // ---- state ----
   const now = Date.now();
-  let raw: string | null = null;
-  try {
-    raw = storage()?.getItem(FARM.saveKey) ?? null;
-  } catch {
-    raw = null;
-  }
-  let s: FarmState = parseFarm(raw, now);
+  // The stored text is parseFarm's input (JSON.stringify of the parsed value, so the same string); the save writes
+  // { ...state, savedAt } exactly as serializeFarm did.
+  const farmStore = defineStore<FarmState>({
+    key: FARM.saveKey,
+    sync: 'cloud',
+    fallback: () => newFarm(now),
+    parse: (json) => parseFarm(JSON.stringify(json), now),
+  });
+  let s: FarmState = farmStore.load();
   applyOffline(s, now);
 
   const owned = () => ownsProperty(FARM.propertyId);
   setCroftOwned(owned());
 
   function save(): void {
-    try {
-      storage()?.setItem(FARM.saveKey, serializeFarm(s, Date.now()));
-    } catch {
-      // Storage can be blocked; the farm still plays.
-    }
+    farmStore.save({ ...s, savedAt: Date.now() });
   }
 
   // ---- visuals ----

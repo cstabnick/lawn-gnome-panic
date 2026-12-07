@@ -3,15 +3,15 @@
 // A listed file may not grow by more than 20 lines; when it shrinks by more than 20, lower its number (or delete the row
 // once it is under 600). Never add a row for a new file: split the file instead.
 export const SIZE_ALLOWLIST: Readonly<Record<string, number>> = {
-  'app.ts': 3307,
+  'app.ts': 3207,
   'hud.ts': 1451,
-  'worldBuild/world.ts': 1567,
+  'worldBuild/world.ts': 894,
   'worldBuild/biomes.ts': 1464,
   'traffic/traffic.ts': 1263,
-  'quests/quests.ts': 1141,
+  'quests/quests.ts': 1000,
   'tubing/runtime.ts': 1078,
   'config.ts': 1027,
-  'vehicle/vehicles.ts': 1005,
+  'vehicle/vehicles.ts': 442,
   'engine/atmosphere.ts': 997,
   'minigames/gta-getaway.ts': 965,
   'police/police.ts': 931,
@@ -22,7 +22,7 @@ export const SIZE_ALLOWLIST: Readonly<Record<string, number>> = {
   'pardonlin/districts/leftBank.ts': 856,
   'jobs/runtime.ts': 825,
   'pardonlin/districts/gardens.ts': 786,
-  'cutscene/cueAudio.ts': 765,
+  'cutscene/cueAudio.ts': 578,
   'engine/audio.ts': 739,
   'cutscene/timeline.ts': 737,
   'pardonlin/districts/oldTown.ts': 736,

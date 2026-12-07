@@ -34,6 +34,14 @@ hit their 30 s timeout under load; each takes about 10 s alone and passes.
 | 10 UI kit | Partly, through epic 3 (`injectStyle`, `el`). Not done: `z-index` to `Z`, `ui/panel.ts`, `activityMode`. |
 | 11 Tooling | **11C, 11D, 11E done:** `testing/audit/`, `KERNEL_SOURCE_HASH` in `wasm/kernelBytes.ts` with `wasm/kernelDrift.test.ts` (it fails with the rebuild command when `assembly/kernel.ts` changes), `engine/cullParity.test.ts`. Not done: 11A, 11B (need the module registry). |
 
+**Second pass (follow-up PR).** Mechanical, behaviour-preserving moves only; bodies verbatim, old import paths kept by re-export.
+- 4: `app/devStarts.ts` holds the dev/demo start flags (`app.ts` 3,306 to 3,207). Still not done: `hitTest`, death, theft, vehicle entry, debug API, `GameCtx`, waves B to D. They read dozens of `let`s; a deps-bag lift needs hand-typed structural types and was judged not worth it without `GameCtx`.
+- 6: `worldBuild/{geometry,prefabTools,turftonLandmarks,worldConsts}.ts` out of `world.ts` (1,558 to 894); `layout.golden.test.ts` untouched. Not done: 6C road grid, 6E to 6J.
+- 7D: `vehicle/{vehicleDamage,headlights,vehicleSync,vehicleCollide}.ts` out of `vehicles.ts` (1,004 to 442). `repaintVehicle` stays (cycle with `setVehicleLook`). Not done: 7A to 7C (`createTraffic` is one closure), 7E to 7I.
+- 8D/8E: `quests/markers3d.ts`, `quests/questSaves.ts` (`quests.ts` 1,135 to 1,000). Not done: 8B, 8C, 8F, 8G.
+- 9E: `cutscene/cueTracks.ts`, `cutscene/scriptConsts.ts`. Not done: 9C, 9D, 9G.
+- 5B to 5F (`createHud` closure), epic 10 and 11A/B: not started.
+
 Order of the next work, by pay-back: `GameCtx` and the rest of epic 4 (waves B to D), then epic 5B to 5F and epic 7, then
 epic 6 (the layout golden must stay byte-identical), then the rest of epics 8 and 9.
 

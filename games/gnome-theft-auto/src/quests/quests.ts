@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { notifySaveChanged } from '../save/saveHook';
-import { catchUpHeld, isBeforeTheEvenCut, mergeQuestSaves, migrateFinaleSave, parseSavesJson } from './questSave';
+import { catchUpHeld, isBeforeTheEvenCut, mergeQuestSaves } from './questSave';
 import type { GnomeLook } from '@lawn/gnome';
 import { randomTownLook } from '../npc/gnomes';
 import { heightAt } from '../terrain/terrain';
@@ -35,11 +35,13 @@ import { createQuestPins, recoverVehicleNear } from './questPins';
 import type { QuestPins } from './questPins';
 import { hoaCap, hoaPolicyFor } from './hoaPolicy';
 import type { ChoiceOption, CutsceneRequest, CutsceneSpec, GiverDef, ObjectiveDef, QuestDef, QuestDeps, QuestSave, Run, TargetDef } from './types';
+import { TARGET_BASE, TARGET_COLOR, buildHoseVisual, makeGiverRing, makeLetterBadge, makeMarker } from './markers3d';
+import { hintedId, loadSaves, rememberHint, storeSaves } from './questSaves';
 
 export type { QuestDeps, Run };
+// SAVE_KEY and summarizeQuestSaves moved to questSaves.ts; re-exported so existing importers keep working.
+export { SAVE_KEY, summarizeQuestSaves } from './questSaves';
 
-export const SAVE_KEY = 'gta-quests-v1';
-const TARGET_COLOR = '#ff7a00';
 /** A target runs when the player gets this close. */
 const SPOOK_DISTANCE = 16;
 const SPOOK_COOLDOWN = 5;
@@ -48,11 +50,6 @@ export const CONTINUE_DELAY_S = 3;
 
 /** How near the player must stand to a giver to use it. */
 const GIVER_RANGE = 4.2;
-/** What a target wears under the colours its definition sets, so its poster and its body always match. */
-const TARGET_BASE: GnomeLook = {
-  hat: 0xffd23f, shirt: 0x5b4636, pants: 0x2c3e50, skin: 0xf1c27d, boots: 0x222222, beard: 0xdddddd,
-  hair: null, freckles: false, dress: false, glasses: false, bowlCut: null,
-};
 
 export interface JournalSnapshot {
   activeId: string | null;
@@ -118,58 +115,6 @@ const nearestWalk = (world: World, x: number, z: number): { x: number; z: number
   }
   return best;
 };
-
-/** A spinning gold marker over a target's head. */
-function makeMarker(): THREE.Mesh {
-  const m = new THREE.Mesh(
-    new THREE.ConeGeometry(0.28, 0.6, 4),
-    new THREE.MeshBasicMaterial({ color: 0xffd23f }),
-  );
-  m.rotation.x = Math.PI;
-  m.position.y = 2.3;
-  return m;
-}
-
-/** A glowing 3D ground ring at a quest giver. */
-function makeGiverRing(): THREE.Mesh {
-  const m = new THREE.Mesh(
-    new THREE.RingGeometry(1.5, 2.0, 28),
-    flatLayer(new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.DoubleSide, transparent: true, opacity: 0.65, depthWrite: false }), LAYER.marker),
-  );
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = 0.06;
-  return m;
-}
-
-/** A floating letter sprite ('D', 'P', 'T', 'G', 'B', '!', '?') above a quest giver, in `color`. */
-function makeLetterBadge(letter: string, color = '#ffd23f'): THREE.Sprite | THREE.Mesh {
-  if (typeof document === 'undefined') {
-    return new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.1), new THREE.MeshBasicMaterial({ color }));
-  }
-  const cv = document.createElement('canvas');
-  cv.width = 64;
-  cv.height = 64;
-  const ctx = cv.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = 'rgba(18, 20, 26, 0.85)';
-    ctx.beginPath();
-    ctx.arc(32, 32, 28, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.font = '900 34px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(letter.slice(0, 1).toUpperCase(), 32, 34);
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-  sprite.scale.set(1.2, 1.2, 1);
-  return sprite;
-}
 
 const crackRun = (obj: Extract<ObjectiveDef, { kind: 'crack' }>, deps: QuestDeps, save: QuestSave, changed: () => void, say: (t: string) => void): Run => {
   const cracked = new Set(save.cracked);
@@ -238,43 +183,6 @@ const crackRun = (obj: Extract<ObjectiveDef, { kind: 'crack' }>, deps: QuestDeps
     },
   };
 };
-
-interface HoseVisual {
-  group: THREE.Group;
-  leftSeg: THREE.Mesh;
-  rightSeg: THREE.Mesh;
-  bulge: THREE.Mesh;
-  valve: THREE.Mesh;
-}
-
-function buildHoseVisual(scene: THREE.Scene, x: number, z: number): HoseVisual {
-  const group = new THREE.Group();
-  group.position.set(x, heightAt(x, z), z);
-
-  const hoseMat = new THREE.MeshLambertMaterial({ color: 0x2ecc71 });
-  const brassMat = new THREE.MeshLambertMaterial({ color: 0xd4af37 });
-  const redMat = new THREE.MeshLambertMaterial({ color: 0xe63946 });
-
-  const segGeo = new THREE.CylinderGeometry(0.14, 0.14, 2.2, 8);
-  segGeo.rotateZ(Math.PI / 2);
-
-  const leftSeg = new THREE.Mesh(segGeo, hoseMat);
-  leftSeg.position.set(-1.1, 0.14, 0);
-  const rightSeg = new THREE.Mesh(segGeo, hoseMat);
-  rightSeg.position.set(1.1, 0.14, 0);
-
-  const bulge = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), hoseMat);
-  bulge.position.set(-0.25, 0.18, 0);
-
-  const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.1, 10), redMat);
-  valve.position.set(0, 0.52, 0);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.44, 8), brassMat);
-  stem.position.set(0, 0.26, 0);
-
-  group.add(leftSeg, rightSeg, bulge, stem, valve);
-  scene.add(group);
-  return { group, leftSeg, rightSeg, bulge, valve };
-}
 
 /** A giver with x, z and exit in world coordinates (interior givers are local to their room). */
 export function worldGiver(g: GiverDef): GiverDef {
@@ -435,49 +343,6 @@ export function isQuestAvailable(q: QuestDef, saves: Record<string, QuestSave>):
 /** A story quest (it has a chapter) marks its giver 'main'; every other quest is a 'side' job. */
 export function markerKind(q: QuestDef): 'main' | 'side' {
   return q.chapter !== undefined ? 'main' : 'side';
-}
-
-export function summarizeQuestSaves(text: string): string {
-  const s = parseSavesJson(text);
-  const done = Object.entries(s).filter(([id, v]) => id !== TESSIE.unlockKey && v.state === 'done').length;
-  return `${done} quest${done === 1 ? '' : 's'} done`;
-}
-
-// ---- Local Save ------------------------------------------------------------------------------------------------------
-function loadSaves(): Record<string, QuestSave> {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    const saves = parseSavesJson(raw);
-    // E22: a save from before the finale was split into parts resumes in the right part.
-    if (migrateFinaleSave(saves)) storeSaves(saves);
-    return saves;
-  } catch {
-    return {};
-  }
-}
-function storeSaves(s: Record<string, QuestSave>): void {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
-  } catch {
-    /* private window or blocked storage: progress just is not remembered */
-  }
-}
-
-/** The id of the last contract the waiting-hint toast announced, so a new one is toasted once, not on every load. */
-const HINT_KEY = 'gta-hinted-contract';
-function hintedId(): string | null {
-  try {
-    return localStorage.getItem(HINT_KEY);
-  } catch {
-    return null;
-  }
-}
-function rememberHint(id: string): void {
-  try {
-    localStorage.setItem(HINT_KEY, id);
-  } catch {
-    /* blocked storage: the hint may repeat, which is harmless */
-  }
 }
 
 export function createQuests(

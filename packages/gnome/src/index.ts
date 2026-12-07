@@ -8,3 +8,5 @@ export * from './model';
 export * from './anatomy';
 export * from './gear';
 export * from './gear-clearance';
+export * from './lod';
+export * from './locomotion';

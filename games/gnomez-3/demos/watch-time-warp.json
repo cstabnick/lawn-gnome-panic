@@ -1,0 +1,36 @@
+{
+  "title": "GnomeZ 3: Watch mode, time warp across a few days",
+  "url": "http://localhost:5213/",
+  "setup": {
+    "spawn": "fresh",
+    "difficulty": "easy",
+    "hour": 10
+  },
+  "warmup": 60,
+  "size": [
+    640,
+    400
+  ],
+  "fps": 6,
+  "duration": 18,
+  "steps": [
+    {
+      "t": 0.5,
+      "press": "KeyK"
+    },
+    {
+      "t": 3.0,
+      "click": [
+        335,
+        320
+      ]
+    },
+    {
+      "t": 5.0,
+      "click": [
+        491,
+        320
+      ]
+    }
+  ]
+}

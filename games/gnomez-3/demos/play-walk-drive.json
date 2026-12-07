@@ -1,0 +1,16 @@
+{
+  "title": "GnomeZ 3: spawn, walk, board a cart and drive",
+  "url": "http://localhost:5213/",
+  "setup": { "spawn": "fresh", "difficulty": "easy", "vehicle": "golf-cart", "hour": 10 },
+  "warmup": 60,
+  "size": [640, 400],
+  "fps": 8,
+  "duration": 14,
+  "steps": [
+    { "t": 0.5, "hold": "forward", "for": 2.5 },
+    { "t": 3.5, "press": "KeyF" },
+    { "t": 5.0, "hold": "forward", "for": 6 },
+    { "t": 7.0, "hold": "right", "for": 1.5 },
+    { "t": 9.5, "hold": "left", "for": 1.5 }
+  ]
+}

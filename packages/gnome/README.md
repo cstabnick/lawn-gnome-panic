@@ -75,3 +75,25 @@ Worn gear must not clip into the gnome's head or face. `src/anatomy.ts` holds th
 - `src/gear-clearance.test.ts` checks every `wear-neck` prefab with a gap of at least `MIN_GEAR_GAP` (0.01). A failure names the item and the feature it hits. Fix it by moving the parts in `packages/prefabs/src/catalog/`.
 - Run: `npm test -w packages/gnome`.
 - To see and fix fit by eye: `npm run prefab-editor` (head spheres, clearance readout, `wear` offsets, slot anchors).
+
+## Crowd LOD and locomotion
+
+`createGnomeLod(look, { hatless? })` is a ~170-triangle, single-mesh stand-in for `createGnomeModel` (1.7 m tall, feet at y 0, facing +Z, one shared material, geometry owned by the instance). `createLocomotion(model, opts)` adds weighted walking to a full model: call `model.update` first, then `locomotion.update`, which overwrites the leg and arm swing and adds lean, hip sway, weight bob and foot planting to `model.rig` (rotation as tracked deltas, so other rig poses survive).
+
+```ts
+import { createGnomeLod, createGnomeModel, createLocomotion, GNOME_LOD_HEIGHT } from '@lawn/gnome';
+
+// crowd: far away gnomes
+const lod = createGnomeLod(look, { hatless: false });
+scene.add(lod.object); // 1.7 m, feet at y 0
+lod.object.position.set(x, groundY, z);
+lod.update(speed, dt); // cheap bob + sway
+lod.dispose(); // frees geometry, keeps the shared material
+
+// player: full model, weighted
+const model = createGnomeModel(look);
+const loco = createLocomotion(model, { strideM: 0.7, heightAt: (x, z) => terrain(x, z) });
+model.update(pose, dt); // sets position, facing, base walk (grounded pose)
+loco.update({ speed, load01: pack / maxPack, slope, turnRate, groundY }, dt);
+if (tripped) loco.stumble(); // 0.7 s one-shot, loco.stumbling while it plays
+```

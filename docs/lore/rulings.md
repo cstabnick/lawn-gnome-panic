@@ -1712,3 +1712,45 @@ Mabel sends newcomers to them.
 **Ruling:** Chemical and metal works need a known process: research by dedicated chemists or engineers, or a rare lucky find. Level and republic no longer gate them. Research runs 0 to 100 per process, and a process is known once its research is full. Superseded R-284.
 **Applies to:** dead-grid.  **Date:** 2026-12-06.
 **Why:** The kernel research and specialist epics track the process and the people behind it, so the lore names the same gate the code uses instead of the faction level.
+
+## R-292
+
+**Question:** What is GnomeZ 3 in the lore, how does it relate to DayG and Dead Grid, and why is it called 3?
+**Ruling:** GnomeZ 3 is set in the apocrypha setting, in **the Fencelands**: a country of Tall One gardens the Tall Ones sealed with **the Long Fence** after the grey moss got out of Mossgrave (**the Long Greying**). The moss and the Hatless are the same as DayG's. Its people are gnomes and **goblins** (cast concrete, no hats, distrusted). Its key places (the Glasshouse, the Shed, the Water Butt, the Kiln, the Mast, the Fence Gate, the Grey Garden) exist in every world wherever the map puts them. Out of the world, DayG was the first zombie game, Dead Grid the second, and GnomeZ 3 the third; in the world, nobody knows why it is called 3, and the game never says. Dead Grid stays unplaced and has no gnomes.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-06.
+**Why:** the user asked for a new zombie game forked from Dead Grid and DayG with a lore-backed outbreak, a fenced world, a goblin faction and key sites; this fixes the frame before the game folder exists (docs/design/gnomez-3/README.md).
+
+## R-293
+
+**Question:** What is in the Grey Garden in GnomeZ 3, and what does it do against the moss?
+**Ruling:** The Grey Garden is a wild bed of the Tall Ones' citronella, which gnomes call **sourgrass**. The grey moss rings it but never grows into it, and the Hatless avoid it: burnt, carried or planted, sourgrass turns them aside. Boiled down, it makes **the Sourdraught**, a vile serum that holds the moss still in a gnome for a while; it delays turning, it never cures, and it leaves the drinker weak. Citronella grows big only there, so the Grey Garden is the most fought-over place in the Fencelands. What the Grey Garden really is stays a loose thread. Goblins are not playable in GnomeZ 3 for now, and nothing carries from one life to the next.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-06.
+**Why:** the user set the Grey Garden's content (citronella that repels zombies, a disgusting serum that delays zombification) and the first-version rules for goblins and lives (docs/design/gnomez-3/README.md).
+
+## R-294
+
+**Question:** Which key sites does GnomeZ 3 have besides the Grey Garden, what does holding each give, and where do they exist?
+**Ruling:** Six Tall One objects are the key sites of the Fencelands, each with a draft entry (ids the-tall-glasshouse, the-tall-shed, the-tall-kiln, the-water-butt, the-mast, the-fence-gate, because the-glasshouse, the-shed and the-kiln are Fescue ids): **the Glasshouse** (a Tall greenhouse: food output up, greenhouses unlocked), **the Shed** (a Tall garden shed: metal works, weapons, vehicle parts), **the Water Butt** (a Tall rain barrel on a stand: water for the region), **the Kiln** (a Tall pottery kiln: births up, a respawn point for the holder), **the Mast** (a Tall radio aerial: the holder's map revealed, broadcasts, rallies) and **the Fence Gate** (the one gate in the Long Fence, chained: rumours and traders from Beyond the Fence). They exist in every world wherever the map puts them. The Fence Gate is never seen open.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-06.
+**Why:** the site roadmap needs lore for each site before the game places them (docs/design/gnomez-3/README.md, "The first sites").
+
+## R-295
+
+**Question:** What do the survival items of GnomeZ 3 (sourgrass bundle, torch, candle, brazier, Sourdraught flask, Black Dew can, scrap tools) mean in the lore, and what does a spawn or a death mean?
+**Ruling:** Sourgrass is carried tied in bundles, burnt as torches, or set in a clay dish as a candle or in an iron bowl as a brazier; each turns the Hatless aside while it burns and none lasts long, so a camp is always short of sourgrass. The Sourdraught is carried in a flat flask and is drunk, never kept long. Black Dew is the amber fuel of Turfton's badlands, carried in cans for engines. Scrap tools are a spanner and a hammer wired together: what a gnome salvages when there is nothing better. A **fresh gnome** is one the Kiln has just fired, or one who walked in from the Verge with nothing; a **taking over** is a gnome picking up another's coat, name and debts. The gnome who dies shatters (clay cracks to dust), and the chronicle keeps a line for every life; the body may rise as a Hatless, which is why gnomes bury what is left. Nothing a gnome carries is theirs in the next life.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-07.
+**Why:** the survive epic (E6) names these items and the life cycle in code and prefabs, so the words are fixed before more text is written (docs/design/gnomez-3/README.md, "Citronella and the serum", "Playing a life").
+
+## R-296
+
+**Question:** How do gnomes know where the key sites are, and what do they find when they get there (GnomeZ 3)?
+**Ruling:** Gnomes carry a **crude map**, drawn by hand on whatever paper they had: the coast, the Fence, a few Tall landmarks, and **fuzzy circles** where a site is said to be. Walking inks the map in; a **rumour** (a radio broadcast, a scrap of paper at a site, a trader's talk) shrinks a circle and moves it toward the truth. The radio carries rumours of the sites; the Mast and the Fence Gate carry the most. At each site small things are left lying: a note under a lantern, a bedroll, a ring of clay figures, a boot on a stake. The notes are scraps of the living, short and practical, and none of them explains what the Tall Ones used the place for. At the Glasshouse the Hatless do not bite the fruit, at the Shed Tall nails are an arm long, at the Kiln a pot stays warm with no fire and twelve small clay figures face inward in a ring, and at the Grey Garden the only danger in the bed is other gnomes. Nobody has opened the Fence Gate or the Shed's padlock; the Mast's hum sounds like someone saying a name to an empty room.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-07.
+**Why:** the sites epic (E9) writes the scripts, notes and the map in code; this fixes the voice and the few facts the writers invented so later text agrees (docs/design/gnomez-3/README.md, "Key sites", "The crude world map").
+
+## R-297
+
+**Question:** What do gnomes call a faction, its ranks, its politics and the board a leader keeps (GnomeZ 3)?
+**Ruling:** A faction is a **Lot**, a **Band**, a **Commons**, a **Muster**, a **Company**, a **Hearth**, a **Watch** or a **Table**, and it is named for something homely: "The Kettle Commons", "The Clay Muster", "The Lantern Watch" (words: Clay, Mortar, Twig, Dewdrop, Kettle, Hearth, Pebble, Lantern, Thistle, Moss-Free, Brick, Pigeon). Founding is **setting a table**: a leader puts down mats, food and water and the gnomes who trust them sit. Ranks are **Member**, **Trusted** (a known face), **Officer** (given a job by the leader: the recruiting, the base, the trade or the squad), **Council** (the ones the Lot listens to) and **Leader**. A **Reckoning** is a count of hands held in the open when the Lot has gone hungry and sour for a day; it is called by a Council gnome, and nobody is shattered by it. A **coup** is done quietly at night by a Council gnome whose friends outnumber the leader's, and it always splits the Lot: the old leader's friends walk out and set their own table, at odds with the first. A **breakaway** is the same walk-out without the fight. The leader's **board** is a notebook pinned up in the base ("the faction board"): who is in, who is trusted, what is promised, what each squad was told. Goblins are dealt with by **tribute**: a few mats left on the Fence to climb from hostile to a **truce**, then to **neutral**, then to **friendly**; a goblin will not sit at a gnome's table before the truce.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-07.
+**Why:** the society epic (E10) writes faction names, rank titles, dialogue and the achievement texts in code; this fixes the words (docs/design/gnomez-3/README.md, "Leading a society", "Rising inside a faction").

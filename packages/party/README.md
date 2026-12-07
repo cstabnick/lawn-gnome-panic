@@ -141,3 +141,4 @@ Every new game adds its row: a slice idea, or why not (yet).
 | sneak-across | hedge-protocol | later: 40 s 4-gnome "cross the yard unseen" race past sweeping cones; needs the stage/guard modules callable from a slice first | later |
 | — | gnome-cinema | Not a party slice: a film to watch, no verb to play | no |
 | — | dead-grid | Not a party slice: open-ended WASM society simulation sandbox with thousands of agents | no |
+| — | gnomez-3 | Not a party slice: open-ended mass simulation survival, no 20-60 s round | no |

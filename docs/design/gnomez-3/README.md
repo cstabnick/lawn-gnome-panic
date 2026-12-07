@@ -245,6 +245,55 @@ set how the society grows and step in for the objectives you care about; the sim
   once your faction has a truce with theirs.
 - You can **take over** a faction's leader as a spawn, and start with their society.
 
+### Rising inside a faction
+
+Joining an NPC faction and climbing it should feel earned but reachable in a few in-game days of real effort.
+The same rules run for NPCs, so NPC factions have their own successions, votes and coups to watch.
+
+**Standing** (0–255 per member) is earned by deeds the faction can see, and lost by the opposite:
+
+| Earns | Loses |
+|---|---|
+| giving food, water, mats, meds or Sourdraught to the stores | taking from the stores beyond your ration |
+| putting down Hatless near the faction's land | running from a fight your squad is in |
+| completing an order (a squad goal, an escort, a scouting run) | failing or abandoning an order |
+| recruiting someone who stays | a recruit you brought deserting or betraying |
+| defending a base or site when it is attacked | defecting against a faction member in an encounter |
+| curing or saving a member (meds, Sourdraught, a carry) | being caught stealing, or attacking a member |
+
+**Ranks** come from standing and from appointment:
+
+| Rank | How | Can |
+|---|---|---|
+| Member | joined | follow policy, take orders |
+| Trusted | standing 60+ | draw from the stores, recruit (if recruiting is open) |
+| Officer | appointed by the leader (NPC leaders appoint the highest-standing Trusted for an empty role) | run a role: recruiting, a base, trade or a squad, within the leader's policies |
+| Council | standing 150+ and an officer for 1+ day | vote in a Reckoning, stand as a candidate |
+| Leader | succession, Reckoning, coup or founding | everything: policies, orders, appointments, diplomacy |
+
+**Approval** (0–100 per faction) is the members' view of the leader, recomputed every in-game hour from things the
+sim already tracks: food and water per head, deaths and desertions, battles won and lost, sites held and lost, and how
+well the policies match the members' ethos and personalities.
+
+**Four ways to the top:**
+
+1. **Succession.** The leader shatters, turns or deserts: the Council member with the most standing takes over (ties
+   go to the eldest). If the Council is empty, the highest-standing Trusted.
+2. **Reckoning.** When approval falls below 35 for a full day, any Council member may call a Reckoning. Every member
+   votes for the candidate they trust most (their Prisoner's Dilemma memory and trust in each candidate, plus the
+   candidate's standing, plus how well the candidate's pledged policies match their own personality). A player
+   candidate campaigns: gifts, deeds, and **pledges** (policy promises shown to voters; breaking one costs standing
+   with everyone who heard it).
+3. **Coup.** A Council member with enough **loyal** members (members whose loyalty points at them: earned by gifts,
+   saves and leading them through orders) can seize the leadership by force. It always splits the faction: the old
+   leader's loyalists leave and found a rival faction at war with the new one. Success needs more loyalists than the
+   old leader keeps.
+4. **Breakaway.** Any Trusted or higher can leave with whoever is loyal to them and found a new faction at once,
+   paying the founding cost from what they carry. Relations with the old faction start hostile.
+
+Loyalty is per member (whom they follow), separate from standing (how the faction sees them). Players see both on the
+faction board: their own standing and rank, and a rough read of who is loyal to whom.
+
 ### Growing it your way: policies
 
 Policies are knobs on the decisions the kernel already makes for every faction. Each has an **Auto** setting (the
@@ -453,9 +502,10 @@ Recorded in `docs/lore/` (apocrypha setting):
 - Online play splits the world into windows per cluster of players by default.
 - Founding a faction costs resources and recruits, nothing more. Policies with Auto, plus orders for objectives.
 
+- Rising: standing from deeds, ranks (Member, Trusted, Officer, Council, Leader), approval, and four routes to the top
+  (succession, Reckoning, coup, breakaway). NPC factions run the same politics.
+
 ## Open questions
 
-- How a player rises to lead an existing NPC faction (votes, deeds, force), besides founding one or taking over its
-  leader.
 - The sacrifice mechanic, if it comes.
 - How many windows a typical host can really run at 1 Hz (measure in P9).

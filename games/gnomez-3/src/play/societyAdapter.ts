@@ -12,7 +12,7 @@ import {
 } from '../game/society';
 import { createPlayerPolitics, type PlayerPolitics } from '../game/politicsPlayer';
 import { RANK, scanRoster, type PoliticsEvent } from '../politics/politics';
-import { factionName } from '../game/factionNames';
+import { nameOfFaction, exportFactionNames, setFactionNames } from '../game/factionNames';
 import { gnomeName } from '../game/spawn';
 import { createSiteEffectsState, stepSiteEffects } from '../sites/siteEffects';
 import { claimSite, siteOwners } from '../sites/siteState';
@@ -51,7 +51,9 @@ export interface SocietyAdapter {
   state: SocietyState;
   politics: PlayerPolitics;
   /** Test hooks. */
-  societyState(): { soc: SocietyState; pol: unknown; recruited: number };
+  societyState(): { soc: SocietyState; pol: unknown; recruited: number; names: Record<string, string> };
+  /** E11.7: put saved society state back. A corrupt part is ignored. */
+  restoreState(s: { soc: unknown; pol: unknown; recruited: number; names?: Record<string, string> }): void;
 }
 
 const RANK_NAMES = ['Member', 'Trusted', 'Officer', 'Council', 'Leader'];
@@ -97,7 +99,7 @@ export function createSocietyAdapter(deps: AdapterDeps): SocietyAdapter {
     const uid = deps.playerUid();
     return uid < 0 ? -1 : factionOf(views(), uid);
   };
-  const facName = (slot: number): string => (slot < 0 ? 'no faction' : factionName(slot, views().facFounded[slot] >>> 0));
+  const facName = (slot: number): string => (slot < 0 ? 'no faction' : nameOfFaction(slot, views().facFounded[slot] >>> 0));
   const bag = (): Record<PayItem, number> => {
     const w = deps.wallet();
     return { mats: w.count('mats'), food: w.count('food'), water: w.count('water'), meds: w.count('meds') };
@@ -430,7 +432,22 @@ export function createSocietyAdapter(deps: AdapterDeps): SocietyAdapter {
       }
       return nearestCache.c;
     },
-    societyState: () => ({ soc, pol: pol.save(), recruited }),
+    societyState: () => ({ soc, pol: pol.save(), recruited, names: exportFactionNames() }),
+    restoreState: (s) => {
+      if (!s || typeof s !== 'object') return;
+      const rec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+      const sc = s.soc;
+      if (rec(sc)) {
+        if (rec(sc.trust)) {
+          for (const k of Object.keys(soc.trust)) delete soc.trust[Number(k)];
+          for (const [k, n] of Object.entries(sc.trust)) if (typeof n === 'number' && Number.isFinite(n)) soc.trust[Number(k)] = n;
+        }
+        if (Array.isArray(sc.followers)) soc.followers.splice(0, soc.followers.length, ...sc.followers.filter((u): u is number => typeof u === 'number' && Number.isFinite(u)));
+      }
+      if (s.pol !== undefined && s.pol !== null) { try { pol.load(s.pol); } catch { /* corrupt politics: keep the fresh state */ } }
+      if (typeof s.recruited === 'number' && Number.isFinite(s.recruited)) recruited = Math.max(0, Math.floor(s.recruited));
+      if (rec(s.names)) setFactionNames(s.names as Record<string, string>);
+    },
   };
 }
 

@@ -242,7 +242,11 @@ function sides(regions: number, win: WindowState): { north: boolean; south: bool
 }
 
 /** Moves the agents in the edge bands into the summaries of the chunks beyond the window. */
-export function emigrate(k: StreamKernel, store: ChunkStore, regions: number, win: WindowState, _tick: number): void {
+export function emigrate(
+  k: StreamKernel, store: ChunkStore, regions: number, win: WindowState, _tick: number,
+  /** E11: true for a destination chunk resident in another window: its agents stay in the band instead of emigrating. */
+  foreign?: (id: ChunkId) => boolean,
+): void {
   const s = sides(regions, win);
   const cxW = win.originX / CHUNK;
   const cyW = win.originY / CHUNK;
@@ -272,6 +276,7 @@ export function emigrate(k: StreamKernel, store: ChunkStore, regions: number, wi
     if (n === 0) continue;
     const dv = new DataView(recs.buffer, recs.byteOffset, recs.byteLength);
     const perChunk = new Map<ChunkId, SynthCounts>();
+    const stay: number[] = [];
     for (let i = 0; i < n; i++) {
       const off = i * AGENT_REC_BYTES;
       // Exported positions are relative to the rect origin: add it back for window-local coordinates.
@@ -280,6 +285,7 @@ export function emigrate(k: StreamKernel, store: ChunkStore, regions: number, wi
       const key = countKeyOf(recs[off + 32], recs[off + 33], recs[off + 47]);
       if (key === null) continue;
       const id = job.dest(wx, wy);
+      if (foreign !== undefined && foreign(id)) { stay.push(i); continue; }
       let c = perChunk.get(id);
       if (c === undefined) {
         c = zeroCounts();
@@ -291,6 +297,11 @@ export function emigrate(k: StreamKernel, store: ChunkStore, regions: number, wi
       const sum = store.summary(id);
       for (const key of COUNT_KEYS) sum[key] += c[key];
       store.setSummary(sum);
+    }
+    if (stay.length > 0) {
+      const back = new Uint8Array(stay.length * AGENT_REC_BYTES);
+      stay.forEach((src, j) => back.set(recs.subarray(src * AGENT_REC_BYTES, (src + 1) * AGENT_REC_BYTES), j * AGENT_REC_BYTES));
+      k.importAgents(back, rx0, ry0); // positions are rect-relative: importing at the origin restores them in place
     }
   }
 }

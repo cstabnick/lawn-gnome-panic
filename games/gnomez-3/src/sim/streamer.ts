@@ -15,6 +15,7 @@ import {
   type PopulationDensity, type StreamCommand, type StreamStats, type WindowState, type WindowView,
 } from '../world/stream/types';
 import type { DeadGridSim } from './bridge';
+import type { SharedWorld } from './sharedWorld';
 import type { StreamKernel, KernelViews } from './kernelStream';
 import { ensureSiteBase, installSiteDefs } from '../sites/siteState';
 import { createLedger, freezeStrip, reattachAllegiances, restoreStrip, type FactionLedger } from './streamFactions';
@@ -88,8 +89,11 @@ export class WindowStreamer {
   private readonly worldSize: number;
   private readonly seed: number;
   private readonly win: WindowState;
-  private readonly ledger: FactionLedger = createLedger();
-  private readonly warmIds = new Set<ChunkId>();
+  private readonly ledger: FactionLedger;
+  private readonly warmIds: Set<ChunkId>;
+  private readonly shared: SharedWorld | undefined;
+  private readonly id: number;
+  private parked: boolean;
   private readonly log: StreamCommand[] = [];
   private shifts = 0;
   private visits = 0;
@@ -106,7 +110,15 @@ export class WindowStreamer {
   private visitsEnabled = true;
   private warnedCtrlShift = false;
 
-  constructor(deps: { sim: DeadGridSim; world: MacroWorld; source: ChunkSource; store: ChunkStore; density: PopulationDensity }) {
+  constructor(deps: {
+    sim: DeadGridSim; world: MacroWorld; source: ChunkSource; store: ChunkStore; density: PopulationDensity;
+    shared?: SharedWorld; id?: number; parked?: boolean;
+  }) {
+    this.shared = deps.shared;
+    this.ledger = createLedger(deps.shared?.widCounter);
+    this.id = deps.id ?? 0;
+    this.parked = deps.parked === true;
+    this.warmIds = deps.shared?.warm ?? new Set<ChunkId>();
     this.sim = deps.sim;
     this.world = deps.world;
     this.source = deps.source;
@@ -120,18 +132,24 @@ export class WindowStreamer {
     this.seed = deps.world.spec.seed;
     this.lastTick = deps.sim.readStats().tick;
     installSiteDefs(deps.sim.stream);
-    for (const p of this.windowChunks()) this.ensureSites(p.cx, p.cy);
-    this.ledger.sync(deps.sim.stream);
-    // Resident chunks keep their agents in the kernel, so their summaries count zero.
-    for (const p of this.windowChunks()) {
-      const s = this.store.summary(chunkIdOf(p.cx, p.cy, this.regions));
-      s.humans = 0; s.zombies = 0; s.infected = 0; s.deer = 0; s.wolves = 0; s.boars = 0;
-      this.store.setSummary(s);
+    if (!this.parked) {
+      if (this.shared !== undefined && !this.shared.registry.claim(this.id, this.windowChunks().map((p) => chunkIdOf(p.cx, p.cy, this.regions)))) {
+        throw new Error('WindowStreamer: the start window overlaps chunks resident in another window');
+      }
+      for (const p of this.windowChunks()) this.ensureSites(p.cx, p.cy);
+      this.ledger.sync(deps.sim.stream);
+      // Resident chunks keep their agents in the kernel, so their summaries count zero.
+      for (const p of this.windowChunks()) {
+        const s = this.store.summary(chunkIdOf(p.cx, p.cy, this.regions));
+        s.humans = 0; s.zombies = 0; s.infected = 0; s.deer = 0; s.wolves = 0; s.boars = 0;
+        this.store.setSummary(s);
+      }
     }
     deps.sim.onCommand = (kind, args) => this.record(kind, args);
   }
 
   update(camWx: number, camWy: number): 'idle' | 'prefetch' | 'waiting' | 'shifted' {
+    if (this.parked) return 'idle';
     if (this.visiting) return 'waiting';
     const ox = this.win.originX, oy = this.win.originY;
     const lx = camWx - ox, ly = camWy - oy;
@@ -152,6 +170,10 @@ export class WindowStreamer {
         return 'idle';
       }
       const incoming = this.incomingChunks(dx, dy);
+      if (incoming.some((p) => this.foreign(chunkIdOf(p.cx, p.cy, this.regions)))) {
+        this.pending = false;
+        return 'idle'; // another window holds those chunks
+      }
       const missing = incoming.filter((p) => this.source.peek(p.cx, p.cy) === null);
       if (missing.length > 0) {
         for (const p of missing) this.source.prefetch(p.cx, p.cy);
@@ -160,6 +182,7 @@ export class WindowStreamer {
       }
       this.pending = false;
       this.shift(dx, dy);
+      this.claimWindow();
       return 'shifted';
     }
 
@@ -181,8 +204,15 @@ export class WindowStreamer {
     tick = idx * SWEEP_TICKS;
     const k = this.sim.stream;
     this.ledger.sync(k);
-    sweepSummaries(this.store, this.world, tick, sweepDue(this.regions, this.win, tick, this.warmIds));
-    emigrate(k, this.store, this.regions, this.win, tick);
+    if (this.shared === undefined || this.id === this.shared.sweepOwner) {
+      // A parked window holds nothing: measure distances from far outside the world so every chunk is swept as far.
+      const ref: WindowState = this.parked ? { originX: -8 * CHUNK, originY: -8 * CHUNK } : this.win;
+      let due = sweepDue(this.regions, ref, tick, this.warmIds);
+      if (this.shared !== undefined) due = due.filter((c) => this.shared!.registry.ownerOf(c) < 0);
+      sweepSummaries(this.store, this.world, tick, due);
+    }
+    if (this.parked) return;
+    emigrate(k, this.store, this.regions, this.win, tick, this.shared === undefined ? undefined : (c) => this.foreign(c));
     immigrate(k, this.store, this.regions, this.win, tick, this.seed);
     if ((tick / SWEEP_TICKS) % VISIT_EVERY === 0) this.scheduleVisit(tick);
   }
@@ -199,7 +229,7 @@ export class WindowStreamer {
    * Chunks whose 2x2 block is not materialised yet are prefetched and skipped this time.
    */
   private scheduleVisit(tick: number): void {
-    if (this.visiting) return;
+    if (this.visiting || this.parked) return;
     // The block prefetched last slot goes first, so it is used as soon as its chunks are ready.
     const pending = this.pendingVisit;
     if (pending !== null && this.visitable(pending.cx, pending.cy)) {
@@ -248,6 +278,7 @@ export class WindowStreamer {
   private visitable(cx: number, cy: number): boolean {
     const side = chunksPerSide(this.regions);
     if (cx < 0 || cy < 0 || cx + 1 >= side || cy + 1 >= side) return false;
+    if (this.blockOf(cx, cy).some((p) => this.foreign(chunkIdOf(p.cx, p.cy, this.regions)))) return false;
     const cx0 = this.win.originX / CHUNK, cy0 = this.win.originY / CHUNK;
     return !(cx <= cx0 + 1 && cx + 1 >= cx0 && cy <= cy0 + 1 && cy + 1 >= cy0);
   }
@@ -259,7 +290,7 @@ export class WindowStreamer {
    * so the frame waits only for copies and admits. Resolves true when the visit ran.
    */
   async visit(cx: number, cy: number): Promise<boolean> {
-    if (!this.visitsEnabled || this.visiting || !this.visitable(cx, cy)) return false;
+    if (!this.visitsEnabled || this.visiting || this.parked || !this.visitable(cx, cy)) return false;
     const block = this.blockOf(cx, cy);
     for (const p of block) {
       if (this.source.peek(p.cx, p.cy) === null) {
@@ -268,6 +299,8 @@ export class WindowStreamer {
       }
     }
     this.visiting = true;
+    // The visited block is held in the registry too (on top of the camera window) until the visit ends.
+    this.shared?.registry.claim(this.id, block.map((p) => chunkIdOf(p.cx, p.cy, this.regions)));
     try {
       const k = this.sim.stream;
       const camX = this.win.originX, camY = this.win.originY;
@@ -294,6 +327,7 @@ export class WindowStreamer {
       this.visits++;
       return true;
     } finally {
+      this.claimWindow();
       this.visiting = false;
     }
   }
@@ -326,6 +360,7 @@ export class WindowStreamer {
   private windowRects(): Array<{ p: ChunkPos; rect: Rect }> {
     const cx0 = this.win.originX / CHUNK, cy0 = this.win.originY / CHUNK;
     const out: Array<{ p: ChunkPos; rect: Rect }> = [];
+    if (this.parked) return out;
     for (let dy = 0; dy < 2; dy++) {
       for (let dx = 0; dx < 2; dx++) {
         out.push({
@@ -344,6 +379,112 @@ export class WindowStreamer {
     for (const p of sorted) this.admit(p.cx, p.cy);
     reattachAllegiances(k, this.ledger, this.store);
     k.setRngState(rng);
+  }
+
+  // ---- E11.2 multi-window API (stubs; the E11.2 issue fills them) ----
+
+  /**
+   * Moves this window to the chunk block whose top-left chunk is (cx0, cy0): evicts the resident chunks into the shared
+   * store, clears the kernel, admits the new block, claims it in the residency registry. 'waiting' = chunks not
+   * materialised yet (prefetched, try again); 'conflict' = a chunk of the block is resident in another window.
+   * Controlled agents (ctrl != 0) must have been unbound by the caller first.
+   */
+  relocate(cx0: number, cy0: number): 'ok' | 'waiting' | 'conflict' {
+    const side = chunksPerSide(this.regions);
+    if (cx0 < 0 || cy0 < 0 || cx0 + 1 >= side || cy0 + 1 >= side) return 'conflict';
+    if (this.visiting) return 'waiting';
+    const block = this.blockOf(cx0, cy0);
+    const ids = block.map((p) => chunkIdOf(p.cx, p.cy, this.regions));
+    if (ids.some((c) => this.foreign(c))) return 'conflict';
+    const missing = block.filter((p) => this.source.peek(p.cx, p.cy) === null);
+    if (missing.length > 0) {
+      for (const p of missing) this.source.prefetch(p.cx, p.cy);
+      this.pending = true;
+      return 'waiting';
+    }
+    this.pending = false;
+    const k = this.sim.stream;
+    this.ledger.sync(k);
+    const ctrl = snapshotCtrl(k);
+    if (ctrl.size > 0) console.warn(`WindowStreamer: relocate with ${ctrl.size} controlled agent(s) still bound`);
+    this.evictWindow(false);
+    k.clearWindow();
+    this.ledger.sync(k);
+    this.shared?.registry.release(this.id);
+    this.win.originX = cx0 * CHUNK;
+    this.win.originY = cy0 * CHUNK;
+    this.parked = false;
+    this.shared?.registry.claim(this.id, ids);
+    this.admitSorted(block);
+    const lost = applyCtrl(k, ctrl);
+    if (lost.length > 0) console.warn(`WindowStreamer: relocate lost ${lost.length} controlled agent(s)`);
+    this.warnedCtrlShift = false;
+    return 'ok';
+  }
+
+  /** Evicts every resident chunk into the shared store, clears the kernel and releases the registry: the window is empty and parked. */
+  evictAll(): void {
+    if (this.parked) return;
+    this.ledger.sync(this.sim.stream);
+    this.evictWindow(false);
+    this.sim.stream.clearWindow();
+    this.ledger.sync(this.sim.stream);
+    this.shared?.registry.release(this.id);
+    this.parked = true;
+  }
+
+  /**
+   * Copies the resident chunks into the shared store WITHOUT changing the live world (for saves). The kernel can only
+   * export destructively, so this evicts the window, keeps copies of what the store gives up on re-admission (warm
+   * records, frozen factions, allegiances) and admits the same chunks again, like a visit that does not step.
+   */
+  snapshotToStore(): void {
+    if (this.parked || this.visiting) return;
+    const k = this.sim.stream;
+    this.ledger.sync(k);
+    const ctrl = snapshotCtrl(k);
+    this.evictWindow(false);
+    const ids = this.residentChunks();
+    const warm = new Map<ChunkId, Uint8Array>();
+    const facs = new Map<number, Uint8Array>();
+    for (const id of ids) {
+      const w = this.store.takeWarm(id);
+      if (w !== null) { warm.set(id, w.slice()); this.store.putWarm(id, w); }
+      const d = this.store.delta(id);
+      if (d !== null) for (const wid of d.factions) { const f = this.store.faction(wid); if (f !== null) facs.set(wid, f.slice()); }
+    }
+    k.clearWindow();
+    this.ledger.sync(k);
+    this.admitSorted(this.windowChunks());
+    applyCtrl(k, ctrl);
+    // Admission consumed those records: put the snapshot back (the chunks are resident, so the sweep still skips them).
+    for (const [id, w] of warm) { this.store.putWarm(id, w); this.warmIds.delete(id); }
+    for (const [wid, f] of facs) this.store.putFaction(wid, f);
+    const v = k.views;
+    for (let i = 0; i < k.activeAgents; i++) {
+      if (v.agKind[i] === 0 || v.agSocial[i] !== 2) continue;
+      const wid = this.ledger.slotToWid(v.agGroup[i]);
+      if (wid >= 0) this.store.putAllegiance(v.agUid[i] >>> 0, wid);
+    }
+  }
+
+  /** Chunk ids currently resident in this window ([] when parked). */
+  residentChunks(): ChunkId[] {
+    return this.windowChunks().map((p) => chunkIdOf(p.cx, p.cy, this.regions));
+  }
+
+  /** True when the chunk is resident in a window other than this one. */
+  private foreign(id: ChunkId): boolean {
+    if (this.shared === undefined) return false;
+    const o = this.shared.registry.ownerOf(id);
+    return o >= 0 && o !== this.id;
+  }
+
+  /** Registry: this window holds exactly its current four chunks. */
+  private claimWindow(): void {
+    if (this.shared === undefined) return;
+    this.shared.registry.release(this.id);
+    if (!this.parked) this.shared.registry.claim(this.id, this.residentChunks());
   }
 
   get window(): WindowState {
@@ -404,6 +545,7 @@ export class WindowStreamer {
   // ---- internals ----
 
   private windowChunks(): ChunkPos[] {
+    if (this.parked) return [];
     const cx0 = this.win.originX / CHUNK, cy0 = this.win.originY / CHUNK;
     return [{ cx: cx0, cy: cy0 }, { cx: cx0 + 1, cy: cy0 }, { cx: cx0, cy: cy0 + 1 }, { cx: cx0 + 1, cy: cy0 + 1 }];
   }

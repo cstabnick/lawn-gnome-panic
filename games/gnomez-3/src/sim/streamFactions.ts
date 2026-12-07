@@ -21,7 +21,7 @@ const TAIL_ENTRY = 6; // u32 wid, i8 row, i8 col
 const NONE = 255;
 
 class Ledger implements FactionLedger {
-  nextWid = 1;
+  constructor(private readonly wids: { next: number }) {}
   private bySlot = new Map<number, { wid: number; founded: number }>();
   private byWid = new Map<number, number>();
 
@@ -50,7 +50,7 @@ class Ledger implements FactionLedger {
       const e = this.bySlot.get(slot);
       if (e !== undefined && e.founded === founded) continue;
       // New founding (or slot reuse): a new wid.
-      this.put(slot, this.nextWid++, founded);
+      this.put(slot, this.wids.next++, founded);
     }
   }
 
@@ -61,12 +61,13 @@ class Ledger implements FactionLedger {
     if (oldSlot !== undefined) this.bySlot.delete(oldSlot);
     this.bySlot.set(slot, { wid, founded });
     this.byWid.set(wid, slot);
-    if (wid >= this.nextWid) this.nextWid = wid + 1;
+    if (wid >= this.wids.next) this.wids.next = wid + 1;
   }
 }
 
-export function createLedger(): FactionLedger {
-  return new Ledger();
+/** `wids`: a counter shared by the windows of one world, so faction ids never collide in the shared store (E11). */
+export function createLedger(wids: { next: number } = { next: 1 }): FactionLedger {
+  return new Ledger(wids);
 }
 
 /** Freezes the factions whose seat lies in `rect` (one chunk, window-local, end exclusive). */

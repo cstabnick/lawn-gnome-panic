@@ -22,6 +22,7 @@ import {
   type Difficulty, type SpawnContext, type SpawnKind,
 } from '../game/spawn';
 import { T } from '../world/tiles';
+import { shapeInfo } from '../world/shape';
 import { newPlayer, type AgentSnap, type PlayerState, type ShapePreset, type Vec3 } from '../game/types';
 import { createNearTier, playerNoiseRadius } from '../near/near';
 import { createHud } from '../ui/hud3d';
@@ -68,7 +69,21 @@ import { createSocietyAdapter, type SocietyAdapter } from './societyAdapter';
 import { createTalk } from '../ui/talk';
 import { createFactionBoard } from '../ui/factionBoard';
 import type { Wallet } from '../game/society';
-import { createSnapper } from './snaps';
+import { createSnapper, snapAgents } from './snaps';
+import { WEAPONS } from '../game/combat';
+import { joinRoom, createGuestLink } from '../net/client';
+import { createNetHost } from '../net/host';
+import { createSeatRuntime } from '../net/seats';
+import { createWindowManager } from '../sim/windows';
+import { createRemotePlayersView } from '../view/remotePlayers';
+import { createWorldSaver } from '../game/save';
+import { createOnlineButton, showOnlineMenu } from '../ui/onlineMenu';
+import { vehicleFromWire, vehicleToWire, worldToSnap } from '../net/codec';
+import { NETCFG, GZ_PROTOCOL, type EventWire, type GuestLink, type OnlineRole, type PlayerWire, type PoseWire, type RoomJoin, type StanceCode, type VehicleWire, type WorldInfo } from '../net/protocol';
+import type { HostWindowView, NetHost, OnlineMenu, PlayerPoint, PrimaryWindow, SeatEnv, SeatRuntime, SeatSave, WindowManager, WindowStats, WorldSaveData } from '../net/api';
+import type { Session } from './session';
+import type { VehicleStore } from '../game/vehicles';
+import type { WorldClock } from '../game/types';
 
 interface CurLife { uid: number; name: string; bornTick: number; spawn: SpawnKind; searched: number; putDown: number; faction: number }
 
@@ -99,11 +114,55 @@ declare global {
       openTalk: (uid: number) => void;
       /** Test helper: n fresh gnomes in a ring around the player (uids). */
       spawnNpcs: (n: number) => number[];
+      /** E11 test hooks. */
+      role: OnlineRole;
+      online: {
+        code: string | null; myId: number; link: GuestLink | null; manager: WindowManager | null; netHost: NetHost | null;
+        primarySeats: SeatRuntime | null; stats: () => WindowStats[]; roster: () => unknown[];
+      };
+      weather: () => { weather: string; fog01: number; hour: number; tick: number };
+      tick: () => number;
+      teleportWorld: (wx: number, wz: number) => Promise<void>;
+      playerWorld: () => { x: number; y: number; z: number; uid: number; alive: boolean };
+      remoteCount: () => number;
+      saveNow: () => Promise<boolean>;
     };
   }
 }
 
 const SHAPES: ShapePreset[] = ['peninsula', 'fenced-basin', 'island', 'coast-and-fence'];
+const STANCE_CODES = ['walk', 'jog', 'sprint', 'crouch'] as const;
+const stanceCode = (s: PlayerState['stance']): StanceCode => Math.max(0, STANCE_CODES.indexOf(s)) as StanceCode;
+
+/** The vehicle list of a guest: whatever the host last sent (no wrecks are generated locally). */
+function createGuestVehicleStore(): VehicleStore & { replace(list: Vehicle[]): void } {
+  const byId = new Map<number, Vehicle>();
+  return {
+    list: () => Array.from(byId.values()),
+    get: (id) => byId.get(id),
+    add: (v) => { byId.set(v.id, v); },
+    sync: () => { /* the host owns the vehicles */ },
+    rebase: (dx, dz) => { for (const v of byId.values()) { v.x += dx; v.z += dz; } },
+    nearest(x, z, maxM) {
+      let best: Vehicle | null = null, bestD = Infinity;
+      for (const v of byId.values()) {
+        if (v.driver >= 0) continue;
+        const d = (v.x - x) * (v.x - x) + (v.z - z) * (v.z - z);
+        if (d <= maxM * maxM && d < bestD) { bestD = d; best = v; }
+      }
+      return best;
+    },
+    /** Keep the objects of vehicles that stay (the view and the driven chassis hold them), drop the ones that vanished. */
+    replace(list) {
+      const keep = new Set(list.map((v) => v.id));
+      for (const id of Array.from(byId.keys())) if (!keep.has(id)) byId.delete(id);
+      for (const v of list) {
+        const old = byId.get(v.id);
+        if (old) Object.assign(old, v); else byId.set(v.id, v);
+      }
+    },
+  };
+}
 
 export async function startPlay(): Promise<void> {
   const app = document.getElementById('app');
@@ -114,12 +173,25 @@ export async function startPlay(): Promise<void> {
   try { await loadMyGnome(); } catch { /* no custom gnome: fall back */ }
 
   const q = new URLSearchParams(location.search);
-  const seed = Number(q.get('seed') ?? 1337) || 1337;
+  let seed = Number(q.get('seed') ?? 1337) || 1337;
   const shapeParam = q.get('shape') as ShapePreset | null;
-  const preset: ShapePreset = shapeParam && SHAPES.includes(shapeParam) ? shapeParam : 'fenced-basin';
+  let preset: ShapePreset = shapeParam && SHAPES.includes(shapeParam) ? shapeParam : 'fenced-basin';
   const speed = Math.max(0, Number(q.get('speed') ?? 1)) || 1;
-  const hourQ = q.get('hour') !== null && Number.isFinite(Number(q.get('hour'))) ? Number(q.get('hour')) : null;
-  const weatherQ = q.get('weather');
+  let hourPin: number | null = q.get('hour') !== null && Number.isFinite(Number(q.get('hour'))) ? Number(q.get('hour')) : null;
+  let weatherForce: 'fog' | null = q.get('weather') === 'fog' ? 'fog' : null;
+
+  // E11 role: solo (default), guest (?online=join&room=CODE), host (solo + Online > Host, or ?online=resume&room=CODE).
+  const onlineQ = q.get('online');
+  const roomQ = (q.get('room') ?? '').trim().toUpperCase();
+  let role: OnlineRole = onlineQ === 'join' && roomQ ? 'guest' : 'solo';
+  const guest = role === 'guest';
+  const wantResume = onlineQ === 'resume' && roomQ !== '';
+  const saver = createWorldSaver();
+  const myName = (): string => getMyGnome()?.name || 'Gnome';
+  const myCharacter = (): string => getMyGnome()?.code ?? '';
+  let link: GuestLink | null = null;
+  let guestJoin: RoomJoin | null = null;
+  let resumeData: WorldSaveData | null = null;
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -143,12 +215,61 @@ export async function startPlay(): Promise<void> {
   ui.appendChild(loading);
   await new Promise<void>((r) => requestAnimationFrame(() => r()));
 
-  let session;
+  const failLoading = (msg: string): never => {
+    loading.textContent = msg + ' ';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Back to solo';
+    b.style.cssText = 'min-width:44px;min-height:44px;margin-top:10px;padding:8px 14px;font:600 15px ui-sans-serif,system-ui,sans-serif;pointer-events:auto';
+    b.onclick = () => { location.href = location.pathname; };
+    loading.appendChild(document.createElement('br'));
+    loading.appendChild(b);
+    throw new Error(msg);
+  };
+  let regionsOverride: number | undefined;
+  let sessionOpts: { storeBytes?: Uint8Array; tickBase?: number } | undefined;
+  if (guest) {
+    loading.textContent = 'Joining...';
+    try {
+      guestJoin = await joinRoom(roomQ, myName(), myCharacter());
+      link = await createGuestLink(guestJoin);
+      for (let i = 0; i < 150 && !link.world() && link.status !== 'lost' && link.status !== 'ended'; i++) await new Promise((r) => setTimeout(r, 100));
+    } catch (e) { failLoading('Could not join: ' + (e instanceof Error ? e.message : String(e))); }
+    const w = link?.world();
+    if (!link || !w) { link?.dispose(); failLoading('The host did not answer.'); return; }
+    if (w.protocol !== GZ_PROTOCOL) { link.dispose(); failLoading('The host runs a different version of the game.'); return; }
+    seed = w.seed; preset = w.preset; regionsOverride = w.regions;
+    hourPin = w.hourPin; weatherForce = w.weatherForce;
+  } else if (wantResume) {
+    resumeData = await saver.load(roomQ).catch(() => null);
+    if (!resumeData) { failLoading(`No saved world for room ${roomQ}.`); return; }
+    seed = resumeData.seed; preset = resumeData.preset; regionsOverride = resumeData.regions;
+    sessionOpts = { storeBytes: resumeData.store, tickBase: resumeData.tick };
+  }
+
+  let session: Session;
   try {
-    session = await createSession(seed, preset);
+    session = await createSession(seed, preset, regionsOverride, sessionOpts);
   } catch (e) {
     loading.textContent = 'Could not build the world: ' + String(e);
     throw e;
+  }
+  if (sessionOpts?.storeBytes) {
+    // A resumed world starts with an EMPTY (parked) window over the loaded store: put it round the host's saved spot.
+    const rp = resumeData?.hostPos ?? null;
+    const side = session.shared.regions * 2;
+    const st = shapeInfo(session.sim.openWorld?.world.spec as Parameters<typeof shapeInfo>[0])?.start;
+    const tx = rp ? rp.wx / 2 : st ? st.x : 1024, ty = rp ? rp.wz / 2 : st ? st.y : 1024;
+    const cx0 = Math.min(Math.max(0, Math.floor((tx - 512) / 1024)), side - 2), cy0 = Math.min(Math.max(0, Math.floor((ty - 512) / 1024)), side - 2);
+    loading.textContent = 'Opening the saved world...';
+    let placed = false;
+    for (let i = 0; i < 1200 && !placed; i++) {
+      const r = session.streamer.relocate(cx0, cy0);
+      if (r === 'ok') placed = true;
+      else if (r === 'conflict') break;
+      else await new Promise((res) => setTimeout(res, 250));
+    }
+    if (!placed) { failLoading('Could not open the saved world.'); return; }
   }
   loading.remove();
   const { sim, streamer } = session;
@@ -181,7 +302,9 @@ export async function startPlay(): Promise<void> {
   const input = createInput(renderer.domElement, ui);
   const hud = createHud(ui);
   const driveHud = createDriveHud(ui);
-  const vehicleStore = createVehicleStore();
+  const guestVehicles = guest ? createGuestVehicleStore() : null;
+  const vehicleStore: VehicleStore = guestVehicles ?? createVehicleStore();
+  const remotePlayersView = createRemotePlayersView(scene, heightAt);
   const vehiclesView = createVehiclesView(scene, heightAt);
   const groundProbe = createGroundProbe(heightAt);
   const CHASE_FOOT_DISTANCE = CHASE.distance;
@@ -192,6 +315,8 @@ export async function startPlay(): Promise<void> {
   };
   // On foot the kernel's visits (full-sim of far chunks) would evict the window: off in play mode.
   streamer.setVisitsEnabled(false);
+  /** World tick = kernel tick + tickBase (tickBase is the saved tick of a resumed world, or the host's tick for a guest). */
+  const worldTick = (): number => sim.readStats().tick + session.tickBase;
 
   // The player: no one until a life is chosen (spawn screen). The kernel keeps running behind it; the camera
   // and the hidden player wait at the start spot. Life state: 'choosing' -> 'alive' -> 'dead' -> 'choosing'.
@@ -253,7 +378,7 @@ export async function startPlay(): Promise<void> {
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const onKeyDown = (e: KeyboardEvent): void => {
     if (e.code === 'KeyE') eHeld = true;
-    if (e.code === 'KeyT' && state === 'alive' && !driving && !talkPanel.isOpen()) tryTalk();
+    if (e.code === 'KeyT' && !guest && state === 'alive' && !driving && !talkPanel.isOpen()) tryTalk();
   };
   const onKeyUp = (e: KeyboardEvent): void => { if (e.code === 'KeyE') { eHeld = false; eNeedsRelease = false; } };
   addEventListener('keydown', onKeyDown);
@@ -299,7 +424,7 @@ export async function startPlay(): Promise<void> {
   let useNow = false;
   const scripts = createSiteScripts({
     playerTile: () => playerWorldTile(),
-    playerActive: () => state === 'alive' && !driving && !crudeMap.isOpen() && !noteReader.isOpen() && !panel.isOpen() && !talkPanel.isOpen(),
+    playerActive: () => !guest && state === 'alive' && !driving && !crudeMap.isOpen() && !noteReader.isOpen() && !panel.isOpen() && !talkPanel.isOpen(),
     usePressed: () => useNow,
     owner: (site) => siteOwners(sim.stream.views)[site] ?? -1,
     playerFaction: () => lastFaction,
@@ -351,14 +476,20 @@ export async function startPlay(): Promise<void> {
       if (state !== 'alive') return [];
       const ctx = invCtx();
       const out: { item: ItemId; n: number }[] = [];
+      const youInv = guest ? link?.you()?.inv ?? {} : null;
       for (const item of Object.keys(ITEM_INFO) as ItemId[]) {
-        const n = count(inv, item, ctx);
+        const n = youInv ? youInv[item] ?? 0 : count(inv, item, ctx);
         if (n > 0) out.push({ item, n });
       }
       return out;
     },
     onUse: (item) => {
       if (state !== 'alive') return;
+      if (guest && link) {
+        // The host owns the bag: ask it, then show what it says. Brazier / candle lights arrive as 'light' events.
+        void link.act({ k: 'use', item }).then((r) => { panel.setMessage(r.message); if (!panel.isOpen()) prompts.say(r.message); panel.refresh(); });
+        return;
+      }
       const before = readNeeds(sim.stream.views, player.uid).infection;
       const r = useItem(inv, item, useCtx());
       if (r.ok) {
@@ -366,7 +497,7 @@ export async function startPlay(): Promise<void> {
           // A brazier is set down ahead of the player, not under their feet.
           const ahead = item === 'brazier' ? 1.6 : 0;
           const wx = origin.x * 2 + player.pos.x + Math.sin(player.yaw) * ahead, wz = origin.y * 2 + player.pos.z + Math.cos(player.yaw) * ahead;
-          lights.add({ id: `${item}:${Math.round(wx)},${Math.round(wz)}`, kind: item, wx, wz, untilTick: nowTick() + FIELD_BURN_TICKS });
+          lights.add({ id: `${item}:${Math.round(wx)},${Math.round(wz)}`, kind: item, wx, wz, untilTick: worldTick() + FIELD_BURN_TICKS });
           audio.event(item);
         } else if (item === 'torch' || item === 'sourgrass') audio.event('torch');
         else if (item === 'food') audio.event('eat');
@@ -379,6 +510,7 @@ export async function startPlay(): Promise<void> {
     },
     onDrink: () => {
       if (state !== 'alive') return;
+      if (guest) { doGuestDrink(); return; }
       const msg = waterNear() ? drinkFromWater(sim.stream.views, player.uid).message : 'No water here.';
       if (waterNear()) audio.event('drink');
       panel.setMessage(msg);
@@ -386,8 +518,13 @@ export async function startPlay(): Promise<void> {
     },
   });
   const syncCarried = (): void => {
-    if (state === 'alive') player.loadKg = weightKg(inv, invCtx());
+    if (state === 'alive') player.loadKg = guest ? link?.you()?.loadKg ?? 0 : weightKg(inv, invCtx());
     panel.refresh();
+  };
+  const doGuestDrink = (): void => {
+    if (!link) return;
+    if (!waterNear()) { panel.setMessage('No water here.'); prompts.say('No water here.'); return; }
+    void link.act({ k: 'drink' }).then((r) => { if (r.ok) audio.event('drink'); panel.setMessage(r.message); prompts.say(r.message); });
   };
 
   // ---- Society (E10): talk, recruit, faction board, politics, site effects ----
@@ -407,11 +544,13 @@ export async function startPlay(): Promise<void> {
     },
     onReveal: () => { for (const st of world.sites ?? []) hearSite(st.id, 0.5, false); },
   });
-  const talkPanel = createTalk(ui, society.talk, {
+  // Guests have no Talk / Fac UI: society is host-only for now (the stubs keep the shared code paths simple).
+  const noopPanel = { isOpen: () => false, refresh: () => undefined, setNearby: () => undefined, open: () => undefined, dispose: () => undefined };
+  const talkPanel = guest ? (noopPanel as unknown as ReturnType<typeof createTalk>) : createTalk(ui, society.talk, {
     onClose: () => { if (state === 'alive' && !driving) input.setMode('foot'); },
     onTalk: (uid) => openTalk(uid),
   });
-  const boardPanel = createFactionBoard(ui, society.board);
+  const boardPanel = guest ? (noopPanel as unknown as ReturnType<typeof createFactionBoard>) : createFactionBoard(ui, society.board);
   const openTalk = (uid: number): void => {
     talkPanel.open(uid);
     if (talkPanel.isOpen()) input.setMode('menu');
@@ -484,8 +623,49 @@ export async function startPlay(): Promise<void> {
     return true;
   };
 
+  /** Guest: ask the host for a life; on success walk the local window to the host's spot and stand there. */
+  const guestSpawn = async (kind: SpawnKind, difficulty: Difficulty): Promise<void> => {
+    if (!link) return;
+    state = 'choosing';
+    prompts.say('Asking the host for a gnome...', 600000);
+    const r = await link.act({ k: 'spawn', kind: kind === 'takeover' ? 'takeover' : 'fresh', difficulty });
+    prompts.say('', 1);
+    const sp = r.spawn;
+    if (!r.ok || !sp) { openSpawn(r.message || 'No gnome could be found. Choose again.'); return; }
+    anchorDone = () => {
+      Object.assign(player, newPlayer(sp.uid, sp.wx - 2 * origin.x, sp.wz - 2 * origin.y, 0));
+      player.pos.y = heightAt(player.pos.x, player.pos.z);
+      inv = createInventory();
+      searcher = createSearcher();
+      searching = false;
+      ach.newLife();
+      cur = { uid: sp.uid, name: sp.name, bornTick: worldTick(), spawn: kind === 'takeover' ? 'takeover' : 'fresh', searched: 0, putDown: 0, faction: -1 };
+      needs = link?.you()?.needs ?? needs;
+      model.object.visible = true;
+      input.setMode('foot');
+      chaseCam = createChaseCamera(camera);
+      snapper.force();
+      lotsAt = -Infinity;
+      state = 'alive';
+      audio.event('respawn');
+      syncCarried();
+      prompts.say(`You are ${sp.name}.`, 2500);
+      link?.sendPose(poseWire(1), performance.now());
+    };
+    anchor = { x: sp.wx / 2, y: sp.wz / 2 };
+  };
+
   const openSpawn = (note?: string): void => {
     spawnScreen?.dispose();
+    if (guest) {
+      state = 'choosing';
+      input.setMode('menu');
+      spawnScreen = showSpawnScreen(ui, {
+        candidates: () => [], kilnAvailable: () => false, note,
+        onChoose: (c) => { spawnScreen = null; void guestSpawn(c.kind, c.difficulty); },
+      });
+      return;
+    }
     const tx = Math.floor(player.pos.x / 2), ty = Math.floor(player.pos.z / 2);
     state = 'choosing';
     input.setMode('menu');
@@ -568,6 +748,7 @@ export async function startPlay(): Promise<void> {
       if (!dismount(v, player, allColliders(), tileBlocked, heightAt)) { prompts.say('No room to get out.', 1200); return false; }
     } else { v.driver = -1; player.inVehicle = -1; }
     v.speed = 0;
+    if (guest && link && !force) { void link.act({ k: 'exit' }); }
     driving = null;
     CHASE.distance = CHASE_FOOT_DISTANCE;
     chaseCam = createChaseCamera(camera);
@@ -575,9 +756,33 @@ export async function startPlay(): Promise<void> {
     if (state === 'alive') input.setMode('foot');
     return true;
   };
+  /** The pose of the local player as the wire wants it: WORLD metres. */
+  const poseWire = (tp?: 1): PoseWire => ({
+    x: player.pos.x + 2 * origin.x, y: player.pos.y, z: player.pos.z + 2 * origin.y, yaw: player.yaw,
+    vx: player.vel.x, vz: player.vel.z, speed: player.speed, stance: stanceCode(player.stance),
+    veh: driving ? driving.v.id : -1, loadKg: player.loadKg, ...(tp ? { tp } : {}),
+  });
+  let boardPending = false;
   const tryBoard = (): void => {
     const v = findMountable(vehicleStore, player);
     if (!v) return;
+    if (guest && link) {
+      if (boardPending) return;
+      boardPending = true;
+      void link.act({ k: 'board', id: v.id }).then((r) => {
+        boardPending = false;
+        prompts.say(r.message, 1800);
+        if (!r.mounted || state !== 'alive' || driving) return;
+        const mv = vehicleFromWire(r.mounted, origin.x, origin.y);
+        mv.driver = player.uid;
+        player.inVehicle = mv.id;
+        player.vel = { x: 0, y: 0, z: 0 };
+        player.speed = 0;
+        vehicleStore.add(mv);
+        startDriving(mv);
+      }).catch(() => { boardPending = false; });
+      return;
+    }
     const r = interact(v, player, inv, invCtx());
     prompts.say(r.message, 1800);
     syncCarried();
@@ -599,7 +804,7 @@ export async function startPlay(): Promise<void> {
       if (lost > 0 && v.wreck) prompts.say('The engine is wrecked.', 2000);
     }
     if (burn(v, dt, throttle)) prompts.say('Out of Black Dew.', 2500);
-    engineNoise(v, views, dt);
+    if (guest) link?.sendVehicle(vehicleToWire(v, origin.x, origin.y), performance.now()); else engineNoise(v, views, dt);
     const seat = seatWorld(v);
     player.pos.x = seat.x; player.pos.y = seat.y; player.pos.z = seat.z;
     player.yaw = v.yaw;
@@ -617,6 +822,7 @@ export async function startPlay(): Promise<void> {
       prompts.setHint(null);
       prompts.setProgress(null);
       searching = false;
+      if (guest) return;
       const info = death.check(views, player.uid);
       if (info) die(info);
       return;
@@ -629,7 +835,7 @@ export async function startPlay(): Promise<void> {
     if (useKey && spot) searching = true;
     if (!spot || moving || inp.attack || testHold.attack) searching = false;
     if (useKey && !spot) {
-      if (waterNear()) prompts.say(drinkFromWater(views, player.uid).message);
+      if (waterNear()) { if (guest) doGuestDrink(); else prompts.say(drinkFromWater(views, player.uid).message); }
     }
     const holding = !useConsumed && (searching || (eHeld && !eNeedsRelease));
     const s = searcher.update(dt, holding, spot);
@@ -637,6 +843,18 @@ export async function startPlay(): Promise<void> {
       searching = false;
       eNeedsRelease = true;
       const sp = s.spot;
+      if (guest && link) {
+        // The host rolls the loot and puts it in the bag; the search itself ran here.
+        cur.searched++;
+        void link.act({ k: 'search', tx: origin.x + sp.tileX, ty: origin.y + sp.tileY, room: sp.room }).then((r) => {
+          audio.event('loot');
+          const parts = (Object.keys(r.found ?? {}) as ItemId[]).filter((i) => (r.found?.[i] ?? 0) > 0).map((i) => `${r.found?.[i]} ${ITEM_INFO[i].name}`);
+          prompts.say(r.ok && parts.length ? `Found: ${parts.join(', ')}` : r.message || 'Nothing here.');
+          panel.refresh();
+        });
+        prompts.setProgress(null);
+        return;
+      }
       const found = searchAt(views, sp.tileX, sp.tileY, sp.room);
       const parts: string[] = [];
       let left = false;
@@ -662,7 +880,20 @@ export async function startPlay(): Promise<void> {
       prompts.setHint(mv ? mountPrompt(mv, inv, ctx, coarse) : sh ? sh + (coarse ? ' (tap Use)' : ' (press E)') : null);
     }
 
-    if (inp.attack || testHold.attack) {
+    if ((inp.attack || testHold.attack) && guest && link) {
+      const weapon = (link.you()?.inv.gear ?? 0) > 0 ? 'tool' : 'fist';
+      if (now / 1000 >= guestAttackAt) {
+        guestAttackAt = now / 1000 + WEAPONS[weapon].cooldownS;
+        void link.act({ k: 'attack', weapon }).then((r) => {
+          const a = r.attack;
+          if (!a) { if (r.message) prompts.say(r.message, 700); return; }
+          audio.event(a.hit ? 'hit' : 'swing');
+          if (a.hit) fightUntil = performance.now() + 6000;
+          if (a.killed) { prompts.say(a.targetKind === 2 ? 'Put down' : 'Down', 1200); if (a.targetKind === 2 && cur) cur.putDown++; }
+          else prompts.say(a.hit ? 'Hit' : 'Miss', 700);
+        });
+      }
+    } else if (inp.attack || testHold.attack) {
       const weapon = count(inv, 'gear', ctx) > 0 ? 'tool' : 'fist';
       const r = fighter.swing(views, sim.stream.activeAgents, player, weapon, now / 1000);
       if (r) {
@@ -678,15 +909,68 @@ export async function startPlay(): Promise<void> {
       }
     }
 
+    if (guest) return; // the host watches my needs and sends 'died'
     const info = death.check(views, player.uid);
     if (info) die(info);
   };
+
+  /** Guest: events the host sent since the last frame. */
+  const guestEvent = (ev: EventWire): void => {
+    if (ev.k === 'say') prompts.say(ev.text, ev.ms);
+    else if (ev.k === 'bite') { audio.event('bite'); fightUntil = performance.now() + 6000; prompts.bite(); prompts.say(ev.infected ? 'Bitten. The moss is in you.' : 'Ouch!', 1500); }
+    else if (ev.k === 'audio') audio.event(ev.name, ev.arg);
+    else if (ev.k === 'light') lights.add({ id: ev.id, kind: ev.kind, wx: ev.wx, wz: ev.wz, untilTick: ev.untilTick });
+    else if (ev.k === 'window') { if (ev.kind === 'light') prompts.say('The air is hazy here: walk toward the others.', 5000); }
+    else if (ev.k === 'kick') showLost('The host removed you: ' + ev.reason);
+    else if (ev.k === 'died') {
+      if (state !== 'alive') return;
+      recordLife(ev.rec);
+      exitVehicle(true);
+      audio.event('death');
+      state = 'dead';
+      player.uid = -1;
+      searching = false;
+      model.object.visible = false;
+      input.setMode('menu');
+      panel.refresh();
+      prompts.setHint(null);
+      prompts.setProgress(null);
+      showDeathScreen(ui, { life: ev.rec, all: lives(), risen: ev.risen, onContinue: () => openSpawn(epitaph(ev.rec)) });
+    }
+  };
+  /** Full-screen "connection lost" message with a Reload button (guest). */
+  let lostEl: HTMLElement | null = null;
+  const showLost = (msg: string): void => {
+    if (lostEl) return;
+    const d = document.createElement('div');
+    d.id = 'gz3-lost';
+    d.style.cssText = 'position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,12,8,.92);color:#f3efe2;font:600 18px ui-sans-serif,system-ui,sans-serif;text-align:center;padding:16px;pointer-events:auto';
+    const t = document.createElement('div');
+    t.textContent = msg;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Reload';
+    b.style.cssText = 'min-width:120px;min-height:48px;padding:8px 16px;border:0;border-radius:8px;background:#c9a23a;color:#1b1a10;font:700 16px ui-sans-serif,system-ui,sans-serif;cursor:pointer';
+    b.onclick = () => { location.href = location.pathname; };
+    d.append(t, b);
+    ui.appendChild(d);
+    lostEl = d;
+    input.setMode('menu');
+  };
+  link?.onStatus((s) => { if (s === 'lost' || s === 'ended') showLost('Connection to the host lost'); });
+  let guestAttackAt = 0;
 
   const frame = (): void => {
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const views: KernelViews = sim.stream.views;
+    if (guest && link) {
+      guard('guest-link', () => {
+        session.tickBase = Math.floor(link!.tick(now)); // the kernel never steps here: the clock is the host's
+        for (const ev of link!.takeEvents()) guestEvent(ev);
+      });
+    }
 
     const inp0 = input.frame();
     if (inp0.map && state === 'alive') { if (crudeMap.isOpen()) crudeMap.hide(); else openMap(); }
@@ -707,22 +991,53 @@ export async function startPlay(): Promise<void> {
       stepMove(player, inp, dt, ground, camYaw);
       resolve(player, allColliders(), tileBlocked);
     });
-    guard('player-agent', () => { if (player.uid >= 0) writePlayer(views, player, origin.x, origin.y); });
+    guard('player-agent', () => { if (!guest && player.uid >= 0) writePlayer(views, player, origin.x, origin.y); });
+    guard('guest-pose', () => { if (guest && link && state === 'alive') link.sendPose(poseWire(), now); });
+    guard('host-frame', () => {
+      if (!manager || !netHost || !primarySeats) return;
+      const o = origin;
+      const pts: PlayerPoint[] = [];
+      if (state !== 'choosing') pts.push({ netId: localNetId, wx: player.pos.x + 2 * o.x, wz: player.pos.z + 2 * o.y, local: true });
+      // Guests: where they SAY they are (a pose the seat refused for being outside its window still counts: that is how a player splits off).
+      for (const id of netHost.guestIds()) {
+        const seat = manager.windowOf(id)?.seats.seats().get(id);
+        if (!seat?.alive) continue;
+        const gp = netHost.guestPose(id);
+        if (gp) pts.push({ netId: id, wx: gp.x, wz: gp.z });
+        else pts.push({ netId: id, wx: seat.state.pos.x + 2 * o.x, wz: seat.state.pos.z + 2 * o.y });
+      }
+      manager.setPlayers(pts);
+      manager.frame(dt, now);
+      netHost.frame(dt, now);
+      primarySeats.frame(dt, now);
+      const key = netHost.roster().map((p) => p.id).join(',');
+      if (key !== rosterKey) { rosterKey = key; remotePlayersView.setRoster(netHost.roster()); }
+    });
 
-    // Kernel clock, 1 Hz.
-    acc += dt * speed;
+    // Kernel clock, 1 Hz (a guest never steps: the host's kernel is the world).
+    if (!guest) acc += dt * speed;
     let steps = 0;
     while (acc >= 1 && steps < 3) {
       acc -= 1; steps++;
       guard('kernel', () => { sim.step(1); streamer.onTicks(sim.readStats().tick); perSecond(); });
+      guard('host-tick', () => { manager?.tick(); primarySeats?.perSecond(); });
     }
     if (acc > 3) acc = 0;
 
     // Stream the window around the player; rebase scene positions when it shifts.
     guard('streamer', () => {
       let wtx = origin.x + player.pos.x / 2, wty = origin.y + player.pos.z / 2;
+      const focus = manager?.primaryFocus();
+      if (focus) { wtx = focus.x; wty = focus.y; } // hosting: follow the players of this window
       if (anchor) { wtx = anchor.x; wty = anchor.y; } // the start window holds no settlement: walk the window to one first
-      const res = streamer.update(wtx, wty);
+      let res: ReturnType<typeof streamer.update>;
+      const jump = guest && anchor ? { lx: anchor.x - origin.x, ly: anchor.y - origin.y } : null;
+      if (jump && (jump.lx < 256 || jump.lx >= 1792 || jump.ly < 256 || jump.ly >= 1792)) {
+        // A guest's window is only a picture of the world: jump it straight to the spot instead of walking it strip by strip.
+        const side = session.shared.regions * 2;
+        const cx0 = Math.min(Math.max(0, Math.floor((anchor!.x - 512) / 1024)), side - 2), cy0 = Math.min(Math.max(0, Math.floor((anchor!.y - 512) / 1024)), side - 2);
+        res = streamer.relocate(cx0, cy0) === 'ok' ? 'shifted' : 'waiting';
+      } else res = streamer.update(wtx, wty);
       if (anchor && res !== 'shifted') {
         const lx = anchor.x - origin.x, ly = anchor.y - origin.y;
         if ((res === 'idle' || res === 'prefetch') && lx >= 0 && lx < 2048 && ly >= 0 && ly < 2048) { // idle = the window will not move further (also true at a world edge)
@@ -738,6 +1053,7 @@ export async function startPlay(): Promise<void> {
         const o = sessionOrigin(session);
         player.pos.x += (origin.x - o.x) * 2; player.pos.z += (origin.y - o.y) * 2;
         vehicleStore.rebase((origin.x - o.x) * 2, (origin.y - o.y) * 2);
+        primarySeats?.rebase((origin.x - o.x) * 2, (origin.y - o.y) * 2);
         origin = o;
         lotsAt = -Infinity;
         near.flush(sim.stream.views);
@@ -757,7 +1073,7 @@ export async function startPlay(): Promise<void> {
     guard('buildings', () => buildings.update(center, lots, origin.x, origin.y));
     guard('sites', () => sites.update(center, origin.x, origin.y));
     guard('society', () => {
-      if (now - societyAt < 250) return;
+      if (guest || now - societyAt < 250) return;
       societyAt = now;
       if (talkPanel.isOpen()) talkPanel.refresh();
       const n = state === 'alive' && !driving && !talkPanel.isOpen() ? society.nearest() : null;
@@ -767,27 +1083,42 @@ export async function startPlay(): Promise<void> {
       if (state === 'alive' && now - inkAt > 2000) { inkAt = now; const t = playerWorldTile(); inkAround(knowledge, Math.floor(t.x), Math.floor(t.y), 500); }
       if (now - saveAt > 20000) {
         saveAt = now; saveKnowledge();
-        try { localStorage.setItem(SITES_KEY, JSON.stringify(scripts.state())); } catch { /* storage unavailable */ }
+        if (!guest) { try { localStorage.setItem(SITES_KEY, JSON.stringify(scripts.state())); } catch { /* storage unavailable */ } }
       }
     });
+    guard('world-save', () => {
+      if (role === 'host' && now - worldSaveAt > NETCFG.saveEverySec * 1000) { worldSaveAt = now; void saveWorld(); }
+    });
     guard('vehicles', () => {
-      if (lots.length && lots !== vehicleLots) { vehicleLots = lots; vehicleStore.sync(lots, origin.x, origin.y, seed, allColliders()); }
+      if (guestVehicles && link) {
+        const dv = driving ? driving.v.id : -1;
+        const list = link.vehicles().filter((w) => w.id !== dv).map((w) => vehicleFromWire(w, origin.x, origin.y));
+        if (driving) list.push(driving.v); // my own chassis state stays local
+        guestVehicles.replace(list);
+      } else if (lots.length && lots !== vehicleLots) {
+        vehicleLots = lots; vehicleStore.sync(lots, origin.x, origin.y, seed, allColliders());
+        applyPendingVehicles();
+      }
       vehiclesView.update(vehicleStore.list(), { x: player.pos.x, z: player.pos.z }, 400, dt);
     });
     guard('nature', () => nature.update(center, views, origin.x, origin.y));
 
     // Near tier: agents around us are steered at 30 Hz.
     let nearSnaps: AgentSnap[] = [];
-    guard('near', () => {
-      nearSnaps = near.step(dt, state === 'alive' ? [player] : [], views, origin.x, origin.y, {
+    if (!guest) guard('near', () => {
+      const players: PlayerState[] = state === 'alive' ? [player] : [];
+      if (primarySeats) players.push(...primarySeats.nearPlayers());
+      nearSnaps = near.step(dt, players, views, origin.x, origin.y, {
         boxes: allColliders(), tileBlocked, activeCount: sim.stream.activeAgents,
         onBite: (zUid, p) => {
+          if (p !== player) { primarySeats?.onBite(zUid, p); return; }
           const r = applyBite(sim.stream.views, p.uid, zUid);
           audio.event('bite'); fightUntil = performance.now() + 6000;
           prompts.bite();
           prompts.say(r.infected ? 'Bitten. The moss is in you.' : 'Ouch!', 1500);
         },
       });
+      lastNearSnaps = nearSnaps;
     });
     guard('life', () => {
       lifeFrame(inp, dt, now, views, useConsumed);
@@ -826,7 +1157,23 @@ export async function startPlay(): Promise<void> {
       if (camPos.x * camPos.x + camPos.z * camPos.z > 1e-4) camYaw = Math.atan2(camPos.x, camPos.z);
     });
 
+    guard('remote-players', () => {
+      let players: PlayerWire[] = [];
+      if (guest && link) players = link.players(now);
+      else if (manager) players = hostRemotePlayers();
+      lastRemote = players.length;
+      remotePlayersView.update(players, { originX: origin.x, originY: origin.y, dt, camera, vehicleKind: (id) => vehicleStore.get(id)?.kind ?? null });
+    });
     guard('agents', () => {
+      if (guest && link) {
+        merged.length = 0;
+        for (const a of link.agents(now)) {
+          const s = worldToSnap(a, origin.x, origin.y);
+          if (s.uid !== player.uid && s.ctrl !== 2) merged.push(s);
+        }
+        agents.update(merged, dt, camera);
+        return;
+      }
       const far = snapper.get(now / 1000, views, sim.stream.activeAgents, player.pos.x, player.pos.z, WORLD3D.viewM);
       nearUids.clear();
       for (const s of nearSnaps) nearUids.add(s.uid);
@@ -836,19 +1183,21 @@ export async function startPlay(): Promise<void> {
       agents.update(merged, dt, camera);
     });
     guard('hud', () => {
-      if (now - needsAt > 250 && player.uid >= 0) { needs = readNeeds(views, player.uid); needsAt = now; }
+      if (guest) { const y = link?.you(); if (y && state === 'alive') needs = y.needs; }
+      else if (now - needsAt > 250 && player.uid >= 0) { needs = readNeeds(views, player.uid); needsAt = now; }
       hud.update(needs, session.clock(), camYaw);
       driveHud.update(driving ? { name: VEHICLE_SPECS[driving.v.kind].name, speed: driving.v.speed, fuel: driving.v.fuel, hp: driving.v.hp } : null);
     });
     guard('sky', () => {
       const clock0 = session.clock();
-      const clock = hourQ !== null ? { ...clock0, hour: hourQ } : clock0; // ?hour=N pins the time of day (tests)
-      const w = weatherQ === 'fog' ? { weather: 'fog' as const, fog01: 1 } : weatherAt(seed, clock);
+      const clock: WorldClock = hourPin !== null ? { ...clock0, hour: hourPin } : clock0; // ?hour=N pins the time of day (tests)
+      const w = weatherForce === 'fog' ? { weather: 'fog' as const, fog01: 1 } : weatherAt(seed, clock);
+      lastWeather = { weather: w.weather, fog01: w.fog01, hour: clock.hour, tick: clock.tick };
       sky.update(clock, w.weather, w.fog01);
       const sd = sunDirection(clock.hour, clock.season);
       const night01 = Math.min(1, Math.max(0, 1 - (sd.y + 0.1) * 4));
       guard('lights', () => {
-        lights.setCarried(state === 'alive' && inv.torchLit > 0 ? { x: player.pos.x, y: player.pos.y + 1.1, z: player.pos.z } : null);
+        lights.setCarried(state === 'alive' && (guest ? (link?.you()?.torchLit ?? 0) : inv.torchLit) > 0 ? { x: player.pos.x, y: player.pos.y + 1.1, z: player.pos.z } : null);
         const key = origin.x + ',' + origin.y + ',' + lots.length;
         if (key !== lanternKey) {
           lanternKey = key;
@@ -857,7 +1206,7 @@ export async function startPlay(): Promise<void> {
           for (const id of lanternIds) if (!keep.has(id)) { lights.remove(id); lanternIds.delete(id); }
           for (const sp of spots) { lights.add(sp); lanternIds.add(sp.id); }
         }
-        lights.update(dt, { night01, camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z }, originX: origin.x, originY: origin.y, tick: nowTick() });
+        lights.update(dt, { night01, camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z }, originX: origin.x, originY: origin.y, tick: worldTick() });
       });
       guard('audio', () => {
         if (clock.hour >= 20 && lastHour >= 0 && lastHour < 20) audio.event('dusk');
@@ -870,7 +1219,16 @@ export async function startPlay(): Promise<void> {
         if (now - audioAt > 250) {
           audioAt = now;
           const px = player.pos.x, pz = player.pos.z;
-          const horde = scanHorde(views, sim.stream.activeAgents, px, pz);
+          let horde = { nearestM: Infinity, within30: 0, within60: 0 };
+          if (guest) {
+            for (const s of merged) {
+              if (s.kind !== 2) continue;
+              const d = Math.hypot(s.x - px, s.y - pz);
+              if (d < horde.nearestM) horde.nearestM = d;
+              if (d < 30) horde.within30++;
+              if (d < 60) horde.within60++;
+            }
+          } else horde = scanHorde(views, sim.stream.activeAgents, px, pz);
           const tx = Math.floor(px / 2), ty = Math.floor(pz / 2);
           const tile = tx >= 0 && ty >= 0 && tx < 2048 && ty < 2048 ? views.tile[ty * 2048 + tx] : T.GRASS;
           const biome: BiomeId = tile === T.WATER || tile === T.BEACH ? 'water' : tile === T.SWAMP ? 'swamp' : tile === T.FOREST || tile === T.TREE ? 'forest'
@@ -896,13 +1254,206 @@ export async function startPlay(): Promise<void> {
     }
   };
 
+  // ---- E11 online: this world can also serve friends (host); a guest never gets here as a host ----
+  let manager: WindowManager | null = null;
+  let netHost: NetHost | null = null;
+  let primarySeats: SeatRuntime | null = null;
+  let localNetId = guest && link ? link.myId : -1;
+  let roomCode: string | null = guest ? roomQ : null;
+  let rosterKey = '';
+  let lastNearSnaps: AgentSnap[] = [];
+  let lastRemote = 0;
+  let lastWeather = { weather: 'clear', fog01: 0, hour: 12, tick: 0 };
+  let worldSaveAt = performance.now();
+  let pendingVehicles: VehicleWire[] = resumeData?.vehicles ?? [];
+  let resumePos: { wx: number; wz: number } | null = resumeData?.hostPos ?? null;
+  const primaryEnv: SeatEnv = {
+    world, seed, views: () => sim.stream.views, kernel: () => sim.stream, origin: () => origin, tick: worldTick, boxes: allColliders,
+    tileBlocked, vehicles: vehicleStore, spawnCtx, lots: () => lots,
+  };
+
+  if (resumeData) {
+    // Persisted society, sites and map (E10 leftovers). The chunk store and tick came in through createSession.
+    try { if (resumeData.society) society.restoreState(resumeData.society); } catch (e) { console.warn('[play] resume: society failed', e); }
+    try { if (resumeData.sites) scripts.load(resumeData.sites as Parameters<typeof scripts.load>[0]); } catch (e) { console.warn('[play] resume: sites failed', e); }
+    try { if (resumeData.map) knowledge = deserializeKnowledge(world, resumeData.map); } catch (e) { console.warn('[play] resume: map failed', e); }
+  }
+
+  /** Saved vehicles go in AFTER the lot sync (a fresh wreck of the same lot would overwrite them), when their window is loaded. */
+  const applyPendingVehicles = (): void => {
+    if (!pendingVehicles.length) return;
+    const rest: VehicleWire[] = [];
+    for (const w of pendingVehicles) {
+      const sx = w.x - 2 * origin.x, sz = w.z - 2 * origin.y;
+      if (sx >= 0 && sx < 4096 && sz >= 0 && sz < 4096) {
+        const v = vehicleFromWire(w, origin.x, origin.y);
+        v.driver = -1; // whoever drove it is gone
+        vehicleStore.add(v);
+      } else rest.push(w);
+    }
+    pendingVehicles = rest;
+  };
+
+  /** Everyone else in the world as the remote-player view wants them: seats of every window, in WORLD metres. */
+  const hostRemotePlayers = (): PlayerWire[] => {
+    const out: PlayerWire[] = [];
+    const hx = player.pos.x + 2 * origin.x, hz = player.pos.z + 2 * origin.y;
+    const add = (rt: SeatRuntime, o: { x: number; y: number }, light: 0 | 1): void => {
+      for (const seat of rt.seats().values()) {
+        if (!seat.alive || seat.netId === localNetId) continue;
+        const s = seat.state;
+        const x = s.pos.x + 2 * o.x, z = s.pos.z + 2 * o.y;
+        if (Math.abs(x - hx) > NETCFG.playerRadiusM || Math.abs(z - hz) > NETCFG.playerRadiusM) continue;
+        out.push({
+          id: seat.netId, uid: seat.uid, alive: 1, light, x, y: s.pos.y, z, yaw: s.yaw, vx: s.vel.x, vz: s.vel.z, speed: s.speed,
+          stance: stanceCode(s.stance), veh: s.inVehicle, loadKg: s.loadKg,
+        });
+      }
+    };
+    let hasPrimary = false;
+    for (const w of manager?.windows() ?? []) {
+      if (w.id === 0) hasPrimary = true;
+      add(w.seats, w.env.origin(), w.kind === 'light' ? 1 : 0);
+    }
+    if (!hasPrimary && primarySeats) add(primarySeats, origin, 0);
+    return out;
+  };
+
+  /** The whole world as a save: every window snapshotted into the shared store first. */
+  const buildSave = (): WorldSaveData | null => {
+    if (!roomCode || role !== 'host') return null;
+    const vehicles = new Map<number, VehicleWire>();
+    const seatSaves: SeatSave[] = [];
+    const roster = netHost?.roster() ?? [];
+    const keyOf = (id: number, name: string): string => {
+      const p = roster.find((r) => r.id === id);
+      return p?.userId ? `u:${p.userId}` : `n:${p?.name ?? name}`;
+    };
+    const visit = (rt: SeatRuntime, env: SeatEnv, snapshot: () => void): void => {
+      snapshot();
+      const o = env.origin();
+      for (const v of env.vehicles.list()) vehicles.set(v.id, vehicleToWire(v, o.x, o.y));
+      for (const seat of rt.seats().values()) {
+        if (!seat.alive) continue;
+        const you = rt.you(seat.netId);
+        seatSaves.push({
+          key: keyOf(seat.netId, seat.name), name: seat.name, uid: seat.uid, items: { ...(you?.inv ?? {}) } as Record<string, number>,
+          torchLit: you?.torchLit ?? 0, wx: seat.state.pos.x + 2 * o.x, wz: seat.state.pos.z + 2 * o.y,
+        });
+      }
+    };
+    let hasPrimary = false;
+    for (const w of manager?.windows() ?? []) {
+      if (w.id === 0) hasPrimary = true;
+      visit(w.seats, w.env, () => w.snapshot());
+    }
+    if (!hasPrimary) { const snap = (): void => { near.flush(sim.stream.views); session.streamer.snapshotToStore(); }; if (primarySeats) visit(primarySeats, primaryEnv, snap); else snap(); }
+    for (const w of pendingVehicles) vehicles.set(w.id, w);
+    const ss = society.societyState();
+    return {
+      v: 1, code: roomCode, seed, preset, regions: session.shared.regions as 8 | 16, tick: worldTick(), savedAt: Date.now(),
+      store: session.shared.store.serialize(), vehicles: Array.from(vehicles.values()),
+      society: { soc: ss.soc, pol: ss.pol, recruited: ss.recruited, names: ss.names },
+      sites: scripts.state(), map: serializeKnowledge(knowledge), seats: seatSaves,
+      hostPos: state === 'alive' ? { wx: player.pos.x + 2 * origin.x, wz: player.pos.z + 2 * origin.y } : null,
+    };
+  };
+  const saveWorld = async (): Promise<boolean> => {
+    try {
+      const d = buildSave();
+      return d ? await saver.save(d) : false;
+    } catch (e) { console.warn('[play] save failed', e); return false; }
+  };
+
+  /** Solo -> host, in place: the same world, now also served to friends over @lawn/mp. */
+  let hostClient: { leave(): void } | null = null;
+  const startHosting = async (code: string): Promise<void> => {
+    if (role !== 'solo') throw new Error(role === 'host' ? 'Already hosting.' : 'Guests cannot host.');
+    if (coarse) throw new Error('Hosting needs a desktop browser.');
+    let join = await joinRoom(code, myName(), myCharacter());
+    // A reload or resume: the relay keeps the old host's seat for a while (resumable connections), so the room can still look taken. Wait for it to clear.
+    for (let i = 0; i < 24 && join.hostId !== join.you && wantResume; i++) {
+      prompts.say('Waiting for the old session to close...', 3500);
+      join.client.leave(); join.client.drop();
+      await new Promise((r) => setTimeout(r, 3000));
+      join = await joinRoom(code, myName(), myCharacter());
+    }
+    if (join.hostId !== join.you) { join.client.drop(); throw new Error('That room already has a host.'); }
+    hostClient = join.client;
+    const seats = createSeatRuntime(primaryEnv);
+    try {
+      const worldInfo: WorldInfo = {
+        protocol: GZ_PROTOCOL, seed, preset, regions: session.shared.regions as 8 | 16, tick: worldTick(), hostId: join.you,
+        hourPin, weatherForce, code,
+      };
+      const primary: PrimaryWindow = {
+        session, seats, env: primaryEnv, nearSnaps: () => lastNearSnaps, flushNear: () => near.flush(sim.stream.views),
+        farSnaps: (x, z, r) => snapAgents(sim.stream.views, sim.stream.activeAgents, x, z, r, []),
+      };
+      const mgr = createWindowManager({ primary });
+      const host = createNetHost({
+        client: join.client, world: worldInfo, players: join.players, manager: mgr, localId: join.you, tick: worldTick,
+        localPose: () => (state === 'choosing' ? null : { pose: poseWire(), uid: player.uid, alive: state === 'alive' }),
+      });
+      primarySeats = seats; manager = mgr; netHost = host;
+    } catch (e) {
+      seats.dispose();
+      join.client.drop();
+      throw e;
+    }
+    localNetId = join.you;
+    roomCode = code;
+    role = 'host';
+    worldSaveAt = performance.now();
+    onlineBtn.setLabel(`Online: ${code}`);
+    remotePlayersView.setRoster(join.players);
+  };
+
+  // ---- Online button and menu (all roles) ----
+  const onlineBtn = createOnlineButton(ui, () => { void openOnlineMenu(); });
+  if (guest) onlineBtn.setLabel(`Online: ${roomQ}`);
+  let menu: OnlineMenu | null = null;
+  const restoreInput = (): void => { input.setMode(state === 'alive' ? (driving ? 'drive' : 'foot') : 'menu'); };
+  const closeMenu = (): void => {
+    if (!menu) return;
+    menu.dispose();
+    menu = null;
+    restoreInput();
+    if (role === 'host') { worldSaveAt = performance.now(); void saveWorld(); }
+  };
+  const openOnlineMenu = async (): Promise<void> => {
+    if (menu) return;
+    const saves = await saver.list().catch(() => []);
+    if (menu) return;
+    input.setMode('menu');
+    menu = showOnlineMenu(ui, {
+      canHost: !coarse && role !== 'guest', saves, status: roomCode ? `Online: ${roomCode}` : undefined,
+      onClose: () => { menu = null; restoreInput(); if (role === 'host') { worldSaveAt = performance.now(); void saveWorld(); } },
+      onChoose: (c) => {
+        if (c.kind === 'host') {
+          menu?.setStatus('Opening the room...');
+          startHosting(c.code).then(() => {
+            closeMenu();
+            prompts.say(`Hosting room ${c.code}. Friends join with that code.`, 8000);
+          }).catch((e: unknown) => menu?.setStatus(e instanceof Error ? e.message : String(e)));
+        } else {
+          if (role === 'host') void saveWorld();
+          const u = new URLSearchParams(location.search);
+          u.set('online', c.kind);
+          u.set('room', c.code);
+          location.href = location.pathname + '?' + u.toString();
+        }
+      },
+    });
+  };
+
   window.__gz3 = {
     session, scene, camera, renderer, player, input, near, views: () => sim.stream.views, colliders: () => allColliders(), heightAt,
     state: () => state,
     holdAttack: (on) => { testHold.attack = on; },
     get inv() { return inv; },
     life: () => cur,
-    startLife: (kind, difficulty, takeOverUid) => { spawnScreen?.dispose(); spawnScreen = null; return startLife(kind, difficulty, takeOverUid); },
+    startLife: (kind, difficulty, takeOverUid) => { if (guest) { spawnScreen?.dispose(); spawnScreen = null; void guestSpawn(kind, difficulty ?? 'normal'); return true; } spawnScreen?.dispose(); spawnScreen = null; return startLife(kind, difficulty, takeOverUid); },
     killPlayer: () => { const v = sim.stream.views; const sl = playerSlot(v, player.uid); if (sl >= 0) v.agHp[sl] = 0; },
     giveItem: (item, n) => add(inv, item, n, invCtx()),
     teleport: (sx, sz) => {
@@ -973,23 +1524,79 @@ export async function startPlay(): Promise<void> {
       const sp = nearestSpot(40);
       return sp ? { ...sp, sceneX: (sp.tileX + 0.5) * 2, sceneZ: (sp.tileY + 0.5) * 2 } : null;
     },
+    get role() { return role; },
+    online: {
+      get code() { return roomCode; },
+      get myId() { return localNetId; },
+      get link() { return link; },
+      get manager() { return manager; },
+      get netHost() { return netHost; },
+      get primarySeats() { return primarySeats; },
+      stats: () => manager?.stats() ?? [],
+      roster: () => netHost?.roster() ?? link?.roster() ?? [],
+    },
+    weather: () => ({ ...lastWeather }),
+    tick: () => worldTick(),
+    playerWorld: () => ({ x: player.pos.x + 2 * origin.x, y: player.pos.y, z: player.pos.z + 2 * origin.y, uid: player.uid, alive: state === 'alive' }),
+    remoteCount: () => lastRemote,
+    saveNow: () => saveWorld(),
+    teleportWorld: (wx, wz) => new Promise<void>((resolveP) => {
+      const lx = wx / 2 - origin.x, ly = wz / 2 - origin.y;
+      const place = (): void => {
+        player.pos.x = wx - 2 * origin.x; player.pos.z = wz - 2 * origin.y; player.pos.y = heightAt(player.pos.x, player.pos.z);
+        if (!guest) {
+          const v = sim.stream.views; const sl = playerSlot(v, player.uid);
+          if (sl >= 0) { v.agX[sl] = player.pos.x / 2; v.agY[sl] = player.pos.z / 2; }
+        }
+        lotsAt = -Infinity;
+        if (guest && link && state === 'alive') link.sendPose(poseWire(1), performance.now());
+      };
+      if (lx >= 16 && lx < 2032 && ly >= 16 && ly < 2032) { place(); resolveP(); return; }
+      if (guest) {
+        if (driving) exitVehicle(true);
+        anchorDone = () => { place(); resolveP(); };
+      } else {
+        // As gotoSite: a bound player agent would be refused when the window moves, so let it go and start a fresh life there.
+        if (state === 'alive') { exitVehicle(true); unbindPlayer(sim.stream.views, player.uid); player.uid = -1; model.object.visible = false; state = 'dead'; near.flush(sim.stream.views); }
+        anchorDone = () => {
+          spawnAt = { tileX: Math.round(wx / 2 - origin.x), tileY: Math.round(wz / 2 - origin.y) };
+          startLife('fresh', 'normal');
+          resolveP();
+        };
+      }
+      anchor = { x: wx / 2, y: wz / 2 };
+    }),
   };
   const afterAnchor = (): void => {
     prompts.say('', 1);
     const kind = q.get('spawn');
     const dq = q.get('difficulty');
     const diff: Difficulty = dq === 'easy' || dq === 'hard' ? dq : 'normal';
-    if (kind === 'fresh' || kind === 'takeover' || kind === 'kiln') {
+    if (resumePos && !guest) { // a resumed world: the host starts where they stood
+      spawnAt = { tileX: Math.floor(resumePos.wx / 2 - origin.x), tileY: Math.floor(resumePos.wz / 2 - origin.y) };
+      resumePos = null;
+    }
+    if (guest && (kind === 'fresh' || kind === 'takeover')) void guestSpawn(kind, diff);
+    else if (kind === 'fresh' || kind === 'takeover' || kind === 'kiln') {
       if (!startLife(kind, diff)) openSpawn('No gnome could be found. Choose again.');
     } else openSpawn();
   };
   {
-    const a = spawnAnchor(world, { x: origin.x + s0.x / 2, y: origin.y + s0.z / 2 });
+    // A guest needs no settlement walk: its window goes wherever the host puts it. A resumed host starts at its saved spot.
+    const a = guest ? null : resumePos ? { x: resumePos.wx / 2, y: resumePos.wz / 2 } : spawnAnchor(world, { x: origin.x + s0.x / 2, y: origin.y + s0.z / 2 });
     if (a) { anchor = a; prompts.say('Choosing a spawn...', 600000); } else afterAnchor();
   }
   renderer.setAnimationLoop(frame);
+  if (wantResume) {
+    startHosting(roomQ).catch((e: unknown) => prompts.say('Could not host: ' + (e instanceof Error ? e.message : String(e)), 8000));
+  }
   addEventListener('pagehide', () => {
+    if (role === 'host') void saveWorld();
     renderer.setAnimationLoop(null);
+    try { hostClient?.leave(); } catch { /* socket already closed */ }
+    netHost?.dispose(); manager?.dispose(); primarySeats?.dispose();
+    link?.leave(); link?.dispose();
+    remotePlayersView.dispose(); onlineBtn.dispose(); menu?.dispose();
     removeEventListener('resize', resize);
     input.dispose();
     hud.dispose();

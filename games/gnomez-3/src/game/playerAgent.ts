@@ -35,18 +35,28 @@ export function findPlayerAgent(views: KernelViews, activeCount: number, sceneX:
   return best;
 }
 
+/** A slot whose agent exists (kind != 0). Partial test fixtures without a kind plane count as live. */
+function isLive(views: KernelViews, i: number): boolean {
+  return !views.agKind || views.agKind[i] !== 0;
+}
+
 /** Slot holding `uid` (verified through the cache, rescanning on mismatch), or -1. Updates the cache. */
 export function playerSlot(views: KernelViews, uid: number): number {
-  if (cache && cache.uid === uid && views.agUid[cache.slot] === uid) return cache.slot;
+  if (cache && cache.uid === uid && views.agUid[cache.slot] === uid && isLive(views, cache.slot)) return cache.slot;
   const n = views.agUid.length;
+  // A freed slot keeps its uid (kind 0), and a window snapshot or move can leave a stale copy at a lower or higher index:
+  // prefer the live one, fall back to the first dead match (a gnome that died keeps its record until reused).
+  let dead = -1;
   for (let i = 0; i < n; i++) {
-    if (views.agUid[i] === uid) {
+    if (views.agUid[i] !== uid) continue;
+    if (isLive(views, i)) {
       cache = { uid, slot: i };
       return i;
     }
+    if (dead < 0) dead = i;
   }
-  cache = null;
-  return -1;
+  cache = dead >= 0 ? { uid, slot: dead } : null;
+  return dead;
 }
 
 /** Sets ctrl 2 on the slot holding `uid`. Throws if there is no such live agent. */

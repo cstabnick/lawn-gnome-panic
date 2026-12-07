@@ -2,16 +2,46 @@
 import { createSim, DEFAULT_PARAMS, type DeadGridSim, type SimParams } from '../sim/bridge';
 import { WindowStreamer } from '../sim/streamer';
 import { createChunkSource } from '../world/stream/chunkSource';
-import { createChunkStore } from '../world/stream/store';
+import { createChunkStore, deserializeChunkStore } from '../world/stream/store';
 import { shapeInfo } from '../world/shape';
 import { CLOCK, WORLD3D } from '../config';
 import type { PlayerState, ShapePreset, WorldClock } from '../game/types';
+import { createResidencyRegistry, type SharedWorld } from '../sim/sharedWorld';
 
 export interface Session {
   sim: DeadGridSim;
   streamer: WindowStreamer;
+  /** World clock = kernel tick + tickBase (a resumed world, or a secondary window whose kernel started at tick 0). */
   clock(): WorldClock;
   player: PlayerState | null;
+  /** E11: store, source and residency shared by every window of this world. */
+  shared: SharedWorld;
+  /** Window id: 0 = the primary window; secondary windows get 1, 2, ... */
+  id: number;
+  /** World tick = sim.readStats().tick + tickBase. */
+  tickBase: number;
+}
+
+/**
+ * Secondary window (E11.2): a fresh, EMPTY kernel window over the parent's shared store and source. The streamer starts
+ * parked: call session.streamer.relocate(cx0, cy0) to put it somewhere. Its kernel starts at tick 0; tickBase carries the world tick.
+ */
+export async function createWindowSession(parent: Session): Promise<Session> {
+  const shared = parent.shared;
+  const params = shared.simParams;
+  if (params === undefined) throw new Error('createWindowSession: the parent session has no simParams');
+  const sim = await createSim(shared.seed, { ...params });
+  const ow = sim.openWorld;
+  if (!ow) throw new Error('createWindowSession: the sim did not load an open world');
+  sim.stream.clearWindow();
+  const id = shared.nextWindowId ?? 1;
+  shared.nextWindowId = id + 1;
+  const streamer = new WindowStreamer({ sim, world: ow.world, source: shared.source, store: shared.store, density: sim.density, shared, id, parked: true });
+  const session: Session = {
+    sim, streamer, clock: () => tickClock(sim.readStats().tick + session.tickBase), player: null, shared, id,
+    tickBase: parent.sim.readStats().tick + parent.tickBase,
+  };
+  return session;
 }
 
 /** Pure: the world clock for a kernel tick. Tick 0 is startHour of day 0. */
@@ -23,7 +53,10 @@ export function tickClock(tick: number): WorldClock {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-export async function createSession(seed: number, preset: ShapePreset, regionsOverride?: number): Promise<Session> {
+export async function createSession(
+  seed: number, preset: ShapePreset, regionsOverride?: number,
+  opts?: { storeBytes?: Uint8Array; tickBase?: number },
+): Promise<Session> {
   const wantRegions = regionsOverride ?? (new URLSearchParams(location.search).get('regions') === '8' ? 8 : 16);
   let regions = wantRegions;
   const build = async (r: number): Promise<{ sim: DeadGridSim; params: SimParams }> => {
@@ -51,14 +84,29 @@ export async function createSession(seed: number, preset: ShapePreset, regionsOv
     regions = 8;
     built = await build(regions);
   }
-  const { sim } = built;
+  const { sim, params } = built;
   const ow = sim.openWorld;
   if (!ow) throw new Error('createSession: the sim did not load an open world');
   const world = ow.world;
   const source = createChunkSource(world.spec);
-  const store = createChunkStore(world, sim.density);
-  const streamer = new WindowStreamer({ sim, world, source, store, density: sim.density });
-  return { sim, streamer, clock: () => tickClock(sim.readStats().tick), player: null };
+  const loaded = opts?.storeBytes !== undefined;
+  const store = opts?.storeBytes ? deserializeChunkStore(opts.storeBytes, world, sim.density) : createChunkStore(world, sim.density);
+  const shared: SharedWorld = {
+    store, source, registry: createResidencyRegistry(), warm: new Set(), seed, preset, regions, sweepOwner: 0,
+    nextWindowId: 1, widCounter: { next: 1 }, simParams: { ...params, regionX: undefined, regionY: undefined },
+  };
+  if (loaded) {
+    // A loaded store has warm records for some chunks: the sweep must skip them, so list them (take and put back).
+    for (const id of store.touchedIds()) {
+      const w = store.takeWarm(id);
+      if (w !== null) { store.putWarm(id, w); shared.warm.add(id); }
+      for (const wid of store.delta(id)?.factions ?? []) shared.widCounter!.next = Math.max(shared.widCounter!.next, wid + 1);
+    }
+  }
+  const streamer = new WindowStreamer({ sim, world, source, store, density: sim.density, shared, id: 0, parked: loaded });
+  if (loaded) { sim.stream.clearWindow(); } // the world lives in the store: the caller relocates to where the player is
+  const session: Session = { sim, streamer, clock: () => tickClock(sim.readStats().tick + session.tickBase), player: null, shared, id: 0, tickBase: opts?.tickBase ?? 0 };
+  return session;
 }
 
 /** Window origin in world tiles. */

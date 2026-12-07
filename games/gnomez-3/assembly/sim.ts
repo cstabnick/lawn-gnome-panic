@@ -263,6 +263,17 @@ const BASE_KIND_SITE: u8  = 4; // GnomeZ 3: a key site; claimable, never destroy
 // their per-day rate by firing with probability RATE_SCALE on each eligible tick (see stepTicks table).
 const DAY_TICKS: i32 = 1440;
 const RATE_SCALE: f32 = 200.0 / 1440.0;
+// Balance pass (after E2): movement, scans and cooldowns stay per tick (the design keeps agents' ground speed per second),
+// so contacts per day are about 7x Dead Grid's and an unscaled sim wipes the humans out on day 1. These are the
+// per-contact knobs that bring day 1-5 human and zombie counts back to Dead Grid's (200-tick day), calibrated
+// headless on 4 seeds (see clock.test.ts). Change them together, with RATE_SCALE in mind.
+const ZOMBIE_DETECT: f32 = 0.08;     // chance per scan (every other tick) that an idle zombie looks for prey; a chasing zombie always looks
+const BITE_CHANCE: f32 = 0.5;        // chance per tick that a zombie in reach with its cooldown at 0 bites
+const STRIKE_CHANCE: f32 = 0.11;     // same for a human striking a zombie (cooldown 6)
+const ANIMAL_BITE_CHANCE: f32 = 0.25; // zombie biting an animal (animals regrow only per day)
+const FIGHT_COOLDOWN_SCALE: i32 = 7;   // human attacks on caravans and enemy humans (cooldown 8 ticks * 7), about 1 / RATE_SCALE
+const ENCOUNTER_SCALE: i32 = 10;     // human-human encounter (prisoner's dilemma) cooldown: 16 ticks * 10 (u8: keep base * scale <= 255)
+const INFECTION_STEP_TICKS: i32 = 7; // infection rises 2 every 7th tick, about RATE_SCALE (Exposed to turning: about 900 s without serum)
 const CHILD_MATURITY_AGE: u16 = 250; // 250 age = 5 days (age +1 on a gated 4-tick slot = 50 per day)
 
 // Agent states
@@ -2841,7 +2852,7 @@ function stepHuman(i: i32, tick: i32): void {
       meds--;
       inf = 0;
     } else {
-      if (!serumFrozen(i)) inf += 2; // Sourdraught freezes the infection
+      if (!serumFrozen(i) && (tick + i) % INFECTION_STEP_TICKS == 0) inf += 2; // Sourdraught freezes the infection
       if (inf >= 250) {
         store<u8>(AG_KIND + u, KIND_ZOMBIE);
         store<u8>(AG_SUBKIND + u, ZOM_RUNNER);
@@ -3003,7 +3014,7 @@ function stepHuman(i: i32, tick: i32): void {
               if (!isChild && cd == 0 && ((tick + i) & 3) == 0 && d2 < 36.0 && prevState != STATE_TRADE && prevState != STATE_RAID) {
                 if (load<u16>(AG_AGE + (<usize>cur << 1)) >= CHILD_MATURITY_AGE && (soc != oSoc || grp != oGrp || soc == SOC_SOLO)) {
                   resolvePrisonersDilemma(i, cur);
-                  cd = 16;
+                  cd = 16 * ENCOUNTER_SCALE;
                 }
               }
             }
@@ -3108,7 +3119,7 @@ function stepHuman(i: i32, tick: i32): void {
       state = STATE_FIGHT;
       const range: f32 = 2.0 + <f32>gear * 0.06;
       if (dist <= range) {
-        if (cd == 0) {
+        if (cd == 0 && randF() < STRIKE_CHANCE) {
           const dmg = 24 + ((gear * 3) >> 2);
           const zHp = <i32>load<u8>(AG_HP + <usize>nearZ) - dmg;
           if (zHp <= 0) {
@@ -3158,7 +3169,7 @@ function stepHuman(i: i32, tick: i32): void {
         } else {
           store<u8>(AG_HP + <usize>nearCaravan, <u8>cHp);
         }
-        cd = 8;
+        cd = 8 * FIGHT_COOLDOWN_SCALE;
       }
       vx = 0.0; vy = 0.0;
     } else {
@@ -3183,7 +3194,7 @@ function stepHuman(i: i32, tick: i32): void {
         } else {
           store<u8>(AG_HP + <usize>nearEnemyHuman, <u8>eHp);
         }
-        cd = 8;
+        cd = 8 * FIGHT_COOLDOWN_SCALE;
       }
       vx = 0.0; vy = 0.0;
     } else {
@@ -3802,7 +3813,7 @@ function stepZombie(i: i32, tick: i32): void {
   let packLeader = -1;
   let nearLeaderD2: f32 = 144.0;
 
-  if (((tick + i) & 1) == 0) {
+  if (((tick + i) & 1) == 0 && (load<u8>(AG_STATE + u) == STATE_CHASE || randF() < ZOMBIE_DETECT)) {
     const bx = tx >> 2;
     const by = ty >> 2;
     for (let dy = -1; dy <= 1; dy++) {
@@ -3854,7 +3865,7 @@ function stepZombie(i: i32, tick: i32): void {
     const dy = py - ay;
     const dist = Mathf.sqrt(nearD2) + 0.001;
     if (dist <= 1.65) {
-      if (cd == 0) {
+      if (cd == 0 && randF() < (load<u8>(AG_KIND + <usize>nearPrey) == KIND_ANIMAL ? ANIMAL_BITE_CHANCE : BITE_CHANCE)) {
         const pKind = load<u8>(AG_KIND + <usize>nearPrey);
         const pGear = pKind == KIND_HUMAN ? <i32>load<u8>(AG_INV_GEAR + <usize>nearPrey) : 0;
         const pSoc = pKind == KIND_HUMAN ? <i32>load<u8>(AG_SOCIAL + <usize>nearPrey) : 0;
@@ -5961,7 +5972,7 @@ function recountAll(): void {
  *
  * Kept in ticks (responsiveness, not a per-day rate): movement and steering parity, AI retarget and
  * encounter cadences (stepHuman encounter 4, steer 75, zombie retarget 50, graze 60), combat cooldowns
- * (AG_COOLDOWN), and infection (inf += 2 per tick, about 125 s from Exposed to turning without serum).
+ * (AG_COOLDOWN). Per-contact combat knobs are scaled by the balance constants at the top of this file.
  */
 export function stepTicks(count: i32): void {
   for (let s = 0; s < count; s++) {

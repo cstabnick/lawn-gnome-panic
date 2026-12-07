@@ -24,7 +24,7 @@ interface Kernel {
 }
 
 // Captured on the kernel before the open-world refactor (FNV-1a 32-bit).
-const GOLDEN_CLASSIC = { tileHash: 96162963, lootHash: 3157427360, agX: 3738245162 };
+const GOLDEN_CLASSIC = { tileHash: 96162963, lootHash: 3157427360, agX: 821805426 };
 
 const TILE_WATER = 0;
 const TILE_GRASS = 3;

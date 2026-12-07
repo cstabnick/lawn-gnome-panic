@@ -11,11 +11,11 @@ interface ControlKernel extends Kernel {
   getAgThirstPtr(): number;
   getAgInvFoodPtr(): number;
   getAgInvWaterPtr(): number;
+  getAgInvMedsPtr(): number;
 }
 
 const MAX_AGENTS = 262144;
 const KIND_HUMAN = 1;
-const KIND_DEAD = 0;
 
 async function kernelWithHuman(): Promise<{ ex: ControlKernel; idx: number }> {
   const ex = (await instantiate()) as unknown as ControlKernel;
@@ -77,8 +77,9 @@ describe('control byte (E2)', () => {
     setField(ex, ex.getAgThirstPtr(), idx, 0);
     setField(ex, ex.getAgInvFoodPtr(), idx, 0);
     setField(ex, ex.getAgInvWaterPtr(), idx, 0);
-    ex.stepTicks(1200); // needs fire on 1/8 of ticks, each gated by RATE_SCALE (~0.14)
-    expect(field(ex, ex.getAgKindPtr(), idx)).toBe(KIND_DEAD);
+    setField(ex, ex.getAgInvMedsPtr(), idx, 0); // a spawned human carries meds, which heal at hp < 45
+    ex.stepTicks(2400); // needs fire on 1/8 of ticks, each gated by RATE_SCALE (~0.14)
+    expect(field(ex, ex.getAgKindPtr(), idx)).not.toBe(KIND_HUMAN); // dead (a migrating zombie may turn the body first)
   });
 
   it('with ctrl 0 the same human moves', async () => {

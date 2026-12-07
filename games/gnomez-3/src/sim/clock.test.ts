@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHILD_MATURITY_AGE } from './bridge';
+import { CHILD_MATURITY_AGE, createSim, DEFAULT_PARAMS } from './bridge';
 import { DEFAULT_CFG, instantiate, setCfg, setLootTable, TILE_GRASS, TILE_ROAD } from './kernelTestUtil';
 import type { Kernel } from './kernelTestUtil';
 
@@ -71,7 +71,6 @@ describe('Clock rescale: 1440-tick day keeps the old per-day rates', () => {
     expect(stats[1]).toBe(1); // ST_DAY
 
     const alive = humanIndices(ex);
-    // Combat stays per tick (not rescaled), so a 1440-tick day sees ~7x the human-on-human fights of a 200-tick day.
     expect(alive.length).toBeGreaterThan(HUMANS * 0.4);
     let drop = 0;
     for (const i of alive) drop += 100 - hunger[i];
@@ -103,4 +102,33 @@ describe('Clock rescale: 1440-tick day keeps the old per-day rates', () => {
     expect(kind[child]).toBe(KIND_HUMAN);
     expect(age[child]).toBeGreaterThanOrEqual(CHILD_MATURITY_AGE);
   }, 120000);
+
+  // Balance: GnomeZ 3 (1440-tick day) must follow Dead Grid's (200-tick day) human and zombie counts, day 1 to 5.
+  // BASELINE was measured headless on games/dead-grid (its kernel and bridge, unchanged) with
+  // createSim(seed, { ...DEFAULT_PARAMS, gridSize: 512, initialHumans: 4000 }) (10000 zombies, 2500 animals, disasterRate 0.25),
+  // stepping 200 ticks per day (day 1 in four 50-tick steps) and reading readStats().humans / .zombies at the end of each
+  // day, then averaging seeds 1337, 4242, 9001, 7777. Single seeds swing by about 15 percent, so the check is on the average.
+  it('day 1 to 5 human and zombie counts stay near the Dead Grid baseline', async () => {
+    const BASELINE_HUMANS = [1004, 611, 605, 620, 642];
+    const BASELINE_ZOMBIES = [9733, 9158, 8823, 8545, 8307];
+    const SEEDS = [1337, 4242, 9001, 7777];
+    const humans = [0, 0, 0, 0, 0];
+    const zombies = [0, 0, 0, 0, 0];
+    for (const seed of SEEDS) {
+      const sim = await createSim(seed, { ...DEFAULT_PARAMS, gridSize: 512, initialHumans: 4000 });
+      for (let d = 0; d < 5; d++) {
+        const chunks = d === 0 ? 4 : 1;
+        for (let c = 0; c < chunks; c++) sim.step(DAY / chunks);
+        const st = sim.readStats();
+        humans[d] += st.humans / SEEDS.length;
+        zombies[d] += st.zombies / SEEDS.length;
+      }
+    }
+    console.log('humans per day', humans.map(Math.round), 'baseline', BASELINE_HUMANS);
+    console.log('zombies per day', zombies.map(Math.round), 'baseline', BASELINE_ZOMBIES);
+    for (let d = 0; d < 5; d++) {
+      expect(Math.abs(humans[d] - BASELINE_HUMANS[d])).toBeLessThanOrEqual(0.35 * BASELINE_HUMANS[d]);
+      expect(Math.abs(zombies[d] - BASELINE_ZOMBIES[d])).toBeLessThanOrEqual(0.25 * BASELINE_ZOMBIES[d]);
+    }
+  }, 300000);
 });

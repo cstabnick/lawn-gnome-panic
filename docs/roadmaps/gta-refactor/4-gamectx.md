@@ -76,6 +76,24 @@ Landed (branch `QMasterMoo/gta-gamectx`): everything in "How it is built"; wave 
 `appWiring.test.ts`: a frame line `x.run(...); // wiring: app/<file>.ts` is replaced by that file's `.update(` calls
 (statements, or adapter arrow bodies), so the snapshot is the same full order.
 
-Not done (see the review's "Not done, and why"): `app/install/*` (needs a boot context and getters for forward
-references between construction groups), the input-hold chain and blips/prompts/interact as module hooks, the frame's
-input, prompts and HUD-state blocks, 11A and 11B.
+Wave D (branch `QMasterMoo/gta-refactor-4`): done, below. Not done (see the review's fourth-pass notes): blips, prompts and
+interact as module hooks, 11A, 11B.
+
+## Wave D: installers and frame steps
+
+- **Boot context.** `createBootCtx(st)` makes the context with `st` and the five late-bound fields at null. Each installer
+  destructures what earlier installers provided, builds its group verbatim, and ends with `provide(ctx, { ... })`, which
+  assigns the fields and returns them typed as `Pick<GameCtx, K>`. app.ts intersects the returned types and fails to
+  compile if a `GameCtx` field is provided by no installer. On localhost the context is a Proxy that throws on a read of a
+  field no installer has set yet (a destructure that ran too early would otherwise hold `undefined`).
+- **Forward references.** A closure that read a later `const` now reads `ctx.x` (`canLock` reads the menus, fishing's
+  `onCatch` reads `ctx.winter`, `quests.ensureRideNear` reads `ctx.lockup` and `ctx.lockupProbe`, net's `onSeat` reads
+  `ctx.entry`, online's `damage` reads `ctx.bullets`). The late-bound five are assigned to `ctx` on the line their `let`
+  was assigned.
+- **Shared lets.** The showroom's `showroomVehicle`, `stageHome`, `lightsPreview` are `ctx.showroom`; `onlineText`,
+  `hurtTimer`, `setupGapHours`, `questFinishedThisSession` joined `PlayState`; frame-only lets moved into the frame step
+  that owns them (`app/frame/shared.ts` for the three shared between steps).
+- **Order.** Installers run in the old order with the same awaits between the same groups. Module evaluation order is
+  kept by `app/importOrder.ts` (see its header).
+- **Frame.** `frameBody` calls `input.begin` (clock, portal, intro and cutscene frames, holds, death clock), `interact.step`,
+  `move.step`, `simulate.step`, `camera.step`, `hudState.step`, `present`. Each file says what it moved.

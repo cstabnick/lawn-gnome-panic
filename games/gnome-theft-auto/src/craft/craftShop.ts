@@ -12,7 +12,7 @@ import { registerAction } from '../ui/actions';
 import { dockButton } from '../ui/dock';
 import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';
 import { currentGlyphSet } from '../ui/inputSource';
-import type { Hud, Sfx, Vehicle, VehicleKind } from '../types';
+import type { HudToast, Sfx, Vehicle, VehicleKind } from '../types';
 import type { CraftStat } from './model';
 import { CRAFT_PAINT_PRICE, CRAFT_PANEL_IDS, getTuneDraft, registerCraftPanels, setTuneDraft } from './craftPanels';
 import { getCraftTune, saveCraftTune } from './craftTuneStore';
@@ -85,7 +85,7 @@ interface OpenState {
   tabs: HTMLButtonElement[];
 }
 
-export function createCraftShop(ui: HTMLElement, hud: Hud, deps: CraftShopDeps): CraftShop {
+export function createCraftShop(ui: HTMLElement, hud: HudToast, deps: CraftShopDeps): CraftShop {
   registerCraftPanels();
   injectStyles();
 

@@ -1,3 +1,4 @@
+import { zOf } from '../ui/layers';
 import { injectStyle } from '../core/dom';
 // The weapon wheel: hold Q (gamepad: hold LB) for a ring of every gun, point at one and let go to equip it; a quick tap still
 // cycles to the next gun. On touch the Guns button opens it and a tap on a gun equips it. The 🔧 in the middle opens the Pocket Kit.
@@ -8,7 +9,7 @@ import { moddedGun } from './gunMods';
 import { KEYS, isTyping } from '../engine/keys';
 import { currentGlyphSet } from '../ui/inputSource';
 import { fillHint } from '../ui/glyphs';
-import type { GunKind, Hud, Sfx, Weapons } from '../types';
+import type { GunKind, HudToast, Sfx, Weapons } from '../types';
 
 /** Hold the key or LB this long (ms) before the wheel shows; a shorter press is a tap (next gun). */
 export const HOLD_MS = 180;
@@ -16,7 +17,7 @@ export const HOLD_MS = 180;
 export interface WeaponWheelDeps {
   ui: HTMLElement;
   weapons: Weapons;
-  hud: Hud;
+  hud: HudToast;
   /** May the wheel open now (on foot, alive, not mid-air, no shop, menu or cutscene open). */
   canOpen(): boolean;
   play?(sfx: Sfx): void;
@@ -57,7 +58,7 @@ const PAD_DEADZONE = 0.5;
 const STYLE_ID = 'gta-wheel-style';
 
 const CSS = `
-#gta-wheel{position:fixed;inset:0;z-index:38;display:none;align-items:center;justify-content:center;box-sizing:border-box;
+#gta-wheel{position:fixed;inset:0;z-index:${zOf('toasts', 3)};display:none;align-items:center;justify-content:center;box-sizing:border-box;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
   background:rgba(0,0,0,0.45);touch-action:none;user-select:none;-webkit-user-select:none}
 #gta-wheel .gw-ring{position:relative;width:0;height:0}

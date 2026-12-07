@@ -4,6 +4,7 @@ import type { Vehicle, VehicleKind } from '../types';
 import { raceActive } from './state';
 import { GateTracker, TRACK, locate } from './track';
 import { defineStore } from '../save/store';
+import { Z } from '../ui/layers';
 
 export const LAP_SAVE_KEY = 'gta-speedway-laps-v1';
 
@@ -50,7 +51,7 @@ const CSS = `
   font: 600 14px/1.2 ui-monospace, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  z-index: 50;
+  z-index: ${Z.panels};
 }
 #gta-lap-timer[data-tone="good"] { color: #7dff8a; }
 #gta-lap-timer[data-tone="bad"] { color: #ff7b7b; }

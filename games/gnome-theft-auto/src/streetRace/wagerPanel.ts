@@ -1,6 +1,7 @@
 // E26: the bookie's panel at a meet: pick a street route and a stake, then race. Touch-sized (44 px buttons), fits a
 // 390 x 844 phone. Plain DOM, appended to the game's #ui (never restyles the parent).
 import type { StreetTrackId } from '../raceTrack/tracks';
+import { Z } from '../ui/layers';
 
 export interface WagerPanelOpts {
   /** Parent element (the game's #ui). */
@@ -42,6 +43,7 @@ function formatTime(s: number): string {
   return `${m}:${rest.toFixed(1).padStart(4, '0')}`;
 }
 
+// local on purpose: the css argument is style.cssText (the core el takes a class name), so it is not the shared el.
 function el<K extends string>(tag: K, css?: string, text?: string): HTMLElement {
   const e = document.createElement(tag);
   if (css) e.style.cssText = css;
@@ -78,7 +80,7 @@ export function openWagerPanel(o: WagerPanelOpts): WagerPanel {
     'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;' +
       'width:max-content;max-width:min(420px, calc(100vw - 32px));' +
       'max-height:calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;' +
-      'padding:16px;border-radius:12px;background:rgba(16,18,24,0.92);color:#fff;z-index:10;pointer-events:auto;' +
+      'padding:16px;border-radius:12px;background:rgba(16,18,24,0.92);color:#fff;z-index:' + Z.worldHud + ';pointer-events:auto;' +
       'font-family:system-ui,sans-serif;',
   ) as HTMLDivElement;
   root.id = 'gta-wager-panel';

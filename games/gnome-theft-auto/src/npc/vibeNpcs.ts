@@ -6,7 +6,7 @@ import { BODEGA, CULVERT_PORTALS, GNOMECINO, GREENHOUSE_STRIP, PATIO_HEIGHTS } f
 import { gnomeState, makeGnome } from './gnomes';
 import { heightAt } from '../terrain/terrain';
 import { animStride, newAnimClock, stepAnimClock, type AnimClock } from './animStride';
-import type { Blip, Hud, Vehicle, World } from '../types';
+import type { Blip, HudToast, Vehicle, World } from '../types';
 import { clearProp } from '../worldBuild/propSpots';
 
 const TALK_RADIUS = 7;
@@ -500,7 +500,7 @@ export function vibeSetPieceSpots(world: World): {
   };
 }
 
-export function createVibeNpcs(scene: THREE.Scene, world: World, hud: Hud): VibeWorld {
+export function createVibeNpcs(scene: THREE.Scene, world: World, hud: HudToast): VibeWorld {
   const entries: VibeEntry[] = [];
   let elapsed = 0;
   const at = vibeSetPieceSpots(world);

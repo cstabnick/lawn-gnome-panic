@@ -1,6 +1,6 @@
 import { GNOMA_TRUCK } from '../config';
 import type { Economy } from '../save/economy';
-import type { Fx, Hud, Player, Sfx } from '../types';
+import type { Fx, HudToast, Player, Sfx } from '../types';
 
 export type InteractableKind = 'cola' | 'fizz' | 'cake';
 
@@ -71,7 +71,7 @@ export interface ExtraSpot {
   /** When set, the player's feet must also be within 2 m of this height (a spot on a roof, E05). */
   y?: number;
   prompt: string;
-  run(player: Player, deps: { hud: Hud; economy: Economy; fx: Fx; play: (sfx: Sfx) => void }): boolean;
+  run(player: Player, deps: { hud: HudToast; economy: Economy; fx: Fx; play: (sfx: Sfx) => void }): boolean;
 }
 const EXTRA: ExtraSpot[] = [];
 /** Adds a spot; returns a function that removes it again (interior rooms add theirs on entry, remove on leaving). */
@@ -116,7 +116,7 @@ function nearestSpot(player: Player): Spot | null {
 }
 
 export function createInteractables(
-  hud: Hud,
+  hud: HudToast,
   economy: Economy,
   fx: Fx,
   play: (sfx: Sfx) => void,

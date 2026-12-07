@@ -1,3 +1,4 @@
+import { Z } from '../ui/layers';
 // The small "✂ N mowed" pill on the HUD: shown for a moment after each mow. Never takes touches; sits above the safe-area
 // bottom, above the vehicle name. It lives in its own wrapper inside the shared #ui element, which this module never restyles or hides.
 export interface MowTally {
@@ -19,7 +20,7 @@ export function createMowTally(ui: HTMLElement): MowTally {
     'left: 50%',
     'transform: translateX(-50%)',
     'pointer-events: none',
-    'z-index: 30',
+    'z-index: ' + Z.hudChrome,
     'font: 700 13px system-ui, sans-serif',
     'color: #eaf7c9',
     'background: rgba(24, 40, 14, .72)',

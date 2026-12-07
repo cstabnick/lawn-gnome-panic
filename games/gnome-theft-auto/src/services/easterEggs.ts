@@ -5,7 +5,7 @@ import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { GNOMA_TRUCK, VIEW } from '../config';
 import { aboveGround, heightAt } from '../terrain/terrain';
 import { placeOnGround } from '../terrain/terrainMesh';
-import type { Blip, Hud, Player, Vehicle, World } from '../types';
+import type { Blip, HudToast, Player, Vehicle, World } from '../types';
 import { defineStore, type StoreStorage } from '../save/store';
 
 export const COLLECTIBLES_KEY = 'gta-collectibles-v1';
@@ -322,7 +322,7 @@ function buildOldCombine(): THREE.Group {
 export function createEasterEggs(
   scene: THREE.Scene,
   world: World,
-  hud: Hud,
+  hud: HudToast,
   onAcornReward: (amount: number, reason?: string) => void,
 ): EasterEggs {
   const save = loadCollected();

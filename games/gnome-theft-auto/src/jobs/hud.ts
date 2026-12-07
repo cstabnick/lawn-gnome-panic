@@ -7,6 +7,7 @@ import { currentGlyphSet, onInputSourceChange } from '../ui/inputSource';
 import { JOBS, JOB_PAD_BUTTON } from './defs';
 import type { JobId } from './types';
 import { el, injectStyle } from '../core/dom';
+import { Z } from '../ui/layers';
 
 export interface JobHudView {
   job: JobId;
@@ -38,7 +39,7 @@ export interface JobHud {
 
 const STYLE_ID = 'gta-job-hud-css';
 const CSS = `
-#gta-job-hud{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);z-index:35;width:max(220px,min(340px,calc(100vw - 200px)));box-sizing:border-box;display:none;flex-direction:column;gap:6px;font-family:system-ui,sans-serif;color:#fff;pointer-events:none;}
+#gta-job-hud{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);z-index:${Z.toasts};width:max(220px,min(340px,calc(100vw - 200px)));box-sizing:border-box;display:none;flex-direction:column;gap:6px;font-family:system-ui,sans-serif;color:#fff;pointer-events:none;}
 body.gta-in-scene #gta-job-hud{display:none!important}
 #gta-job-hud .gta-jh-panel{box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:8px 10px 8px 12px;background:rgba(20,22,26,.8);border-radius:12px;border-left:4px solid #ffd23f;}
 #gta-job-hud .gta-jh-head{display:flex;align-items:center;gap:6px;min-width:0;}

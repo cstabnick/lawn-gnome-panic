@@ -1,3 +1,4 @@
+import { Z, zOf } from '../ui/layers';
 import { injectStyle } from '../core/dom';
 // Turfton garages: Pay 'n' Glaze (the shop, plus the Quick Respray service) and Side-Valve Salvage (11-knob handling tuning).
 import { TUNING_PARAMS, type TuningParamId } from '@lawn/vehicle';
@@ -52,7 +53,7 @@ const GLAZE_FAB_EXTRA_RADIUS = 4;
 const HANDLING_PARAMS = TUNING_PARAMS.filter((p) => p.id !== 'comHeight');
 
 const CSS = `
-#gta-garage{position:fixed;inset:0;pointer-events:none;z-index:35;font-family:system-ui,-apple-system,sans-serif;color:#f4f6f8;}
+#gta-garage{position:fixed;inset:0;pointer-events:none;z-index:${Z.toasts};font-family:system-ui,-apple-system,sans-serif;color:#f4f6f8;}
 #gta-garage button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;}
 #gta-garage .gta-tune-fab{
   display:none;align-items:center;justify-content:center;gap:6px;
@@ -388,7 +389,7 @@ export function createGarages(
     renderModal();
     modalOpen = true;
     // Over the shop when it is open behind this modal (the Handling tab).
-    root.style.zIndex = shop.isOpen() ? '37' : '';
+    root.style.zIndex = shop.isOpen() ? String(zOf('toasts', 2)) : '';
     backdrop.classList.add('open');
     fab.style.display = 'none';
     glazeFab.style.display = 'none';

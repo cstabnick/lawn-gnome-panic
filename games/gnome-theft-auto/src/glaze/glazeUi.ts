@@ -2,6 +2,7 @@
 // Plain DOM, no framework. Every widget returns a detached element; the caller appends it.
 import type { Loadout } from '@lawn/glaze';
 import { getPrefab, prefabIconElement } from '@lawn/prefabs';
+import { zOf } from '../ui/layers';
 import type { CustomizeTag, Vehicle, VehicleKind } from '../types';
 
 /** What a shop panel gets: the draft loadout being edited and the ways to change it. */
@@ -285,7 +286,7 @@ export function sectionLabel(text: string): HTMLElement {
  * `.gz-swatches`, `.gz-swatch` (`.active`, `.gz-custom`), `.gz-sec`.
  */
 export const GLAZE_CSS = `
-#gta-glaze{position:fixed;inset:0;z-index:36;pointer-events:none;font-family:system-ui,-apple-system,sans-serif;color:#f4f6f8;}
+#gta-glaze{position:fixed;inset:0;z-index:${zOf('toasts', 1)};pointer-events:none;font-family:system-ui,-apple-system,sans-serif;color:#f4f6f8;}
 #gta-glaze button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;}
 #gta-glaze button:focus-visible,#gta-glaze label:focus-within{outline:3px solid #ffd23f;outline-offset:2px;}
 #gta-glaze .gz-frame{

@@ -1,6 +1,7 @@
 // Dig a Nook (E17 issue J3): a full-screen hold-and-release game. Hold DIG (or Space) and let go while the soil
 // meter sits in the green band for a tidy nook. Too early is shallow; holding to the top is a soft, funny collapse.
 // DOM only, appended to `ui`. Nothing touches `document` at import time.
+import { Z } from '../../ui/layers';
 
 export interface DigResult { good: boolean; quit: boolean }
 export interface DigOpts {
@@ -50,6 +51,7 @@ export function digOpen(): boolean {
   return active !== null;
 }
 
+// local on purpose: takes a style object (applied to node.style), not a class name as core/dom's el does.
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   css: Partial<CSSStyleDeclaration>,
@@ -84,7 +86,7 @@ export function openDigGame(ui: HTMLElement, opts: DigOpts): void {
   const root = el('div', {
     position: 'fixed',
     inset: '0',
-    zIndex: '60',
+    zIndex: String(Z.cutscene),
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',

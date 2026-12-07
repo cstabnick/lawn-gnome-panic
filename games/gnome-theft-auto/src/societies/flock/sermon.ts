@@ -6,6 +6,7 @@ import { SOCIETY_EVENTS, WADERS_REST } from '../config';
 import { updateSocietySave } from '../save';
 import { addInteractSpot } from '../../services/interactables';
 import { playAt } from '../../sound/bus';
+import { Z } from '../../ui/layers';
 
 const LINE_SECONDS = 2.5;
 const WOBBLE_MS = 1500;
@@ -54,6 +55,7 @@ export function sermonLine(lines: readonly string[], elapsed: number, total: num
   return lines[Math.min(lines.length - 1, i)];
 }
 
+// local on purpose: takes a style object (applied to node.style), not a class name as core/dom's el does.
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   css: Partial<CSSStyleDeclaration>,
@@ -88,7 +90,7 @@ export function installSermon(deps: SocietyDeps): SocietyPart {
     const root = el('div', {
       position: 'fixed',
       inset: '0',
-      zIndex: '60',
+      zIndex: String(Z.cutscene),
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',

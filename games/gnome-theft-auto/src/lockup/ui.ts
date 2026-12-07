@@ -5,6 +5,8 @@
 import { firstPad } from '@lawn/gamepad';
 import { KEYS, isTyping } from '../engine/keys';
 import { fillHint } from '../ui/glyphs';
+import { injectStyle } from '../core/dom';
+import { zOf } from '../ui/layers';
 import type { LockupStore, StorageKind, StoredVehicle } from './types';
 
 export type LockupUiMode = 'phone' | 'site';
@@ -42,7 +44,7 @@ export interface LockupUi {
 const SCRAP_CONFIRM_MS = 3000;
 
 const CSS = `
-#gta-lockup{position:fixed;inset:0;pointer-events:none;z-index:36;font-family:system-ui,-apple-system,sans-serif;color:#f4f6f8;}
+#gta-lockup{position:fixed;inset:0;pointer-events:none;z-index:${zOf('toasts', 1)};font-family:system-ui,-apple-system,sans-serif;color:#f4f6f8;}
 #gta-lockup button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;}
 #gta-lockup .gta-lockup-backdrop{
   position:fixed;inset:0;display:none;align-items:center;justify-content:center;
@@ -89,9 +91,7 @@ const CSS = `
 `;
 
 export function createLockupUi(ui: HTMLElement, deps: LockupUiDeps): LockupUi {
-  const style = document.createElement('style');
-  style.textContent = CSS;
-  document.head.appendChild(style);
+  injectStyle('gta-lockup-style', CSS);
 
   const root = document.createElement('div');
   root.id = 'gta-lockup';

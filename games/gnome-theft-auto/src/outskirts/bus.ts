@@ -6,14 +6,15 @@ import { ROAD_LINES, ROAD_WIDTH } from '../config';
 import type { Economy } from '../save/economy';
 import { play2d } from '../sound';
 import { heightAt } from '../terrain/terrain';
-import type { Blip, Box, Hud, Sfx, World } from '../types';
+import type { Blip, Box, HudToast, Sfx, World } from '../types';
 import { TOWN } from './town';
+import { Z } from '../ui/layers';
 
 export interface BusDeps {
   scene: THREE.Scene;
   ui: HTMLElement;
   world: World;
-  hud: Hud;
+  hud: HudToast;
   economy: Economy;
   play(sfx: Sfx): void;
   /** Put the player on foot at (x, z) facing yaw and swing the camera behind them. */
@@ -44,7 +45,7 @@ const FADE_IN = 0.5;
 const HOLD = 0.8;
 const FADE_OUT = 0.5;
 const RIDE_CAPTION = 'The Pebblewick Hopper rattles along Route East...';
-const FADE_CSS = 'position:fixed;inset:0;z-index:40;background:#000;pointer-events:none;opacity:0;display:flex;'
+const FADE_CSS = 'position:fixed;inset:0;z-index:' + Z.bigMap + ';background:#000;pointer-events:none;opacity:0;display:flex;'
   + 'align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#f2c230;font-weight:bold;'
   + 'font-size:18px;text-align:center;padding:12px;';
 

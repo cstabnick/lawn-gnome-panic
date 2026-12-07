@@ -10,7 +10,7 @@ import { resprayQuote } from './glazePanelRepair';
 import { glazePurchase, quipFor, quipToast } from '../shops/quips';
 import { staffOf } from '../shops/staff';
 import { GLAZE_THEME, glazeSheetCss } from './glazeShopTheme';
-import type { Hud, Sfx, Vehicle, VehicleKind } from '../types';
+import type { HudToast, Sfx, Vehicle, VehicleKind } from '../types';
 
 export interface GlazeShopDeps {
   /** Dress a vehicle in a loadout live (vehicles.ts setVehicleLook). */
@@ -60,7 +60,7 @@ function injectStyle(): void {
   injectStyleTag(CLIENT_STYLE_ID, CLIENT_CSS);
 }
 
-export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps): GlazeShop {
+export function createGlazeShop(ui: HTMLElement, hud: HudToast, deps: GlazeShopDeps): GlazeShop {
   injectStyle();
 
   const root = document.createElement('div');

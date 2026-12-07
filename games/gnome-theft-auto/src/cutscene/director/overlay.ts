@@ -1,3 +1,4 @@
+import { Z } from '../../ui/layers';
 // The director's DOM overlay: letterbox bars, title pill, caption, Skip, the time-passes pill, the fade and the character
 // intro card. Moved verbatim from director.ts (epic 9); the intro flag became a field of the overlay.
 import type { CharacterIntro } from '../castIntros';
@@ -19,7 +20,7 @@ export interface SceneOverlay {
 /** Builds the overlay under the shared `#ui` element (never restyles `#ui` itself). */
 export function createOverlay(ui: HTMLElement): SceneOverlay {
   const overlay = document.createElement('div');
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:60;display:none;pointer-events:auto;font-family:system-ui,sans-serif;';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:' + Z.cutscene + ';display:none;pointer-events:auto;font-family:system-ui,sans-serif;';
   const bar = (top: boolean): HTMLDivElement => {
     const b = document.createElement('div');
     b.style.cssText = `position:absolute;left:0;right:0;${top ? 'top' : 'bottom'}:0;height:11vh;background:#000;`;

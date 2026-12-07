@@ -1,3 +1,4 @@
+import { Z } from '../ui/layers';
 // Quest cutscenes. Silent wanted-poster contracts (Don Compost) are staged here. Scripted scenes and story dialogue
 // (converted by legacy.ts) play on the director (cutscene/director.ts), so every one types out at the player's text speed.
 import * as THREE from 'three';
@@ -92,7 +93,7 @@ export function createCutscene(scene: THREE.Scene, ui: HTMLElement, hooks: Direc
 
   // ---- Overlay: letterbox bars, fade, icon bubble, skip button (contracts only) ------------------------------------
   const overlay = document.createElement('div');
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:60;display:none;pointer-events:auto;font-family:system-ui,sans-serif;';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:' + Z.cutscene + ';display:none;pointer-events:auto;font-family:system-ui,sans-serif;';
   const bar = (top: boolean): HTMLDivElement => {
     const b = document.createElement('div');
     b.style.cssText = `position:absolute;left:0;right:0;${top ? 'top' : 'bottom'}:0;height:11vh;background:#000;`;

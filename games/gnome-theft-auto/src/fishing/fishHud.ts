@@ -6,6 +6,7 @@ import { clamp01 } from '../core/math';
 import { prefabIconElement } from '@lawn/prefabs';
 import { setActivityOn, setTouchActivity } from '../engine/activityMode';
 import { registerAction } from '../ui/actions';
+import { Z } from '../ui/layers';
 import { dockButton } from '../ui/dock';
 import { fillHint } from '../ui/glyphs';
 import type { FishInput } from './fishInput';
@@ -94,7 +95,7 @@ export function createFishHud(ui: HTMLElement, input: FishInput, onJournal: () =
   const baitBottom = touch ? 216 : 300;
   const stopRight = touch ? 50 : 24;
   const box = makeDiv(
-    'position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:40;' + FONT,
+    'position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:' + Z.bigMap + ';' + FONT,
   );
   box.id = 'gta-fish-hud';
 

@@ -4,7 +4,7 @@
 import { play2d } from '../sound';
 import type { Economy } from '../save/economy';
 import { repairVehicle } from '../vehicle/vehicles';
-import type { Hud, Sfx, Vehicle } from '../types';
+import type { HudToast, Sfx, Vehicle } from '../types';
 import type { OutskirtsStore } from './save';
 import { SHOP_ITEMS, SHOP_REASON, shownPrice, type ShopItem } from './shopItems';
 import { createShopSheet, type SheetRow } from './shopUi';
@@ -13,7 +13,7 @@ import { activePerks, priceScaleFor } from '../save/perks';
 
 export interface ShopsDeps {
   ui: HTMLElement;
-  hud: Hud;
+  hud: HudToast;
   economy: Economy;
   store: OutskirtsStore;
   /** The game's vehicle list (the workshop repairs the nearest one on its forecourt). */

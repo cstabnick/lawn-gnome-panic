@@ -33,3 +33,13 @@ export const POLITICS = {
   trustedStanding: 60, councilStanding: 150, councilOfficerDays: 1,
   reckoningApproval: 35, reckoningDays: 1, approvalEveryTicks: 60,
 } as const;
+
+/** 3D near view (E4). Scene space = window-local metres: X = local tile x * 2, Z = local tile y * 2, Y up. */
+export const WORLD3D = {
+  /** Kernel elevation 0..255 maps to 0..elevationM metres. */
+  elevationM: 70,
+  /** Clock hour at kernel tick 0 in play (dawn light, not midnight). */
+  startHour: 7,
+  /** Draw distance of terrain, buildings and nature around the camera, metres. */
+  viewM: 600,
+} as const;

@@ -1,6 +1,7 @@
 // The one modal card every Club Gnome panel uses (shops, the cashier, the guide, the furniture window). One panel at a
 // time: opening another closes the first. Phone-first: fits a 360 px wide screen with safe-area insets, 44 px buttons,
-// Escape or the ✕ or a tap on the backdrop closes it.
+// Escape or the close button or a tap on the backdrop closes it.
+import { setIconLabel } from '@lawn/ui';
 import type { NpcDef } from './config';
 
 /** What a panel module gets from main.ts. */
@@ -103,8 +104,7 @@ export function openPanel(ui: HTMLElement, opts: PanelOptions): Panel {
   const x = document.createElement('button');
   x.type = 'button';
   x.className = 'cgp-x';
-  x.textContent = '✕';
-  x.setAttribute('aria-label', 'Close');
+  setIconLabel(x, 'close', 'Close', { hideLabel: true });
   head.append(titles, x);
   const body = document.createElement('div');
   body.className = 'cgp-body';

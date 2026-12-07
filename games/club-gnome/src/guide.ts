@@ -1,5 +1,6 @@
 // Chicory Waymark, the guide by the fountain: three short answers for new players. Until the player has opened the guide
-// once, Chicory calls out now and then and a ❓ Help button on the HUD pulses; both stop after that.
+// once, Chicory calls out now and then and the Help button on the HUD is highlighted; both stop after that.
+import { setIconLabel } from '@lawn/ui';
 import { STORAGE } from './config';
 import { openPanel, closePanel, type PanelCtx } from './panel';
 
@@ -9,28 +10,26 @@ const CALL_OUTS = ['New here? Tap me!', 'Psst! I know where everything is.', "Qu
 
 const GUIDE_CSS = `
 .cg-guide-help{min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:999px;background:rgba(20,20,28,0.78);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;}
-.cg-guide-help.pulse{animation:cg-guide-pulse 2s ease-in-out infinite;}
-@keyframes cg-guide-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,214,90,0.0);}50%{box-shadow:0 0 0 6px rgba(255,214,90,0.7);}}
+.cg-guide-help.pulse{box-shadow:0 0 0 3px #ffcc33;}
 .cg-guide-q{display:block;width:100%;text-align:left;justify-content:flex-start;margin:0 0 8px;min-height:52px;}
 .cg-guide-q[aria-pressed="true"]{background:#2f7d4a;color:#fff;border-color:#2f7d4a;}
 .cg-guide-answer{margin:4px 0 12px;padding:12px 14px;border-radius:12px;background:#fffdf5;border:2px solid #7a5a36;font-size:15px;line-height:1.4;min-height:1.4em;}
 .cg-guide-answer:empty{display:none;}
-@media (prefers-reduced-motion: reduce){.cg-guide-help.pulse{animation:none;}}
 `;
 
 const QUESTIONS: { label: string; answer: string }[] = [
   {
-    label: '🗺️ Where am I?',
+    label: 'Where am I?',
     answer:
       "This is Club Gnome, the town square every player shares. Walk around, say hi, and step through any door to play what's inside.",
   },
   {
-    label: '🎮 How do I play games?',
+    label: 'How do I play games?',
     answer:
       'Walk up to a door, cabinet or table and tap the yellow button. In a hurry? Press Shift+Tab, or tap the Arcade tab at the top, to pick any game.',
   },
   {
-    label: '🌰 What are acorns?',
+    label: 'What are acorns?',
     answer:
       'Acorns are your money, kept in your Oakcount (top left). Pick them up under the trees, then spend them on Acorn Row or trade them for Gnomecino chips.',
   },
@@ -126,7 +125,7 @@ export function initGuide(ctx: PanelCtx, addTopControl: (el: HTMLElement) => voi
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'cg-guide-help';
-  btn.textContent = '❓ Help';
+  setIconLabel(btn, 'help', 'Help');
   btn.setAttribute('aria-label', 'Help: talk to Chicory, the guide');
   btn.addEventListener('click', () => openGuide(ctx));
   helpButton = btn;

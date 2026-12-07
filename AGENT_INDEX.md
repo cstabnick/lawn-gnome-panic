@@ -116,6 +116,7 @@ Online game IDs are the keys of `GAMES` in `packages/mp/src/protocol.ts`; a new 
 | `volume` | Shared volume store + UI | `src/index.ts` |
 | `profiler` | Opt-in hitch profiler, off by default: `?profile[=ms][,upload][,keep]`; `timed` / `section` / `beginFrame` / `endFrame` / `measure`, long tasks, `__lawnProfile.summary()`; render stats (`setRenderStats`, `createGpuTimer`), 5 s frame-health `sample` reports, `setLive` / `liveStats` for overlays; nested timing (`render/shadow`, `render/self`), `wrapTimed`, `reportJson`, `setGpuName`; `upload` sends anonymous reports to the platform's `ProfileService` (viewer: `games/admin-profiler`, Frame health chart). Used by Gnomomia and Gnome Theft Auto | `README.md` |
 | `depth` | Against z-fighting: `flatLayer(material, LAYER.road)` draw layers (polygon offset) for anything flat on the ground, and `auditCoplanar(scene)`, which finds coplanar overlaps (`npm run zfight` runs it on a live game). Used by Gnome Theft Auto, Gnomomia | `README.md`, `docs/rendering.md` |
+| `ui` | `@lawn/ui`: the shared self-drawn icon set (one 2 px stroke, currentColor) and `setIconLabel` / `icon` / `iconSvg`, so UI chrome uses icons instead of emoji ([docs/ui-standards.md](docs/ui-standards.md)). Used by club-gnome and gnome-blackjack | `README.md` |
 
 ## Docs
 
@@ -126,6 +127,7 @@ Online game IDs are the keys of `GAMES` in `packages/mp/src/protocol.ts`; a new 
 | `docs/cosmetics.md` | Inventory of every achievement cosmetic (gear and emotes), the one-achievement-per-item rule, RARE items, creator guidance |
 | `docs/demos.md` | Writing `demos/*.json`, recording, embedding in a PR |
 | `docs/rendering.md` | Laying anything flat on the ground or on another surface in a three.js game, or boxes that touch: z-fighting, draw layers, `npm run zfight` |
+| `docs/ui-standards.md` | Any DOM UI (HUD, panel, menu, button, label, status line): the motivated-move rule, chrome vs world, no emoji or uppercase eyebrows in chrome, badges only for non-default states, `@lawn/ui` icons, checklist |
 | `docs/hosting.md` | Site + matchmaking server deploys (whale-net cluster at gnome.whalenet.app) |
 | `docs/roadmaps/<plan>.md` + `<plan>/` | Plans from the decompose skill; subfolder holds per-issue files |
 | `docs/roadmaps/dayg-overhaul.md` | DayG 7-epic overhaul roadmap: core fixes & trainer, UI/inventory overhaul, persistent worlds & loot respawn, settlements/radios/lore, branching survivor stories/journal/cooking/collectibles, camp hiring & turrets, vehicles & modular Franken-Build modding |

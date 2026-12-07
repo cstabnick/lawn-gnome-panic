@@ -2,6 +2,7 @@
 // two-tap buying, and a repair pass that re-unlocks the achievement of anything already owned.
 import { prefabIconElement } from '@lawn/prefabs';
 import { buyItem, getAcorns, getChips, onOakcountChange, owns } from '@lawn/oakcount';
+import { setIconLabel, type IconName } from '@lawn/ui';
 import { onShopBuy } from '../achievements';
 import type { NpcDef } from '../config';
 import type { Panel, PanelCtx } from '../panel';
@@ -29,12 +30,12 @@ const CSS = `
 .cgs-emoji{font-size:40px;line-height:56px;text-align:center;}
 .cgs-info{flex:1;min-width:0;}
 .cgs-name{font-weight:700;font-size:15px;line-height:1.25;}
-.cgs-slot{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#7a5a36;}
+.cgs-slot{font-size:12px;color:#7a5a36;}
 .cgs-blurb{margin:2px 0 4px;font-size:13px;line-height:1.3;color:#5a4632;}
 .cgs-price{font-size:14px;font-weight:600;}
 .cgs-buy{flex:none;white-space:nowrap;}
 .cgs-placard{border:2px dashed #7a5a36;background:transparent;}
-.cgs-ribbon{position:absolute;top:6px;right:6px;padding:2px 6px;border-radius:6px;background:#7a5a36;color:#fff;font-size:10px;font-weight:700;letter-spacing:.05em;}
+.cgs-ribbon{position:absolute;top:6px;right:6px;padding:2px 6px;border-radius:6px;background:#7a5a36;color:#fff;font-size:10px;font-weight:700;}
 .cgs-soon-head{margin:16px 0 8px;font-size:16px;}
 `;
 
@@ -72,7 +73,7 @@ function fmt(n: number): string {
  */
 export function renderShop(ctx: PanelCtx, panel: Panel, opts: ShopOptions): () => void {
   injectStyle();
-  const sym = opts.currency === 'acorns' ? '🌰' : '🪙';
+  const currencyIcon: IconName = opts.currency === 'acorns' ? 'acorn' : 'chip';
   const balance = (): number => (opts.currency === 'acorns' ? getAcorns() : getChips());
 
   const root = document.createElement('div');
@@ -128,17 +129,19 @@ export function renderShop(ctx: PanelCtx, panel: Panel, opts: ShopOptions): () =
     const icon = makeEl('div', 'cgs-icon');
     icon.appendChild(prefabIconElement(item.prefabId, '🎁', 56));
     const info = makeEl('div', 'cgs-info');
+    const price = makeEl('div', 'cgs-price');
+    setIconLabel(price, currencyIcon, fmt(item.price), { size: 14 });
     info.append(
       makeEl('div', 'cgs-name', item.name),
       makeEl('div', 'cgs-slot', slotWord(item.slot)),
       makeEl('div', 'cgs-blurb', item.blurb),
-      makeEl('div', 'cgs-price', `${sym} ${fmt(item.price)}`),
+      price,
     );
     const btn = document.createElement('button');
     btn.className = 'cgp-btn cgs-buy';
     btn.type = 'button';
     if (owns(item.id)) {
-      btn.textContent = 'Owned ✓';
+      setIconLabel(btn, 'check', 'Owned', { size: 16 });
       btn.disabled = true;
     } else if (bal < item.price) {
       btn.textContent = `Need ${fmt(item.price - bal)} more`;
@@ -156,7 +159,7 @@ export function renderShop(ctx: PanelCtx, panel: Panel, opts: ShopOptions): () =
   const render = (): void => {
     if (closed) return;
     const bal = balance();
-    balLine.textContent = `${sym} ${fmt(bal)}`;
+    setIconLabel(balLine, currencyIcon, fmt(bal), { size: 18 });
     grid.replaceChildren(...opts.items.map((item) => card(item, bal)));
   };
 

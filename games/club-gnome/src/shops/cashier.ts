@@ -1,5 +1,6 @@
 // The Gnomecino Cashier (Clary Tillbox): trade acorns for chips, one way. Chips never turn back into acorns.
 import { OAK, buyChips, claimFreeChips, freeChipsAvailable, getAcorns, getChips, onOakcountChange } from '@lawn/oakcount';
+import { setIconLabel } from '@lawn/ui';
 import { openPanel, type PanelCtx } from '../panel';
 
 const NPC_ID = 'clary-tillbox';
@@ -68,17 +69,17 @@ export function openCashier(ctx: PanelCtx): void {
     if (armed === t) return 'Tap again to trade';
     const a = t.acorns();
     const chips = fmt(a * OAK.chipsPerAcorn);
-    return t.label === 'All' ? `All my acorns → ${chips} 🪙` : `${t.label} 🌰 → ${chips} 🪙`;
+    return t.label === 'All' ? `All my acorns → ${chips} chips` : `${t.label} acorns → ${chips} chips`;
   };
 
   const render = (): void => {
     const acorns = getAcorns();
-    acornsLine.textContent = `🌰 ${fmt(acorns)} acorns`;
-    chipsLine.textContent = `🪙 ${fmt(getChips())} chips`;
+    setIconLabel(acornsLine, 'acorn', `${fmt(acorns)} acorns`, { size: 18 });
+    setIconLabel(chipsLine, 'chip', `${fmt(getChips())} chips`, { size: 18 });
     empty.style.display = acorns === 0 ? '' : 'none';
     const free = freeChipsAvailable();
     freeBtn.disabled = free <= 0;
-    freeBtn.textContent = free > 0 ? `Free chips: +${fmt(free)} 🪙` : `Free chips only top you up to ${OAK.freeChipsCap} 🪙`;
+    freeBtn.textContent = free > 0 ? `Free chips +${fmt(free)}` : `Free chips stop at ${OAK.freeChipsCap}`;
     for (const t of trades) {
       const b = t.btn;
       if (!b) continue;

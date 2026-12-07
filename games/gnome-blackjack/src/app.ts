@@ -497,7 +497,7 @@ function step(render: boolean): void {
 
   hud.update({ st, mySeat, net: net.status, headScreen, hidden: activity === 'slots', acorns: getAcorns(), cashierChips: CASHIER_CHIPS, freeChips: freeChipsAvailable() });
   slotsHud.update(activity === 'slots', curSlot, getChips(), {
-    label: `\u{1F330} ${CASHIER_ACORNS} → \u{1FA99} ${CASHIER_CHIPS}`,
+    label: `${CASHIER_ACORNS} acorns → ${CASHIER_CHIPS} chips`,
     can: getAcorns() >= CASHIER_ACORNS,
     free: freeChipsAvailable(),
   });

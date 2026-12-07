@@ -10,7 +10,7 @@ function snap(over: Partial<AgentSnap> & { uid: number }): AgentSnap {
   return { kind: 1, sub: 0, folk: 0, x: 0, y: 0, vx: 0, vy: 0, hp: 100, state: 0, infection: 0, faction: -1, ctrl: 0, ...over };
 }
 
-/** Camera at the origin looking down -z; scene metres = tiles * 2, so a snap at x tiles is 2x metres away. */
+/** Camera at the origin looking down -z. Snap x/y are already scene metres (play/snaps.ts), so no conversion. */
 function camAt(x = 0, z = 0): THREE.PerspectiveCamera {
   const cam = new THREE.PerspectiveCamera();
   cam.position.set(x, 0, z);
@@ -41,11 +41,22 @@ describe('createAgentsView', () => {
     view.dispose();
   });
 
+  it('places an agent at its snap position in scene metres (no double scaling)', () => {
+    const scene = new THREE.Scene();
+    const view = createAgentsView(scene, flat);
+    view.update([snap({ uid: 5, kind: 1, x: 12, y: -8 })], 0.016, camAt());
+    const o = scene.children.find((c) => c.userData.agentUid === 5);
+    expect(o).toBeDefined();
+    expect(o!.position.x).toBeCloseTo(12, 5);
+    expect(o!.position.z).toBeCloseTo(-8, 5);
+    view.dispose();
+  });
+
   it('switches tiers by camera distance with hysteresis', () => {
     const scene = new THREE.Scene();
     const view = createAgentsView(scene, flat);
-    // Agent at x = 35 tiles = 70 m from the origin.
-    const s = [snap({ uid: 9, kind: 1, x: 35, y: 0 })];
+    // Agent at x = 70 scene metres from the origin.
+    const s = [snap({ uid: 9, kind: 1, x: 70, y: 0 })];
     view.update(s, 0.016, camAt(0, 0));
     expect(tierOf(scene, 9)).toBe('lod');
     view.update(s, 0.016, camAt(70 - 58, 0)); // 58 m: inside the hysteresis band, stays lod

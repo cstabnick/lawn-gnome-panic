@@ -8,7 +8,6 @@ import { FOLK_GOBLIN } from '../game/types';
 import { KIND_ANIMAL, KIND_HUMAN, KIND_ZOMBIE } from '../world/stream/types';
 import { disposeAgentGnome, goblinLook, hatlessLook, makeAgentGnome, npcLook, GNOME_HEIGHT } from './agentLooks';
 
-const TILE_M = 2;
 export const FULL_RADIUS_M = 60;
 const TIER_HYSTERESIS_M = 10;
 export const LOD_RADIUS_M = 400;
@@ -248,7 +247,8 @@ export function createAgentsView(scene: THREE.Scene, heightAt: (x: number, z: nu
       for (const s of snaps) {
         if (isDead(s)) continue;
         seenNow.add(s.uid);
-        const X = s.x * TILE_M, Z = s.y * TILE_M;
+        // Snaps are already scene-local metres and m/s (see play/snaps.ts, net/codec.ts worldToSnap): no TILE_M here.
+        const X = s.x, Z = s.y;
         let r = recs.get(s.uid);
         if (!r) {
           r = {
@@ -260,7 +260,7 @@ export function createAgentsView(scene: THREE.Scene, heightAt: (x: number, z: nu
         }
         r.kind = s.kind; r.sub = s.sub; r.folk = s.folk; r.infection = s.infection;
         r.tx = X; r.tz = Z;
-        r.vx = s.vx * TILE_M; r.vz = s.vy * TILE_M;
+        r.vx = s.vx; r.vz = s.vy;
         r.speed = Math.hypot(r.vx, r.vz);
         if (r.speed > MOVE_EPS) r.yaw = Math.atan2(r.vx, r.vz);
         r.stage = stageFor(s.kind, s.infection);

@@ -1719,3 +1719,10 @@ Mabel sends newcomers to them.
 **Ruling:** GnomeZ 3 is set in the apocrypha setting, in **the Fencelands**: a country of Tall One gardens the Tall Ones sealed with **the Long Fence** after the grey moss got out of Mossgrave (**the Long Greying**). The moss and the Hatless are the same as DayG's. Its people are gnomes and **goblins** (cast concrete, no hats, distrusted). Its key places (the Glasshouse, the Shed, the Water Butt, the Kiln, the Mast, the Fence Gate, the Grey Garden) exist in every world wherever the map puts them. Out of the world, DayG was the first zombie game, Dead Grid the second, and GnomeZ 3 the third; in the world, nobody knows why it is called 3, and the game never says. Dead Grid stays unplaced and has no gnomes.
 **Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-06.
 **Why:** the user asked for a new zombie game forked from Dead Grid and DayG with a lore-backed outbreak, a fenced world, a goblin faction and key sites; this fixes the frame before the game folder exists (docs/design/gnomez-3/README.md).
+
+## R-293
+
+**Question:** What is in the Grey Garden in GnomeZ 3, and what does it do against the moss?
+**Ruling:** The Grey Garden is a wild bed of the Tall Ones' citronella, which gnomes call **sourgrass**. The grey moss rings it but never grows into it, and the Hatless avoid it: burnt, carried or planted, sourgrass turns them aside. Boiled down, it makes **the Sourdraught**, a vile serum that holds the moss still in a gnome for a while; it delays turning, it never cures, and it leaves the drinker weak. Citronella grows big only there, so the Grey Garden is the most fought-over place in the Fencelands. What the Grey Garden really is stays a loose thread. Goblins are not playable in GnomeZ 3 for now, and nothing carries from one life to the next.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-06.
+**Why:** the user set the Grey Garden's content (citronella that repels zombies, a disgusting serum that delays zombification) and the first-version rules for goblins and lives (docs/design/gnomez-3/README.md).

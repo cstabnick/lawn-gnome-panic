@@ -154,7 +154,7 @@ per-faction industry counters, so:
 | **The Kiln** | a Tall pottery kiln | firing new gnomes: births up, a respawn point for the faction |
 | **The Mast** | a Tall radio aerial | the faction's map is revealed; broadcasts; calls rallies |
 | **The Fence Gate** | the one gate in the Long Fence, chained | rumours from Beyond the Fence; traders from outside |
-| **The Grey Garden** | where the moss is thickest | the endgame mystery; no faction can hold it for long |
+| **The Grey Garden** | a Tall bed of citronella gone wild, grey with moss round its edge | **citronella**: the one thing the Hatless avoid, and the base of the serum (see [Citronella and the serum](#citronella-and-the-serum)) |
 
 ### The crude world map
 
@@ -222,11 +222,63 @@ Mixed-folk Prisoner's Dilemma encounters start at low trust. Relations climb thr
 (no raids), **neutrality** (trade, no war), and rarely **friendship** (shared defence, mixed republics only at this
 level). A player can broker steps up the ladder: gifts, escorts, keeping a truce when betrayal would pay.
 
+Goblins are NPCs only for now (not playable, not available to take over).
+
 ### Factions and players
 
 Kernel factions (up to 32 per window, republics up to 8) found, grow, claim land, war and fall exactly as in Dead Grid.
-A player is an agent, so a player can join a faction, found one, lead one (if the sim's rules let a gnome rise), or
-betray one. Player-led factions are kernel factions with a player making the leader's choices.
+A player is an agent, so a player can join a faction, found one, lead one, or betray one. Player-led factions are
+kernel factions with a player setting their policies and orders. See [Leading a society](#leading-a-society).
+
+## Leading a society
+
+Starting and growing a faction should not be hard: spend resources and recruit the right people, and you are on your
+way. The challenge is keeping it alive, not getting permission to start. It is a little RimWorld, not all of it: you
+set how the society grows and step in for the objectives you care about; the sim runs the rest.
+
+### Founding
+
+- **Found** at a spot you choose with a founding cost (mats, food, water) and at least a few recruits. No level or
+  reputation gate. The kernel's founding rules apply to NPCs; a player pays instead.
+- **Recruit** any NPC whose trust you have earned (cooperated in encounters, traded, helped). An offer (food, gear,
+  safety, a role) moves trust; their archetype and personality decide what they value. Goblins can be recruited only
+  once your faction has a truce with theirs.
+- You can **take over** a faction's leader as a spawn, and start with their society.
+
+### Growing it your way: policies
+
+Policies are knobs on the decisions the kernel already makes for every faction. Each has an **Auto** setting (the
+kernel's own logic, as in Dead Grid), so a society left alone keeps running.
+
+| Policy | Choices | Kernel hook |
+|---|---|---|
+| Size | population cap; recruit / pause / closed | founding and recruit checks |
+| Who | recruit filters: archetypes (scavenger, builder, guard, trader), skills (handler, chemist, engineer), folk | the recruit check |
+| Recruiting | you only / delegate to an officer / open (anyone with trust may join) | an officer agent runs recruit encounters |
+| Work | priorities: scavenge, farm, guard, build, research, haul, trade | archetype and state weights |
+| Rationing | normal / lean / feast; Sourdraught: hoard / ration / sell | faction stock rules |
+| Stance | ethos (cooperative, fortified, raider), war stance (never / defend / opportunist), diplomacy per faction | `FAC_ETHOS`, war-target choice, relations |
+| Expansion | grow claims / hold / pull back; target site | territory pressure, war target |
+| Build | queue: walls, farms, works, clinics, towers, roads | the industry and road steps |
+
+### Micromanaging an objective
+
+When you want something specific, give orders, and the sim carries them out with its own agents:
+
+- **Squads**: pick members (or "best N guards") and give an order: take a site, escort a caravan, clear a horde,
+  scout a rumour, guard a place, raid a rival. Squad members follow orders until done or broken, then return to policy.
+- **Officers**: name a gnome to run recruiting, a base, trade or a squad. Officers follow your policies when you're
+  away.
+- **Direct**: walk with a squad and lead it in person (the near tier runs them around you).
+
+Everything ordered is visible on the faction board (a notebook in the world, the full UI on desktop and phone). A
+society with no orders and every policy on Auto behaves like any kernel faction, so leaving it is always safe.
+
+### What it needs in the kernel
+
+A per-faction policy table (a few bytes per faction: caps, filters, priorities, stances), an order table (squads:
+members by uid, goal, target), and an officer slot per role. Dead Grid's faction steps read the policy where they make
+a choice today; Auto is the current behaviour, so Dead Grid's balance stays the default.
 
 ## Hatless and horror
 
@@ -240,6 +292,22 @@ betray one. Player-led factions are kernel factions with a player making the lea
   lanterns and fires make light and noise; radios carry atmosphere and site rumours.
 - The near tier renders the Hatless with DayG's approach (the gnome model, hatless and mossed, no separate model).
 
+### Citronella and the serum
+
+The Grey Garden grows **citronella** (gnomes call it **sourgrass**). Nobody knows what the Grey Garden really is, or
+why the moss rings it but never takes it. What everyone knows is what the citronella does:
+
+| Use | Effect | In the sim |
+|---|---|---|
+| **Sourgrass bundle / torch** (carried, lit) | Hatless will not come within a few metres; they turn aside | a repel field: the kernel subtracts it from the scent the Hatless steer by, around the carrier |
+| **Sourgrass candle / brazier** (placed) | a base or a camp edge Hatless walk round | a stamped repel field on tiles; burns down and needs restocking |
+| **The Sourdraught** (the serum) | **delays** turning: the moss stops spreading for a while. It does not cure, it buys time. It is disgusting: drinking it costs hunger and thirst, and a gnome on it can't sprint for a while | infection counter frozen for N hours; repeat doses work less well |
+
+The Grey Garden is the source, so it is the most fought-over site: everyone wants a supply line from it. The Hatless
+don't go in, so its danger is other gnomes and goblins, not the moss. A faction that holds it can make the Sourdraught
+and sell or ration it, which makes it a lever in diplomacy. Citronella grows only there (wild clumps elsewhere are rare
+and small), so supply is the limit, not the recipe.
+
 ## Playing a life
 
 ### Spawning
@@ -247,7 +315,7 @@ betray one. Player-led factions are kernel factions with a player making the lea
 | Way in | What |
 |---|---|
 | **Fresh gnome** | a new gnome at a random spawn, with little. Spawn difficulty can be picked: coast, inland, inside a horde region |
-| **Take over** | pick any living NPC gnome (or goblin, later) and become them: their inventory, group, home base, reputation, infection, everything. A bad character in a bad place is a challenge mode for free |
+| **Take over** | pick any living NPC gnome (not goblins, for now) and become them: their inventory, group, home base, reputation, infection, everything. A bad character in a bad place is a challenge mode for free |
 | **Kiln** | if your faction holds a Kiln, a freshly fired gnome at the Kiln |
 
 ### Dying
@@ -257,9 +325,13 @@ screen, or to Watch mode, and can skip ahead before taking over someone else.
 
 ### Between lives
 
-Each player keeps a **chronicle**: every life, how long it lasted, what it did (factions joined, sites taken, gnomes
-saved or betrayed). Persistent rewards come through achievements (cosmetics on the player's gnome, in every game).
-Carrying more between lives (a legacy, a returning gnome) is a later decision.
+**Nothing carries over** from one life to the next: no items, skills or stats. What stays is outside the life:
+the **chronicle** (every life, how long it lasted, what it did: factions joined, sites taken, gnomes saved or
+betrayed), the world itself (your faction, your base, your Hatless), and achievements (cosmetics on the player's gnome,
+in every game).
+
+Later idea, not planned yet: a **sacrifice** mechanic, where a gnome gives something up at the end (a life spent at the
+Kiln, an item left at the Grey Garden) to pass a little forward to the next life.
 
 ### Winning
 
@@ -308,9 +380,17 @@ streaming keeps up; expect a short hitch on each chunk eviction until admit work
 - **Clients rebuild the world from the seed** (generation is deterministic) and get deltas and nearby agent snapshots
   from the host, at a few Hz per player, interpolated (`@lawn/mp` `Interp`).
 - **Each player's movement and driving are client-authoritative** (GTA's pattern); the host validates hits loosely.
-- **The window.** All players share the one kernel window in the first version: it follows the players, and a player
-  who goes past the edge feels the Long-Fence fog of "too far from the others" (a soft leash, about 2 km). A later
-  version runs one kernel window per cluster of players on the host (each about 100 MB), for groups that split up.
+- **Split windows, by default.** Players go wherever they like. The host runs one kernel window per cluster of
+  players, each in its own worker (so on its own core), all ticking together at 1 Hz:
+  - Players within about 1.5 km of each other share a window. A player who walks away splits off into a new window;
+    two windows whose areas would overlap merge into one (with hysteresis so a player on the edge doesn't churn).
+  - There is **one chunk store** on the host, the single truth. A chunk lives in at most one window at a time; split
+    and merge use the streamer's existing evict and admit. The world-tier sweep runs once for the whole world.
+  - Each window is a full kernel, 1,536 WASM pages (96 MB). Default cap: **4 windows** (about 400 MB on the host).
+    Past the cap, the smallest clusters get a light window: the near tier around the player over world-tier summaries
+    (fewer agents, no full tile sim) until a slot frees up. A later small-window kernel build (1024², about a quarter
+    of the memory) can raise the cap.
+  - Time warp needs every player to agree (Watch mode or asleep), wherever they are.
 - **Persistence.** Worlds are saved by the host locally and in the cloud (DayG's owned-world pattern). Friends join a
   running world. A player who logs off leaves the world (their gnome is not lootable while away).
 
@@ -344,6 +424,8 @@ Recorded in `docs/lore/` (apocrypha setting):
 - `the-fencelands` (place): the country inside the Long Fence.
 - `the-long-greying` (event): the moss got out of Mossgrave into the Verge; the Tall Ones fenced off a whole country.
 - `garden-goblins` (faction): the goblins, cast not fired, distrusted because they wear no hats.
+- `the-grey-garden` (place): the citronella bed, sourgrass and the Sourdraught.
+- Ruling R-293: citronella repels the Hatless; the Sourdraught delays turning, never cures.
 - Ruling R-292: what GnomeZ 3 is in the lore, the order of the three games, and why it is called 3 (nobody knows).
 
 ## Phases (for the roadmap, not started)
@@ -357,14 +439,23 @@ Recorded in `docs/lore/` (apocrypha setting):
 | P4 Horror | the forked DayG audio (tension, wind bed, radios), night, fog, lanterns |
 | P5 Drive | `@lawn/vehicle` Casual, wrecks, repair, Black Dew, feel-parity test against GTA |
 | P6 Sites | the site-pack format, the first sites with scripts and bonuses, the crude map and rumours |
-| P7 Folk | goblins, relations ladder, player diplomacy |
-| P8 Online | host and clients, 8 players, soft leash, saves |
-| P9 Watch | Watch mode, time warp, catch-up, the chronicle |
+| P7 Folk | goblins (NPC), relations ladder, player diplomacy |
+| P8 Society | founding, recruiting, policies with Auto, officers, squads and orders, the faction board |
+| P9 Online | host and clients, 8–16 players, split and merged windows, light windows past the cap, saves |
+| P10 Watch | Watch mode, time warp, catch-up, the chronicle |
+
+## Decided
+
+- Goblins are NPCs only for now.
+- Nothing carries between lives (a sacrifice mechanic may come later).
+- The Grey Garden grows citronella: it repels the Hatless and makes the Sourdraught, which delays turning. What the
+  Grey Garden really is stays open.
+- Online play splits the world into windows per cluster of players by default.
+- Founding a faction costs resources and recruits, nothing more. Policies with Auto, plus orders for objectives.
 
 ## Open questions
 
-- Do goblins ever become playable, or only NPCs?
-- How much carries between lives beyond the chronicle and achievements?
-- What is in the Grey Garden?
-- How a player rises to lead an NPC faction (votes, deeds, force).
-- Per-cluster windows: how many on one host, and what happens to a player between windows.
+- How a player rises to lead an existing NPC faction (votes, deeds, force), besides founding one or taking over its
+  leader.
+- The sacrifice mechanic, if it comes.
+- How many windows a typical host can really run at 1 Hz (measure in P9).

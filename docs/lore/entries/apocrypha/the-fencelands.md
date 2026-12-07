@@ -8,7 +8,7 @@ era: now
 status: draft
 aliases: [Inside the Fence, the Fenced Country]
 sources: [docs/design/gnomez-3/README.md, docs/lore/rulings.md]
-related: [the-long-greying, garden-goblins, the-hatless, mossgrave]
+related: [the-long-greying, garden-goblins, the-hatless, mossgrave, the-grey-garden]
 ---
 
 A whole country of Tall One gardens, lanes, allotments and waste ground, sealed off by the Long Fence after the moss got

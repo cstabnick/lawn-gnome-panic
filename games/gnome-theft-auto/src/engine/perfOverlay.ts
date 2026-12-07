@@ -1,3 +1,4 @@
+import { Z } from '../ui/layers';
 // The ?perf overlay: frame rate, CPU and GPU time, render counts, the slowest systems. Mounted by perf.ts into the
 // shared #ui element as its own #gta-perf container. Tap its header to fold it down to the first line.
 //
@@ -27,6 +28,7 @@ function fpsColour(fps: number): string {
   return '#FF7A7A';
 }
 
+// local on purpose: takes a style object and applies it, not a class name and text.
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, style: Partial<CSSStyleDeclaration>): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   Object.assign(node.style, style);
@@ -47,7 +49,7 @@ export function mountPerfOverlay(
     position: 'fixed',
     top: 'calc(env(safe-area-inset-top, 0px) + 116px)',
     left: 'calc(env(safe-area-inset-left, 0px) + 8px)',
-    zIndex: '50',
+    zIndex: String(Z.panels),
     fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
     fontSize: '11px',
     lineHeight: '1.4',

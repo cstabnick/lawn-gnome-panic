@@ -6,7 +6,7 @@ import { play } from '../engine/audio';
 import { ownedLoadout, isCraftKind } from '../glaze/glazeStore';
 import { setVehicleLook, stepVehicle } from '../vehicle/vehicles';
 import type { Economy } from '../save/economy';
-import type { Hud, Vehicle, VehicleKind, World } from '../types';
+import type { HudToast, Vehicle, VehicleKind, World } from '../types';
 import { lastAirEvent } from './aircraft';
 import { createCraftShop, type CraftShop } from './craftShop';
 import { AIR_KINDS, spawnAirfieldCraft } from './spawns';
@@ -48,7 +48,7 @@ export function recordFlown(kind: VehicleKind, s: RuntimeStorage | null = storag
 export interface CraftRuntimeDeps {
   scene: THREE.Scene;
   ui: HTMLElement;
-  hud: Hud;
+  hud: HudToast;
   economy: Economy;
   world: World;
   vehicles: Vehicle[];

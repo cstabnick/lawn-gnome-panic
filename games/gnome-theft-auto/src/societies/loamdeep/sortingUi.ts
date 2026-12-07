@@ -2,7 +2,8 @@
 // one of Loamdeep's six halls; the player taps the matching pigeonhole before the clock runs out. Touch, mouse and keys
 // 1-6 all work; Escape or "Stop" quits. DOM only, built when opened: never touches `document` at import time.
 import { HALL_IDS, HALL_NAMES, SOCIETY_CAST, type HallId } from '../../societies/config';
-import { injectStyle } from '../../core/dom';
+import { el, injectStyle } from '../../core/dom';
+import { Z } from '../../ui/layers';
 
 export interface SortingResult { sorted: number; misses: number; seconds: number; quit: boolean }
 export interface SortingOpts {
@@ -52,7 +53,7 @@ export function checkSort(letter: HallId, hole: HallId): boolean {
 
 const STYLE_ID = 'gta-sorting-css';
 const CSS = `
-#gta-sorting{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 12px) calc(env(safe-area-inset-left,0px) + 12px);background:rgba(20,14,8,.6);font-family:system-ui,sans-serif;color:#3b2a1a;touch-action:manipulation;}
+#gta-sorting{position:fixed;inset:0;z-index:${Z.cutscene};display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 12px) calc(env(safe-area-inset-left,0px) + 12px);background:rgba(20,14,8,.6);font-family:system-ui,sans-serif;color:#3b2a1a;touch-action:manipulation;}
 #gta-sorting .sg-panel{width:min(520px,100%);max-height:100%;overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:14px;background:#f4ead2;border:2px solid #8a6a3c;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.45);}
 #gta-sorting .sg-title{font-weight:800;font-size:18px;}
 #gta-sorting .sg-meta{display:flex;justify-content:space-between;font-size:14px;font-weight:700;}
@@ -114,13 +115,6 @@ export function openSortingGame(ui: HTMLElement, opts: SortingOpts): void {
   const panel = document.createElement('div');
   panel.className = 'sg-panel';
   root.appendChild(panel);
-
-  const el = (tag: string, cls: string, text?: string): HTMLElement => {
-    const d = document.createElement(tag);
-    d.className = cls;
-    if (text !== undefined) d.textContent = text;
-    return d;
-  };
 
   panel.appendChild(el('div', 'sg-title', 'Post Sorting, Postern Hall'));
   const meta = el('div', 'sg-meta');

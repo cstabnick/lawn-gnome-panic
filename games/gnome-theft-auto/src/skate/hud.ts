@@ -7,6 +7,7 @@ import type { SkateInput } from './types';
 import { registerActivityPanel, setActivityOn, setTouchActivity } from '../engine/activityMode';
 import { currentGlyphSet, onInputSourceChange, type GlyphSet } from '../ui/inputSource';
 import { glyphText } from '../ui/glyphs';
+import { Z } from '../ui/layers';
 
 /** Touch buttons for the board. The pressed flags are edges: touch() clears them. */
 export interface SkateTouch { olliePressed: boolean; flipPressed: boolean; grabHeld: boolean }
@@ -71,7 +72,7 @@ function pct(v: number): string {
 export function createSkateHud(ui: HTMLElement): SkateHud {
   const touchState: SkateTouch = { olliePressed: false, flipPressed: false, grabHeld: false };
 
-  const box = div('position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:40;display:none;' + FONT);
+  const box = div('position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:' + Z.bigMap + ';display:none;' + FONT);
   box.id = 'skate-hud';
   box.addEventListener('pointerdown', stop);
   box.addEventListener('mousedown', stop);

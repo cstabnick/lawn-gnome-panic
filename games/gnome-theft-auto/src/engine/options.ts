@@ -1,4 +1,4 @@
-import { el } from '../core/dom';
+import { el, injectStyle } from '../core/dom';
 // Options: an app on the Gnomlet tablet (gnomlet/), also opened straight away by O or Start on a pad. Its content is the
 // Options registry (optionsRegistry.ts): every module registers its own rows or sections, and this file draws them in
 // order. The built-in sections registered here: Controls (touch layout, controls list, the Steam Controller slot),
@@ -117,12 +117,7 @@ export function createOptions(
   onPickMode: (t: Tune) => void,
   onPickTime?: (mode: TimeMode) => void,
 ): HTMLElement {
-  if (!document.getElementById('gta-options-style')) {
-    const style = el('style');
-    style.id = 'gta-options-style';
-    style.textContent = OPTIONS_CSS;
-    document.head.appendChild(style);
-  }
+  injectStyle('gta-options-style', OPTIONS_CSS);
   const root = el('div');
   root.id = 'gta-options';
   // Controls holds the Steam Controller button (it only shows when one is in use). Kept across rebuilds.

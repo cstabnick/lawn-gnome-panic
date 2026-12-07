@@ -6,7 +6,7 @@ import { getAchievement } from '@lawn/achievements';
 import { buyItem, earnAcorns, loadOakcount, spendAcorns, spendChips, winChips } from '@lawn/oakcount';
 import type { GtaNet } from '../net';
 import { getAudioOutput } from '../engine/audio';
-import type { Hud, Player } from '../types';
+import type { HudToast, Player } from '../types';
 
 /** The rope's door, on the building's west face. */
 export const GNOMECINO_DOOR = { x: 74.5, z: -30, range: 2.6 } as const;
@@ -27,7 +27,7 @@ export function insideFootprint(x: number, z: number): boolean {
 
 export interface GnomecinoDoorDeps {
   ui: HTMLElement;
-  hud: Hud;
+  hud: HudToast;
   player: Player;
   net: GtaNet;
   remotes: { blips(): { x: number; z: number; name: string; id: number }[] };

@@ -5,7 +5,7 @@
 // `quests/stages/story/s<NN>-<slug>.ts`.
 import type { CommsCall } from '../comms';
 import type { GiverDef, QuestDef } from '../types';
-import type { QuestPlan } from '../../questSim/types';
+import type { QuestPlan } from '../types';
 
 export interface StoryFile {
   /** In play order: p1, p2, ..., then the row's own id. */
@@ -13,7 +13,7 @@ export interface StoryFile {
   /** questId -> objective step -> the call that plays when that step starts (comms.ts rules: 16 words a line). */
   comms: Readonly<Record<string, Readonly<Record<number, CommsCall>>>>;
   /**
-   * Quest-sim plans (questSim/plans.ts rules), one per quest id above: { suite: 'story', expect: 'pass' }, or a known
+   * Quest-sim plans (the plan rules in plans.ts), one per quest id above: { suite: 'story', expect: 'pass' }, or a known
    * failure with its class and reason; a quest with a 'choice' objective needs variants: ['A', 'B'].
    */
   plans?: Readonly<Record<string, QuestPlan>>;

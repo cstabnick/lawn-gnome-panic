@@ -8,12 +8,12 @@ import { TESSIE, VEHICLES } from '../config';
 import { GIVERS } from '../quests/defs';
 import { tessieAtLastTubeNow } from '../quests/unlocks';
 import { createVehicle, removeVehicle } from '../vehicle/vehicles';
-import type { Blip, Hud, Player, Sfx, Vehicle, World } from '../types';
+import type { Blip, HudToast, Player, Sfx, Vehicle, World } from '../types';
 
 export interface TessieWorldDeps {
   scene: THREE.Scene;
   world: World;
-  hud: Hud;
+  hud: HudToast;
   /** The game's vehicle list: a surfaced Tessie is a 'tessie' boat vehicle pushed here (and spliced out when she dives). */
   vehicles: Vehicle[];
   play(sfx: Sfx): void;

@@ -1,6 +1,7 @@
 # Gnome Theft Auto: code review and refactor plan
 
-Status: **partly implemented** (branch `QMasterMoo/consolidate-prs-416-410`, which replaces PRs 416 and 410). The section
+Status: **partly implemented** (first pass: branch `QMasterMoo/consolidate-prs-416-410`, which replaces PRs 416 and
+410; second pass `QMasterMoo/gta-refactor-2`; third pass `QMasterMoo/gta-gamectx`). The section
 "Implementation status" below says what landed and what is left. Everything else in this file is the original plan,
 unchanged, and still the guide for the parts not done.
 
@@ -27,8 +28,8 @@ hit their 30 s timeout under load; each takes about 10 s alone and passes.
 | 3 Shared kit | **Mostly done.** `core/math.ts`, `core/dom.ts`, `core/flags.ts`, `save/store.ts` exist. Adoption: `clamp`, `lerp`, `mulberry32`, `el`, `injectStyle` and URL flags replaced in about 150 files where the body is identical (the rest carry a `// local on purpose:` comment saying how they differ). `defineStore` adopted in 33 modules; left alone: `trainer/mark.ts` (two keys in one write), `craft/craftRuntime.ts` and `vehicle/oddRides.ts` (in-memory fallback), the raw-string keys `gta-intro-seen-v1`, `gta-pl-queue-v1`. **Not done:** deriving `GTA_SAVE_KEYS` from the registry (3L): it stays an explicit list, and `saveKeysGuard.test.ts` checks every `defineStore` cloud key against it. Also not done: 3N config split, 3O types split, 3P achievement glue, flags adoption in `app.ts`/`main.ts`, the `lockup/ui.ts` and `lockup/runtime.ts` style blocks (their test mocks have no `getElementById`). |
 | 4 `app.ts` | **Started.** Wave A done for the small rules: `app/rules/{culvert,steamVent,fraud,nearMiss}.ts` and `app/inputHolds.ts` (the eleven repeated input literals as named masks). `app.ts` is 3,306 lines (was 3,380). **Not done:** `hitTest`, death, theft, trespass, heat talk, vehicle entry, first person, map blips, dev starts, debug API (each reads dozens of closure variables and wants `GameCtx` first), waves B, C and D. |
 | 5 `hud.ts` | **Foundation done (5A).** The module-level half moved verbatim into `hud/{hudCss,faces,markers,legendRows,minimapLogic,hudText,worldLayers,paintWorld}.ts`; `hud.ts` is 1,451 lines. **Not done:** 5B to 5F (the `createHud` closure). |
-| 6 World build | Not started. |
-| 7 Traffic, vehicles, police, NPCs | Not started. |
+| 6 World build | First pass: not started. Second and third pass: 6B, 6C, 6E to 6I done (see below). |
+| 7 Traffic, vehicles, police, NPCs | First pass: not started. Second and third pass: 7A to 7F done, 7G checked and dropped (see below). |
 | 8 Quests | **8A done:** `quests/objectiveFlags.ts` is an exhaustive per-kind table (needs-a-ride, shoot-out) that `ensureRide.ts` and `hoaPolicy.ts` derive from; `OBJECTIVES` in `quests.ts` is typed per kind with no `as unknown as Maker` casts (one `never` cast remains in `startObjective`, where the kind-to-runner correlation is asserted); `questSim/checks.ts` is an exhaustive switch. Not done: 8B to 8G. |
 | 9 Cutscenes | **9A, 9B, 9F done:** `cutscene/scenes/looks.ts` (`towards` in 40 files, `HOA_LOOK`, `PORCELAIN_GUARD_LOOK`), `story/combineProps.ts`, dead `direct.ts` helpers removed. Not done: 9C renames, 9D director split, 9E tables, 9G lazy scene chunks. |
 | 10 UI kit | Partly, through epic 3 (`injectStyle`, `el`). Not done: `z-index` to `Z`, `ui/panel.ts`, `activityMode`. |
@@ -42,8 +43,42 @@ hit their 30 s timeout under load; each takes about 10 s alone and passes.
 - 9E: `cutscene/cueTracks.ts`, `cutscene/scriptConsts.ts`. Not done: 9C, 9D, 9G.
 - 5B to 5F (`createHud` closure), epic 10 and 11A/B: not started.
 
-Order of the next work, by pay-back: `GameCtx` and the rest of epic 4 (waves B to D), then epic 5B to 5F and epic 7, then
-epic 6 (the layout golden must stay byte-identical), then the rest of epics 8 and 9.
+**Third pass (GameCtx PR, stacked on the second pass).** Behaviour-preserving; design in
+[gta-refactor/4-gamectx.md](gta-refactor/4-gamectx.md), worker issues in `docs/roadmaps/gta-refactor/`.
+- 4 wave B: `app/ctx.ts` (`GameCtx` typed from the real factories, `PlayState` for the eleven shared `let`s). Lifted:
+  `app/vehicleEntry.ts`, `app/rules/bullets.ts` (hitTest, blowUp), `app/rules/death.ts`, `app/firstPerson.ts`,
+  `app/mapBlips.ts`, `app/debugApi.ts` (static import, still installed only with `?debug`, at the same point).
+- 4 wave C (part): `app/module.ts` registry; the 'activities' and 'world-life' phases (38 updates) run as registered
+  modules in today's order (`app/modules/*`). `appWiring.test.ts` splices a `// wiring: <file>` line's calls in place;
+  the snapshot file is unchanged.
+- 4 wave D (part): `app/frame/{drive,weapons,radio}.ts`. `app.ts` 3,207 to 2,332 lines.
+- 5B to 5E: `createHud` split (`hud.ts` 1,450 to 395). 5F: 22 modules take `HudToast`.
+- 6C, 6E, 6F (`world.ts` 894 to 473), 6G to 6I (`biomes.ts` 1,464 to 239). The layout golden is byte-identical.
+- 7A to 7C (`traffic.ts` 1,263 to 276), 7E (`police.ts` 930 to 219), 7F (`npcs.ts` 860 to 476).
+- 8B, 8C (`quests.ts` 1,000 to 854; `quests/payout.ts` tested), 8F (`objectivesRace.ts` 570 to 220), 8G (`QuestPlan` in
+  `quests/types.ts`). 9C (m64/m70 files renamed by part; ids unchanged), 9D (`director.ts` 692 to 430).
+- 10: z-index literals equal to a `Z` layer read `Z`/`zOf` (other values unchanged), `injectStyle`/`el` where identical,
+  `activityMode`'s four never-set keys removed.
+
+**Not done, and why** (each needs a behaviour or ordering decision, not a move):
+- 4 wave C rest: the input-hold chain as `holdsInput` data, and blips, prompts and interact as module hooks (their order
+  is interleaved with explicit calls). 4 wave D rest: `app/install/*` needs the context before construction (a boot
+  context filled by installers); closures built early read subsystems built later (`canLock` reads `cutscene`,
+  fishing's `onCatch` reads `winter`), so each group first needs getters for its forward references. The frame's
+  input, prompts and HUD-state blocks stay in `frameBody`.
+- 6D (the Turfton block loop) was not in scope. 6J (post-build regions as `BuildStep`s) changes the app.ts construction
+  order around the `world.boxes` pushes and needs `world.addSolids` first.
+- 7G: the police and npc versions of knock, ragdoll recovery, nudge and run-over differ (constants, ground probe, flee
+  speed, hooks); only the run-over fling maths is identical. Sharing them would change behaviour. 7H and 7I not started.
+- 9G: lazy scene chunks need an async play path and a bundle measurement first.
+- 10: `ui/panel.ts` not created (no two of the five shop frames are identical). `golf/hud.ts` and
+  `workplaces/shiftHud.ts` keep their style injection (their test mocks lack `head.appendChild`); `home/decorUi.ts` keeps
+  its `deps.ui` fallback.
+- 11A: `questSimInput` is also driven by the trainer's Quest sim tab without `?questsim`, so registering it only under the
+  flag would break that tab. 11B needs per-activity modules with `debug` hooks (wave C rest).
+
+Order of the next work, by pay-back: the rest of epic 4 (boot context, installers, holds and hooks as module data), then
+6J and 11A/B, then 7H and 9G.
 
 ## 1. Summary
 

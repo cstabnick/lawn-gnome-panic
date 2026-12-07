@@ -3,6 +3,7 @@
 import { SWING } from '@lawn/golf';
 import { getPrefab, prefabIconElement } from '@lawn/prefabs';
 import { registerActivityPanel, setActivityOn, setTouchActivity } from '../engine/activityMode';
+import { Z } from '../ui/layers';
 import { CLUB_PREFAB, clubKind, type BallPointer, type CardView, type GolfHud, type HudAction, type HudView } from './types';
 
 // Meter layout, in percent of the bar width (the same numbers as Gnome Golf's meter).
@@ -132,7 +133,7 @@ export function createGolfHud(ui: HTMLElement): GolfHud {
   };
 
   const box = div(
-    'position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:40;display:none;' + FONT,
+    'position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:' + Z.bigMap + ';display:none;' + FONT,
   );
   box.id = 'golf-hud';
   box.addEventListener('pointerdown', stop);

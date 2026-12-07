@@ -1,3 +1,4 @@
+import { Z, zOf } from '../ui/layers';
 // The Party button and its panel (DOM only, no game state). It shows the view it is given and calls the actions.
 // The button shows only while the player is in a party or the badge has something to say; the More menu
 // ('party' in ui/actions.ts) always opens the panel.
@@ -46,10 +47,10 @@ const STYLE_ID = 'gta-party-style';
 
 const CSS = `
 #gta-party{pointer-events:none;}
-#gta-party .gta-party-btn{position:fixed;right:calc(env(safe-area-inset-right) + max(18px,4vw));top:calc(env(safe-area-inset-top) + max(18px,4vw) + var(--gta-map,128px) + 146px);z-index:30;width:44px;height:44px;min-width:44px;min-height:44px;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(20,20,20,.55);color:#fff;font-size:20px;line-height:1;padding:0;cursor:pointer;pointer-events:auto;touch-action:manipulation;}
+#gta-party .gta-party-btn{position:fixed;right:calc(env(safe-area-inset-right) + max(18px,4vw));top:calc(env(safe-area-inset-top) + max(18px,4vw) + var(--gta-map,128px) + 146px);z-index:${Z.hudChrome};width:44px;height:44px;min-width:44px;min-height:44px;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(20,20,20,.55);color:#fff;font-size:20px;line-height:1;padding:0;cursor:pointer;pointer-events:auto;touch-action:manipulation;}
 #gta-party .gta-party-btn.on{border-color:#f2c230;box-shadow:0 0 0 2px rgba(242,194,48,.55);}
 #gta-party .gta-party-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#e53935;color:#fff;font:700 11px/14px system-ui,sans-serif;text-align:center;}
-#gta-party .gta-party-panel{position:fixed;z-index:31;right:calc(env(safe-area-inset-right) + 70px);top:calc(env(safe-area-inset-top) + 18px);width:320px;max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:12px;border-radius:12px;background:rgba(16,18,22,.94);color:#fff;font:14px system-ui,sans-serif;pointer-events:auto;display:none;}
+#gta-party .gta-party-panel{position:fixed;z-index:${zOf('hudChrome', 1)};right:calc(env(safe-area-inset-right) + 70px);top:calc(env(safe-area-inset-top) + 18px);width:320px;max-height:calc(100vh - 36px);overflow-y:auto;box-sizing:border-box;padding:12px;border-radius:12px;background:rgba(16,18,22,.94);color:#fff;font:14px system-ui,sans-serif;pointer-events:auto;display:none;}
 #gta-party .gta-party-panel.open{display:block;}
 #gta-party .gta-party-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 #gta-party .gta-party-title{font-weight:800;font-size:16px;}

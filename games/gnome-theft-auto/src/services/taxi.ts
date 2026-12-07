@@ -1,3 +1,4 @@
+import { Z } from '../ui/layers';
 // The Turfton Taxi: the player calls it (More menu, Y key, gamepad D-pad left), it drives up, the gnome climbs in
 // (mount.ts, run by app.ts), and Mabel Kerbstone takes them back to the Central Bus Stop (world.spawn): a short drive
 // off, a fade, and a roll up to the kerb. Numbers in config.ts TAXI.
@@ -9,7 +10,7 @@ import { groundAt, heightAt, waterAt } from '../terrain/terrain';
 import { deckContactsAt, deckSamples } from '../highways/deck';
 import { kindOf } from '../highways/skyways';
 import { createVehicle, removeVehicle } from '../vehicle/vehicles';
-import type { Blip, Box, Hud, Sfx, Vehicle, World } from '../types';
+import type { Blip, Box, HudToast, Sfx, Vehicle, World } from '../types';
 
 export type TaxiPhase = 'idle' | 'approach' | 'waiting' | 'ride' | 'leaving';
 
@@ -22,7 +23,7 @@ export interface TaxiDeps {
   world: World;
   /** The game's vehicle list: the taxi is pushed here while it exists, and spliced out when it is removed. */
   vehicles: Vehicle[];
-  hud: Hud;
+  hud: HudToast;
   economy: Economy;
   play(sfx: Sfx): void;
   /** Why the taxi cannot be called right now (shown as a toast), or null when it can. app.ts decides (heat, a quest, ...). */
@@ -207,7 +208,7 @@ export function deckApproach(px: number, pz: number, py: number): { x: number; z
 }
 
 const CSS = `
-#gta-taxi-fade{position:fixed;inset:0;z-index:40;background:#000;pointer-events:none;opacity:0;display:none;align-items:center;justify-content:center;font-family:system-ui,sans-serif;}
+#gta-taxi-fade{position:fixed;inset:0;z-index:${Z.bigMap};background:#000;pointer-events:none;opacity:0;display:none;align-items:center;justify-content:center;font-family:system-ui,sans-serif;}
 #gta-taxi-fade .cap{color:#f2c230;font-weight:800;font-size:18px;text-align:center;padding:12px;}
 `;
 

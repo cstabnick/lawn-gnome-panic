@@ -24,7 +24,7 @@ describe('D64 act cards', () => {
   it('every act has an opening and a closing card, in order, and the finale card comes last', () => {
     const cards: string[] = [];
     for (const f of [
-      'ch1', 'ch1d', 'ch2', 'ch3', 'ch3c', 'm54-the-heist-board', 'm69-the-combine-wakes', 'm70a-even-cut',
+      'ch1', 'ch1d', 'ch2', 'ch3', 'ch3c', 'm54-the-heist-board', 'm69-the-combine-wakes', 'm70-even-cut-p1p2',
     ]) {
       const src = RAW[`./scenes/story/${f}.ts`];
       for (const m of src.matchAll(/do: 'title', text: '([^']+)'/g)) if (/^(ACT |END OF ACT |THE EVEN CUT)/.test(m[1])) cards.push(m[1]);

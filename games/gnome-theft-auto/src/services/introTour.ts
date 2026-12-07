@@ -1,3 +1,4 @@
+import { Z } from '../ui/layers';
 import { injectStyle } from '../core/dom';
 // First-time load Lakitu-style flying intro cutscene across Turfton and its surrounding biomes,
 // descending smoothly behind the player gnome at SPAWN. The flight is a camera-only SceneScript (cutscene/intro.ts)
@@ -13,7 +14,7 @@ import type { Timeline } from '../cutscene/script';
 const SEEN_KEY = 'gta-intro-seen-v1';
 
 const CSS = `
-#gta-intro{position:fixed;inset:0;z-index:50;display:none;pointer-events:none;font-family:system-ui,sans-serif;color:#fff;}
+#gta-intro{position:fixed;inset:0;z-index:${Z.panels};display:none;pointer-events:none;font-family:system-ui,sans-serif;color:#fff;}
 #gta-intro.on{display:block;}
 #gta-intro .bar{position:absolute;left:0;right:0;height:min(9vh,56px);background:#000;}
 #gta-intro .bar.top{top:0;}

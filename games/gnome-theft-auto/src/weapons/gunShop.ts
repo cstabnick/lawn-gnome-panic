@@ -13,7 +13,7 @@ import { buyMods, fitLoadout, fittedLoadout, ownedMods } from './gunModStore';
 import { ammuPurchase, quipFor, quipToast } from '../shops/quips';
 import { staffOf } from '../shops/staff';
 import type { ShopId } from '../shops/types';
-import type { GunKind, Hud, Sfx } from '../types';
+import type { GunKind, HudToast, Sfx } from '../types';
 
 export interface GunFit {
   gun: GunKind;
@@ -109,7 +109,7 @@ function thumbFor(id: string, slot: ModSlot): HTMLElement | null {
   return null;
 }
 
-export function createGunShop(ui: HTMLElement, hud: Hud, deps: GunShopDeps, opts: GunShopOptions = {}): GunShop {
+export function createGunShop(ui: HTMLElement, hud: HudToast, deps: GunShopDeps, opts: GunShopOptions = {}): GunShop {
   const rootId = opts.rootId ?? DEFAULT_ROOT_ID;
   const shopName = opts.title ?? 'Ammu-Gnation';
   const fee = Math.max(0, opts.orderFee ?? 0);

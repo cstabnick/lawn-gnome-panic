@@ -24,9 +24,9 @@ describe('sinking with the physics drive', () => {
     expect(v.sim).toBeUndefined();
   });
 
-  it('app.ts never reads v.sim.ctrl in the driving step (it reads the chassis it kept before checkSink)', async () => {
+  it('the driving step (app/frame/drive.ts) never reads v.sim.ctrl (it reads the chassis it kept before checkSink)', async () => {
     const fs = (await import(/* @vite-ignore */ NODE_FS)) as Fs;
-    const src = fs.readFileSync(new URL('./app.ts', import.meta.url), 'utf8');
+    const src = fs.readFileSync(new URL('./app/frame/drive.ts', import.meta.url), 'utf8');
     const step = src.slice(src.indexOf('else if (v.sim) {'), src.indexOf('if (v.sunk && v.driver === \'player\')'));
     expect(step.length).toBeGreaterThan(0);
     expect(step).toContain('checkSink(v)');

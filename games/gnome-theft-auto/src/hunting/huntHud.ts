@@ -2,6 +2,7 @@
 // it stays down, a wary animal). Shown only while it has something to say. The journal is a More menu action.
 // Styled inline (no stylesheet of its own) so it stays independent of the lodge sheet.
 import { registerAction } from '../ui/actions';
+import { Z } from '../ui/layers';
 
 export interface HuntHudState {
   /** Show the panel at all (licensed, or something in the bag, or a hint to show). */
@@ -29,7 +30,7 @@ export function createHuntHud(ui: HTMLElement, onJournal: () => void): HuntHud {
     'position:fixed',
     'top:calc(env(safe-area-inset-top) + 210px)',
     'left:calc(env(safe-area-inset-left) + 12px)',
-    'z-index:40',
+    'z-index:' + Z.bigMap,
     'display:none',
     'flex-direction:column',
     'align-items:flex-start',

@@ -1,3 +1,4 @@
+import { zOf } from '../ui/layers';
 // Social: the lock-on marker and the Compliment / Taunt prompt and buttons. GTA-style ped-interaction prompt: a marker over the
 // locked townsgnome's hat, a key prompt on desktop, and two on-screen buttons that work by touch and by mouse (keys 2 / 3 too).
 import { injectStyle } from '../core/dom';
@@ -51,7 +52,7 @@ export function createSocialHud(ui: HTMLElement): SocialHud {
 
   const root = document.createElement('div');
   root.id = 'gta-social';
-  root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:21;';
+  root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:' + zOf('prompts', 1) + ';';
 
   // ---- Marker: a name pill over a downward triangle, anchored at (x, y) ----------------------------------------------
   const marker = document.createElement('div');

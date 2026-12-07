@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `even-cut-p1-intro` in `src/cutscene/scenes/story/m70a-even-cut.ts` |
+| Scene | `even-cut-p1-intro` in `src/cutscene/scenes/story/m70-even-cut-p1p2.ts` |
 | Played by | quest `ch5-even-cut-p1` (Air Support) as its intro |
 | Kind and length | `chapter-open`, aim 45-80 s; plays 46 s |
 | Where, when | `e70a-bobble-dawn`, `e70a-camp-dawn`, `brenda-throne`, `rutbottom-tower`, `burrow-door`, `cafe-pardon-terrace`, the meridian from the air, `dust-safehouse`; dawn, `sky: 'golden'` |

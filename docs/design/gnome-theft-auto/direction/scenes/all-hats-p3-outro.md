@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `all-hats-p3-outro` in `src/cutscene/scenes/story/m64-all-hats.ts` |
+| Scene | `all-hats-p3-outro` in `src/cutscene/scenes/story/m64-all-hats-p3p4.ts` |
 | Played by | quest `m64-all-hats-p3` as its outro |
 | Kind and length | `outro`, aim 15-45 s |
 | Where, when | stage `m64-overlook-ring` (the foot of the overlook rise), dusk, `sky: 'golden'` |

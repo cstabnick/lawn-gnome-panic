@@ -1,7 +1,8 @@
+import { Z } from '../ui/layers';
 import { injectStyle } from '../core/dom';
 // Activity mode (R1 FX03, decisions D30 and G8#1): one place that knows when the player is busy with an activity.
 //  - Holster: `activityHidesGun()` is true during golf, a comedy set, the court, the skateboard, a winter ride, every
-//    workplace shift or panel (chef, Gnomazon, the bin lift, the hose ...) and inside the PEACEFUL_INTERIORS. app.ts
+//    workplace shift or panel (the hose, ...) and inside the PEACEFUL_INTERIORS. app.ts
 //    reads it in its hideGun block (gun hidden, arms relaxed, no firing) and tells input.ts (combat buttons hidden).
 //  - Touch: an activity asks for a touch layout with `setTouchActivity(key, { stick, buttons })`; input.ts hides the
 //    whole button cluster except the buttons named, and the keyboard hint bar and the vehicle key card hide with it.
@@ -25,7 +26,7 @@ export const PEACEFUL_INTERIORS: readonly string[] = [
 
 /** Who can switch the activity mode on. Each key is set by its own module; several can be on at once. */
 export type ActivityKey =
-  | 'golf' | 'comedy' | 'court' | 'skate' | 'winter' | 'chef' | 'gnomazon' | 'lift' | 'hose' | 'farm' | 'shift' | 'workplace' | 'fishing';
+  | 'golf' | 'comedy' | 'court' | 'skate' | 'winter' | 'hose' | 'shift' | 'workplace' | 'fishing';
 
 /** A button of input.ts's touch cluster that an activity keeps (everything else is hidden while the activity runs). */
 export type ActivityButton = 'enter' | 'jump' | 'down' | 'horn' | 'boost' | 'radio' | 'banger' | 'swap' | 'reload' | 'aim' | 'fire' | 'gas' | 'brake';
@@ -87,7 +88,7 @@ function same(a: TouchActivity | undefined, b: TouchActivity | null): boolean {
 
 /**
  * Ask for (or, with null, give back) an activity's touch layout. Cheap to call every frame: listeners only hear a change.
- * `key` is the activity's own name ('golf', 'court', 'skate', 'winter', 'hose', 'lift', ...).
+ * `key` is the activity's own name ('golf', 'court', 'skate', 'winter', 'hose', ...).
  */
 export function setTouchActivity(key: string, t: TouchActivity | null): void {
   if (same(touch.get(key), t)) return;
@@ -121,7 +122,7 @@ export const ACTIVITY_SLOT_CLASS = 'gta-act-slot';
  */
 const ACTIVITY_CSS = `
 .${ACTIVITY_SLOT_CLASS}{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);
-  width:max(220px,min(380px,calc(100vw - 440px)));box-sizing:border-box;z-index:35;}
+  width:max(220px,min(380px,calc(100vw - 440px)));box-sizing:border-box;z-index:${Z.toasts};}
 @media (max-width:600px) and (min-height:501px){
   .${ACTIVITY_SLOT_CLASS}{top:calc(env(safe-area-inset-top) + 172px);left:calc(env(safe-area-inset-left) + 10px);
     right:calc(env(safe-area-inset-right) + 10px);width:auto;transform:none;}

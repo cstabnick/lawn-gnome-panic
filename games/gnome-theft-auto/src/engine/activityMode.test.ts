@@ -17,7 +17,7 @@ describe('activityHidesGun (D30)', () => {
     expect(activityHidesGun()).toBe(false);
   });
 
-  const keys: ActivityKey[] = ['golf', 'comedy', 'court', 'skate', 'winter', 'chef', 'gnomazon', 'lift', 'hose', 'farm', 'shift', 'workplace'];
+  const keys: ActivityKey[] = ['golf', 'comedy', 'court', 'skate', 'winter', 'hose', 'shift', 'workplace'];
   for (const k of keys) {
     it(`is true during ${k} and false again after`, () => {
       setActivityOn(k, true);

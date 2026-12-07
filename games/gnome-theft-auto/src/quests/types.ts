@@ -534,3 +534,24 @@ export interface Run {
    */
   failed?(): string | null;
 }
+
+// ---- Plans (plans.ts): moved to quests/types.ts so story content does not import questSim ----
+
+/** Why something failed: the bot cannot do it yet, the game is wrong, the quest data is wrong, or it depends on unbuilt work. */
+export type FailClass = 'bot' | 'bug' | 'content' | 'blocked';
+
+/** What the sim expects of a quest. The CI suite fails when a result differs from it. */
+export type Expectation = 'pass' | { status: 'fail' | 'blocked'; class: FailClass; reason: string };
+
+export type SimSuite = 'story' | 'side' | 'city' | 'newcomers' | 'races';
+
+export interface QuestPlan {
+  /** Which sim suite file runs it (<suite>.sim.test.ts, opt-in). */
+  suite: SimSuite;
+  /** Run once per ending ('A', 'B') for a quest with a 'choice' objective; absent = one run. */
+  variants?: ('A' | 'B')[];
+  /** Sim-second budget per objective (default 600). */
+  budget?: number;
+  expect: Expectation;
+  note?: string;
+}

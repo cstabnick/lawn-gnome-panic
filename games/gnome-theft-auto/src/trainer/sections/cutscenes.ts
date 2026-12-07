@@ -1,3 +1,4 @@
+import { Z } from '../../ui/layers';
 // The Cutscenes tab of the Save Trainer: every scripted scene by id, grouped and searchable. Playing one closes the
 // trainer, shows a skip pill, puts the gnome back where it stood (on foot) and reopens the trainer when the scene ends.
 import { SCENES } from '../../cutscene/scenes/index';
@@ -52,7 +53,7 @@ function skipPill(ctx: TrainerCtx): HTMLButtonElement {
   const pill = document.createElement('button');
   pill.type = 'button';
   pill.textContent = 'Skip scene';
-  pill.style.cssText = 'position:fixed;left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:70;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.6);color:#fff;font:700 14px system-ui,sans-serif;';
+  pill.style.cssText = 'position:fixed;left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:' + Z.modal + ';min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.6);color:#fff;font:700 14px system-ui,sans-serif;';
   pill.addEventListener('pointerdown', (e) => e.stopPropagation());
   pill.addEventListener('click', () => ctx.cutscene.skip());
   return pill;

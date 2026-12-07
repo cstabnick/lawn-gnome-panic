@@ -146,6 +146,7 @@ function crestAt(x: number): number {
 }
 
 /** Distance from (x, z) to the segment a-b. */
+// local on purpose: takes [x, z] point pairs, not six numbers
 function distToSeg(x: number, z: number, a: [number, number], b: [number, number]): number {
   const dx = b[0] - a[0], dz = b[1] - a[1];
   const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));

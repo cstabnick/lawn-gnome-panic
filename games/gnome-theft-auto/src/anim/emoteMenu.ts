@@ -1,6 +1,7 @@
 // The emote menu: ☰ More › Emotes, G on the keyboard, D-pad down on a gamepad (on foot). Tabs per category, one tile
 // per animation; picking a tile plays it on the player's gnome. It listens for 'gta:emote-menu' to open or close; the
 // 'gta:emote' event (with an anim id as detail) plays an emote and does not touch the menu.
+import { injectStyle } from '../core/dom';
 import { firstPad } from '@lawn/gamepad';
 import { KEYS, isTyping } from '../engine/keys';
 import { registerAction } from '../ui/actions';
@@ -50,13 +51,10 @@ const PAD_RIGHT = 15;
 const STICK_DEAD = 0.5;
 
 function ensureStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement('style');
-  s.id = STYLE_ID;
-  s.textContent = 'body.gta-in-scene .gta-emote-panel { display:none !important; }';
-  document.head.appendChild(s);
+  injectStyle(STYLE_ID, 'body.gta-in-scene .gta-emote-panel { display:none !important; }');
 }
 
+// local on purpose: sets style.cssText from its css argument (the core el takes a class name), so it is not the shared el.
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, css: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   e.style.cssText = css;

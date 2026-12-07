@@ -33,6 +33,7 @@ const LOCK_CALM_R = 12;
 const WAVE_BOUND_MARGIN = 1.5;
 
 /** Mulberry32: a small seeded PRNG, so every load draws the same water. */
+// local on purpose: the state step is `| 0` (32-bit wrap), not core/math's `>>> 0`, so the stream differs.
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {

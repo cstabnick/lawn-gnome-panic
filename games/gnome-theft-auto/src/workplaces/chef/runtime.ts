@@ -13,6 +13,7 @@ import { SAGE_LINES, DISHES, isRush, makeTickets } from './menu';
 import { openKitchen } from './kitchenUi';
 import { CHEF_KITCHEN_ID, CHEF_START_EVENT, DISH_IDS, dishItemId, type KitchenSession, type ShiftSummary } from './types';
 import { notifySaveChanged } from '../../save/saveHook';
+import { flag } from '../../core/flags';
 
 /** Localstorage key: the dish ids the player has ever served (The Whole Menu). */
 const MENU_KEY = 'gta-chef-menu-v1';
@@ -173,7 +174,7 @@ export function installChef(deps: WorkDeps): WorkJobRuntime {
   window.addEventListener(CHEF_START_EVENT, start);
 
   // Dev hook: ?chefshift walks into the diner kitchen, then starts a shift 2 s later (screenshots and smoke tests).
-  if (new URLSearchParams(location.search).has('chefshift')) {
+  if (flag('chefshift', { doc: 'Dev hook: walk into the diner kitchen and start a shift (screenshots, smoke tests).', kind: 'dev' }) !== null) {
     setTimeout(() => {
       enterInterior(CHEF_KITCHEN_ID);
       setTimeout(start, 2000);

@@ -1,3 +1,4 @@
+import { clamp } from '../core/math';
 // NPC boats and the Hat Watch on water (Wild World Epic 4). The ferry, the dinghy and the gravy boat sail their routes;
 // at Hat Watch heat WATER.patrolHats or more, while the player is in a boat, an HOA Patrol Boat chases them down.
 import type * as THREE from 'three';
@@ -31,7 +32,6 @@ const SPAWN_DEPTH = 1.2;
 const STUCK_DIST = 2;
 const STUCK_T = 6;
 
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 /** The sightseeing loop offshore of the boardwalk (E11): clear of the slalom (z ~1300) and the ship. */
 export const SEA_LOOP: { x: number; z: number }[] = [

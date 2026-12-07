@@ -38,6 +38,7 @@ export function waterSurface(x: number, z: number): number | null {
   return h ? h.y : null;
 }
 
+// local on purpose: core/math segDist rounds the same distance in a different order, so the last bits differ
 function segDist(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
   const vx = bx - ax, vz = bz - az;
   const len2 = vx * vx + vz * vz || 1e-9;

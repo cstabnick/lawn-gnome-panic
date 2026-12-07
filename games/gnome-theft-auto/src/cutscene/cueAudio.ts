@@ -234,6 +234,7 @@ const TRACKS: Record<MusicTrack, TrackSpec> = {
   ...STORY_TRACKS,
 };
 
+// local on purpose: a non-finite input (NaN or Infinity) falls back to lo; the core clamp passes NaN through and clamps Infinity to hi.
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 const noop = (): void => {};
 

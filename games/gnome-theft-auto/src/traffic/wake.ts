@@ -1,3 +1,4 @@
+import { mulberry32 } from '../core/math';
 // Boat wakes (Wild World Epic 4): soft foam stretches trailing behind moving boats. A fixed pool, no allocation per frame.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
@@ -28,16 +29,6 @@ const YAW_JITTER = 0.25;
 const TEX = 64;
 
 /** Small seeded PRNG (mulberry32), so the texture and jitter are the same every run. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Opacity of one wake quad at `age` seconds: eases in over EASE_IN, then fades out with (1 - t)^1.5. */
 export function wakeAlpha(age: number): number {

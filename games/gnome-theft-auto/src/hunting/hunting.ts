@@ -10,6 +10,7 @@ import { heightAt } from '../terrain/terrain';
 import type { Blip, Box, Fx, Hud, Player, Sfx, World } from '../types';
 import { toggleGnomletApp } from '../gnomlet/gnomlet';
 import { mountGnomletApp } from '../gnomlet/registry';
+import { flag } from '../core/flags';
 import { createHuntHud, type HuntHud } from './huntHud';
 import { createHuntStore, type HuntStore } from './huntSave';
 import { createLodge } from './lodge';
@@ -198,7 +199,7 @@ export function createHunting(deps: HuntDeps): Hunting {
 
   // Debug: ?hunt=<species id> spawns one 10 units in front of the player on the first frame.
   let debugSpawn = ((): string | null => {
-    try { return new URLSearchParams(location.search).get('hunt'); } catch { return null; }
+    try { return flag('hunt', { doc: 'spawn one quarry of this species in front of the player on the first frame', kind: 'dev' }); } catch { return null; }
   })();
 
   let px = 0, pz = 0;

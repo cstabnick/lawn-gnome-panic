@@ -332,6 +332,7 @@ export function teeMarkerSpots(h: HedgeworthHole): Pt[] {
   }));
 }
 
+// local on purpose: takes point objects, not six numbers
 function distToSegment(p: Pt, a: Pt, b: Pt): number {
   const dx = b.x - a.x, dz = b.z - a.z;
   const l2 = dx * dx + dz * dz || 1;

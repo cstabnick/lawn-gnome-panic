@@ -57,6 +57,7 @@ type Act =
 interface Pending { at: number; act: Act }
 
 /** mulberry32: a small seeded PRNG returning floats in [0, 1). */
+// local on purpose: the state update uses `| 0` and a different mix expression, so it is not the shared mulberry32 body
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {

@@ -12,6 +12,7 @@ import { KIPPY_LINES, quotaFor } from './orders';
 import { openPackStation } from './packUi';
 import { GNOMAZON, GNOMAZON_FLOOR_ID, GNOMAZON_START_EVENT, type PackSession, type ShiftResult } from './types';
 import { buildWarehouseOutside, warehouseDoor } from './warehouse';
+import { flag } from '../../core/flags';
 
 const pick = (a: readonly string[]): string => a[Math.floor(Math.random() * a.length)] ?? '';
 
@@ -102,7 +103,7 @@ export function installGnomazon(deps: WorkDeps): WorkJobRuntime {
   window.addEventListener(GNOMAZON_START_EVENT, start);
 
   // Dev hook: ?gnomazonshift walks onto the FC-1 floor, then starts a shift (screenshots and smoke tests).
-  if (new URLSearchParams(location.search).has('gnomazonshift')) {
+  if (flag('gnomazonshift', { doc: 'Dev hook: walk onto the FC-1 floor and start a shift (screenshots, smoke tests).', kind: 'dev' }) !== null) {
     setTimeout(() => {
       enterInterior(GNOMAZON_FLOOR_ID);
       setTimeout(start, 2000);

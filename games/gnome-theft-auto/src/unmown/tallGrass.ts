@@ -32,6 +32,7 @@ const HIDE_KEEP_CLEAR = 9;
 /** The hides' `look` points (hides.ts SPECS), in UNMOWN_HIDES order. */
 const HIDE_LOOK: readonly Pt[] = [[-1160, -1665], [-560, -1640], [-1695, -1400]];
 
+// local on purpose: computes x - ax - t*dx, not x - (ax + t*dx), so float rounding differs from core/math segDist
 function segDist(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
   const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
   const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;

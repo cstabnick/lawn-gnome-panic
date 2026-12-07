@@ -44,6 +44,7 @@ const wx = (u: number): number => SKATE_ORIGIN.x + u;
 const wz = (v: number): number => SKATE_ORIGIN.z + v;
 const ground = (x: number, z: number): number => heightAt(x, z);
 const firstOf = (ids: readonly string[]): string | null => ids.find((id) => getPrefab(id)) ?? null;
+// local on purpose: the atan2 form gives (-PI, PI], the shared wrapAngle gives [-PI, PI)
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 interface PutOpts { yaw?: number; scale?: number; y?: number; pitch?: number; roll?: number }

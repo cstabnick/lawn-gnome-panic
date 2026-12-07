@@ -1,3 +1,4 @@
+import { clamp01, lerp } from '../core/math';
 // Getting in, out of, and yanking a driver out of a vehicle. The gnome plays a short animated sequence: walk to the
 // nearest point round the vehicle, reach, open a door (closed vehicles only), climb over the rim or through the door,
 // and settle into the seat. The vehicle takes no orders until the sequence has finished (see app.ts).
@@ -103,9 +104,7 @@ export interface MountSeq {
   stuck: boolean;
 }
 
-const clamp01 = (n: number): number => Math.max(0, Math.min(1, n));
 const smooth = (p: number): number => p * p * (3 - 2 * p);
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /** Closed vehicles have doors; a spec with openTop false and no doors is treated as open-top. */
 export function doorsOf(v: Vehicle): readonly MountDoor[] {

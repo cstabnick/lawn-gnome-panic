@@ -1,5 +1,6 @@
 // Social: the lock-on marker and the Compliment / Taunt prompt and buttons. GTA-style ped-interaction prompt: a marker over the
 // locked townsgnome's hat, a key prompt on desktop, and two on-screen buttons that work by touch and by mouse (keys 2 / 3 too).
+import { injectStyle } from '../core/dom';
 import { KEYS, isTyping, keyLabel } from '../engine/keys';
 import type { SocialAction } from './types';
 
@@ -28,16 +29,12 @@ const STYLE_ID = 'gta-social-style';
 
 /** Button column placement: below the minimap on portrait phones, higher on landscape phones so it clears the touch cluster. */
 function ensureSocialStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement('style');
-  s.id = STYLE_ID;
-  s.textContent = `
+  injectStyle(STYLE_ID, `
 #gta-social .gta-social-btns{position:fixed;right:calc(env(safe-area-inset-right) + 12px);top:38%;display:flex;flex-direction:column;gap:10px;pointer-events:auto;}
 @media (max-height:500px){#gta-social .gta-social-btns{top:22%;}}
 #gta-social .gta-social-btn{min-height:48px;min-width:120px;box-sizing:border-box;padding:6px 14px;font:700 14px system-ui,sans-serif;color:#fff;background:rgba(14,16,22,0.82);border:2px solid;border-radius:12px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
 #gta-social .gta-social-btn:active{background:rgba(14,16,22,0.95);}
-#gta-social .gta-social-key{font-size:11px;font-weight:400;opacity:0.7;}`;
-  document.head.appendChild(s);
+#gta-social .gta-social-key{font-size:11px;font-weight:400;opacity:0.7;}`);
 }
 
 function isFinePointer(): boolean {

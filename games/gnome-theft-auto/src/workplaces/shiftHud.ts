@@ -7,6 +7,7 @@ import { glyphText } from '../ui/glyphs';
 import { currentGlyphSet, onInputSourceChange } from '../ui/inputSource';
 import { JOB_PAD_BUTTON } from '../jobs/defs';
 import { quietRegionBanner, registerActivityPanel, setActivityOn } from '../engine/activityMode';
+import { el } from '../core/dom';
 
 export interface ShiftHudView {
   icon: string;
@@ -65,11 +66,6 @@ function injectCss(): void {
   document.head.append(s);
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  e.className = cls;
-  return e;
-}
 
 /** Every shift HUD instance (the bin round and the fire brigade each have one) that is showing: the shift holsters while any is. */
 const showing = new Set<object>();

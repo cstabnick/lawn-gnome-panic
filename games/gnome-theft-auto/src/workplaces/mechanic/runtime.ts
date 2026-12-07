@@ -23,6 +23,7 @@ import { showBriefCard } from './briefCard';
 import { pickBrief, scoreBrief } from './briefs';
 import { buildClientLot, type ClientLot } from './lot';
 import type { Brief } from './types';
+import { flag } from '../../core/flags';
 
 const DULL_TINT = 0x9a9a8f;
 /** Hand-back to despawn: walk to the door (at most WALK_MAX_S), react, then drive off for DRIVE_S seconds. */
@@ -72,7 +73,7 @@ export function installMechanic(deps: WorkDeps): WorkJobRuntime {
   let lastId: string | null = null;
   let card: { close(): void; isOpen(): boolean } | null = null;
   let removeSpot: (() => void) | null = null;
-  let devT = new URLSearchParams(location.search).has('mechorder') ? 0 : -1;
+  let devT = flag('mechorder', { doc: 'Dev hook: play the order step first (screenshots, smoke tests).', kind: 'dev' }) !== null ? 0 : -1;
 
   /** The board's prompt follows the open order, so the spot is replaced when the order changes. */
   function setSpot(): void {

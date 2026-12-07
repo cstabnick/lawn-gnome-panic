@@ -15,6 +15,7 @@ import {
   type ViewCtx,
 } from '@lawn/party';
 import { angleDiff, clampToWorld, pushOutOfBoxes } from '../vehicle/collide';
+import { clamp } from '../core/math';
 import {
   COLORS,
   DEFAULT_LOOK,
@@ -137,7 +138,6 @@ export interface GetawayInput {
   drift: boolean;
 }
 
-const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 
 // Bump constants matching games/gnome-theft-auto/src/vehicle/vehicles.ts
 const BUMP_RESTITUTION = 0.4;

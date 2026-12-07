@@ -143,6 +143,7 @@ function pathSegs(): Seg[] {
   return segs;
 }
 
+// local on purpose: takes a Seg and returns the distance minus half the road width
 function distToSeg(px: number, pz: number, s: Seg): number {
   const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1];
   const l2 = dx * dx + dz * dz || 1;

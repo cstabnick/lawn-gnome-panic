@@ -23,6 +23,7 @@ const BOX = Object.fromEntries(REGION_IDS.map((id) => {
   return [id, [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]];
 })) as Record<RegionId, number[]>;
 
+// local on purpose: tests `l2 === 0` (not `l2 > 0`), so a NaN length gives NaN here, not 0 as core/math distToSeg does.
 function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
   const dx = bx - ax, dz = bz - az;
   const l2 = dx * dx + dz * dz;

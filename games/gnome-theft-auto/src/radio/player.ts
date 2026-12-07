@@ -1,5 +1,6 @@
 // Turfton FM on the air: floating text on screen, @lawn/music playback synced to a deterministic broadcast clock,
 // persistent playback across exiting/re-entering vehicles with spatial speaker attenuation, and multiplayer banger invites.
+import { injectStyle } from '../core/dom';
 import {
   buildUndergroundSet,
   playSong,
@@ -145,12 +146,7 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
   // The music's own mute reads the same storage key as the game's mute toggle (see audio.ts).
   setMuteKey(MUTE_KEY);
 
-  if (!document.getElementById('gta-radio-css')) {
-    const style = document.createElement('style');
-    style.id = 'gta-radio-css';
-    style.textContent = CSS;
-    document.head.appendChild(style);
-  }
+  injectStyle('gta-radio-css', CSS);
   const root = document.createElement('div');
   root.id = 'gta-radio';
   root.setAttribute('aria-live', 'polite');

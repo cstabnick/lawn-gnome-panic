@@ -36,6 +36,7 @@ const S: SlideState = newSlide(0, 0, 0, { height: () => 0, surface: () => 'snow'
 const SI: SlideInput = { steer: 0, brake: 0, push: 0, jump: false };
 const pushPrev = new WeakMap<BoardState, number>();
 
+// local on purpose: argument order is (from, to) and the wrap uses < and > (the shared angleDiff is (to, from) with <=)
 function angleDiff(a: number, b: number): number {
   let d = (b - a) % TAU;
   if (d > Math.PI) d -= TAU;

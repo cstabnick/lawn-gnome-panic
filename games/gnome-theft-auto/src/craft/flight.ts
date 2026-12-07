@@ -7,6 +7,7 @@ export const PLANE_REVERSE_FRAC = 0.06;
 /** Ground reverse acceleration of a fixed-wing, as a fraction of its thrust. */
 const PLANE_BACK_ACCEL = 0.15;
 
+// local on purpose: nests min and max the other way and turns -0 into 0, where core/math clamp01 keeps -0
 const clamp01 = (x: number): number => Math.max(0, Math.min(1, x));
 const finiteOr0 = (v: number): number => (Number.isFinite(v) ? v : 0);
 

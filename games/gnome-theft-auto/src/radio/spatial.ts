@@ -1,3 +1,4 @@
+import { clamp } from '../core/math';
 // Spatial acoustics for vehicle radio speakers heard on foot or in the air.
 export const SPEAKER_MAX_DIST = 36;
 export const SPEAKER_NEAR_DIST = 2.5;
@@ -11,7 +12,6 @@ export interface SpeakerAcoustics {
   readonly reverbWet: number;
 }
 
-const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
 export function computeSpeakerAcoustics(
   listener: { x: number; y: number; z: number; yaw: number },

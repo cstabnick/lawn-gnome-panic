@@ -1,3 +1,4 @@
+import { injectStyle } from '../core/dom';
 // The weapon wheel: hold Q (gamepad: hold LB) for a ring of every gun, point at one and let go to equip it; a quick tap still
 // cycles to the next gun. On touch the Guns button opens it and a tap on a gun equips it. The 🔧 in the middle opens the Pocket Kit.
 import { firstPad } from '@lawn/gamepad';
@@ -81,12 +82,7 @@ const CSS = `
 type Mode = 'key' | 'pad' | 'tap';
 
 export function createWeaponWheel(deps: WeaponWheelDeps): WeaponWheel {
-  if (!document.getElementById(STYLE_ID)) {
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = CSS;
-    document.head.appendChild(style);
-  }
+  injectStyle(STYLE_ID, CSS);
 
   const N = GUN_ORDER.length;
   const root = document.createElement('div');

@@ -5,6 +5,7 @@ import { LAYER, flatLayer } from '@lawn/depth';
 import type { Blip, Vehicle } from '../types';
 import { createVehicle, repairVehicle, syncVehicleMesh } from '../vehicle/vehicles';
 import { buildPrefab } from '@lawn/prefabs';
+import { injectStyle } from '../core/dom';
 import { heightAt } from '../terrain/terrain';
 import { placeOnGround } from '../terrain/terrainMesh';
 import type { Track } from '../raceTrack/trackDef';
@@ -92,11 +93,7 @@ const HUD_CSS = `
 `;
 
 function ensureHudCss(): void {
-  if (document.getElementById('gta-race-hud-css')) return;
-  const style = document.createElement('style');
-  style.id = 'gta-race-hud-css';
-  style.textContent = HUD_CSS;
-  document.head.appendChild(style);
+  injectStyle('gta-race-hud-css', HUD_CSS);
 }
 
 function clock(t: number): string {

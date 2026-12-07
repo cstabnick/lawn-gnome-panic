@@ -1,3 +1,4 @@
+import { clamp } from '../core/math';
 // NPC driving on the sim chassis (L93): near NPC cars (traffic, race rivals, the follow-quest leader) drive on the same
 // @lawn/vehicle physics as the player, always with the CASUAL tune and the stock setup, whatever handling mode the
 // player picked (arcade, simcade, drift...). Far cars stay on the cheap arcade step (vehicles.ts stepVehicle).
@@ -65,7 +66,6 @@ const steerState = new WeakMap<Vehicle, number>();
 const lastStepped = new WeakMap<Vehicle, number>();
 let frame = 0;
 
-const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
 // Bumps (vehicles.ts collideVehicles) push an NPC's chassis body like the player's.
 setNpcChassisLookup((v) => chassis.get(v));

@@ -12,6 +12,7 @@ import { flatLayer, LAYER } from '@lawn/depth';
 import { coastSign } from '../../coast/sign';
 import { textPlate } from '../../homes/pieces';
 import { registerWorldChange, registerWorldState, type WorldChangeCtx } from '../registry';
+import { flag } from '../../core/flags';
 
 type Put = (o: THREE.Object3D, x: number, z: number, yaw?: number, y?: number) => THREE.Object3D;
 
@@ -57,7 +58,7 @@ function readDays(): number {
 /** `?w03=open|opening`: show one phase regardless of the saved state (screenshots; nothing is saved from it). */
 function phaseOverride(): 'open' | 'opening' | null {
   try {
-    const v = new URLSearchParams(location.search).get('w03');
+    const v = flag('w03', { doc: 'shows one W03 phase (open or opening) regardless of save, for screenshots', kind: 'dev' });
     return v === 'open' || v === 'opening' ? v : null;
   } catch {
     return null;

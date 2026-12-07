@@ -1,3 +1,4 @@
+import { flag } from '../core/flags';
 // Profiling hooks for Gnome Theft Auto (@lawn/profiler). Off by default; nothing here costs more than a boolean check
 // per call unless one of these is in the URL:
 //   ?profile[=ms][,upload][,keep]   hitch reports and 5 s frame-health samples (with draw calls, triangles, GPU ms),
@@ -106,7 +107,7 @@ export function initPerf(renderer: THREE.WebGLRenderer, ui: HTMLElement, context
   wiredUi = ui;
   wiredExtra = extra;
   initProfiler('gnome-theft-auto', { context });
-  const overlay = new URLSearchParams(location.search).has('perf');
+  const overlay = flag('perf', { doc: 'show the performance overlay (frame times, draw calls)', kind: 'dev' }) !== null;
   if (overlay) setPerfOverlay(true);
   ensureRenderHooks();
   return {

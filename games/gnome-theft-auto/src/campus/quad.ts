@@ -52,6 +52,7 @@ export const QUAD_WALKS: readonly { a: Pt; b: Pt }[] = (() => {
   return out;
 })();
 
+// local on purpose: takes Pt pairs, not six numbers
 export function distToSegment(x: number, z: number, a: Pt, b: Pt): number {
   const dx = b[0] - a[0], dz = b[1] - a[1];
   const l2 = dx * dx + dz * dz;

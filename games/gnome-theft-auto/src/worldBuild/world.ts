@@ -1,3 +1,5 @@
+import { flag } from '../core/flags';
+import { mulberry32 } from '../core/math';
 // Builds the world: Turfton (the grid city of roads, sidewalks, towers, garden-object buildings and the park), the
 // winding highways and the road graph, the coloured ground of the four biomes, and then calls buildBiomes for
 // everything that stands out there (Fort Sandpit, the airfield, the villages and farms).
@@ -81,16 +83,6 @@ interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
 /** A prefab measured once: its scale, its yaw and its footprint around the origin. */
 interface Measure { id: string; s: number; yaw: number; hw: number; hd: number; ox: number; oz: number }
 
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const overlap = (a: Rect, b: Rect, gap = 0): boolean =>
   a.minX < b.maxX + gap && a.maxX > b.minX - gap && a.minZ < b.maxZ + gap && a.maxZ > b.minZ - gap;
@@ -1446,7 +1438,7 @@ function* buildWorldSteps(scene: THREE.Scene, _renderer: THREE.WebGLRenderer): G
 
   // CX1 (L126): every solid-looking static prop the builders left without a collider gets one from its geometry.
   // `?solids=0` skips it (perf comparisons only).
-  if (!(typeof location !== 'undefined' && new URLSearchParams(location.search).get('solids') === '0')) endPropSolids(boxes);
+  if (flag('solids', { doc: 'set to 0 to skip the prop colliders (perf comparisons only)', kind: 'dev' }) !== '0') endPropSolids(boxes);
   else endPropSolids([]);
 
   yield;

@@ -1,3 +1,5 @@
+import { flag } from '../core/flags';
+import { clamp } from '../core/math';
 // NPC-driven mowers on the roads, in two tiers. Every car is a "ghost" in trafficSim.ts: it lives on the road graph out to
 // TRAFFIC.simRadius around the player and keeps driving its errand while nobody is near (cheap lane-following, drawn far
 // off as an impostor, trafficImpostors.ts). Within TRAFFIC.liveRadius a ghost becomes a real vehicle (physics,
@@ -135,13 +137,12 @@ const SIM_SLACK = 1.08;
 const ODD_RIDES: readonly VehicleKind[] = ['pot-rod', 'lawn-roller', 'teacup-trundler', 'barrow-buggy'];
 const TOWN_HALF = 200;
 /** ?traffic=odd (demos): every new car in town is an odd ride. */
-const ODD_ONLY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('traffic') === 'odd';
+const ODD_ONLY = flag('traffic', { doc: 'demo: every new town car is an odd ride (odd) or a European ride (euro)', kind: 'dev' }) === 'odd';
 /** ?traffic=euro (demos): every new car is a European ride. */
-const EURO_ONLY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('traffic') === 'euro';
+const EURO_ONLY = flag('traffic', { doc: 'demo: every new town car is an odd ride (odd) or a European ride (euro)', kind: 'dev' }) === 'euro';
 
 const pick = <T>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 const between = (r: readonly [number, number]): number => r[0] + Math.random() * (r[1] - r[0]);
-const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, x));
 
 /** Unit direction from a to b (falls back to +z for a zero-length segment). */
 function segmentDir(a: RoadNode, b: RoadNode): { x: number; z: number } {

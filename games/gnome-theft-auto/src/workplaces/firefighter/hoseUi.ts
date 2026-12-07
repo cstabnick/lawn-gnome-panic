@@ -4,6 +4,7 @@ import { firstPad } from '@lawn/gamepad';
 import { KEYS, isTyping } from '../../engine/keys';
 import { ensureGlyphStyle } from '../../ui/glyphs';
 import { currentGlyphSet, onInputSourceChange, type GlyphSet } from '../../ui/inputSource';
+import { injectStyle } from '../../core/dom';
 
 export interface HoseInput {
   /** Aim rates -1..1 (x: turn right +, y: raise +). */
@@ -65,15 +66,11 @@ const KNOB_R = 28;
 const PAD_DEAD = 0.12;
 const STICK_DEAD = 0.15;
 
+// local on purpose: default bounds (-1..1) and the Math.max/Math.min nesting differ from the shared clamp
 const clamp = (v: number, lo = -1, hi = 1): number => Math.max(lo, Math.min(hi, v));
 
 export function openHoseUi(ui: HTMLElement): HoseUi {
-  if (!document.getElementById(CSS_ID)) {
-    const st = document.createElement('style');
-    st.id = CSS_ID;
-    st.textContent = CSS;
-    document.head.appendChild(st);
-  }
+  injectStyle(CSS_ID, CSS);
   document.getElementById('gta-hose-ui')?.remove();
   const root = document.createElement('div');
   root.id = 'gta-hose-ui';

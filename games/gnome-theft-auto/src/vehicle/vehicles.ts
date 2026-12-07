@@ -1,3 +1,4 @@
+import { clamp } from '../core/math';
 // Mower models and driving / flying physics for Gnome Theft Auto.
 import * as THREE from 'three';
 import { buildPrefab, colorOf, getPrefab, prefabDamageLevels, setPrefabDamage } from '@lawn/prefabs';
@@ -67,7 +68,6 @@ const BALL_ROLL_RADIUS = 1.1;
 export const CRASH_MIN = 5;
 export const CRASH_SCALE = 45;
 
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 /** A named pivot group (a prefab pivot is a Group; a plain part that shares the name, like the teacup's 'handle' ring, is a Mesh and must not turn). */
 function pivotNamed(body: THREE.Object3D, name: string): THREE.Object3D | undefined {

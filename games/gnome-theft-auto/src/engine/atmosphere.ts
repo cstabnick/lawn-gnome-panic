@@ -549,6 +549,7 @@ function lerpNum(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
+// local on purpose: one argument on 0..1 (core/math smoothstep takes edges a, b and x).
 function smoothstep(t: number): number {
   const k = Math.max(0, Math.min(1, t));
   return k * k * (3 - 2 * k);

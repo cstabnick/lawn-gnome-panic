@@ -44,6 +44,7 @@ const TRIGGER_DEADZONE = 0.06;
 const LOOK_YAW = 2.8;
 const LOOK_PITCH = 1.8;
 
+// local on purpose: defaults lo/hi to -1..1, which core/math clamp does not do.
 const clamp = (v: number, lo = -1, hi = 1): number => Math.max(lo, Math.min(hi, v));
 
 /** Radial deadzone: inside it nothing, outside it re-scaled so the edge of the zone is 0 and full deflection is 1. */

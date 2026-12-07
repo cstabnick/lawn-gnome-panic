@@ -15,6 +15,7 @@ import type * as THREE from 'three';
 import type { TimeLabel } from '../engine/atmosphere';
 import type { Economy } from '../save/economy';
 import type { Blip, Box, Hud, Player, Sfx, Vehicle, World } from '../types';
+import { flag } from '../core/flags';
 import { buildTown } from './build';
 import { createTownBus } from './bus';
 import { createTownNpcs } from './npcs';
@@ -68,9 +69,8 @@ export interface Outskirts {
 /** The ?pebblewick debug flag: where to put the player, or null. */
 function debugSpot(): { x: number; z: number; yaw: number } | null {
   if (typeof location === 'undefined') return null;
-  const q = new URLSearchParams(location.search);
-  if (!q.has('pebblewick')) return null;
-  const v = q.get('pebblewick');
+  const v = flag('pebblewick', { doc: 'debug: put the player at a Pebblewick spot (square, combine, or the bus stop)', kind: 'dev' });
+  if (v === null) return null;
   if (v === 'square') return { x: TOWN.blip.x, z: TOWN.blip.z, yaw: Math.PI / 2 };
   if (v === 'combine') return { x: SIGHTS.combine.x - 6, z: SIGHTS.combine.z, yaw: Math.PI / 2 };
   return { x: TOWN.busStop.arriveX, z: TOWN.busStop.arriveZ, yaw: TOWN.busStop.arriveYaw };

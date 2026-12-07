@@ -11,6 +11,7 @@ import { EVEN_ESTATES, type EstateSite } from '../../country/types';
 import { DOUBLE_POT_RIM_ABOVE, MEGA_BLOCK, doublePotFaceOffset, doublePotLean, doublePotTop } from '../../city/megaBlock';
 import { estateStageFor, setEstateStage } from '../../country/estates';
 import { registerWorldChange, registerWorldState, type WorldChangeCtx } from '../registry';
+import { flag } from '../../core/flags';
 
 const BEIGE = 0xd9c8a5;
 const PALE_BLUE = 0x9cc3e0;
@@ -51,7 +52,7 @@ function gateFrame(s: EstateSite): { ox: number; oz: number; lx: number; lz: num
 /** `?ending=B` forces W17's ending for screenshots (with `?worldchange=W17`). */
 function forcedEnding(): 'A' | 'B' | null {
   try {
-    const e = new URLSearchParams(location.search).get('ending');
+    const e = flag('ending', { doc: 'forces the W17 ending (A or B) for screenshots, with worldchange=W17', kind: 'dev' });
     return e === 'A' || e === 'B' ? e : null;
   } catch {
     return null;

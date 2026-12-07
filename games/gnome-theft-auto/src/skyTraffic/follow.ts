@@ -3,6 +3,7 @@
 // leg, ground legs snap to the floor, holds, and scripted vertical loops. No allocations per step.
 import { VEHICLES } from '../config';
 import { angleDiff } from '../vehicle/collide';
+import { clamp } from '../core/math';
 import type { VehicleKind } from '../types';
 import type { FollowSpec, FollowState, SkyBody, SkyWaypoint } from './types';
 
@@ -15,10 +16,6 @@ export function newFollow(route: SkyWaypoint[], body: SkyBody, i = 0): FollowSta
     legFromY: body.y, legLen: Math.hypot((route[i]?.x ?? body.x) - body.x, (route[i]?.z ?? body.z) - body.z),
     done: route.length === 0,
   };
-}
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
 }
 
 /** Moves on to the next waypoint after the current one has been completed. */

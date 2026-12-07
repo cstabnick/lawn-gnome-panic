@@ -26,6 +26,7 @@ export interface WadersPlacement { id: string; x: number; y: number; z: number; 
 
 const dist = (ax: number, az: number, bx: number, bz: number): number => Math.hypot(ax - bx, az - bz);
 /** Distance from (px, pz) to the segment a..b. */
+// local on purpose: no zero-length guard (a zero-length segment gives NaN here, 0 in the shared distToSeg)
 function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
   const dx = bx - ax, dz = bz - az;
   const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)));

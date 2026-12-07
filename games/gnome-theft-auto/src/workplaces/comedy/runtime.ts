@@ -20,6 +20,7 @@ import { createShow, type Show } from './show';
 import { openStageUi } from './stageUi';
 import { CLUB, COMEDY_CLUB_ID, COMEDY_START_EVENT, type CrowdReaction, type ShowEvent, type StageUi } from './types';
 import { notifySaveChanged } from '../../save/saveHook';
+import { flag } from '../../core/flags';
 
 const SAVE_KEY = 'gta-comedy-v1';
 const FLIGHT_S = 0.75;
@@ -71,7 +72,7 @@ export function installComedy(deps: WorkDeps): WorkJobRuntime {
   let flying: Flying[] = [];
   let inClub = 0; // seconds inside the club (dev hook)
   let devFired = false;
-  const dev = typeof location !== 'undefined' && new URLSearchParams(location.search).has('comedyset');
+  const dev = typeof location !== 'undefined' && flag('comedyset', { doc: 'Dev hook: force the comedy set to play (smoke tests).', kind: 'dev' }) !== null;
   const emote = (id: string): void => { window.dispatchEvent(new CustomEvent('gta:emote', { detail: id })); };
   const stage = (): [number, number] => interiorToWorld(COMEDY_CLUB_ID, CLUB.stage.x, CLUB.stage.z);
 
@@ -84,7 +85,7 @@ export function installComedy(deps: WorkDeps): WorkJobRuntime {
   let booCutUntil = 0;
   let booCutReadyAt = 0;
   let booSide = 1;
-  const devBoo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('comedyboo');
+  const devBoo = typeof location !== 'undefined' && flag('comedyboo', { doc: 'Dev hook: force a heckler boo (smoke tests).', kind: 'dev' }) !== null;
   const isPortrait = (): boolean => typeof window !== 'undefined' && window.innerWidth / Math.max(1, window.innerHeight) < PORTRAIT_ASPECT;
   /** Cut to the back of the room for a moment (level >= BOO_LEVEL only: that is when the boo crowd stands there). */
   function cutToBooCrowd(force = false): void {

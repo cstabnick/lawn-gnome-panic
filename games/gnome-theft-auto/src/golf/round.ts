@@ -28,6 +28,7 @@ export function newRound(seed: number, hole = 0): RoundState {
 }
 
 /** Wrap an angle to -PI..PI. */
+// local on purpose: (a + PI) % 2PI form, not the shared floor-based wrap (the seam differs)
 function wrapAngle(a: number): number {
   const t = (a + Math.PI) % (2 * Math.PI);
   return (t < 0 ? t + 2 * Math.PI : t) - Math.PI;

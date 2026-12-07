@@ -1,3 +1,4 @@
+import { mulberry32 } from '../core/math';
 // Civilian cars with a mod or two (L91): about one traffic car in seven gets 1-2 cosmetic Pay 'n' Glaze mods (paint
 // finish, tyre, rim, lamp, spoiler, ornament, mirror, exhaust). The roll is seeded from the vehicle id, so the same car
 // always gets the same mods. Cosmetic only: never touches handling.
@@ -18,16 +19,6 @@ export const CIV_RIM_COLORS = [0xe03c31, 0x2f6fde, 0xf2c230, 0x3cb371] as const;
 const SLOTS = ['finish', 'tyre', 'rim', 'lamp', 'spoiler', 'ornament', 'mirror', 'exhaust'] as const;
 
 /** Deterministic 32-bit PRNG (mulberry32): the same seed always gives the same sequence of values in [0, 1). */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** A 32-bit string hash (FNV-1a), so each vehicle kind rolls its own sequence for the same id. */
 function hashKind(kind: string): number {

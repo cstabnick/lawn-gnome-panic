@@ -150,6 +150,7 @@ const levelEnough = (r: Rect): boolean => {
 const sitable = (m: Measure, p: Pt, solid: boolean): boolean =>
   !solid || 2 * Math.min(m.hw, m.hd) < BUILDING_SIDE || levelEnough(rectOf(p.x, p.z, m.hw, m.hd));
 
+// local on purpose: no zero-length guard (a degenerate segment divides by zero); core/math distToSeg guards it.
 function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
   const dx = bx - ax, dz = bz - az;
   const len2 = dx * dx + dz * dz;

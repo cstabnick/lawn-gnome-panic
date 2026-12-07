@@ -1,3 +1,4 @@
+import { segDist } from '../core/math';
 // Wildlife runtime (Epic 6): one system for every animal in the outer regions. Region behaviour files
 // (src/critters/*.ts) are data plus a small RegionLife; this file spawns, wanders, flees, chases, knocks over, culls and
 // animates. Animals never die (roadmap decision 7, R-021): a shot or a hit knocks them over in a puff of fluff or
@@ -235,12 +236,6 @@ export function critterMesh(prefab: string, scale = 1, tint?: number): THREE.Gro
   return g;
 }
 
-function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
-  const dx = bx - ax, dz = bz - az;
-  const l2 = dx * dx + dz * dz;
-  const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0;
-  return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
-}
 
 /** Distance from (x, z) to the nearest highway centre line. */
 export function roadDistance(x: number, z: number): number {

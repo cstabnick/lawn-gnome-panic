@@ -1,5 +1,6 @@
 // The bag at runtime (E08, L33): the phone app and More-menu entry that open the bag sheet, the quick-use dock button
 // (key KEYS.snack) that eats the best snack, the effects of every item, and the Crumbs & Co. shop.
+import { injectStyle } from '../core/dom';
 import type { Economy } from '../save/economy';
 import { ECON_ACH } from '../save/econAchievements';
 import { toggleGnomletApp } from '../gnomlet/gnomlet';
@@ -194,9 +195,7 @@ export function createBag(deps: BagDeps): Bag {
 
   // ---- The quick-use dock button and key ----
 
-  const style = document.createElement('style');
-  style.textContent = FAB_CSS;
-  document.head.appendChild(style);
+  injectStyle('gta-bag-runtime-style', FAB_CSS);
 
   const btn = document.createElement('button');
   btn.type = 'button';

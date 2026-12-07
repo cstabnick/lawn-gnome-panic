@@ -58,6 +58,7 @@ const DAY: Record<BiomeId, Partial<Mix>> = {
   preserve: { leaves: 0.035, wind: 0.02, water: 0.01 },
 };
 
+// local on purpose: a non-finite input maps to 0; the core clamp01 passes NaN through.
 const clamp01 = (v: number): number => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
 
 /**

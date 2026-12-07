@@ -1,3 +1,4 @@
+import { injectStyle as injectStyleTag } from '../core/dom';
 // The Pay 'n' Glaze shop: a full-screen showroom UI (tabs of panels, live price, Buy / Reset / Done) that dresses the player's vehicle as they browse.
 import { defaultLoadout, loadoutCost, loadoutCostLines, normalizeLoadout, sameLoadout, type Loadout } from '@lawn/glaze';
 import { GLAZE_CSS, type Panel, type PanelCtx } from './glazeUi';
@@ -55,18 +56,8 @@ const CLIENT_CSS = `
 }`;
 
 function injectStyle(): void {
-  if (!document.getElementById(STYLE_ID)) {
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = GLAZE_CSS + glazeSheetCss();
-    document.head.appendChild(style);
-  }
-  if (!document.getElementById(CLIENT_STYLE_ID)) {
-    const style = document.createElement('style');
-    style.id = CLIENT_STYLE_ID;
-    style.textContent = CLIENT_CSS;
-    document.head.appendChild(style);
-  }
+  injectStyleTag(STYLE_ID, GLAZE_CSS + glazeSheetCss());
+  injectStyleTag(CLIENT_STYLE_ID, CLIENT_CSS);
 }
 
 export function createGlazeShop(ui: HTMLElement, hud: Hud, deps: GlazeShopDeps): GlazeShop {

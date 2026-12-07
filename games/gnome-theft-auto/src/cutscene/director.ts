@@ -1,6 +1,7 @@
 // Plays a SceneScript in the game: builds the stage (a room set, or the real world), its actors, vehicles and props,
 // moves them and the camera from timeline.ts samples, types the dialogue (subtitles.ts), fires audio cues (cueAudio.ts)
 // and triggers, and handles tap / key to finish a line, advance and skip.
+import { clamp } from '../core/math';
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import type { Mutter } from '@lawn/mutter';
@@ -118,7 +119,6 @@ interface Playing {
 }
 
 const ZERO = new THREE.Vector3();
-const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** Builds the scene player. One instance per game; `play` runs one scene at a time. */
 export function createDirector(scene: THREE.Scene, ui: HTMLElement, hooks: DirectorHooks): Director {

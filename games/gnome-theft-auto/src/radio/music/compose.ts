@@ -5,6 +5,7 @@
 //
 // The energy curve and the layer levels follow Subsoil Radio's set (@lawn/music undergroundSet.ts): one continuous
 // energy value per bar that every layer reads, so nothing jumps with the section.
+import { clamp01 } from '../../core/math';
 import { MODES, chordTones, degreeToMidi, mulberry32, voiceLead } from '@lawn/music';
 import type { BarChord, SongSpec } from './spec';
 
@@ -48,7 +49,6 @@ export interface Composition {
 /** The mix buses a song's layers play through; levelsAt gives each one's level for a bar. */
 export type Bus = 'drums' | 'bass' | 'chord' | 'pad' | 'lead' | 'texture';
 
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const smooth = (v: number): number => { const t = clamp01(v); return t * t * (3 - 2 * t); };
 const gate = (e: number, lo: number, hi: number): number => smooth((e - lo) / (hi - lo));
 const mod = (n: number, m: number): number => ((n % m) + m) % m;

@@ -1,3 +1,4 @@
+import { injectStyle } from '../core/dom';
 // Activity mode (R1 FX03, decisions D30 and G8#1): one place that knows when the player is busy with an activity.
 //  - Holster: `activityHidesGun()` is true during golf, a comedy set, the court, the skateboard, a winter ride, every
 //    workplace shift or panel (chef, Gnomazon, the bin lift, the hose ...) and inside the PEACEFUL_INTERIORS. app.ts
@@ -141,10 +142,7 @@ let cssDone = false;
 export function ensureActivityCss(): void {
   if (cssDone || typeof document === 'undefined' || !document.head) return;
   cssDone = true;
-  const s = document.createElement('style');
-  s.id = 'gta-activity-css';
-  s.textContent = ACTIVITY_CSS;
-  document.head.appendChild(s);
+  injectStyle('gta-activity-css', ACTIVITY_CSS);
 }
 
 const panels = new Set<HTMLElement>();

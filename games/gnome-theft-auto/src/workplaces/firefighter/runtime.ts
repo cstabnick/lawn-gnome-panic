@@ -31,6 +31,7 @@ import { openHoseUi, type HoseUi } from './hoseUi';
 import { buildStation, cityHydrants, updateStation, type Station } from './station';
 import { FIRE_JOB, FIRE_START_EVENT, PUMPER, type CallPlace, type FireCall } from './types';
 import { notifySaveChanged } from '../../save/saveHook';
+import { flag } from '../../core/flags';
 
 const KINDS_KEY = 'gta-fire-kinds-v1';
 const MIN_CALL_DIST = 80;
@@ -110,6 +111,7 @@ interface HoseSession {
   arc: Float32Array;
 }
 
+// local on purpose: Math.max(lo, Math.min(hi, v)) nests the other way round from the shared clamp
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
 function loadKinds(): Set<string> {
@@ -136,7 +138,7 @@ export function installFirefighter(deps: WorkDeps): WorkJobRuntime {
   const field: FireField = createFireField();
   const fireView = createFireView(deps.scene, deps.fx);
   const hoseView = createHoseView(deps.scene);
-  const dev = new URLSearchParams(location.search).get('firecall');
+  const dev = flag('firecall', { doc: 'Dev hook: start a fire call at once (screenshots, smoke tests).', kind: 'dev' });
   let devT = dev !== null ? 0 : -1;
   let devHose = -1;
 

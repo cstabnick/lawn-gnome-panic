@@ -3,6 +3,7 @@
 // "Decorate" spot. The bank's letters, signs and the neighbour through the wall stay as fixed dressing. Locked until the
 // loan is signed (ownership.ts). The door is on the Saucer Court stairwell (homes/types.ts SAUCER_COURT).
 import * as THREE from 'three';
+import { flag } from '../../core/flags';
 import { defineInterior, INTERIOR_THEMES } from '../registry';
 import type { InteriorKit, InteriorTheme } from '../types';
 import { FLAT_ID, FLOOR_COLOURS, WALL_COLOURS } from '../../home/types';
@@ -48,7 +49,7 @@ function finishColour(list: readonly { id: string; color: number }[], id: string
 function pipLivesHere(): boolean {
   try {
     if (isChanged('W09')) return true;
-    return (new URLSearchParams(location.search).get('worldchange') ?? '').split(',').includes('W09');
+    return (flag('worldchange', { doc: 'showcase: comma list of world-change ids forced on (W09 lodges Pip)', kind: 'dev' }) ?? '').split(',').includes('W09');
   } catch {
     return false;
   }
@@ -57,7 +58,7 @@ function pipLivesHere(): boolean {
 /** D5: the Penthouse key hangs by the door once #21 is done and the player pocketed it (option A). `?key=1` forces it for shots. */
 function keyHangs(): boolean {
   try {
-    if (new URLSearchParams(location.search).get('key') === '1') return true;
+    if (flag('key', { doc: 'showcase: 1 forces the Penthouse key to hang by the door', kind: 'dev' }) === '1') return true;
     const saves = JSON.parse(localStorage.getItem('gta-quests-v1') ?? '{}') as Record<string, QuestSave>;
     return saves['m21-penthouse-viewing']?.state === 'done' && choiceOf(saves, 'm21-penthouse-viewing') === 'A';
   } catch {

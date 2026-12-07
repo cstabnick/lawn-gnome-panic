@@ -2,6 +2,7 @@
 import type { RoadGraph, RoadNode } from '../../types';
 import { BIN_TINTS, GARBAGE } from './types';
 import type { BinRound, BinStop } from './types';
+import { mulberry32 as rngFrom } from '../../core/math';
 
 export interface RoundOpts {
   /** Career level 1..6. */
@@ -25,18 +26,6 @@ const MIN_BIN_GAP = 10;
 const END_MARGIN = 6;
 /** A turn sharper than this (radians) starts a new street name. */
 const STRAIGHT = 0.2;
-
-/** Seeded RNG (mulberry32). */
-function rngFrom(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** A node the bin round may use: ground, not a roundabout, inside the city grid. */
 function isCandidate(n: RoadNode): boolean {

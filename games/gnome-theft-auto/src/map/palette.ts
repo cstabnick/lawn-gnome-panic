@@ -16,6 +16,7 @@ export const SAMPLED_GROUND: Readonly<Record<RegionBiome, number>> = {
 
 const rgb = (n: number): [number, number, number] => [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 const pack = (r: number, g: number, b: number): number => (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
+// local on purpose: clamps to 0..255 with one argument (core/math clamp takes lo and hi).
 const clamp = (v: number): number => Math.max(0, Math.min(255, v));
 
 /**

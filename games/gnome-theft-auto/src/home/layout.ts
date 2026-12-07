@@ -145,6 +145,7 @@ export function clampPose(prefab: string, x: number, z: number, yaw: number): { 
   return { x: clamp(snap(x, FLAT_ROOM.grid), -mx, mx), z: clamp(snap(z, FLAT_ROOM.grid), -mz, mz), yaw: y };
 }
 
+// local on purpose: with lo > hi this returns the midpoint, where core/math clamp returns lo
 function clamp(v: number, lo: number, hi: number): number {
   return lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v));
 }

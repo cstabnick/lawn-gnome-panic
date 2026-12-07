@@ -104,6 +104,7 @@ export function segmentClear(boxes: readonly Box[], ax: number, az: number, bx: 
   return true;
 }
 
+// local on purpose: wraps into (-PI, PI] with while loops; core/math wrapAngle wraps into [-PI, PI).
 const wrapAngle = (a: number): number => {
   let r = a;
   while (r > Math.PI) r -= 2 * Math.PI;
@@ -231,6 +232,7 @@ export function createTaxi(deps: TaxiDeps): Taxi {
   let fadeEl: HTMLDivElement | null = null;
   let captionEl: HTMLDivElement | null = null;
   if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+    // local on purpose: appends to deps.ui, not the head, so injectStyle does not fit.
     const style = document.createElement('style');
     style.textContent = CSS;
     deps.ui.appendChild(style);

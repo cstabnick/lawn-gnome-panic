@@ -27,6 +27,7 @@ const UNMOWN_LANE: readonly Pt[] = [[-1400, -1020], [-1480, -1060], [-1540, -112
 const KEEP_CLEAR: readonly (readonly Pt[])[] = [UNMOWN_LOOP, REEDMERE_BOARDWALK, UNMOWN_LANE, BOARDWALK];
 const MIN_OFF = 2.5;
 
+// local on purpose: takes point tuples and computes x - a[0] - t*dx, not x - (a[0] + t*dx), so float rounding differs from core/math segDist
 function segDist(x: number, z: number, a: Pt, b: Pt): number {
   const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
   const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)) : 0;

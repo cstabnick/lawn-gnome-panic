@@ -82,6 +82,7 @@ export function waterlogSpeedMult(v: Vehicle): number {
   return 1 - (1 - WATERLOG.minSpeedMult) * (v.waterlog ?? 0);
 }
 
+// local on purpose: clamps as Math.min(hi, Math.max(lo, n)), the reverse argument order of core/math clamp.
 function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n));
 }

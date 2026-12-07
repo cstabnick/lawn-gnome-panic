@@ -1,6 +1,7 @@
 // Tuft hunting: the lodge sheet (DOM). Two tabs: Lodge (license, game bag, sell all) and Journal (every species,
 // taken or not). Opened at Hazel's counter (atLodge true) or anywhere from the hunt HUD's journal button (atLodge false:
 // buying and selling are greyed out).
+import { el, injectStyle } from '../core/dom';
 import { prefabIconElement } from '@lawn/prefabs';
 import type { Sfx } from '../types';
 import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';
@@ -77,20 +78,6 @@ const CSS = `
 #gta-hunt-lodge .gh-foot{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:#f3e9d2;opacity:0.7;text-align:center;overflow:hidden;text-overflow:ellipsis;}
 `;
 
-function injectStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = CSS;
-  document.head.appendChild(style);
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
 
 /** 'mossy-wood' -> 'Mossy Wood'. */
 function regionName(id: string): string {
@@ -98,7 +85,7 @@ function regionName(id: string): string {
 }
 
 export function createLodgeUi(ui: HTMLElement, deps: LodgeUiDeps): LodgeUi {
-  injectStyle();
+  injectStyle(STYLE_ID, CSS);
   ensureGlyphStyle();
   let opened = false;
   let tab: LodgeTab = 'lodge';

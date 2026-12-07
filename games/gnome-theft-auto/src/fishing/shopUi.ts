@@ -1,6 +1,7 @@
 // Fishing: The Bent Pin's sheet (DOM): Shop tab (rods, bait, sell catch cards, the derby) and Journal tab (every species,
 // a silhouette until landed). Phone-friendly. Opened at Wenna's counter (atCounter true) or anywhere from the fishing
 // HUD's journal button (atCounter false: buying and selling are greyed out).
+import { el, injectStyle } from '../core/dom';
 import { prefabIconElement } from '@lawn/prefabs';
 import { KEYS } from '../engine/keys';
 import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';
@@ -86,20 +87,6 @@ const CSS = `
 #gta-fish-shop .gf-foot{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:#f4ecd0;opacity:0.7;text-align:center;overflow:hidden;text-overflow:ellipsis;}
 `;
 
-function injectStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = CSS;
-  document.head.appendChild(style);
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
 
 function cap(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
@@ -117,7 +104,7 @@ function button(label: string, cls: string, enabled: boolean, onClick: () => voi
 }
 
 export function createShopUi(ui: HTMLElement, deps: ShopUiDeps): ShopUi {
-  injectStyle();
+  injectStyle(STYLE_ID, CSS);
   ensureGlyphStyle();
   let opened = false;
   let tab: ShopTab = 'shop';

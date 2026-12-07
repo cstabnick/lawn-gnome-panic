@@ -5,6 +5,7 @@ import { isTyping, KEYS } from '../../engine/keys';
 import { createLift, liftResult, stepLift } from './lift';
 import { ARM, LIFT } from './types';
 import type { LiftEvent, LiftResult, LiftState } from './types';
+import { injectStyle } from '../../core/dom';
 
 export interface LiftUiOpts {
   heavy: boolean;
@@ -90,11 +91,7 @@ const ARM_LEN = 52;
 const GROUND = 126;
 
 function ensureCss(): void {
-  if (document.getElementById(CSS_ID)) return;
-  const s = document.createElement('style');
-  s.id = CSS_ID;
-  s.textContent = CSS;
-  document.head.appendChild(s);
+  injectStyle(CSS_ID, CSS);
 }
 
 function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent?: Element): SVGElementTagNameMap[K] {

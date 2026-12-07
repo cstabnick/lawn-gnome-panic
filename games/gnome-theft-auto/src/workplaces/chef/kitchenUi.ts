@@ -4,6 +4,7 @@ import { prefabIconElement } from '@lawn/prefabs';
 import { DISHES, REACTIONS, SAGE_LINES, ticketStars } from './menu';
 import { makeStepWidget } from './stepWidgets';
 import { play2d } from '../../sound/bus';
+import { injectStyle } from '../../core/dom';
 
 const CSS_ID = 'gta-chef-kitchen-css';
 const MAX_VISIBLE = 5;
@@ -86,12 +87,7 @@ const pick = (a: string[]): string => a[Math.floor(Math.random() * a.length)] ??
 
 /** Open the kitchen over the game (appended to ui). */
 export function openKitchen(ui: HTMLElement, opts: KitchenOpts): KitchenSession {
-  if (!document.getElementById(CSS_ID)) {
-    const st = document.createElement('style');
-    st.id = CSS_ID;
-    st.textContent = CSS;
-    document.head.appendChild(st);
-  }
+  injectStyle(CSS_ID, CSS);
   const root = document.createElement('div');
   root.id = 'gta-chef-kitchen';
   root.innerHTML = `<div class="top"><div class="awning"></div>

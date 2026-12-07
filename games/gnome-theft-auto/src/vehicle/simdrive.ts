@@ -1,3 +1,4 @@
+import { flag } from '../core/flags';
 // Driving model for every ground vehicle the player drives: @lawn/vehicle (raycast chassis, Pacejka tyres, assists), shaped by
 // the vehicle's profile and setup (handling.ts). Traffic and the flyers (Crop Duster, Whirligig) stay arcade.
 // "Driving realism" is a CHEAT in Options (options.ts): the default is the Casual sim; Arcade brings back the original flat model.
@@ -17,7 +18,6 @@ import { notifySaveChanged } from '../save/saveHook';
 
 export { TUNES, type Tune } from './handling';
 
-const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 
 // ---- Driving mode (realism), saved per browser ---------------------------------------------------------------------------
 // A new key: the old `gta-sim-tune` (from the ?drive=sim proof of concept) may hold a mode picked while trying it out.
@@ -33,12 +33,12 @@ function writeStore(key: string, value: string): void {
 
 /** ?tune= / ?preset= pick a mode for this visit; ?drive=arcade forces the original model; otherwise the saved mode, otherwise the default. */
 function initialTune(): Tune {
-  const asked = tuneById(params.get('tune')) ?? tuneById(params.get('preset'));
+  const asked = tuneById(flag('tune', { doc: 'driving tune id to use (see handling.ts TUNES)', kind: 'dev' })) ?? tuneById(flag('preset', { doc: 'alias of tune: the driving tune id to use', kind: 'dev' }));
   if (asked) return asked;
-  if (params.get('drive') === 'arcade') return tuneById('arcade')!;
+  if (flag('drive', { doc: 'driving model: arcade or sim', kind: 'dev' }) === 'arcade') return tuneById('arcade')!;
   const saved = tuneById(readStore(MODE_KEY));
   // ?drive=sim means "the physics model", even if arcade was saved.
-  if (saved && !(saved.arcade && params.get('drive') === 'sim')) return saved;
+  if (saved && !(saved.arcade && flag('drive', { doc: 'driving model: arcade or sim', kind: 'dev' }) === 'sim')) return saved;
   return tuneById(DEFAULT_MODE_ID) ?? TUNES[0];
 }
 let current: Tune = initialTune();

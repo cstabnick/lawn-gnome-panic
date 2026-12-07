@@ -1,3 +1,4 @@
+import { injectStyle as injectStyleOnce } from '../core/dom';
 // The Ammu-Gnation shop sheet: pick a weapon, browse its mod slots, see the stats change, test-fire, then Buy & Fit.
 // Full-screen like the Pay 'n' Glaze sheet (reuses its CSS and widgets from glazeUi.ts). Reads and writes gunModStore.ts.
 import { prefabIconElement } from '@lawn/prefabs';
@@ -66,12 +67,7 @@ export interface GunShop {
 const DEFAULT_ROOT_ID = 'gta-ammu';
 
 function injectStyle(rootId: string): void {
-  const styleId = `${rootId}-style`;
-  if (document.getElementById(styleId)) return;
-  const style = document.createElement('style');
-  style.id = styleId;
-  style.textContent = ammuSheetCss(rootId);
-  document.head.appendChild(style);
+  injectStyleOnce(`${rootId}-style`, ammuSheetCss(rootId));
 }
 
 const SOUND_NAMES: Record<string, string> = {

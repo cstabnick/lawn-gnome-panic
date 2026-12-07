@@ -121,6 +121,7 @@ export function createLapTimer(ui: HTMLElement, onLap: (info: LapInfo) => void):
   let msgTone = '';
   let msgUntil = 0;
 
+  // local on purpose: appends to ui when document.head is missing; the shared injectStyle needs document.head
   if (!cssAdded) {
     const style = document.createElement('style');
     style.id = 'gta-lap-timer-css';

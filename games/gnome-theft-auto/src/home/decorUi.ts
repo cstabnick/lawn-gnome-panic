@@ -113,6 +113,7 @@ interface Drag {
 }
 
 export function createDecorPanel(deps: DecorDeps): DecorPanel {
+  // local on purpose: falls back to deps.ui when there is no document.head, and it has no id guard
   const style = document.createElement('style');
   style.textContent = CSS;
   (document.head ?? deps.ui).appendChild(style);

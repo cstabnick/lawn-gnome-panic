@@ -1,3 +1,4 @@
+import { clamp } from '../core/math';
 // Wide-area traffic: cars off-screen are "ghosts" that drive the road graph cheaply (no three.js, no DOM). A ghost follows
 // the same errands as a live driver (errands.ts), slows behind the car ahead, parks for a visit, and is only ever placed
 // where no viewer can see it (spots). traffic.ts wires these in; this file is pure maths, unit-tested headless.
@@ -20,7 +21,6 @@ export interface SimGraph {
   segs: readonly SimSeg[];
 }
 
-const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, x));
 /** Wrap an angle to (-PI, PI]. */
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 

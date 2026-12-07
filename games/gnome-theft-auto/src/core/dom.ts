@@ -11,8 +11,9 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, 
 
 /** Add a <style id="id"> to the head once; a second call with the same id changes nothing. Returns the element. */
 export function injectStyle(id: string, css: string): HTMLStyleElement {
-  const have = document.getElementById(id);
-  if (have instanceof HTMLStyleElement) return have;
+  // Tolerant of the tests' minimal document mocks (no getElementById): a missing lookup just means "not there yet".
+  const have = typeof document.getElementById === 'function' ? document.getElementById(id) : null;
+  if (have) return have as HTMLStyleElement;
   const s = document.createElement('style');
   s.id = id;
   s.textContent = css;

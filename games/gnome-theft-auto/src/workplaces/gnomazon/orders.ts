@@ -121,6 +121,7 @@ export function stockItem(id: string): StockItem | undefined {
 }
 
 /** Small seeded PRNG (mulberry32). Returns floats in [0, 1). */
+// local on purpose: seed 0 maps to 1 (|| 1), which the shared mulberry32 does not do
 function rng(seed: number): () => number {
   let a = (seed >>> 0) || 1;
   return () => {

@@ -1,3 +1,4 @@
+import { injectStyle } from '../core/dom';
 // Turfton garages: Pay 'n' Glaze (the shop, plus the Quick Respray service) and Side-Valve Salvage (11-knob handling tuning).
 import { TUNING_PARAMS, type TuningParamId } from '@lawn/vehicle';
 import { brandForVehicle } from '../worldBuild/brands';
@@ -143,9 +144,7 @@ export function createGarages(
   economy: Economy,
   deps: GarageDeps,
 ): Garages {
-  const style = document.createElement('style');
-  style.textContent = CSS;
-  document.head.appendChild(style);
+  injectStyle('gta-garages-style', CSS);
 
   const root = document.createElement('div');
   root.id = 'gta-garage';

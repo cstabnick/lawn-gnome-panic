@@ -10,6 +10,7 @@ import { pursuitCurvature, steerForCurvature, stepNpcCar, throttleFor } from '..
 import { SPEEDWAY } from './track';
 import { isStreetTrack } from './tracks';
 import type { Track } from './trackDef';
+import { mulberry32 as seeded } from '../core/math';
 
 export interface Rival {
   def: RaceRival;
@@ -68,18 +69,6 @@ interface DriverState {
 }
 
 const states = new WeakMap<Rival, DriverState>();
-
-/** A small seeded generator (mulberry32) so a rival's weave and mistakes repeat per seed. */
-function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function hashName(name: string): number {
   let h = 2166136261;

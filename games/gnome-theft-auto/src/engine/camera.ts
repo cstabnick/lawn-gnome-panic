@@ -1,3 +1,4 @@
+import { clamp, lerp } from '../core/math';
 // The floating third-person chase camera: sits behind and above the player gnome (or the mower it drives), orbits
 // with mouse / touch drag, drifts back behind on its own, and never ends up inside a building. On foot and under the
 // chute it sits over the gnome's right shoulder so the crosshair (screen centre) is clear of the body.
@@ -590,14 +591,6 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
   let curPitch = 0;
 
   return chase;
-}
-
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(hi, v));
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
 }
 
 /** A point is blocked by a box, or by ground that rises above the player's ground and reaches up to the point. */

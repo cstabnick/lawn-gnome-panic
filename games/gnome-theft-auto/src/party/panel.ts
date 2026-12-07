@@ -3,6 +3,7 @@
 // ('party' in ui/actions.ts) always opens the panel.
 
 import { registerAction } from '../ui/actions';
+import { el, injectStyle } from '../core/dom';
 
 export interface PartyPanelView {
   /** My party code, or null when not in a party. */
@@ -71,21 +72,6 @@ const CSS = `
 }
 `;
 
-function ensureStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = CSS;
-  document.head.appendChild(style);
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
 function button(label: string, onClick: () => void, cls?: string): HTMLButtonElement {
   const b = el('button', cls, label);
   b.type = 'button';
@@ -94,7 +80,7 @@ function button(label: string, onClick: () => void, cls?: string): HTMLButtonEle
 }
 
 export function createPartyPanel(ui: HTMLElement, actions: PartyPanelActions): PartyPanel {
-  ensureStyle();
+  injectStyle(STYLE_ID, CSS);
 
   const root = el('div');
   root.id = 'gta-party';

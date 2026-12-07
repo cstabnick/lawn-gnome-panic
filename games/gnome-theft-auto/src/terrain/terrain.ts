@@ -1,3 +1,4 @@
+import { flag } from '../core/flags';
 // The one height function of the GTA world. Everything that puts something on the ground asks heightAt(x, z).
 //
 // How the height is built (all world coordinates, metres):
@@ -53,7 +54,7 @@ function waterCarving(): boolean {
 }
 
 function initialOptions(): TerrainOptions {
-  const q = typeof location !== 'undefined' && location?.search ? new URLSearchParams(location.search).get('terrain') : null;
+  const q = flag('terrain', { doc: 'terrain test mode: hill, or a number for the amplitude', kind: 'dev' });
   if (q === 'hill') return { amplitude: 1, testHill: true, landforms: false };
   const n = q !== null && q !== '' ? Number(q) : NaN;
   return { amplitude: Number.isFinite(n) ? n : TERRAIN.amplitude, testHill: false, landforms: true };

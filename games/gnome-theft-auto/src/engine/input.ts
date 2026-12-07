@@ -1,3 +1,4 @@
+import { injectStyle } from '../core/dom';
 // Keyboard, mouse (pointer lock, right-drag, right-button aim) and touch (stick, camera drag, on-screen buttons, Aim toggle, Gas / Brake pedals) folded into one InputState per frame.
 import { currentTouchActivity, ensureActivityCss, onTouchActivityChange, setTouchActivity, type ActivityButton, type TouchActivity } from './activityMode';
 import { createGamepad } from './gamepad';
@@ -11,6 +12,7 @@ const LOOK_SENS = 0.005;
 const STICK_MAX = 50;
 const LEFT_ZONE = 0.45;
 
+// local on purpose: one argument, always clamps to -1..1 (core/math clamp takes lo and hi).
 const clamp = (v: number): number => Math.max(-1, Math.min(1, v));
 
 /**
@@ -19,18 +21,14 @@ const clamp = (v: number): number => Math.max(-1, Math.min(1, v));
  * driving the cluster stacks again, with the pedals right of the bottom row, so the long single row does not grow.
  */
 function ensureTouchStyle(): void {
-  if (document.getElementById('gta-touch-style')) return;
-  const s = document.createElement('style');
-  s.id = 'gta-touch-style';
-  s.textContent = `
+  injectStyle('gta-touch-style', `
 #gta-touch .gta-cluster{position:fixed;right:calc(env(safe-area-inset-right) + max(24px, 9vw));bottom:calc(env(safe-area-inset-bottom) + max(24px, 7vh));display:flex;flex-direction:column;align-items:flex-end;}
 #gta-touch .gta-low{display:flex;flex-direction:column;gap:10px;align-items:flex-end;}
 @media (max-height:500px){#gta-touch .gta-cluster{flex-direction:row;align-items:flex-end;bottom:calc(env(safe-area-inset-bottom) + max(16px,4vh));} #gta-touch .gta-cluster > div{flex-direction:row;}
 body[data-mode="drive"] #gta-touch .gta-cluster{flex-direction:column;align-items:flex-start;}}
 body[data-touch-layout="left-handed"] #gta-touch .gta-cluster{left:calc(env(safe-area-inset-left) + max(24px,9vw));right:auto;align-items:flex-start;}
 body[data-touch-layout="minimal"] #gta-touch .gta-btn{transform:scale(.9);}
-#gta-touch .gta-btn.gta-btn--off{display:none!important;}`;
-  document.head.appendChild(s);
+#gta-touch .gta-btn.gta-btn--off{display:none!important;}`);
 }
 
 // ---- The measured cluster top (R2-FX03) -------------------------------------------------------------------------

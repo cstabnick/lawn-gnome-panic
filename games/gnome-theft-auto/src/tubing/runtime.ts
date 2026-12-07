@@ -94,6 +94,7 @@ export function followLoop(loop: readonly (readonly [number, number])[], s: numb
 }
 
 /** Wrap an angle into -PI..PI. */
+// local on purpose: the atan2 form gives (-PI, PI], the shared wrapAngle gives [-PI, PI)
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** The ocean tow run, for the quest listener (E11): a gate passed or the finish, with what the rider sits on. */

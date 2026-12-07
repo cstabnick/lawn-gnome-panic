@@ -1,3 +1,4 @@
+import { el } from '../core/dom';
 // Options: an app on the Gnomlet tablet (gnomlet/), also opened straight away by O or Start on a pad. Its content is the
 // Options registry (optionsRegistry.ts): every module registers its own rows or sections, and this file draws them in
 // order. The built-in sections registered here: Controls (touch layout, controls list, the Steam Controller slot),
@@ -57,13 +58,6 @@ export const OPTIONS_CSS = `
 #gta-options .gta-opt-slider input[type="range"]{display:block;width:100%;height:32px;margin:0;accent-color:${GOLD};touch-action:pan-y;}
 @media (min-width:700px),(max-height:520px){#gta-options .gta-opt-list{grid-template-columns:1fr 1fr;}}
 `;
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
 
 function modeButton(html: string, onClick: () => void): HTMLButtonElement {
   const b = el('button', 'gta-opt-mode');

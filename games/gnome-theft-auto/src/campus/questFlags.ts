@@ -1,3 +1,4 @@
+import { flag } from '../core/flags';
 // Has a quest been finished in this browser? (FX14: the world answers the player: the Anthill's door after the rent,
 // the Impound's tape after m42.) Reads the quest save (quests/quests.ts SAVE_KEY) at most once a second; no import of
 // the quest runtime (it imports the campus). `?questdone=a,b` forces ids on for screenshots and checks.
@@ -14,7 +15,7 @@ function forcedIds(): Set<string> {
   if (forced) return forced;
   forced = new Set();
   try {
-    const raw = new URLSearchParams(location.search).get('questdone') ?? '';
+    const raw = flag('questdone', { doc: 'Dev hook: comma list of quest ids to mark done (screenshots, smoke tests).', kind: 'dev' }) ?? '';
     for (const s of raw.split(',')) if (s.trim()) forced.add(s.trim());
   } catch { /* no location (tests) */ }
   return forced;

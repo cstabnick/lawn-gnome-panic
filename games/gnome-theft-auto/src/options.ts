@@ -15,7 +15,8 @@ import { registerWaveOptions } from './waveOptions';
 import { registerViewOptions } from './viewPrefs';
 import { registerWeatherOptions } from './weather/options';
 import {
-  flushPerfUpload, isOverlayOpen, isProfiling, perfCounts, perfUploadStatus, setPerfOverlay, setProfileUpload,
+  copyPerfReport, flushPerfUpload, isOverlayOpen, isProfiling, perfCounts, perfUploadStatus, setPerfOverlay,
+  setProfileUpload,
 } from './perf';
 import { registerAction } from './ui/actions';
 import { getTouchLayout, setTouchLayout, TOUCH_LAYOUTS, type TouchLayout } from './ui/style';
@@ -353,6 +354,16 @@ function registerBuiltInOptions(
       paint();
     });
     uploadNowBtn.dataset.opt = 'profiler-flush';
+    const copyBtn = modeButton('Copy report<small>Copy every recorded hitch and sample as JSON (no console needed on a phone).</small>', async () => {
+      const ok = await copyPerfReport();
+      copyFlash = ok ? 'Copied the profiler report.' : 'Copy failed.';
+      window.clearTimeout(copyFlashTimer);
+      copyFlashTimer = window.setTimeout(() => { copyFlash = ''; paint(); }, 3000);
+      paint();
+    });
+    copyBtn.dataset.opt = 'profiler-copy';
+    let copyFlash = '';
+    let copyFlashTimer = 0;
     function paint(): void {
       const on = isProfiling();
       const ov = isOverlayOpen();
@@ -361,8 +372,13 @@ function registerBuiltInOptions(
       overlayBtn.style.borderColor = ov ? GOLD : DIM;
       overlayBtn.innerHTML = `Perf overlay: ${ov ? 'On' : 'Off'}<small>Show live FPS, CPU/GPU ms, draw calls and slowest systems.</small>`;
       uploadNowBtn.style.display = on ? 'block' : 'none';
+      copyBtn.style.display = on ? 'block' : 'none';
       if (!on) {
-        profNote.textContent = 'Off (or open with ?profile=upload). View reports at /admin/profiler/.';
+        profNote.textContent = 'Off. Turn it on here (works on a phone), or open with ?profile=upload. View reports at /admin/profiler/.';
+        return;
+      }
+      if (copyFlash) {
+        profNote.textContent = copyFlash;
         return;
       }
       const c = perfCounts();
@@ -371,7 +387,7 @@ function registerBuiltInOptions(
       else if (u.state === 'unavailable' || u.state === 'error') profNote.textContent = `${c.reports} hitches, ${c.samples} samples · upload error: ${u.lastError}`;
       else profNote.textContent = `${c.reports} hitches, ${c.samples} samples · ${u.sent} sent, ${u.queued} queued`;
     }
-    list.append(profBtn, overlayBtn, uploadNowBtn);
+    list.append(profBtn, overlayBtn, uploadNowBtn, copyBtn);
     fold.append(list, profNote);
     box.append(fold);
     return {

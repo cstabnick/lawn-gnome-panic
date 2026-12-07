@@ -3,6 +3,7 @@
 import { readProfileConfig, STORAGE_KEY } from './config';
 import { Profiler } from './core';
 import type { Ctx, LiveStats, RenderStats } from './core';
+import { gpuName } from './gpuinfo';
 import type { UploadHandle, UploadStatus } from './upload';
 
 export { Profiler } from './core';
@@ -55,6 +56,35 @@ export function setLive(on: boolean): void {
 export function liveStats(): LiveStats | null {
   return profiler.liveStats();
 }
+/**
+ * Replaces `obj[key]` (a method) with a wrapper that times each call under `name` while profiling or live stats are on,
+ * so a library's internals (three's shadow pass, matrix update) show up without editing it. Off, the wrapper is one
+ * boolean check. Returns a function that restores the original. Name children `parent/child` (see Profiler.timed).
+ */
+export function wrapTimed(obj: object, key: string, name: string): () => void {
+  const o = obj as Record<string, unknown>;
+  const orig = o[key];
+  if (typeof orig !== 'function') return () => {};
+  const fn = orig as (...a: unknown[]) => unknown;
+  o[key] = function (this: unknown, ...a: unknown[]): unknown {
+    if (!profiler.collecting) return fn.apply(this, a);
+    return profiler.timed(name, () => fn.apply(this, a));
+  };
+  return () => {
+    o[key] = orig;
+  };
+}
+
+export { gpuName, setGpuName } from './gpuinfo';
+
+/** Every kept report and sample as JSON, for pasting into an issue (phones have no console). */
+export function reportJson(): string {
+  return JSON.stringify({
+    game: registeredGame, thresholdMs: profiler.thresholdMs, ua: typeof navigator === 'undefined' ? '' : navigator.userAgent,
+    gpu: gpuName(), reports: profiler.reports, samples: profiler.samples,
+  });
+}
+
 /** Reports one-off work (ms already measured) when it ran over the threshold. */
 export function mark(name: string, ms: number): void {
   profiler.mark(name, ms);
@@ -104,7 +134,7 @@ export function initProfiler(game: string, opts: { context?: () => Ctx } = {}): 
     /** console.table of the worst systems across this load's hitches. */
     summary: () => console.table(profiler.summary()),
     /** The reports as JSON, e.g. copy(__lawnProfile.json()). */
-    json: () => JSON.stringify({ game, thresholdMs: profiler.thresholdMs, ua: navigator.userAgent, reports: profiler.reports }),
+    json: () => reportJson(),
     /** Upload status when upload is active. */
     upload: () => uploadHandle?.status() ?? null,
     /** Flush queued reports immediately. */

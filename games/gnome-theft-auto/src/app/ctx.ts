@@ -92,6 +92,41 @@ import type { CityDressing } from '../cityScenery/install';
 import type { createInsurance } from '../lockup/insurance';
 import type { createBag } from '../bag/runtime';
 import type { createPickups } from '../bag/pickups';
+import type { MyGnome } from '@lawn/gnome';
+import type { GuideDeps } from '../guide/guideApp';
+import type { createHud } from '../hud';
+import type { createQualityGovernor } from '../engine/quality';
+import type { initPerf } from '../engine/perf';
+import type { createAimHud } from '../weapons/aimHud';
+import type { createHighways } from '../highways/system';
+import type { createVending } from '../services/vending';
+import type { createPhysicsAchievements } from '../vehicle/physicsAchievements';
+import type { createInteractables } from '../services/interactables';
+import type { createWorldSound } from '../sound';
+import type { buildShopFronts } from '../shops/fronts';
+import type { createGunModKit } from '../weapons/gunModKit';
+import type { createWeaponWheel } from '../weapons/weaponWheel';
+import type { createIdleFidget } from '../anim/playerIdle';
+import type { createBriefing } from '../briefing/briefing';
+import type { createQuestJournal } from '../quests/journal';
+import type { createGuideWalk } from '../guide/guideWalk';
+import type { createBoatTraffic } from '../traffic/boatTraffic';
+import type { createWakes } from '../traffic/wake';
+import type { createOwnership } from '../save/ownership';
+import type { createInventory } from '../save/inventory';
+import type { createLedger } from '../save/ledger';
+import type { findSafeSpot } from '../lockup/safeSpot';
+import type { createInteriors } from '../interiors';
+import type { createDecorPanel } from '../home/decorUi';
+import type { createRoofLife } from '../interiors/roofLife';
+import type { VehicleEntry } from './vehicleEntry';
+import type { Bullets } from './rules/bullets';
+import type { createDeath } from './rules/death';
+import type { createMapBlips } from './mapBlips';
+import type { Registry } from './module';
+import type { Driving } from './frame/drive';
+import type { RadioFrame } from './frame/radio';
+import type { createNearMiss } from './rules/nearMiss';
 import type { Culvert } from './rules/culvert';
 import type { createSteamVent } from './rules/steamVent';
 import type { createFraud } from './rules/fraud';
@@ -129,6 +164,14 @@ export interface PlayState {
   aimT: number;
   /** The birding scope was up last frame (first person waits for it to come down). */
   scopeWasUp: boolean;
+  /** The online line on the HUD ('Online: 3 in Turfton', 'Connecting...'), or null offline (net.ts onStatus). */
+  onlineText: string | null;
+  /** Seconds the online "hurt" flag stays on the pose after another player's bullet hit me. */
+  hurtTimer: number;
+  /** W4-10c: hours since the last play, read from gta-position-v1 at start (before the first write); null on a fresh save or a dev start. */
+  setupGapHours: number | null;
+  /** A quest finished in this session (the scene-setup prelude reads it). */
+  questFinishedThisSession: boolean;
 }
 
 export function createPlayState(): PlayState {
@@ -144,6 +187,10 @@ export function createPlayState(): PlayState {
     lastDrivenCar: null,
     aimT: 0,
     scopeWasUp: false,
+    onlineText: null,
+    hurtTimer: 0,
+    setupGapHours: null,
+    questFinishedThisSession: false,
   };
 }
 
@@ -254,12 +301,111 @@ export interface GameCtx extends Omit<JobsDeps, 'net'> {
   culvert: Culvert;
   steamVent: Ret<typeof createSteamVent>;
   fraud: Ret<typeof createFraud>;
-  /** Options > Driving realism: rebuild the driven chassis (app.ts refreshDriving). */
+  /** Options > Driving realism: rebuild the driven chassis (app/install/player.ts refreshDriving). */
   refreshDriving(): void;
-  // Late-bound (assigned by app.ts after closures that read them were built): getters over app.ts's `let`s.
-  readonly onlineSync: Online | null;
-  readonly cityHub: CityHub | null;
-  readonly homeRuntime: HomeRuntime | null;
-  readonly workplaces: Workplaces | null;
-  readonly societies: Societies | null;
+  // Late-bound: null until their installer runs (app/install/*), read by closures built earlier.
+  onlineSync: Online | null;
+  cityHub: CityHub | null;
+  homeRuntime: HomeRuntime | null;
+  workplaces: Workplaces | null;
+  societies: Societies | null;
+
+  // ---- Wave D (app/install/*): everything else the installers and the frame steps share ----
+  me: MyGnome | null;
+  hud: Ret<typeof createHud>;
+  /** Fit the renderer and the camera to the window. */
+  resize(): void;
+  guideDeps: GuideDeps;
+  /** scene.children.length before the world was built: from here on is static scenery (cull.ts registerScenery). */
+  sceneryFrom: number;
+  /** scene.children.length after the static scenery: from here on is culled as moving objects (registerLate). */
+  lateFrom: number;
+  quality: Ret<typeof createQualityGovernor>;
+  perf: Ret<typeof initPerf>;
+  /** Last steps before the render: the culler and the sun's shadow box follow the camera and the focus. */
+  preRender(focusX: number, focusZ: number): void;
+  aimHud: Ret<typeof createAimHud>;
+  /** The camera on the ground plane, for traffic: new cars only appear where it cannot see them. */
+  viewForTraffic(): { x: number; z: number; dirX: number; dirZ: number };
+  /** Turfton FM news about what the player does (at most every 2 minutes per id). */
+  reportNews(id: string): void;
+  /** One weather frame round (x, z): fade toward the schedule, dim the sky, draw the drops. */
+  weatherFrame(dt: number, x: number, z: number, exposed: boolean): void;
+  highways: Ret<typeof createHighways>;
+  vending: Ret<typeof createVending>;
+  physicsAch: Ret<typeof createPhysicsAchievements>;
+  interactables: Ret<typeof createInteractables>;
+  worldSound: Ret<typeof createWorldSound>;
+  /** The Pay 'n' Glaze showroom: the vehicle it is open on and where that vehicle stood (app/install/shops.ts). */
+  showroom: Showroom;
+  shopFronts: Ret<typeof buildShopFronts>;
+  /** On foot with nothing holding the controls: the gun-mod kit, the weapon wheel and the emote menu may open. */
+  onFootFree(): boolean;
+  modKit: Ret<typeof createGunModKit>;
+  weaponWheel: Ret<typeof createWeaponWheel>;
+  idleFidget: Ret<typeof createIdleFidget>;
+  briefing: Ret<typeof createBriefing>;
+  /** The region card text for a spot (scene-setup prelude, ?briefing). */
+  setupPlaceAt(x: number, z: number): string;
+  journal: Ret<typeof createQuestJournal>;
+  /** The verb for getting into a nearby vehicle: the waiting taxi is boarded, an NPC's mower stolen, anything else driven. */
+  enterVerb(n: Vehicle): string;
+  guideWalk: Ret<typeof createGuideWalk>;
+  boatTraffic: Ret<typeof createBoatTraffic>;
+  wakes: Ret<typeof createWakes>;
+  /** Sling-Lift drop spots: ground, water, slope and blocked tests (lockup/safeSpot.ts). */
+  lockupProbe: Parameters<typeof findSafeSpot>[2];
+  ownership: Ret<typeof createOwnership>;
+  inventory: Ret<typeof createInventory>;
+  ledger: Ret<typeof createLedger>;
+  /** A dealership, insurance, the Ledger, the bag, a workplace or a society game is open (controls held). */
+  econOpen(): boolean;
+  /** The seat book belongs to the mower I drive: a new mower starts a new list. */
+  syncSeats(): void;
+  interiors: Ret<typeof createInteriors>;
+  decor: Ret<typeof createDecorPanel>;
+  roofLife: Ret<typeof createRoofLife>;
+  nearMiss: Ret<typeof createNearMiss>;
+  entry: VehicleEntry;
+  bullets: Bullets;
+  death: Ret<typeof createDeath>;
+  mapBlips: Ret<typeof createMapBlips>;
+  modules: Registry;
+  driving: Driving;
+  speakers: RadioFrame;
+}
+
+/** The Pay 'n' Glaze showroom stage (glaze/glazeStage.ts): mutable, owned by app/install/shops.ts. */
+export interface Showroom {
+  /** The vehicle the shop is open on (null when closed): it stays parked while the shop is open. */
+  vehicle: Vehicle | null;
+  /** Where that vehicle stood before it was warped to the stage, or null when not on the stage. */
+  home: { x: number; y: number; z: number; yaw: number } | null;
+  /** The shop's Lights tab shows the beams in daylight (window event 'gta-glaze-lights'). */
+  lightsPreview: boolean;
+}
+
+/**
+ * The context the installers fill in order (app/install/*). Its late-bound fields start null. On a dev host (localhost)
+ * it is wrapped so that reading a field no installer has set yet throws at once, with the field's name: a closure that
+ * destructured a subsystem before its installer ran would otherwise hold `undefined` and fail much later.
+ */
+export function createBootCtx(st: PlayState): GameCtx {
+  const base = { st, onlineSync: null, cityHub: null, homeRuntime: null, workplaces: null, societies: null };
+  const host = typeof location === 'undefined' ? '' : location.hostname;
+  if (host !== 'localhost' && host !== '127.0.0.1') return base as unknown as GameCtx;
+  return new Proxy(base, {
+    get(target, key, recv) {
+      if (typeof key === 'string' && key !== 'then' && key !== 'toJSON' && !(key in target)) {
+        throw new Error(`GameCtx.${key} read before its installer ran (app/install/*)`);
+      }
+      return Reflect.get(target, key, recv);
+    },
+  }) as unknown as GameCtx;
+}
+
+/** An installer's share of the context: set on `ctx` (in the order written) and returned, typed against GameCtx. */
+export function provide<K extends keyof GameCtx>(ctx: GameCtx, part: Pick<GameCtx, K>): Pick<GameCtx, K> {
+  Object.assign(ctx, part);
+  return part;
 }

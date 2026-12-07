@@ -12,6 +12,7 @@ import type { DressPlan } from './types';
 import { planParks } from '../parks/layouts';
 import { createParkLife, type ParkLife } from '../parks/life';
 import { planFringe } from '../fringe/plan';
+import { addSolids } from '../worldBuild/solids';
 
 export interface CityDressingPlan { site: Site; parks: DressPlan; street: DressPlan; fringe: DressPlan }
 
@@ -32,7 +33,7 @@ export function installCityDressing(scene: THREE.Scene, world: World): CityDress
   buildDressPlan(scene, parks, 'parks');
   buildDressPlan(scene, street, 'street');
   buildDressPlan(scene, fringe, 'fringe');
-  world.boxes.push(...site.colliders);
+  addSolids(world, 'city-dressing', site.colliders);
   // Walk points now inside a new collider go; the park paths' walk points come in.
   for (let i = world.walkPoints.length - 1; i >= 0; i--) {
     const p = world.walkPoints[i];

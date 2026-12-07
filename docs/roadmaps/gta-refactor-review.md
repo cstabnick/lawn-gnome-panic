@@ -1,7 +1,8 @@
 # Gnome Theft Auto: code review and refactor plan
 
 Status: **partly implemented** (first pass: branch `QMasterMoo/consolidate-prs-416-410`, which replaces PRs 416 and
-410; second pass `QMasterMoo/gta-refactor-2`; third pass `QMasterMoo/gta-gamectx`). The section
+410; second pass `QMasterMoo/gta-refactor-2`; third pass `QMasterMoo/gta-gamectx`; fourth pass `QMasterMoo/gta-refactor-4`).
+The section
 "Implementation status" below says what landed and what is left. Everything else in this file is the original plan,
 unchanged, and still the guide for the parts not done.
 
@@ -26,14 +27,14 @@ hit their 30 s timeout under load; each takes about 10 s alone and passes.
 | 1 Guard rails | **Done.** 1A baseline above; 1B `sizeBudget.test.ts` + `sizeBudget.allowlist.ts` (40 files over 600 lines listed, root capped); 1C `appWiring.test.ts` snapshots the `.update(` order in `frameBody`. |
 | 2 Root folder moves | **Done.** 171 files (303 with tests) moved into `vehicle/ traffic/ police/ npc/ weapons/ glaze/ map/ terrain/ water/ worldBuild/ save/ services/ engine/`. Eight files remain at the root: `main app config types hud player net remotes`. The old paths in historical roadmaps under `docs/roadmaps/` were left as they were. `vehicle/kinds.ts` breaks the `vehicles.ts` to `glazeStore.ts` import; `police.ts` still imports `weapons/gunHold.ts`. The lockup `buildEstates` is now `buildLockupEstates`. |
 | 3 Shared kit | **Mostly done.** `core/math.ts`, `core/dom.ts`, `core/flags.ts`, `save/store.ts` exist. Adoption: `clamp`, `lerp`, `mulberry32`, `el`, `injectStyle` and URL flags replaced in about 150 files where the body is identical (the rest carry a `// local on purpose:` comment saying how they differ). `defineStore` adopted in 33 modules; left alone: `trainer/mark.ts` (two keys in one write), `craft/craftRuntime.ts` and `vehicle/oddRides.ts` (in-memory fallback), the raw-string keys `gta-intro-seen-v1`, `gta-pl-queue-v1`. **Not done:** deriving `GTA_SAVE_KEYS` from the registry (3L): it stays an explicit list, and `saveKeysGuard.test.ts` checks every `defineStore` cloud key against it. Also not done: 3N config split, 3O types split, 3P achievement glue, flags adoption in `app.ts`/`main.ts`, the `lockup/ui.ts` and `lockup/runtime.ts` style blocks (their test mocks have no `getElementById`). |
-| 4 `app.ts` | **Started.** Wave A done for the small rules: `app/rules/{culvert,steamVent,fraud,nearMiss}.ts` and `app/inputHolds.ts` (the eleven repeated input literals as named masks). `app.ts` is 3,306 lines (was 3,380). **Not done:** `hitTest`, death, theft, trespass, heat talk, vehicle entry, first person, map blips, dev starts, debug API (each reads dozens of closure variables and wants `GameCtx` first), waves B, C and D. |
+| 4 `app.ts` | **Done in the fourth pass** (`app.ts` 87 lines, see below). First pass: **started.** Wave A done for the small rules: `app/rules/{culvert,steamVent,fraud,nearMiss}.ts` and `app/inputHolds.ts` (the eleven repeated input literals as named masks). `app.ts` is 3,306 lines (was 3,380). **Not done:** `hitTest`, death, theft, trespass, heat talk, vehicle entry, first person, map blips, dev starts, debug API (each reads dozens of closure variables and wants `GameCtx` first), waves B, C and D. |
 | 5 `hud.ts` | **Foundation done (5A).** The module-level half moved verbatim into `hud/{hudCss,faces,markers,legendRows,minimapLogic,hudText,worldLayers,paintWorld}.ts`; `hud.ts` is 1,451 lines. **Not done:** 5B to 5F (the `createHud` closure). |
-| 6 World build | First pass: not started. Second and third pass: 6B, 6C, 6E to 6I done (see below). |
-| 7 Traffic, vehicles, police, NPCs | First pass: not started. Second and third pass: 7A to 7F done, 7G checked and dropped (see below). |
+| 6 World build | First pass: not started. Second and third pass: 6B, 6C, 6E to 6I done; fourth pass: 6J (see below). 6A, 6D not done. |
+| 7 Traffic, vehicles, police, NPCs | First pass: not started. Second and third pass: 7A to 7F done, 7G checked and dropped; fourth pass: 7H and 7I measured and dropped (see below). |
 | 8 Quests | **8A done:** `quests/objectiveFlags.ts` is an exhaustive per-kind table (needs-a-ride, shoot-out) that `ensureRide.ts` and `hoaPolicy.ts` derive from; `OBJECTIVES` in `quests.ts` is typed per kind with no `as unknown as Maker` casts (one `never` cast remains in `startObjective`, where the kind-to-runner correlation is asserted); `questSim/checks.ts` is an exhaustive switch. Not done: 8B to 8G. |
 | 9 Cutscenes | **9A, 9B, 9F done:** `cutscene/scenes/looks.ts` (`towards` in 40 files, `HOA_LOOK`, `PORCELAIN_GUARD_LOOK`), `story/combineProps.ts`, dead `direct.ts` helpers removed. Not done: 9C renames, 9D director split, 9E tables, 9G lazy scene chunks. |
 | 10 UI kit | Partly, through epic 3 (`injectStyle`, `el`). Not done: `z-index` to `Z`, `ui/panel.ts`, `activityMode`. |
-| 11 Tooling | **11C, 11D, 11E done:** `testing/audit/`, `KERNEL_SOURCE_HASH` in `wasm/kernelBytes.ts` with `wasm/kernelDrift.test.ts` (it fails with the rebuild command when `assembly/kernel.ts` changes), `engine/cullParity.test.ts`. Not done: 11A, 11B (need the module registry). |
+| 11 Tooling | 11A, 11B checked in the fourth pass and left (see below). **11C, 11D, 11E done:** `testing/audit/`, `KERNEL_SOURCE_HASH` in `wasm/kernelBytes.ts` with `wasm/kernelDrift.test.ts` (it fails with the rebuild command when `assembly/kernel.ts` changes), `engine/cullParity.test.ts`. Not done: 11A, 11B (need the module registry). |
 
 **Second pass (follow-up PR).** Mechanical, behaviour-preserving moves only; bodies verbatim, old import paths kept by re-export.
 - 4: `app/devStarts.ts` holds the dev/demo start flags (`app.ts` 3,306 to 3,207). Still not done: `hitTest`, death, theft, vehicle entry, debug API, `GameCtx`, waves B to D. They read dozens of `let`s; a deps-bag lift needs hand-typed structural types and was judged not worth it without `GameCtx`.
@@ -60,7 +61,50 @@ hit their 30 s timeout under load; each takes about 10 s alone and passes.
 - 10: z-index literals equal to a `Z` layer read `Z`/`zOf` (other values unchanged), `injectStyle`/`el` where identical,
   `activityMode`'s four never-set keys removed.
 
-**Not done, and why** (each needs a behaviour or ordering decision, not a move):
+**Fourth pass (`QMasterMoo/gta-refactor-4`, stacked on the third).** Behaviour-preserving; details in
+[gta-refactor/4-gamectx.md](gta-refactor/4-gamectx.md) "Wave D".
+- 4 wave D: `app.ts` 2,332 to 87 lines. `app/install/{boot,world,render,player,life,shops,story,fleet,economy,online,homes,
+  activities,start,tools}.ts` fill one boot context (`createBootCtx`, `provide` in `app/ctx.ts`) in today's order, with the
+  six loading breaths still awaited between the same groups (the world build and the shader warm-up are the other two
+  awaits, also in place). The groups are contiguous runs of the old construction order, so there are fourteen, not the six
+  the plan named. Forward references read `ctx.x` when the closure runs; the late-bound five are assigned to `ctx` where
+  their `let`s were. On localhost the context throws when a field is read before its installer ran. `app/importOrder.ts`
+  side-effect-imports the old app.ts import list in its order, because module evaluation order is behaviour (the interior
+  registry deals pockets in registration order). `frameBody` is seven lines over `app/frame/{input,interact,move,simulate,
+  camera,hudState}.ts`; scene-only frames are `app/frame/liveWorld.ts`. The input holds after the explicit first branches
+  are the `HOLDS` table (first match, today's priority). `appWiring.test.ts` splices wiring files recursively; snapshot
+  unchanged. A headless fingerprint (collider count and hash, vehicles, parked kinds, interior pockets, scene children)
+  and five start scenarios match the base branch.
+- 6J: `worldBuild/solids.ts` `addSolids(world, owner, boxes)` (a free function: World fakes in tests need no change) and
+  `worldBuild/postBuild.ts` `POST_BUILD_STEPS` (skyways, lock-up marking, lock-up estates, city dressing, homes) run by
+  `runBuildStep`, which refuses a step out of order. There is no `WORLD_STEPS` list yet (the build is still the generator in
+  `world.ts`), so the steps are "after buildWorldAsync" rather than "appended to WORLD_STEPS"; each runs at its old point
+  because subsystems are built between them (the city dressing must see the colliders added before it, and the homes come
+  after it). The installers' subsystem pushes and the skyway and city-dressing builders use `addSolids`; about thirty
+  pushes inside subsystems (winter, golf, court, workplaces, critters, ...) still push their own boxes. Mountain routes,
+  dirt country and Pebblewick stay subsystems (their factories return runtimes). Layout golden unchanged.
+- 9G measured, not done: with the scene registry stubbed the `quests` chunk goes from 1,993.56 kB to 1,282.30 kB (about
+  711 kB raw, 170 kB gzip), the `app` chunk is unchanged (2,733.66 kB). The saving is real, but the play path is
+  synchronous (quests, the run machine, objectives, story marks and questSim read `SCENES[id]` on the spot), so lazy acts
+  would delay a scene's first frame: a behaviour change. Needs the async play path decided first.
+- 7H measured, not done: no multi-kind vehicle test repeats (the commonest pair, push-bike or dirt-bike, appears twice);
+  aircraft and boats already go through `spec.flies` / `spec.boat`; the most repeated single kinds (`hoa-van` 15, `golf-cart`
+  8, `zero-turn` 6) are behaviour of that kind, not a trait.
+- 7I not done: `pardonlin/life` (pigeons pecking and flushing), `country/estatesLife` (site crews) and `golf/life`
+  (scripted characters) share no wander step to extract.
+- 11A left: `questSimInput` is a null check per frame; the trainer's Quest sim tab drives it without `?questsim`, so
+  registering it only under the flag would break that tab. 11B left: the premise does not hold any more; `trainer/` has no
+  imports from `birding/`, `fishing/`, `flora/`, `jobs/` or `skyTraffic/`. Those folders register their own trainer sections
+  into `trainer/registry.ts` when they are built; a `debug` hook would only move that registration later.
+- Flags adoption in the installers was not done: `core/flags.ts` parses `location.search` once, while the old code re-read
+  it at each point (after `net.start`), so it is not obviously the same.
+- Blips, prompts and interact were not made module hooks: the prompts are evaluated in one order (interleaved with
+  `interactables.update` and the bag's buff), ranked for the HUD in another, and the gun counter has a prompt with no
+  interact; the blips' list order is their draw order. Both stay as written blocks (`app/frame/interact.ts`,
+  `app/mapBlips.ts`).
+
+**Not done, and why** (each needs a behaviour or ordering decision, not a move; items above supersede the epic 4 and 6J
+lines here):
 - 4 wave C rest: the input-hold chain as `holdsInput` data, and blips, prompts and interact as module hooks (their order
   is interleaved with explicit calls). 4 wave D rest: `app/install/*` needs the context before construction (a boot
   context filled by installers); closures built early read subsystems built later (`canLock` reads `cutscene`,
@@ -77,8 +121,9 @@ hit their 30 s timeout under load; each takes about 10 s alone and passes.
 - 11A: `questSimInput` is also driven by the trainer's Quest sim tab without `?questsim`, so registering it only under the
   flag would break that tab. 11B needs per-activity modules with `debug` hooks (wave C rest).
 
-Order of the next work, by pay-back: the rest of epic 4 (boot context, installers, holds and hooks as module data), then
-6J and 11A/B, then 7H and 9G.
+Order of the next work, by pay-back (after the fourth pass): the async scene path and then 9G (about 711 kB off the
+`quests` chunk), the `WORLD_STEPS` list (6 foundation) and 6D, 3N/3O (config and types splits), activity adapters moving
+from `app/modules/*` into each folder's `module.ts`.
 
 ## 1. Summary
 

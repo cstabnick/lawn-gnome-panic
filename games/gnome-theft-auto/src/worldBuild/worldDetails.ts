@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { CITY_HALF, HIGHWAYS, ROAD_LINES } from '../config';
 import { placeOnGround } from '../terrain/terrainMesh';
-import type { Box, Hud } from '../types';
+import type { Box, HudToast } from '../types';
 
 export interface DetailProp {
   id: string;
@@ -350,7 +350,7 @@ function isNearRoad(x: number, z: number, margin = 6.0): boolean {
   return false;
 }
 
-export function createWorldDetails(scene: THREE.Scene, hud: Hud, boxes: readonly Box[] = []): { update(dt: number, px: number, pz: number): void } {
+export function createWorldDetails(scene: THREE.Scene, hud: HudToast, boxes: readonly Box[] = []): { update(dt: number, px: number, pz: number): void } {
   const animated: { mesh: THREE.Object3D; baseY: number; spin?: number; bob?: number; phase: number }[] = [];
   const cooldowns = new Map<string, number>();
   let elapsed = 0;

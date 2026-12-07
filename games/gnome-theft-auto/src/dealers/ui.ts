@@ -3,6 +3,7 @@
 import { el, injectStyle } from '../core/dom';
 import { prefabIconElement } from '@lawn/prefabs';
 import { KEYS } from '../engine/keys';
+import { zOf } from '../ui/layers';
 import type { DealerDef } from './config';
 
 export interface DealerCard {
@@ -41,7 +42,7 @@ export interface DealerUi {
 }
 
 const CSS = `
-#gta-dealer{position:fixed;inset:0;pointer-events:none;z-index:36;font-family:system-ui,-apple-system,sans-serif;color:#f4f6f8;}
+#gta-dealer{position:fixed;inset:0;pointer-events:none;z-index:${zOf('toasts', 1)};font-family:system-ui,-apple-system,sans-serif;color:#f4f6f8;}
 #gta-dealer button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;}
 #gta-dealer .gta-dealer-backdrop{
   position:fixed;inset:0;display:none;align-items:center;justify-content:center;

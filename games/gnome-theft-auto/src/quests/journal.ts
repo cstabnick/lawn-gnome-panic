@@ -9,7 +9,7 @@ import { fillHint } from '../ui/glyphs';
 import { mountGnomletApp, type GnomletCtx } from '../gnomlet/registry';
 import { closeGnomlet, openGnomlet, toggleGnomletApp, isGnomletOpen } from '../gnomlet/gnomlet';
 import { kitCard, kitBtn, kitChip, kitEl, kitEmpty, kitSection, kitTabs, NONE } from '../gnomlet/kit';
-import type { Hud } from '../types';
+import type { HudToast } from '../types';
 import { isPaced, sidePacing } from './pacing';
 import { isBeforeTheEvenCut } from './questSave';
 import { isQuestAvailable, type Quests } from './quests';
@@ -61,7 +61,7 @@ function perkLine(q: QuestDef, done: boolean): string | undefined {
 /** Strips the {{ }} marks the story text uses for highlighted names. */
 const stripTags = (s: string): string => s.replace(/\{\{|\}\}/g, '');
 
-export function createQuestJournal(_ui: HTMLElement, quests: Quests, hud: Hud): { isOpen(): boolean; toggle(): void; close(): void; open(): void } {
+export function createQuestJournal(_ui: HTMLElement, quests: Quests, hud: HudToast): { isOpen(): boolean; toggle(): void; close(): void; open(): void } {
   let root: HTMLElement | null = null;
   let gctx: GnomletCtx | null = null;
   let mounted = false;

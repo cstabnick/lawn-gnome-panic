@@ -2,26 +2,22 @@
 import * as THREE from 'three';
 import { createGnomeModel, getMyGnome } from '@lawn/gnome';
 import { createAchievementTracker } from '@lawn/achievements';
-import { isAudioRunning, play, playHorn, setEngine, setSkid, unlockAudio } from './engine/audio';
-import { createWorldSound, playAt, soundStats } from './sound';
+import { isAudioRunning, play, setEngine, setSkid, unlockAudio } from './engine/audio';
+import { createWorldSound, playAt } from './sound';
 import { createAtmosphere, TIME_LAPSE } from './engine/atmosphere';
-import { forceWeather, forcedWeather, getWeather, isWeatherEnabled, onWeather, updateWeather, weatherAt, weatherRegion } from './weather';
+import { forceWeather, forcedWeather, getWeather, isWeatherEnabled, onWeather, updateWeather } from './weather';
 import { WEATHER_LINES, WEATHER_LOOK, weatherOvercast } from './weather/config';
 import { createWeatherView } from './weather/render';
 import { initWeatherOptions } from './weather/options';
 import { createWeatherAchievements } from './weather/achievements';
 import { createChaseCamera, vehicleFrame } from './engine/camera';
-import { createLookGovernor, forEachBulkStep, forEachStep, timingFor } from './loop/frameClock';
+import { createLookGovernor, forEachBulkStep, timingFor } from './loop/frameClock';
 import { createCasings } from './weapons/casings';
-import { KEYS, isTyping } from './engine/keys';
-import { registerAction } from './ui/actions';
-import { fpHiddenBody, syncFpBody } from './engine/firstPerson';
-import { getFirstPersonPref, setFirstPersonPref } from './save/viewPrefs';
 import {
-  BAIL_MIN_ALTITUDE, BIOME_NAMES, CULVERT_PORTALS, DEFAULT_LOOK, GUNS, GUN_ORDER, HEAT, MOWER_TINTS, PAY_N_GLAZE, VEHICLE_SHOT_DAMAGE, PLAYER, CRACK_LINES, RUNOVER_LINES, SIDE_VALVE, STEAL_LINES, VIEW, CRACKED_TEXT, TESSIE, TAXI,
+  BIOME_NAMES, CULVERT_PORTALS, DEFAULT_LOOK, GUNS, GUN_ORDER, HEAT, MOWER_TINTS, PLAYER, RUNOVER_LINES, SIDE_VALVE, VIEW, TESSIE, TAXI,
 } from './config';
 import { createDestructibles } from './services/destructibles';
-import { bailVelocity, shouldBail, startCoast, stepCoasting } from './police/bail';
+import { stepCoasting } from './police/bail';
 import { createVending } from './services/vending';
 import { DISTRICT_NAMES, districtAt } from './worldBuild/districts';
 import { createEasterEggs } from './services/easterEggs';
@@ -31,7 +27,6 @@ import { createFx } from './engine/fx';
 import { createGarages } from './services/garages';
 import { clearHandsUp } from './npc/gnomes';
 import { createHud, regionCardText } from './hud';
-import { landmarkBlips, placeBlips } from './map/mapPois';
 import { createInteractables, addInteractSpot } from './services/interactables';
 import { createGnomecinoDoor } from './portal/gnomecinoDoor';
 import { buildRooftops, createInteriors, createRoofLife, currentInterior } from './interiors';
@@ -48,23 +43,34 @@ import { FLAT_ID } from './home/types';
 import { installHome, type HomeRuntime } from './home/runtime';
 import { createIntroTour } from './services/introTour';
 import { createCutscene } from './quests/cutscene';
-import { SCENES } from './cutscene/scenes';
 import { runDevStarts } from './app/devStarts';
+import { createPlayState, type GameCtx, type PlayStats } from './app/ctx';
+import { createVehicleEntry, helmStorage } from './app/vehicleEntry';
+import { createBullets } from './app/rules/bullets';
+import { createDeath } from './app/rules/death';
+import { createFirstPerson } from './app/firstPerson';
+import { createMapBlips } from './app/mapBlips';
+import { installDebugApi } from './app/debugApi';
+import { createRegistry, type Frame } from './app/module';
+import { registerActivities } from './app/modules/activities';
+import { registerWorldLife } from './app/modules/worldLife';
+import { createDriving } from './app/frame/drive';
+import { createRadioFrame } from './app/frame/radio';
+import { createWeaponsFrame } from './app/frame/weapons';
+import { pickLine } from './app/pickLine';
 import type { LiveWorld } from './cutscene/liveArea';
 import { createQuestJournal } from './quests/journal';
 import { createRadio } from './radio/player';
 import { setRadioVoiceBusy } from './radio/radioVoice';
 import { EVENT_BULLETINS, STATIONS } from './radio/content';
-import { SPEAKER_MAX_DIST } from './radio/spatial';
 import { createQuests } from './quests/quests';
 import { roadRoute } from './traffic/route';
 import { createTaxi } from './services/taxi';
 import { createInput } from './engine/input';
-import { createSimDrive, getSetup, getTune, resetSetup, setSetup, setTune, simActive, stepSimDrive, updateRiderLean } from './vehicle/simdrive';
+import { createSimDrive, setTune, simActive } from './vehicle/simdrive';
 import { createOptions } from './engine/options';
 import { installTrainer } from './trainer/install';
-import { createNet, VEHICLE_CODES, type NetStatus, type Ride } from './net';
-import { getMapPlayers } from './map/mapPrefs';
+import { createNet, VEHICLE_CODES, type NetStatus } from './net';
 import { passengerCount, SeatBook } from './vehicle/seats';
 import { createNpcs } from './npc/npcs';
 import { createPlayer, setChuteHook } from './player';
@@ -73,16 +79,12 @@ import { pardonlinResidents } from './pardonlin/plans';
 import { createPardonlinLife } from './pardonlin/life';
 import { createPardonlinSound } from './pardonlin/sound';
 import { createPardonlinActivities } from './pardonlin/activities';
-import { nearestTownSpeaker } from './pardonlin/speakers';
 import './pardonlin/interiors';
 import { createBriefing } from './briefing/briefing';
 import { briefingLines, COMMS, commsFor } from './quests/comms';
 import { QUESTS, questById } from './quests/defs';
 import { rewardChip } from './quests/story/rewards';
 import { isBeforeTheEvenCut } from './quests/questSave';
-import { storyGrants, storyMarkers, type StoryGrant } from './quests/storyMarks';
-import { STORY_ROWS } from './quests/storyRows';
-import { PLACE_STYLE } from './map/mapIcons';
 import { createCritters } from './npc/critters';
 import { createLivingWorld } from './living/runtime';
 import { createHunting } from './hunting/hunting';
@@ -111,7 +113,6 @@ import { autopilotInput } from './raceTrack/autopilot';
 import { questSimInput } from './questSim/input';
 import { RACE_IDS } from './quests/races';
 import { SAVE_KEY as QUEST_SAVE_KEY } from './quests/quests';
-import { surfaceAt } from './terrain/surfaces';
 import * as terrain from './terrain/terrain';
 import { holdDead, holdMenu, holdMount, holdNoGun, holdScope, holdShooterSeat, holdStill, holdTaxi, holdWheel } from './app/inputHolds';
 import { createCulvert } from './app/rules/culvert';
@@ -119,39 +120,34 @@ import { createSteamVent } from './app/rules/steamVent';
 import { createFraud } from './app/rules/fraud';
 import { createNearMiss } from './app/rules/nearMiss';
 import { aboveGround, heightAt } from './terrain/terrain';
-import { flyerExit, flyerHeight } from './craft/exitGuard';
 import { markLoaded, reportCrash } from './engine/crashReport';
-import { speedFraction } from './sound/engineModel';
 import { createTraffic } from './traffic/traffic';
-import type { BiomeId, Blip, CameraMode, Driver, HudRoute, Npc, Vehicle, VehicleKind } from './types';
-import { beginMount, doorsOf, mountKindOf, stepMount, type MountSeq } from './vehicle/mount';
+import type { BiomeId, CameraMode, HudRoute, Vehicle, VehicleKind } from './types';
+import { mountKindOf } from './vehicle/mount';
 import {
-  collideVehicles, createVehicle, damageVehicle, dropMulchSlick, explodeVehicle, hopLowrider, repaintVehicle,
-  repairVehicle, setDamageHook, setDoorOpen, setVehicleHeadlights, stepKnock, stepVehicle, syncVehicleMesh, updateMulchSlicks, beginVehicleFrame,
-  setVehicleLook, seatWorld, mendVehicle,
+  collideVehicles, createVehicle, damageVehicle, hopLowrider, repaintVehicle,
+  repairVehicle, setDamageHook, setVehicleHeadlights, stepKnock, syncVehicleMesh, updateMulchSlicks, beginVehicleFrame,
+  setVehicleLook, mendVehicle,
 } from './vehicle/vehicles';
 import { isBoat, stepIdleBoats } from './vehicle/boats';
 import { createBoatTraffic } from './traffic/boatTraffic';
-import { checkSink, stepSunk } from './vehicle/swim';
+import { stepSunk } from './vehicle/swim';
 import { createWakes } from './traffic/wake';
-import { seaState, setWaveQualityTier, tickWaveClock } from './water/waves';
+import { setWaveQualityTier, tickWaveClock } from './water/waves';
 import { initWaveDetail } from './water/waveOptions';
 import { createVibeNpcs } from './npc/vibeNpcs';
 import { createWeapons } from './weapons/weapons';
 import { createGunStore } from './weapons/gunStore';
 import { createGunModKit } from './weapons/gunModKit';
 import { createWeaponWheel } from './weapons/weaponWheel';
-import { ANIMS } from './anim';
 import { createEmoteMenu } from './anim/emoteMenu';
 import { createPlayerEmote, myEmoteTiles } from './anim/playerEmote';
 import { createSocial } from './social/runtime';
 import { createIdleFidget } from './anim/playerIdle';
-import { setAnimWorld } from './anim/persona';
 import { createAimHud } from './weapons/aimHud';
-import { playGunShot } from './weapons/gunSounds';
-import { aimZoom, decodeGunWire, encodeGunWire, loadoutIds, stepAim } from './weapons/gunMods';
+import { decodeGunWire, encodeGunWire, loadoutIds } from './weapons/gunMods';
 import { buyMods, fitLoadout, fittedLoadout, onGunModsChange } from './weapons/gunModStore';
-import { crackAchievements, modFitAchievements, shotAchievements } from './weapons/gunAchievements';
+import { modFitAchievements } from './weapons/gunAchievements';
 import { buildWorldAsync } from './worldBuild/world';
 import { mark as markLoadTime } from '@lawn/profiler';
 import { beginPlantHarvest } from './flora/harvest';
@@ -162,7 +158,7 @@ import { createWorldDetails } from './worldBuild/worldDetails';
 import { buildFuelStations } from './brands/stationsBuild';
 import { buildShopSigns } from './brands/shopSignsBuild';
 import { createDirectorViews } from './traffic/trafficDirectorsView';
-import { createWaveWatch, nowSeconds } from './traffic/trafficDirectors';
+import { createWaveWatch } from './traffic/trafficDirectors';
 import { createLapWatch } from './traffic/roundabouts';
 import { installCityDressing } from './cityScenery/install';
 import { buildHoaLockupDoor } from './city/megaBlock';
@@ -174,13 +170,10 @@ import { createPerkEffects } from './save/perkEffects';
 import { installCityHub, type CityHub } from './city/install';
 import { SOCIAL_ANIMS } from './anim/social';
 import { createTessieWorld } from './services/tessie';
-import { CAPTAIN_CLAY, CRITTER_ACHIEVEMENTS, recordHelm, type HelmStorage } from './services/wildAchievements';
-import { SUNDAY_DRIVER, recordOddRide } from './vehicle/oddRides';
-import { euroRideAchievements, recordEuroRide } from './vehicle/euroRides';
+import { CRITTER_ACHIEVEMENTS } from './services/wildAchievements';
 import { buildEuroShowcase } from './eurokit/showcase';
 import { applyVariant, parkLegally, planParked } from './services/fleet';
 import { mulberry32 as fleetRng } from '@lawn/level';
-import { shareVehicle } from './online/shared';
 import { circleClearOfStreets } from './vehicle/parking';
 import { createFleetRuntime, worldParkingGround, worldSpotChecks } from './services/fleetRuntime';
 import { createCraftRuntime } from './craft/craftRuntime';
@@ -189,8 +182,6 @@ import { bindSkyTraffic } from './skyTraffic/api';
 import { createPhone } from './phone/phone';
 import { installJobs } from './jobs/runtime';
 import { installWorkplaces, type Workplaces } from './workplaces';
-import { activityHidesGun, setActivityOn, setInteriorSource } from './engine/activityMode';
-import { isClientVehicle } from './glaze/glazeClient';
 import { registerJobsTrainer } from './jobs/trainer';
 import { installTubing } from './tubing/runtime';
 import { installCoast } from './coast';
@@ -225,9 +216,7 @@ import { ensureRideNear } from './quests/ensureRide';
 import { enterLabelFor } from './ui/enterLabel';
 import { buildLockupEstates } from './lockup/estates';
 import { waterDepthAt } from './water/water';
-import { ROOTWELL_AIRFIELD, RUN_OVER, SPAWN as FLEET_NEAR, WORLD_HALF } from './config';
-import { runOverHit } from './police/runOver';
-import type { GnomeLook } from '@lawn/gnome';
+import { ROOTWELL_AIRFIELD, SPAWN as FLEET_NEAR, WORLD_HALF } from './config';
 import { createSetupGate, gapHoursSince } from './setup/prelude';
 import { getSceneSetup } from './setup/option';
 import { readPosition, validatePosition, writePosition, type SavedPosition } from './save/positionSave';
@@ -243,7 +232,6 @@ import type { ShopId } from './shops/types';
 import { activeWorldEvents } from './events/api';
 import { mountSteamConnect } from '@lawn/gamepad';
 import { defaultLoadout, encodeLoadout, isStockLoadout, normalizeLoadout, type Loadout } from '@lawn/glaze';
-import { ownedLoadout } from './glaze/glazeStore';
 import { glazeAchievements } from './glaze/glazeAchievements';
 import { createGlazeStage, type GlazeStage } from './glaze/glazeStage';
 import { beginFrame, endFrame, initPerf, section } from './engine/perf';
@@ -268,6 +256,8 @@ import { hideLoading, loadingBreath, loadingProgress } from './loading/loader';
 import { bandAchievement } from './worldBuild/bandAchievements';
 
 // Phones: a lighter render keeps the frame rate up (fewer pixels, a smaller shadow map): quality.ts starts them on 'medium'.
+// The mutable state the lifted blocks share (app/ctx.ts PlayState): made first, before any closure reads it.
+const st = createPlayState();
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 const me = getMyGnome();
@@ -368,23 +358,6 @@ const perf = initPerf(renderer, ui, () => ({
 let cullX = 0;
 let cullZ = 0;
 let cullSyncT = 0;
-let storyBlips: Blip[] = [];
-let storyBlipsAt = -Infinity;
-/** E22 story grants (storyMarks.ts) already applied or checked this session. */
-const storyGrantsSeen = new Set<string>();
-/** E22 "The Whole Story": every main quest of the 70 rows (parts included) finished; checked once a second, unlocked once. */
-let wholeStoryDone = false;
-/** Give one story grant (a deed, or a vehicle when the player has none of that name), toasting only when it gave something. */
-function applyStoryGrant(g: StoryGrant): void {
-  let gave = false;
-  if (g.deed && !lockup.owns(g.deed)) gave = lockup.buy(g.deed, true) === null;
-  if (g.vehicle) {
-    const name = g.vehicle.name;
-    const has = lockup.list().some((r) => r.name === name) || lockup.outVehicles().some((o) => o.v.spec.name === name);
-    if (!has) gave = !!lockup.addSnapshot({ kind: g.vehicle.kind, variant: null, name, tint: g.vehicle.tint, look: null, hp: 1, enginePitch: null }) || gave;
-  }
-  if (gave) hud.toast(g.note, 6000);
-}
 function preRender(focusX: number, focusZ: number): void {
   section('cull');
   // Vehicles and pedestrians come and go: keep the culler's lists of them current (gnomes stop casting at 35 m).
@@ -440,8 +413,6 @@ const aimHud = createAimHud(ui);
     + 'body.gta-in-scene #gta-options,body.gta-in-scene #gta-radio,body.gta-in-scene #gta-radio-banger{display:none!important}';
   document.head.appendChild(css);
 }
-// Aim-down-sights blend, 0..1 (gunMods.ts AIM).
-let aimT = 0;
 /** Radians per second the move keys / left stick turn the aim while riding as a shooting passenger (S1). */
 const SEAT_AIM_RATE = 1.8;
 let wasShooterSeat = false;
@@ -569,8 +540,6 @@ plResidents.setInView(spotInView);
 const plPhase = (): number => atmosphere?.displayPhase() ?? 0.25;
 const plLife = createPardonlinLife(scene, { phase: plPhase });
 const plSound = createPardonlinSound({ phase: plPhase });
-let adagioHeard = 0;
-let adagioDone = false;
 const plActivities = createPardonlinActivities({
   scene,
   toast: (t, ms) => hud.toast(t, ms),
@@ -604,7 +573,7 @@ const critters = createCritters(scene, world, {
     const take = Math.min(Math.max(0, Math.floor(amount)), economy.state().acorns);
     return take > 0 && economy.spend(take, reason) ? take : 0;
   },
-  hurtPlayer: (amount) => { if (!player.vehicle && deathT <= 0) player.hurt(amount); },
+  hurtPlayer: (amount) => { if (!player.vehicle && st.deathT <= 0) player.hurt(amount); },
   event: (id) => { if (id in EVENT_BULLETINS) reportNews(id); const a = CRITTER_ACHIEVEMENTS[id]; if (a) void tracker.unlock(a); },
 }, REGION_LIFE);
 let critterTime = 0;
@@ -726,10 +695,10 @@ const gunStore = createGunStore({
 world.boxes.push(...gunStore.boxes);
 // W4-5 shops: the counter inside the Ammu-Gnation interior opens the mod sheet; the staff and the fronts read the world.
 setGunCounter(() => gunStore.openAtCounter());
-setGlazeCounter(() => openGlazeAtCounter({ vehicle: () => { const v = lastDrivenCar; return v && !v.spec.flies && !v.exploded && Math.hypot(v.x - SHOP_DOORS['pay-n-glaze'].door.x, v.z - SHOP_DOORS['pay-n-glaze'].door.z) < 60 ? v : null; }, open: (v) => garages.openGlaze(v, true), say: (line) => window.dispatchEvent(new CustomEvent('gta:interior-say', { detail: { name: staffOf('pay-n-glaze').name, line } })) }));
+setGlazeCounter(() => openGlazeAtCounter({ vehicle: () => { const v = st.lastDrivenCar; return v && !v.spec.flies && !v.exploded && Math.hypot(v.x - SHOP_DOORS['pay-n-glaze'].door.x, v.z - SHOP_DOORS['pay-n-glaze'].door.z) < 60 ? v : null; }, open: (v) => garages.openGlaze(v, true), say: (line) => window.dispatchEvent(new CustomEvent('gta:interior-say', { detail: { name: staffOf('pay-n-glaze').name, line } })) }));
 setShopWorld(() => {
   const near = (id: ShopId): boolean => {
-    const v = lastDrivenCar;
+    const v = st.lastDrivenCar;
     if (!v || lockup.ownedUidOf(v)) return false;
     return Math.hypot(v.x - SHOP_DOORS[id].door.x, v.z - SHOP_DOORS[id].door.z) < 120;
   };
@@ -767,7 +736,7 @@ addInteractSpot({
   run: (_p, d) => { d.hud.toast(quipToast(PIT_STATION.staff.name, pitStationTalk())); return true; },
 });
 // Gun mods anywhere (gunModKit.ts, K or the wheel's 🔧) and the weapon wheel (weaponWheel.ts, hold Q / Tab / LB, or the Guns button).
-const onFootFree = (): boolean => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !mount
+const onFootFree = (): boolean => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !st.mount
   && !cutscene.active && !journal.isOpen() && !garages.isOpen() && !gunStore.isOpen() && !modKit.isOpen();
 const handPos = new THREE.Vector3();
 const modKit = createGunModKit({
@@ -799,7 +768,6 @@ const emoteMenu = createEmoteMenu({
   ui, mine: myEmoteTiles, play: (id) => { emote.play(id); },
   canOpen: () => onFootFree() && !player.swimming && !weaponWheel.isOpen(),
 });
-let emoteHidGun = false;
 // Social (social/): lock onto a townsgnome and compliment (2) or taunt (3) it, GTA-style; townsgnomes answer, remark on the
 // player in passing, and sometimes come at the player with their fists.
 const social = createSocial({
@@ -985,7 +953,7 @@ const taxi = createTaxi({
   player: () => ({ x: player.x, y: player.y, z: player.z }),
   blocked() {
     if (cutscene.active || introTour.active || garages.isOpen() || stageHome) return 'Not now.';
-    if (deathT > 0) return 'You are in no state to hail a cab.';
+    if (st.deathT > 0) return 'You are in no state to hail a cab.';
     if (Math.floor(watch.heat) >= 1) return `${TAXI.driver} won't pull up for a gnome with the Hat Watch on its tail. Lose them first.`;
     if (quests.getJournal().activeId) return `${TAXI.driver} doesn't take fares mid-job. Finish or abandon your contract ({journal}) first.`;
     if (player.airborne) return 'Land first, then call a taxi.';
@@ -1064,7 +1032,7 @@ await loadingBreath();
 // Side-Valve bay, and the Sling-Lift that lowers one beside the player. The taxi is a phone app too.
 const phone = createPhone(ui, {
   blocked: () => (cutscene.active || introTour.active || garages.isOpen() || gunStore.isOpen() || modKit.isOpen() || hunting.isOpen() || birding.isOpen() || fishing.isOpen() || outskirts.isOpen()
-    ? 'Not now.' : deathT > 0 ? 'You are in no state to make a call.' : null),
+    ? 'Not now.' : st.deathT > 0 ? 'You are in no state to make a call.' : null),
   toast: (t) => hud.toast(t),
 });
 phone.addApp({ id: 'taxi', label: 'Kerbstone Cabs', icon: '🚕', detail: () => 'Back to the Central Bus Stop', run: () => window.dispatchEvent(new Event('gta:taxi')) });
@@ -1102,14 +1070,14 @@ const lockup = createLockup({
     v.driver = 'none';
     v.speed = 0;
     v.sim = undefined;
-    if (speakerVehicle === v) speakerVehicle = null;
+    if (st.speakerVehicle === v) st.speakerVehicle = null;
     radio.stop({ keepPlaying: false });
     input.refresh();
     weapons.setVisible(true);
   },
   blocked: () => {
     if (cutscene.active || introTour.active || stageHome) return 'Not now.';
-    if (deathT > 0) return 'You are in no state to make a call.';
+    if (st.deathT > 0) return 'You are in no state to make a call.';
     if (Math.floor(watch.heat) >= 2) return 'Tansy will not fly the Sling-Lift into a Hat Watch chase. Lose them first.';
     return null;
   },
@@ -1125,7 +1093,7 @@ const inventory = createInventory();
 installInventory(inventory);
 const econBlocked = (): string | null => {
   if (cutscene.active || introTour.active || stageHome) return 'Not now.';
-  if (deathT > 0) return 'You are in no state for that.';
+  if (st.deathT > 0) return 'You are in no state for that.';
   return null;
 };
 const dealers = createDealers({
@@ -1168,8 +1136,6 @@ const econOpen = (): boolean => dealers.isOpen() || insurance.isOpen() || ledger
 // also ride in someone else's mower; `riding` is that seat, and `askingRide` a request still waiting on the driver.
 const seats = new SeatBook();
 let seatsFor: Vehicle | null = null;
-let riding: Ride | null = null;
-let askingRide: { host: number; name: string } | null = null;
 /** The mower I am driving on the ground or in the air, or null (a passenger is not driving). */
 const drivenVehicle = (): Vehicle | null => (player.vehicle && player.vehicle.driver === 'player' && !player.airborne ? player.vehicle : null);
 /** The seat book belongs to the mower I drive: a new mower starts a new list (and an old one's riders are dropped). */
@@ -1181,7 +1147,6 @@ function syncSeats(): void {
 }
 
 const remotes = createRemotes(scene, { myVehicle: drivenVehicle, myId: () => net.myId });
-let speakerVehicle: Vehicle | null = null;
 let onlineText: string | null = null;
 let hurtTimer = 0;
 const net = createNet({
@@ -1205,16 +1170,16 @@ const net = createNet({
     return drivenVehicle() ? seats.take(from) : -1;
   },
   onSeat(host, seat) {
-    if (askingRide?.host !== host) return;
-    const { name } = askingRide;
-    askingRide = null;
+    if (st.askingRide?.host !== host) return;
+    const { name } = st.askingRide;
+    st.askingRide = null;
     if (seat < 1) hud.toast(`No room in ${name}'s ride.`);
     else boardRide(host, seat, name);
   },
   onLeave(from) { seats.free(from); },
   onPeerRadio(id, station) {
     remotes.setRadio(id, station);
-    if (riding?.host === id) radio.tune(station, { save: false, showDial: true });
+    if (st.riding?.host === id) radio.tune(station, { save: false, showDial: true });
   },
   onPeerBanger(id, station, songIndex) {
     const who = remotes.nameOf(id) ?? 'A gnome';
@@ -1232,7 +1197,7 @@ const net = createNet({
     onlineSync?.hub.reset();
     remotes.clear();
     party.reset();
-    askingRide = null;
+    st.askingRide = null;
     seatsFor = null;
     seats.reset(0);
   },
@@ -1258,8 +1223,8 @@ const party = createParty({
   toast: (text, ms) => hud.toast(text, ms),
   myPos: () => (player.vehicle ? { x: player.vehicle.x, z: player.vehicle.z } : { x: player.x, z: player.z }),
   warp(x, z) {
-    if (cutscene.active || deathT > 0) return 'Not now.';
-    if (player.vehicle || riding) return 'Get out of your ride first.';
+    if (cutscene.active || st.deathT > 0) return 'Not now.';
+    if (player.vehicle || st.riding) return 'Get out of your ride first.';
     if (Math.floor(watch.heat) >= 1) return 'Lose the Hat Watch first.';
     const health = player.health;
     player.respawn(x + 1.5, z, player.yaw);
@@ -1337,13 +1302,13 @@ const jobDeps: JobsDeps = {
   scene, ui, world, hud, economy, phone, vehicles, player, play,
   unlock: (id) => void achievements.unlock(id),
   increment: (id, by) => void achievements.increment(id, by),
-  blocked: () => (cutscene.active || introTour.active ? 'Not now.' : deathT > 0 ? 'You are in no state to work.' : null),
+  blocked: () => (cutscene.active || introTour.active ? 'Not now.' : st.deathT > 0 ? 'You are in no state to work.' : null),
   timeLabel: () => atmosphere?.timeLabel() ?? null,
   net: {
     myId: () => net.myId,
     online: () => !!onlineSync?.hub.link.online(),
     riders: () => (drivenVehicle() ? seats.entries() : []),
-    riding: () => riding,
+    riding: () => st.riding,
     nameOf: (id) => remotes.nameOf(id),
     vehicleOf: (id) => remotes.vehicleOf(id),
     posOf: (id) => { const b = remotes.blips().find((r) => r.id === id); return b ? { x: b.x, z: b.z } : null; },
@@ -1385,25 +1350,25 @@ const winter = installWinter({
   ...jobDeps,
   lendRod: () => fishing.lendRod(),
   bears: () => critters.list.filter((c) => c.kind === 'polar-bear'),
-  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !cutscene.active,
+  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !cutscene.active,
 });
 // Hedgeworth Links (E15, golf/): the neighbour's yard behind the Kicked Board, four holes of real golf (@lawn/golf), the
 // clubhouse interior, Peony, Basil and Thrift. Builds its own scenery and pushes its colliders into world.boxes.
 const golf = installGolf({
   ...jobDeps,
   camera,
-  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !cutscene.active,
+  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !cutscene.active,
 });
 // Founders' Green sports (E19): Drainpipe Court (court/: pickup basketball on @lawn/jam, the shootaround) and the Gutter
 // Bowls (skate/: the skate park, the skateboard ridden anywhere, tricks and combos on @lawn/trickboard, lines).
 const court = installCourt({
   ...jobDeps,
   camera,
-  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !cutscene.active,
+  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !cutscene.active,
 });
 const skate = installSkate({
   ...jobDeps,
-  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !cutscene.active,
+  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !cutscene.active,
 });
 // Rootwell (E13, campus/): campus life, the Anthill Observatory, Rootwell Field, Pinwheel Ridge's turning pinwheels and
 // their achievements. The static scenery is built by world.ts (buildRootwell).
@@ -1428,15 +1393,56 @@ const hobbyIntros = installHobbyIntros({
   player,
   saves: () => quests.getJournal().saves,
   unlock: (id) => void achievements.unlock(id),
-  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && deathT <= 0 && !cutscene.active,
+  onFoot: () => !player.vehicle && !player.airborne && !player.ragdolling && st.deathT <= 0 && !cutscene.active,
 });
 
+// Small rules lifted out of frameBody (src/app/rules/): each owns its cooldowns.
+const culvert = createCulvert({ portals: CULVERT_PORTALS, player, syncVehicleMesh, play, toast: (s) => hud.toast(s) });
+const steamVent = createSteamVent({ hopLowrider, airBlast: (x, y, z, dx, dz) => fx.airBlast(x, y, z, dx, dz), play, toast: (s) => hud.toast(s) });
+const fraud = createFraud({
+  player, playerRadius: PLAYER.radius, setWeaponsVisible: (on) => weapons.setVisible(on),
+  onRagdollImpact: (speed, x, z) => economy.onPlayerRagdollImpact(speed, x, z), play, toast: (s, ms) => hud.toast(s, ms),
+});
+const nearMiss = createNearMiss({ aboveGround, earn: (n, why) => economy.earn(n, why), callout: (a, b) => hud.callout?.(a, b) });
+const stats: PlayStats = { cracked: 0, driven: new Set<VehicleKind>(), whirligigStolen: false, trespassed: false };
+
+// GameCtx (app/ctx.ts, docs/roadmaps/gta-refactor/4-gamectx.md): every subsystem above, for the blocks lifted out of this
+// file. The late-bound ones are getters over the lets above (assigned once, after closures that read them were built).
+const ctx: GameCtx = {
+  ...jobDeps, net, jobDeps, st, stats, canvas, renderer, camera, myLook, chase, input, weapons, npcs, traffic, watch,
+  ambulances, tracker, achievements, radio, atmosphere, fx, seats, drivenVehicle, whirligig, taxi, lockup, living, fleet,
+  craft, remotes, sky, hunting, birding, fishing, critters, destructibles, ambientGnomes, plResidents, quests, cutscene,
+  introTour, raceTrack, dirtCountry, streetRacing, mountainRoutes, gunStore, outskirts, dealers, homeVisits, vibeNpcs,
+  easterEggs, worldEvents, streetEvents, perkEffects, tessieWorld, stunts, encounters, jobs, tubing, coast, winter, golf,
+  rootwell, countryside, court, skate, party, social, flora, emote, emoteMenu, garages, gnomecinoDoor, underglowLights,
+  glenLife, dewdrop, worldChanges, hobbyIntros, stageSets, worldDetails, directorViews, waveWatch, lapWatch, shopLife, plLife,
+  plSound, plActivities, cityDressing, insurance, bag, snackPickups, culvert, steamVent, fraud,
+  refreshDriving,
+  get onlineSync() { return onlineSync; },
+  get cityHub() { return cityHub; },
+  get homeRuntime() { return homeRuntime; },
+  get workplaces() { return workplaces; },
+  get societies() { return societies; },
+};
+// Getting in and out (app/vehicleEntry.ts), bullets and explosions (app/rules/bullets.ts), death (app/rules/death.ts).
+const entry = createVehicleEntry(ctx);
+const { nearestVehicle, getIn, takeWheel, askRide, boardRide, leaveRide, getOut, stepMountFrame } = entry;
+const { talkersRunOver, blowUp, hitTest } = createBullets(ctx, entry);
+const { crackedUp, wakeAtHospital } = createDeath(ctx, entry);
+// Map blips and story grants (app/mapBlips.ts).
+const mapBlips = createMapBlips(ctx);
+// Per-frame GameModules (app/module.ts), registered in the order the frame called them by hand (app/modules/*.ts).
+const modules = createRegistry();
+// The player's vehicle each frame (app/frame/drive.ts).
+const driving = createDriving(ctx, physicsAch);
+// What the player hears on foot, and the radio step (app/frame/radio.ts).
+const speakers = createRadioFrame(ctx);
+registerActivities(modules, ctx);
+registerWorldLife(modules, ctx);
+
 await loadingBreath();
-const stats = { cracked: 0, driven: new Set<VehicleKind>(), whirligigStolen: false, trespassed: false };
 
 // Flight and biome state. A gnome that bails with an open canopy and lands on its feet earns the skydiver achievement.
-let wasAirborne = false;
-let hadChute = false;
 let piloted = false;
 let biome: BiomeId = world.biomeAt(player.x, player.z);
 const visitedBiomes = new Set<BiomeId>([biome]);
@@ -1456,44 +1462,6 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && !isAudioRunning()) for (const t of UNLOCK_EVENTS) window.addEventListener(t, unlock);
 });
 
-/** A pedestrian cracks: dispatch, quest hook, recycle, heat, stats, achievements, toast. */
-function crackNpc(n: Npc): void {
-  const name = n.name;
-  ambulances.dispatch(n.x, n.z, n.look.shirt);
-  quests.onCracked(n);
-  npcs.crack(n, player.x, player.z);
-  crackAchievements({ distance: Math.hypot(n.x - player.x, n.z - player.z), zoom: aimZoom(weapons.spec(), aimT) }, achievements);
-  stats.cracked++;
-  watch.addHeat(HEAT.crackPedestrian);
-  void achievements.increment('gta-rainmaker');
-  if (Math.random() < 0.5) hud.toast(`${name}: "${pickLine(CRACK_LINES)}"`);
-  play('crack');
-}
-
-/** A talker dies through the one kill path (bullet, vehicle, barrel): silenced and hidden, then cracked like a pedestrian. */
-function killTalker(amb: ReturnType<typeof createAmbientGnomes>, t: { id: string; x: number; z: number; look: GnomeLook }): void {
-  amb.kill(t.id);
-  crackNpc(npcs.spawnFleeing(t.x, t.z, player.x, player.z, t.look));
-}
-
-/** Vehicles and barrel blasts reach the talkers too (they stand outside npcs.list). */
-function talkersRunOver(dt: number): void {
-  for (const v of vehicles) {
-    if (Math.abs(v.speed) < RUN_OVER.minSpeed) continue;
-    for (const amb of [ambientGnomes, plResidents]) {
-      for (const t of amb.hitWhere((x, z) => Math.abs(v.x - x) < 15 && Math.abs(v.z - z) < 15 && runOverHit(v, x, z, 0.4, dt))) {
-        killTalker(amb, t);
-      }
-    }
-  }
-}
-
-function talkersBlast(bx: number, bz: number, r: number): void {
-  for (const amb of [ambientGnomes, plResidents]) {
-    for (const t of amb.hitWhere((x, z) => Math.hypot(x - bx, z - bz) < r)) killTalker(amb, t);
-  }
-}
-
 npcs.onRunOver = (n, v) => {
   if (v.driver !== 'player') return;
   jobs.onRunOver();
@@ -1503,497 +1471,16 @@ npcs.onRunOver = (n, v) => {
   play('bump');
 };
 
-// ---- Helpers -----------------------------------------------------------------------------------------------------
-const pickLine = (lines: readonly string[]): string => lines[Math.floor(Math.random() * lines.length)];
-
-function nearestVehicle(): Vehicle | null {
-  let best: Vehicle | null = null;
-  let bestD: number = PLAYER.enterRange;
-  for (const v of vehicles) {
-    if (v.driver === 'player' || v.driver === 'remote' || v.sunk) continue;
-    if (v === taxi.vehicle() && taxi.boardable() !== v) continue;
-    if (Math.abs(v.y - player.y) > 2) continue;
-    const d = Math.hypot(v.x - player.x, v.z - player.z) - (v.spec.radius - 1);
-    if (d < bestD) { bestD = d; best = v; }
-  }
-  return best;
-}
-
-// ---- Getting in and out --------------------------------------------------------------------------------------------
-// Every mount is an animated sequence (mount.ts): the gnome walks round to the nearest side or door, climbs in or out,
-// and the vehicle answers to the controls only once the gnome is seated. A driver who is already there is yanked out first.
-interface ActiveMount {
-  seq: MountSeq;
-  /** The vehicle's driver before the sequence reserved it: 'none' when empty, 'npc' or 'police' for a yank. */
-  prev: Driver;
-  /** A yanked driver has come out, so the seat is empty. */
-  pulled: boolean;
-}
-let mount: ActiveMount | null = null;
-
-/** Starts getting in: the gnome walks to the vehicle and climbs in, or yanks the driver out first. The vehicle is reserved meanwhile. */
-function getIn(v: Vehicle): void {
-  const yank = v.driver === 'npc' || v.driver === 'police';
-  mount = { seq: beginMount(yank ? 'yank' : 'enter', v, { x: player.x, y: player.y, z: player.z }), prev: v.driver, pulled: false };
-  v.driver = 'player';
-  play('door');
-}
-
-/** A driver pulled out of the seat: an NPC or police driver is removed and runs off, as a theft always did. */
-function onYankedOut(v: Vehicle, prev: Driver): void {
-  v.driver = prev;
-  if (prev === 'npc') {
-    const out = traffic.ejectDriver(v);
-    if (out) {
-      // Spawn a stride from the gnome, on the side away from the vehicle, and run from the vehicle.
-      const dx = player.x - v.x, dz = player.z - v.z;
-      const len = Math.hypot(dx, dz) || 1;
-      const n = npcs.spawnFleeing(player.x + (dx / len) * 1.2, player.z + (dz / len) * 1.2, v.x, v.z, out.look);
-      // Half the time they say where they were headed (the driver's errand), otherwise a stock line.
-      const line = out.reason && Math.random() < 0.5 ? `I was on my way ${out.reason}!` : pickLine(STEAL_LINES);
-      hud.toast(`${n.name}: "${line}"`);
-      watch.addHeat(HEAT.stealOccupied);
-      void achievements.unlock('gta-borrowed');
-    }
-  } else if (prev === 'police') {
-    watch.ejectPursuitDriver?.(v);
-    watch.addHeat(HEAT.stealOccupied);
-  }
-  v.driver = 'player';
-  play('steal');
-}
-
-/** localStorage for the Captain Clay record, or null when the browser refuses it. */
-function helmStorage(): HelmStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
-}
-
-/** The gnome is seated: the vehicle is the player's to drive. */
-/** The vehicle the player last took the wheel of (the shops ask whether it is a stolen one parked near them). */
-let lastDrivenCar: Vehicle | null = null;
-function takeWheel(v: Vehicle): void {
-  v.driver = 'player';
-  lastDrivenCar = v;
-  // The player's own Pay 'n' Glaze work shows on any vehicle of that model they drive (before the sim reads the ride height).
-  // E08: the player's own vehicles (Lock-Up uid) keep their own look; only stock vehicles wear the per-model loadout.
-  const own = ownedLoadout(v.kind);
-  // E24: a mechanic-job client car keeps the client's look.
-  if (own && v.rig && !lockup.ownedUidOf(v) && !isClientVehicle(v)) setVehicleLook(v, own);
-  if (simActive() && !v.spec.flies && !v.spec.boat) v.sim = createSimDrive(v);
-  player.enter(v);
-  input.refresh();
-  weapons.setVisible(false);
-  if (!stats.driven.has(v.kind)) {
-    stats.driven.add(v.kind);
-    void achievements.increment('gta-collector');
-  }
-  if (v.spec.boat && recordHelm(v.kind, helmStorage())) void achievements.increment(CAPTAIN_CLAY);
-  if (recordOddRide(v.kind, helmStorage())) void achievements.increment(SUNDAY_DRIVER);
-  if (recordEuroRide(v.kind, helmStorage())) {
-    const euro = euroRideAchievements(v.kind);
-    for (const id of euro.unlock) void achievements.unlock(id);
-    for (const id of euro.increment) void achievements.increment(id);
-  }
-  living.onRideEnter(v.kind);
-  fleet.onEnter(v);
-  craft.onEnter(v);
-  if (v === whirligig && !stats.whirligigStolen) {
-    stats.whirligigStolen = true;
-    watch.addHeat(HEAT.stealWhirligig);
-    hud.banner('WHIRLIGIG STOLEN');
-    play('alarm');
-    void achievements.unlock('gta-whirligig');
-  } else {
-    hud.toast(v.spec.name);
-  }
-  speakerVehicle = v;
-  radio.start();
-  net.setRadio(radio.station);
-}
-
-/** Seated in the Turfton Taxi: it drives itself (taxi.ts) and the controls are held until the Bus Stop. */
-function boardTaxi(v: Vehicle): void {
-  v.driver = 'player';
-  v.sim = undefined;
-  player.enter(v);
-  input.refresh();
-  weapons.setVisible(false);
-  play('door');
-}
-
-/** Ask the driver of a remote player's mower for a seat. Their answer comes back through onSeat. */
-function askRide(t: { host: number; name: string; vehicle: Vehicle }): void {
-  if (askingRide) return;
-  askingRide = { host: t.host, name: t.name };
-  net.requestSeat(t.host);
-  hud.toast(`Asking ${t.name} for a seat...`);
-}
-
-/** Sit in seat `seat` of remote player `host`'s mower (they said yes). */
-function boardRide(host: number, seat: number, name: string): void {
-  const v = remotes.vehicleOf(host);
-  if (!v || player.vehicle || player.airborne) {
-    // The mower went or I got in something else: give the seat back.
-    net.leaveSeat(host);
-    return;
-  }
-  riding = { host, seat };
-  speakerVehicle = v;
-  player.enter(v, seat);
-  input.refresh();
-  weapons.setVisible(false);
-  const hostStation = remotes.stationOf(host);
-  if (hostStation !== null) radio.tune(hostStation, { save: false, showDial: true });
-  radio.start();
-  play('door');
-  hud.toast(`Riding with ${name} in ${v.spec.name}`);
-  void achievements.unlock('gta-carpool');
-}
-
-/** Get off a mower a remote player drives. A flyer only lets you out low down; higher up you ride it down. */
-function getOffRide(v: Vehicle): void {
-  const f = v.spec.flies ? flyerExit(v, flyerHeight(v)) : 'out';
-  if (f === 'bail' || f === 'tooLow') {
-    hud.toast('Too high to jump out. Ask them to land.');
-    return;
-  }
-  leaveRide();
-  play('door');
-}
-
-/** Let go of the seat I hold: tell its driver, and step out where I sit (a flyer that is still up leaves me falling). */
-function leaveRide(): void {
-  if (riding) net.leaveSeat(riding.host);
-  riding = null;
-  const v = player.vehicle;
-  if (v && !v.exploded) speakerVehicle = v;
-  if (v && v.spec.flies && flyerHeight(v) > BAIL_MIN_ALTITUDE) player.bail(v);
-  else player.exit();
-  input.refresh();
-  radio.stop({ keepPlaying: !!v && !v.exploded });
-  weapons.setVisible(true);
-}
-
-/** The gnome has got out and stands on the ground: the vehicle is empty and parked. */
-function onStood(v: Vehicle): void {
-  v.driver = 'none';
-  v.speed = 0;
-  v.sim = undefined;
-  input.refresh();
-  weapons.setVisible(true);
-}
-
-/** Getting out of a flyer in the air bails out (instant; the chute opens by itself). On the ground the gnome climbs out, or leaves through a door. */
-function getOut(): void {
-  const v = player.vehicle;
-  if (!v) return;
-  if (v.driver === 'remote') {
-    getOffRide(v);
-    return;
-  }
-  // Height over the floor under the flyer (ground, deck, roof or water), never world y (L125).
-  const flyer = v.spec.flies ? flyerExit(v, flyerHeight(v)) : 'out';
-  if (flyer === 'bail') {
-    // Bail out in mid-air: the parachute opens by itself (see player.updateAir).
-    v.driver = 'none';
-    speakerVehicle = v;
-    player.bail(v);
-    radio.stop({ keepPlaying: true });
-    hadChute = false;
-    weapons.setVisible(false);
-    hud.toast('Bailing out!');
-    return;
-  }
-  if (flyer === 'tooLow') {
-    hud.toast('Too low to jump. Land first.');
-    return;
-  }
-  if (flyer === 'slowDown') {
-    hud.toast('Slow down first.');
-    return;
-  }
-  if (shouldBail(v)) {
-    // Moving too fast for the climb-out: the gnome is thrown clear and the vehicle rolls on without a driver (bail.ts).
-    const vel = bailVelocity(v);
-    speakerVehicle = v;
-    radio.stop({ keepPlaying: true });
-    player.throwFrom(v, vel.vx, vel.vy, vel.vz);
-    startCoast(v);
-    input.refresh();
-    weapons.setVisible(false);
-    play('bump');
-    hud.toast('Bailed out!');
-    void achievements.unlock('gta-bail-out');
-    return;
-  }
-  v.speed = 0;
-  v.sim = undefined;
-  speakerVehicle = v;
-  radio.stop({ keepPlaying: true });
-  player.vehicle = null;
-  mount = { seq: beginMount('exit', v, { x: player.x, y: player.y, z: player.z }), prev: 'player', pulled: false };
-  play('door');
-}
-
-/** One frame of the mount sequence: the gnome, its door, a yanked driver, and the vehicle coasting to a stop meanwhile. */
-function stepMountFrame(dt: number): void {
-  if (!mount) return;
-  const { seq, prev } = mount;
-  const v = seq.vehicle;
-  stepVehicle(v, { throttle: 0, steer: 0, lift: 0 }, dt, world);
-  const f = stepMount(seq, dt);
-  // The mesh first, so a seated gnome's hands find the wheel where it is drawn (see the riding branch of the frame).
-  syncVehicleMesh(v, 0);
-  player.drawMount(f.pose, dt, v, seq.seat);
-  if (f.door) setDoorOpen(v, f.door.pivot, f.door.open);
-  if (f.rider && v.rider) {
-    v.rider.object.position.set(f.rider.x, f.rider.y, f.rider.z);
-    v.rider.object.rotation.z = f.rider.roll;
-  }
-  if (f.event === 'pulled') {
-    mount.pulled = true;
-    onYankedOut(v, prev);
-  }
-  if (f.done) {
-    mount = null;
-    if (seq.mode === 'exit') {
-      onStood(v);
-      taxi.onStood(v);
-    } else if (taxi.onSeated(v)) boardTaxi(v);
-    else takeWheel(v);
-  }
-}
-
-/** A sequence cut short (the gnome died, or the vehicle blew up): the vehicle goes back to whoever had it. */
-function cancelMount(): void {
-  if (!mount) return;
-  const { seq, prev, pulled } = mount;
-  mount = null;
-  player.endMount?.();
-  const v = seq.vehicle;
-  if (seq.door !== null) {
-    const pivot = doorsOf(v)[seq.door]?.pivot;
-    if (pivot) setDoorOpen(v, pivot, 0);
-  }
-  v.driver = (prev === 'npc' || prev === 'police') && !pulled ? prev : 'none';
-}
-
-/** A vehicle shot to pieces: fireball, its driver cracks, and the wreck stays behind charred and burning. */
-function blowUp(v: Vehicle): void {
-  if (mount?.seq.vehicle === v) cancelMount();
-  fx.explode(v.x, v.y + 0.5, v.z);
-  // Close by it's the full-screen boom; farther off, world sound (src/sound/watchVehicles.ts) places it in 3D.
-  if (v === player.vehicle || Math.hypot(v.x - player.x, v.z - player.z) < 30) play('boom');
-  if (Math.hypot(v.x - player.x, v.z - player.z) < 40) chase.shake?.(0.45);
-  const out = traffic.ejectDriver(v);
-  if (out) {
-    fx.crack(out.x, 0.8, out.z, out.look.shirt);
-    ambulances.dispatch(out.x, out.z, out.look.shirt, false, v.y);
-    stats.cracked++;
-  }
-  explodeVehicle(v);
-  const wasSpeaker = v === speakerVehicle;
-  if (wasSpeaker) speakerVehicle = null;
-  if (v === player.vehicle || wasSpeaker) radio.stop({ keepPlaying: false });
-  watch.addHeat(0.5);
-  hud.toast(`${v.spec.name} goes up in flames!`);
-  void achievements.unlock('gta-kaboom');
-  if (v.kind === 'hoa-van') void achievements.unlock('gta-turf-violator');
-}
-
-/** A bullet at (x, y, z): crack whoever it hits. */
-function hitTest(x: number, y: number, z: number): boolean {
-  const n = npcs.hitTest(x, y, z);
-  if (n) {
-    crackNpc(n);
-    return true;
-  }
-  // A talking townsgnome (ambient, killable): it dies through the same crack as a pedestrian, and respawns at its spot later.
-  for (const amb of [ambientGnomes, plResidents]) {
-    const t = amb.hitTest(x, y, z);
-    if (!t) continue;
-    killTalker(amb, t);
-    return true;
-  }
-  // A bullet to an NPC driver's head cracks them out of the car, which rolls on without them.
-  const dv = traffic.driverAt?.(x, y, z);
-  if (dv) {
-    const out = traffic.crackDriver?.(dv);
-    if (out) {
-      const d = npcs.spawnFleeing(out.x, out.z, player.x, player.z, out.look);
-      crackNpc(d);
-      void achievements.increment('gta-driver-down');
-      fx.spark(x, y, z);
-      return true;
-    }
-  }
-  const o = watch.hitTest(x, y, z);
-  if (o) {
-    const name = o.name;
-    const ox = o.x;
-    const oz = o.z;
-    if (watch.crack(o)) {
-      // A mission squad unit (convoy escort, the Grand Combine's guards) counts for the quest like a cracked target.
-      quests.onCracked(o);
-      ambulances.dispatch(ox, oz, o.look.shirt);
-      stats.cracked++;
-      void achievements.increment('gta-rainmaker');
-      hud.toast(`${name}: "Off duty! Permanently!"`);
-      play('crack');
-    }
-    watch.addHeat(HEAT.crackOfficer / 10);
-    return true;
-  }
-  // A towed advert banner (skyTraffic/): the aircraft themselves are hit as vehicles just below.
-  if (sky.hitTest(x, y, z)) return true;
-  // Something mirrored from another player's world (an event gnome or car, a plane, the banner): the owner is told.
-  if (onlineSync?.hitTest(x, y, z)) return true;
-  for (const v of vehicles) {
-    if (v.driver === 'player' || v === player.vehicle || Math.abs(x - v.x) > v.spec.radius || Math.abs(z - v.z) > v.spec.radius) continue;
-    if (Math.hypot(x - v.x, z - v.z) > v.spec.radius * 0.9 || y < v.y || y > v.y + 1 + v.spec.radius * 0.6) continue;
-    fx.spark(x, y, z);
-    if (!v.exploded) {
-      damageVehicle(v, VEHICLE_SHOT_DAMAGE[weapons.gun] * weapons.spec().damage);
-      if (v.hp <= 0) blowUp(v);
-    }
-    return true;
-  }
-  for (const b of world.dewBarrels ?? []) {
-    if (b.blown || Math.hypot(x - b.x, z - b.z) > 1.1 || y > 1.8) continue;
-    b.blown = true;
-    if (b.mesh) b.mesh.visible = false;
-    fx.explode(b.x, b.y, b.z);
-    play('boom');
-    watch.addHeat(0.35);
-    hud.toast('Black Dew barrel detonated!');
-    for (const n of npcs.list) {
-      const d = Math.hypot(n.x - b.x, n.z - b.z);
-      if (d < 8) npcs.knock(n, (n.x - b.x) * 2, 7, (n.z - b.z) * 2, 8, b.x, b.z);
-    }
-    talkersBlast(b.x, b.z, 8);
-    watch.knockArea?.(b.x, b.z, 8, 12, 7, b.x, b.z);
-    for (const v of vehicles) {
-      if (!v.exploded && Math.hypot(v.x - b.x, v.z - b.z) < 7) {
-        damageVehicle(v, 0.7);
-        if (v.hp <= 0) blowUp(v);
-      }
-    }
-    return true;
-  }
-  const r = remotes.hitTest(x, y, z);
-  if (r) {
-    net.hit(r.id);
-    fx.crack(x, y, z, 0xc9824a);
-    play('crack');
-    return true;
-  }
-  if (hunting.hitTest(x, y, z)) return true;
-  if (critters.hitTest(x, y, z)) return true;
-  if (destructibles.hitTest(x, y, z)) return true;
-  if (world.hitLamp?.(x, y, z, fx, play)) return true;
-  return false;
-}
-
-// Death: the gnome cracks apart, the screen goes black and white, the camera pans over the body while the ambulance
-// comes, then the player wakes at the hospital.
-const DEATH_SECONDS = 5.5;
-let deathT = 0;
-let deathTarget = { x: 0, y: 0, z: 0 };
-
-function crackedUp(): void {
-  deathT = DEATH_SECONDS;
-  speakerVehicle = null;
-  radio.stop({ keepPlaying: false });
-  cancelMount();
-  if (player.vehicle) {
-    const dv = player.vehicle;
-    player.exit();
-    // A mower I only ride in belongs to its driver: leave it be (the frame drops my seat).
-    if (dv.driver === 'player') {
-      dv.driver = 'none';
-      dv.speed = 0;
-      dv.sim = undefined;
-    }
-  }
-  taxi.cancel();
-  deathTarget = { x: player.x, y: player.y, z: player.z };
-  fx.crack(player.x, player.y + 0.8, player.z);
-  ambulances.dispatch(player.x, player.z, myLook.shirt, true, player.y);
-  player.model.object.visible = false;
-  weapons.setVisible(false);
-  watch.clear();
-  canvas.style.transition = 'filter 0.8s';
-  canvas.style.filter = 'grayscale(1) contrast(1.15) brightness(0.9)';
-  hud.banner(CRACKED_TEXT, 4200);
-  play('player-crack');
-  chase.shake?.(0.5);
-  void achievements.unlock('gta-washed-out');
-}
-
-function wakeAtHospital(): void {
-  deathT = 0;
-  canvas.style.filter = '';
-  const { receipt } = economy.chargeHospital();
-  hud.toast(receipt, 6000);
-  watch.clear();
-  // E23 L101: during a quest the step is retried from its checkpoint (the quest places the player there, ride beside).
-  if (!quests.onPlayerDown?.()) {
-    player.respawn(world.hospital.x, world.hospital.z, world.hospital.yaw);
-    chase.yaw = world.hospital.yaw;
-  }
-  player.model.object.visible = true;
-  wasAirborne = false;
-  hadChute = false;
-  weapons.setVisible(true);
-}
-
 // ---- Frame loop --------------------------------------------------------------------------------------------------
 const aim = new THREE.Vector3();
 const muzzle = new THREE.Vector3();
 const casings = createCasings(scene);
-const CARTRIDGE_GUNS = ['pistol', 'smg', 'shotgun', 'rifle'];
-// First person: eye heights as a share of the gnome's measured height, and how far the eyes sit ahead of the body.
-const FP_EYE = { foot: 0.9, seated: 0.62, footFallback: 1.0, seatedFallback: 0.7, forward: 0.12 };
-const gnomeHeight = ((): number => { const b = new THREE.Box3().setFromObject(player.model.object); return b.isEmpty() ? 0 : b.max.y - b.min.y; })();
-const EYE_FOOT = gnomeHeight > 0 ? FP_EYE.foot * gnomeHeight : FP_EYE.footFallback;
-const EYE_SEATED = gnomeHeight > 0 ? FP_EYE.seated * gnomeHeight : FP_EYE.seatedFallback;
-const eyePos = new THREE.Vector3();
-let fpHid = false;
-let fpBodyHid: Vehicle | null = null;
-let scopeWasUp = false;
-function firstPersonAllowed(): boolean {
-  return !cutscene.active && !chase.showroomActive && !mount && deathT <= 0 && !player.airborne && !player.ragdolling
-    && !scopeWasUp && !introTour.active;
-}
-function toggleFirstPerson(): void {
-  const on = !getFirstPersonPref();
-  setFirstPersonPref(on);
-  hud.toast(on ? 'First person on' : 'Third person');
-}
-registerAction('firstPerson', { run: toggleFirstPerson });
-window.addEventListener('keydown', (e) => {
-  if (e.code !== KEYS.firstPerson || e.repeat || isTyping(e)) return;
-  e.preventDefault();
-  toggleFirstPerson();
-});
+// The weapons step of the frame (app/frame/weapons.ts).
+const guns = createWeaponsFrame(ctx, { aim, muzzle, aimHud, modKit, casings, idleFidget, onFootFree, aimHold: () => aimHold, hitTest, blowUp });
+// First person (app/firstPerson.ts): the toggle action and its key listener are registered here.
+const firstPerson = createFirstPerson(ctx);
 const target = new THREE.Vector3();
 let lastHeatLevel = 0;
-let questHinted = false;
-let handbrakeOn = false;
-let driftT = 0;
-// Small rules lifted out of frameBody (src/app/rules/): each owns its cooldowns.
-const culvert = createCulvert({ portals: CULVERT_PORTALS, player, syncVehicleMesh, play, toast: (s) => hud.toast(s) });
-const steamVent = createSteamVent({ hopLowrider, airBlast: (x, y, z, dx, dz) => fx.airBlast(x, y, z, dx, dz), play, toast: (s) => hud.toast(s) });
-const fraud = createFraud({
-  player, playerRadius: PLAYER.radius, setWeaponsVisible: (on) => weapons.setVisible(on),
-  onRagdollImpact: (speed, x, z) => economy.onPlayerRagdollImpact(speed, x, z), play, toast: (s, ms) => hud.toast(s, ms),
-});
-const nearMiss = createNearMiss({ aboveGround, earn: (n, why) => economy.earn(n, why), callout: (a, b) => hud.callout?.(a, b) });
-let trailCooldown = 0;
 let routeT = 0;
 let route: HudRoute | null = null;
 let last = performance.now();
@@ -2001,7 +1488,7 @@ let last = performance.now();
 let sentLook: Loadout | null | undefined;
 
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyT' && !cutscene.active && deathT <= 0 && !player.airborne) {
+  if (e.code === 'KeyT' && !cutscene.active && st.deathT <= 0 && !player.airborne) {
     if (Math.hypot(player.x - SIDE_VALVE.bay.x, player.z - SIDE_VALVE.bay.z) <= 10) {
       if (garages.isOpen()) garages.closeTuningModal();
       else garages.openTuningModal();
@@ -2177,10 +1664,10 @@ function frameBody(now: number): void {
     }
   }
   // Dead: no controls; the camera pans slowly round the body instead.
-  const inpBase = deathT > 0
+  const inpBase = st.deathT > 0
     ? holdDead(rawInp, dt * 0.5, (0.75 - chase.pitch) * dt * 0.9)
     // Mid-sequence the gnome is busy getting in or out: no driving, no walking, no second enter.
-    : mount
+    : st.mount
       ? holdMount(rawInp)
     // S1 passenger seat shot: a quest NPC drives, the gnome rides in seat 1 and only aims (move keys / stick turn the aim) and fires.
     : shooterSeat
@@ -2212,10 +1699,10 @@ function frameBody(now: number): void {
       : rawInp;
   // ?autopilot (demos, scripted checks): a racing driver takes the wheel at the Speedway (raceTrack/autopilot.ts).
   // ?questsim / the trainer's Quest sim tab: the quest bot's controls (questSim/input.ts; a no-op otherwise).
-  const inp = deathT > 0 || mount || garages.isOpen() ? inpBase : questSimInput(autopilotInput(inpBase, player.vehicle));
-  if (deathT > 0) {
-    deathT -= dt;
-    if (deathT <= 0) wakeAtHospital();
+  const inp = st.deathT > 0 || st.mount || garages.isOpen() ? inpBase : questSimInput(autopilotInput(inpBase, player.vehicle));
+  if (st.deathT > 0) {
+    st.deathT -= dt;
+    if (st.deathT <= 0) wakeAtHospital();
   }
   const hpBefore = player.health;
 
@@ -2224,17 +1711,17 @@ function frameBody(now: number): void {
 
   // A ride ends when its mower goes (the driver got out or left): step out where I sit.
   syncSeats();
-  if (riding && !(player.vehicle && player.vehicle.driver === 'remote' && remotes.isRemoteDriven(player.vehicle))) leaveRide();
+  if (st.riding && !(player.vehicle && player.vehicle.driver === 'remote' && remotes.isRemoteDriven(player.vehicle))) leaveRide();
 
   // Enter / exit (no getting in or out while falling). Vehicles take priority when closer than a quest giver.
-  const near = mount || player.vehicle || (player.airborne || player.ragdolling) ? null : nearestVehicle();
+  const near = st.mount || player.vehicle || (player.airborne || player.ragdolling) ? null : nearestVehicle();
   // A remote player's mower with a free seat, when nothing of mine is closer: E asks to ride.
-  const rideTarget = near || mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : remotes.nearestRide(player.x, player.z, PLAYER.enterRange);
+  const rideTarget = near || st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : remotes.nearestRide(player.x, player.z, PLAYER.enterRange);
   const nearDist = near ? Math.hypot(near.x - player.x, near.z - player.z) - (near.spec.radius - 1) : Infinity;
-  const giverPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : quests.prompt(player.x, player.z);
+  const giverPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : quests.prompt(player.x, player.z);
   const giverDist = giverPrompt ? (quests.giverDist?.(player.x, player.z) ?? 0) : Infinity;
   const preferVehicle = !!near && nearDist <= giverDist;
-  const garagePrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : garages.prompt(player);
+  const garagePrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : garages.prompt(player);
   const cakeBuff = interactables.update(dt, player);
   const bagBuff = bag.buff();
   const buff = {
@@ -2243,16 +1730,16 @@ function frameBody(now: number): void {
     buffLabel: cakeBuff.buffLabel ?? bagBuff.label,
   };
   player.jumpMult = buff.jumpMult;
-  const interPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : interactables.prompt(player);
-  const gunPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : gunStore.prompt(player);
-  const lockupPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : lockup.prompt();
-  const dealerPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : dealers.prompt();
-  const huntPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : hunting.prompt(player);
-  const birdPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : birding.prompt(player);
-  const fishPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : fishing.prompt(player);
-  const jobPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : jobs.prompt(player.x, player.z) ?? tubing.prompt(player.x, player.z) ?? winter.prompt(player.x, player.z) ?? golf.prompt(player.x, player.z) ?? streetRacing.prompt(player.x, player.z) ?? countryside.prompt(player.x, player.z) ?? court.prompt(player.x, player.z) ?? skate.prompt(player.x, player.z);
-  const townPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : outskirts.prompt(player);
-  const portalPrompt = mount || player.vehicle || (player.airborne || player.ragdolling) || deathT > 0 ? null : gnomecinoDoor.prompt(Math.floor(watch.heat));
+  const interPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : interactables.prompt(player);
+  const gunPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : gunStore.prompt(player);
+  const lockupPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : lockup.prompt();
+  const dealerPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : dealers.prompt();
+  const huntPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : hunting.prompt(player);
+  const birdPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : birding.prompt(player);
+  const fishPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : fishing.prompt(player);
+  const jobPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : jobs.prompt(player.x, player.z) ?? tubing.prompt(player.x, player.z) ?? winter.prompt(player.x, player.z) ?? golf.prompt(player.x, player.z) ?? streetRacing.prompt(player.x, player.z) ?? countryside.prompt(player.x, player.z) ?? court.prompt(player.x, player.z) ?? skate.prompt(player.x, player.z);
+  const townPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : outskirts.prompt(player);
+  const portalPrompt = st.mount || player.vehicle || (player.airborne || player.ragdolling) || st.deathT > 0 ? null : gnomecinoDoor.prompt(Math.floor(watch.heat));
   if (inp.enterExit && !(player.airborne || player.ragdolling)) {
     if (player.vehicle) getOut();
     else if (preferVehicle && near) getIn(near);
@@ -2292,7 +1779,7 @@ function frameBody(now: number): void {
     if (v) v.speed = 0;
     if (showroomVehicle) showroomVehicle.speed = 0;
   }
-  if (mount) {
+  if (st.mount) {
     // Drawn by stepMountFrame above.
   } else if (player.ragdolling) {
     // Thrown from a moving vehicle or hit by one (bail.ts): tumble, then get up.
@@ -2306,117 +1793,11 @@ function frameBody(now: number): void {
     setSkid(0);
   } else if (player.airborne) {
     player.updateAir(inp, chase.yaw, dt, world);
-    if (player.chute > 0.5) hadChute = true;
+    if (player.chute > 0.5) st.hadChute = true;
     setEngine(false, 0, false);
   } else if (v) {
-    // A passenger does not drive: the mower belongs to its remote driver and moves with their pose.
-    // Boost and horn are the driver's; a passenger's presses do nothing to the mower.
-    const wantBoost = v.driver === 'player' && !!inp.boost && !v.spec.flies && !v.exploded && (v.boost ?? 100) > 8;
-    if (wantBoost) {
-      if (!v.boostActive) play('boost');
-      v.boostActive = true;
-      v.boost = Math.max(0, (v.boost ?? 100) - 38 * dt);
-      fx.boostFlame?.(v.x, v.y, v.z, v.yaw);
-    } else {
-      v.boostActive = false;
-      v.boost = Math.min(100, (v.boost ?? 100) + 6 * dt);
-    }
-    if (v.driver === 'player' && inp.horn && (v.hornCooldown ?? 0) <= 0) {
-      v.hornCooldown = 0.55;
-      playHorn(v.kind, v.look?.horn);
-      const yell = npcs.reactToHorn?.(v.x, v.z);
-      if (yell) hud.toast(yell, 3000);
-    }
-    if (v.driver === 'remote') { /* nothing to step here */ }
-    else if (shooterSeat) { /* a shooting passenger: the quest drives the car (quests/objectivesPassengerShoot.ts) */ }
-    else if (v === taxi.vehicle() && taxi.riding()) { /* the taxi drives itself (taxi.ts) */ }
-    else if (tubing.drives(v)) tubing.stepRider(v, inp, dt);
-    else if (coast.drives(v)) coast.stepRider(v, inp, dt);
-    else if (winter.drives(v)) winter.stepRider(v, inp, dt);
-    else if (skate.drives(v)) skate.stepRider(v, inp, dt, rawInp);
-    else if (stageHome) { /* parked on the Pay 'n' Glaze stage: no driving, and no world edge to clamp it back */ }
-    else if (v.sim) {
-      // Keep the chassis: checkSink clears v.sim on the frame it sinks, and the telemetry read below then threw and froze the game.
-      const sim = v.sim;
-      const simCtl = { ...inp, moveY: fleet.throttle(v, inp.moveY) };
-      let flipped = false;
-      forEachStep(timing, (d) => { if (stepSimDrive(v, sim, simCtl, d, world)) flipped = true; }); // steer and throttle act per step
-      if (flipped) hud.toast(`${v.spec.name}: back on its wheels.`);
-      checkSink(v);
-      // Handbrake sounds on the edge; the squeal follows rear-tyre slip (angle, or a locked wheel).
-      const pulled = inp.lift > 0;
-      if (pulled !== handbrakeOn) play(pulled ? 'handbrake' : 'handbrake-release');
-      handbrakeOn = pulled;
-      const t = sim.ctrl.telemetry;
-      const rear = [t.wheels[2], t.wheels[3]];
-      const slip = Math.max(...rear.map((w) => Math.max(Math.abs(w.slipAngleRad) / 0.25, Math.abs(w.slipRatio) / 0.5)));
-      setSkid(t.speed > 2 ? Math.min(1, Math.max(0, slip - 0.5) * 1.5) : 0);
-      // Tail out (rear tyres well past grip) and the body angled to its travel, for a full second at speed: a proper slide.
-      // Reachable in Casual with the Zero-Turn and the handbrake; easier in the looser modes.
-      driftT = t.speed > 6 && Math.abs(t.sideslip) > 0.2 && slip > 1.2 ? driftT + dt : 0;
-      if (driftT > 1) { driftT = -1e9; void achievements.unlock('gta-drifter'); }
-    }
-    else {
-      const ctl = { throttle: fleet.throttle(v, inp.moveY), steer: inp.moveX, lift: inp.lift };
-      forEachStep(timing, (d) => stepVehicle(v, ctl, d, world));
-    }
-    // Skimming over deep water (skim.ts, E27): spray and a splash on touching down and on every hop; the length counts
-    // toward Skipping Stone when it ends.
-    const skimEv = v.skim?.event;
-    if (skimEv === 'start' || skimEv === 'bounce') {
-      fx.waterJet?.(v.x, (terrain.waterAt(v.x, v.z)?.surface ?? v.y) + 0.1, v.z);
-      play('splash');
-      chase.shake?.(skimEv === 'start' ? 0.2 : 0.08);
-    } else if (skimEv === 'end' && v.driver === 'player') physicsAch.skimEnded(v.skim!.dist);
-    if (v.sunk && v.driver === 'player') {
-      // Drove into deep water: the mower conks out and sinks (swim.ts); the gnome bobs up beside it.
-      hud.toast(`${v.spec.name} conked out and sank. It will turn up again later.`);
-      play('bump');
-      v.driver = 'none';
-      v.speed = 0;
-      v.sim = undefined;
-      speakerVehicle = v;
-      radio.stop({ keepPlaying: false });
-      player.exit();
-      input.refresh();
-      weapons.setVisible(true);
-    }
-    if (!v.spec.flies && aboveGround(v.x, v.y, v.z) <= 0.15 && Math.abs(v.speed) > 7) {
-      trailCooldown -= dt;
-      if (trailCooldown <= 0) {
-        trailCooldown = 0.09;
-        const surf = surfaceAt(v.x, v.z, world, v.kind);
-        if (surf.trailKind !== 'none') fx.trail?.(v.x, heightAt(v.x, v.z) + 0.12, v.z, surf.trailKind);
-      }
-    }
-    if (v.driver === 'player' && v.kind === 'lowrider' && inp.jump && hopLowrider(v)) {
-      play('bump');
-      npcs.cheerAt?.(v.x, v.z);
-    }
-    if (v.driver === 'player' && v.kind === 'boot-float' && inp.fire && (v.hornCooldown ?? 0) <= 0) {
-      v.hornCooldown = 1.2;
-      fx.confetti(v.x, v.y + 1.4, v.z);
-      play('whistle');
-      for (const n of npcs.list) {
-        if (Math.hypot(n.x - v.x, n.z - v.z) < 12) npcs.scare(n, v.x, v.z);
-      }
-    }
-    if (v.driver === 'player' && v.kind === 'mulch-spreader' && inp.fire) dropMulchSlick(scene, v);
-    // Place the mesh (and turn the wheel) for this frame's position before seating the gnome on it: otherwise the gnome and its
-    // hands sit where the vehicle was last frame (speed x dt behind) and the wheel turns a frame after the hands (driverHands.ts).
-    syncVehicleMesh(v, 0);
-    player.updateRiding(dt, updateRiderLean(v, dt), v.driver === 'player' && !!inp.horn);
-    // Waves (waves.ts, craft/hull.ts): landing off a crest splashes and jolts; a fast big hit in blustery seas dents.
-    const wb = v.boat;
-    if (wb && v.driver === 'player' && (wb.slam ?? 0) > 2.5) {
-      const slam = wb.slam ?? 0;
-      fx.waterJet?.(v.x, (terrain.waterAt(v.x, v.z)?.surface ?? v.y) + 0.1, v.z);
-      play('splash');
-      chase.shake?.(Math.min(0.3, slam * 0.05));
-      if (seaState() === 'blustery' && slam > 5 && Math.abs(v.speed) > v.spec.maxSpeed * 0.6) damageVehicle(v, 0.03);
-    }
-    // maxSpeed 0 (the Spokewheel gondola, L121) gave 0 / 0 = NaN revs, and the Web Audio call threw and stopped the frame loop.
-    setEngine(true, speedFraction(v.speed, v.spec.maxSpeed), v.spec.flies, v.spec.kind === 'plane', { throttle: v.driver === 'player' ? inp.moveY : 0, spec: v.enginePitch ? { ...v.spec, pitch: v.enginePitch } : v.spec, variant: v.variant, hp: v.hp, waterlog: v.waterlog, stalled: v.waterlogStalled, propOut: wb && (wb.air ?? 0) > 0.05 ? 1 : 0 });
+    // Boost, horn, stepping, skims, sinking, trails, gimmicks, seating, wave slams, engine (app/frame/drive.ts).
+    driving.step(v, inp, rawInp, timing, dt, shooterSeat, !!stageHome);
   } else {
     forEachBulkStep(timing, (d) => { // the gnome walks in the same 1/60 s slices as the car (a hitch frame is two slices)
       player.updateFoot(inp, chase.yaw, d, world);
@@ -2426,17 +1807,16 @@ function frameBody(now: number): void {
     });
     setEngine(false, 0, false);
     setSkid(0);
-    handbrakeOn = false;
-    driftT = 0;
+    driving.onFoot();
   }
 
-  if (wasAirborne && !player.airborne) {
+  if (st.wasAirborne && !player.airborne) {
     // Landed: the gun comes back, and a canopy-borne landing is a soft one.
     weapons.setVisible(true);
-    if (hadChute) void achievements.unlock('gta-skydiver');
-    hadChute = false;
+    if (st.hadChute) void achievements.unlock('gta-skydiver');
+    st.hadChute = false;
   }
-  wasAirborne = player.airborne;
+  st.wasAirborne = player.airborne;
 
   if (v && v.kind === 'plane' && v.y > 5 && !piloted) {
     piloted = true;
@@ -2511,102 +1891,15 @@ function frameBody(now: number): void {
 
   // Guns: on foot or driving, bullets fly from the crosshair along the camera's aim. No firing while falling.
   section('weapons');
-  chase.aimDir(aim);
-  // The gun pose (gunHold.ts): lowered at the ready on foot, along the camera's aim while aiming or firing.
-  const gunOnFoot = !v && !mount && !player.swimming && deathT <= 0;
-  // A shooting passenger holds the gun up from the seat; the muzzle and pose follow the gnome (S1).
-  const gunSeated = shooterSeat && !mount && deathT <= 0;
-  const aimPitch = Math.asin(THREE.MathUtils.clamp(aim.y, -1, 1));
-  // D30 (activityMode.ts): golf, a stage, the court, a shift or a peaceful interior put the gun away and hold fire.
-  setInteriorSource(currentInterior);
-  setActivityOn('workplace', !!workplaces?.isOpen());
-  if (workplaces?.isOpen()) document.body.dataset.workpanel = '1'; else delete document.body.dataset.workpanel;
-  const holstered = activityHidesGun();
-  input.setHolstered(holstered);
-  const gunRaised = !holstered && (aimT > 0.05 || !!inp.fire);
-  // An emote (src/anim/) owns the arms while it plays: the gun is put away, and raising it, a jump or a vehicle ends the emote.
-  const emoteBlocked = !gunOnFoot || player.airborne || player.ragdolling || !player.grounded || gunRaised;
-  const emoting = emote.active && !emoteBlocked;
-  // Fishing (fishing/) owns the arms and holds the rod while the rod is out: the gun is put away like for an emote.
-  if ((gunOnFoot || gunSeated) && !emoting && !fishing.active() && !holstered) weapons.poseArms(player.model, gunRaised, aimPitch);
-  else weapons.relaxArms(player.model);
-  emote.update(player.model, dt, { moving: Math.hypot(inp.moveX, inp.moveY) > 0.1 || !!inp.jump, blocked: emoteBlocked });
-  if (fishing.active() && emote.active) emote.stop();
-  // Standing still with nothing to do: a fidget now and then, by place and time of day (anim/playerIdle.ts).
-  const animNight = atmosphere?.nightFactor() ?? 0;
-  setAnimWorld({ night: animNight });
-  const still = gunOnFoot && !emoteBlocked && !emote.active && !fishing.active() && !inp.jump && Math.hypot(inp.moveX, inp.moveY) < 0.05;
-  const fidget = idleFidget.update(dt, still, world.biomeAt(player.x, player.z), animNight);
-  if (fidget) emote.playQuiet(fidget);
-  fishing.pose(player.model, dt);
-  const hideGun = emote.active || fishing.active() || holstered;
-  if (hideGun !== emoteHidGun) {
-    emoteHidGun = hideGun;
-    if (emoteHidGun || gunOnFoot || player.vehicle) weapons.setVisible(!emoteHidGun);
-  }
-  player.muzzle(muzzle);
-  if (gunOnFoot || gunSeated) weapons.muzzleWorld(muzzle);
-  const firing = inp.fire;
-  const reloadWasOn = weapons.reloading;
-  if (inp.reload) weapons.reload();
-  const ammoBefore = weapons.ammo;
-  // Aim down sights on foot only: the camera pulls in, the spread tightens, scopes zoom further (gunMods.ts AIM).
-  const canAim = !v && !player.airborne && !player.ragdolling && !player.swimming && deathT <= 0 && !mount && !garages.isOpen() && !gunStore.isOpen() && !modKit.isOpen();
-  aimT = stepAim(aimT, (!!inp.aim || aimHold) && canAim && !holstered, dt);
-  const gunSpec = weapons.spec();
-  weapons.setAim(aimT);
-  chase.setAim(aimT, aimZoom(gunSpec, 1));
-  aimHud.update(aimT, aimZoom(gunSpec, 1), !!gunSpec.loadout.optic);
-  const canFire = firing && !holstered && !player.airborne && !player.ragdolling && !player.swimming && v?.kind !== 'boot-float' && v?.kind !== 'mulch-spreader';
-  weapons.update(dt, canFire, muzzle, camera.position, aim, hitTest, world, {
-    npcs, vehicles, traffic, watch, onBlowUp: blowUp, onToast: (t) => hud.toast(t), onPlay: play,
-  });
-  if (weapons.ammo < ammoBefore) {
-    const shot = weapons.spec();
-    playGunShot(weapons.gun, shot.sound);
-    shotAchievements(shot.sound, achievements);
-    chase.kick(shot.recoil);
-    if (!player.swimming) {
-      const sy = v ? v.yaw : player.yaw;
-      casings.eject(weapons.gun, muzzle.x, muzzle.y, muzzle.z, sy, v ? Math.sin(sy) * v.speed : 0, v ? Math.cos(sy) * v.speed : 0);
-      if (CARTRIDGE_GUNS.includes(weapons.gun)) void achievements.increment('gta-shell-collector');
-    }
-  }
-  {
-    const fx0 = aim.x, fz0 = aim.z, fl = Math.hypot(fx0, fz0) || 1;
-    social.update({
-      dt, canTalk: onFootFree() && !player.swimming && !holstered && !introTour.active && !emoteMenu.isOpen(),
-      aimT, aimDirX: fx0 / fl, aimDirZ: fz0 / fl, armed: gunRaised, shot: weapons.ammo < ammoBefore,
-      heat: watch.heat, inVehicle: !!player.vehicle,
-    });
-  }
-  casings.update(dt);
-  if (weapons.reloading && !reloadWasOn) play('reload');
-  for (const w of vehicles) {
-    if (!w.exploded || Math.hypot(w.x - player.x, w.z - player.z) > 160) continue;
-    fx.fire(w.x, w.y + 0.5, w.z, w.spec.radius);
-    fx.fire(w.x, w.y + 0.8, w.z, w.spec.radius * 0.6);
-  }
+  // Gun pose, holster, emotes and fidgets, aim, fire, casings, social, burning wrecks (app/frame/weapons.ts).
+  const { gunOnFoot, gunRaised, aimPitch } = guns.step(dt, v, inp, shooterSeat); // wiring: app/frame/weapons.ts
   section('quests');
   quests.update(dt, interiorHome ? player.x : simX, interiorHome ? player.z : simZ);
   const taxiEvent = taxi.update(dt);
   section('jobs');
-  jobs.update(dt);
-  workplaces?.update(dt);
-  tubing.update(dt);
-  coast.update(dt);
-  winter.update(dt);
-  golf.update(dt, rawInp);
-  court.update(dt, rawInp);
-  skate.update(dt, rawInp);
-  rootwell.update(dt);
-  countryside.update(dt);
-  glenLife.update?.(dt, performance.now() / 1000);
-  societies?.update(dt);
-  dewdrop.update(dt);
-  worldChanges.update(dt);
-  stageSets.update(dt);
-  hobbyIntros.update(dt);
+  // What the registered modules see this frame (app/module.ts Frame).
+  const frameIn: Frame = { dt, now, x: simX, y: simY, z: simZ, player, vehicle: v, input: inp, rawInput: rawInp };
+  modules.run('activities', frameIn); // wiring: app/modules/activities.ts
   if (taxiEvent === 'jump' && player.vehicle) chase.yaw = player.vehicle.yaw;
   else if (taxiEvent === 'dropoff' && player.vehicle && player.vehicle === taxi.vehicle()) getOut();
   // The route to the waypoint (an objective, or a giver pinned in the journal), along the roads, re-planned twice a second.
@@ -2620,39 +1913,7 @@ function frameBody(now: number): void {
   }
   if (route) route.points[0] = { x: simX, z: simZ };
   section('world-life');
-  vibeNpcs.update(dt, simX, simZ, v);
-  easterEggs.update(dt, player, vehicles);
-  worldDetails.update(dt, simX, simZ);
-  directorViews.update(dt, nowSeconds(), simX, simZ);
-  {
-    const dv = drivenVehicle();
-    if (dv) {
-      if (lapWatch.step(dv.x, dv.z, dt)) void achievements.unlock('gta-roundabout-lap');
-      if (waveWatch.step(dv.x, dv.z, dv.yaw, dv.speed, nowSeconds())) void achievements.unlock('gta-hat-wave');
-    }
-  }
-  ambientGnomes.update(dt, simX, simZ);
-  // E30: Pardonlin's life, sound and activities (each does nothing while the player is far from town).
-  plResidents.update(dt, simX, simZ);
-  shopLife.update(dt, simX, simZ);
-  plLife.update(dt, simX, simZ, atmosphere?.nightFactor() ?? 0);
-  plSound.update(dt, simX, simZ, atmosphere?.nightFactor() ?? 0, !!currentInterior());
-  living.update(dt, simX, simZ, !player.vehicle, atmosphere?.nightFactor() ?? 0, !!currentInterior());
-  {
-    const pv = player.vehicle;
-    plActivities.update(dt, { x: simX, z: simZ, vehicle: pv ? pv.spec.kind : null });
-  }
-  cityDressing.update(dt, simX, simZ);
-  garages.update(dt, player, watch);
-  lockup.update(dt);
-  dealers.update(dt);
-  insurance.update(dt);
-  bag.update(dt);
-  snackPickups.update(dt, player.x, player.z, !player.vehicle && deathT <= 0);
-  gunStore.update(dt);
-  culvert.update(dt, v, deathT > 0);
-  steamVent.update(dt, v);
-  fraud.update(dt, vehicles, !v, deathT > 0);
+  modules.run('world-life', frameIn); // wiring: app/modules/worldLife.ts
   section('fx');
   fx.update(dt);
   section('world-life');
@@ -2707,14 +1968,14 @@ function frameBody(now: number): void {
   });
   hunting.update({
     dt, time: critterTime, playerX: player.x, playerZ: player.z,
-    onFoot: !player.vehicle && !mount && !player.airborne && !player.ragdolling, footSpeed: Math.min(30, footSpeed),
+    onFoot: !player.vehicle && !st.mount && !player.airborne && !player.ragdolling, footSpeed: Math.min(30, footSpeed),
     vehicleSpeed: player.vehicle ? Math.abs(player.vehicle.speed) : 0, night: nightF, ammo: weapons.ammo,
     paused: cutscene.active || garages.isOpen() || gunStore.isOpen() || modKit.isOpen(),
   });
   section('birding');
   birding.update({
     dt, time: critterTime, playerX: player.x, playerY: player.y, playerZ: player.z,
-    onFoot: !player.vehicle && !mount && !player.airborne && !player.ragdolling && deathT <= 0, footSpeed: Math.min(30, footSpeed),
+    onFoot: !player.vehicle && !st.mount && !player.airborne && !player.ragdolling && st.deathT <= 0, footSpeed: Math.min(30, footSpeed),
     vehicles, timeLabel: atmosphere?.timeLabel() ?? 'Noon', ammo: weapons.ammo,
     lookYaw: rawInp.camYaw, lookPitch: rawInp.camPitch, camYaw: chase.yaw, camPitch: chase.pitch,
     paused: cutscene.active || introTour.active || garages.isOpen() || gunStore.isOpen() || modKit.isOpen() || hunting.isOpen()
@@ -2723,12 +1984,12 @@ function frameBody(now: number): void {
   section('fishing');
   fishing.update({
     dt, time: critterTime, playerX: player.x, playerY: player.y, playerZ: player.z, camYaw: chase.yaw,
-    onFoot: !player.vehicle && !mount && !player.airborne && !player.ragdolling && !player.swimming && deathT <= 0,
-    inBoat: !!player.vehicle && isBoat(player.vehicle) && !mount, boatSpeed: player.vehicle ? Math.abs(player.vehicle.speed) : 0,
+    onFoot: !player.vehicle && !st.mount && !player.airborne && !player.ragdolling && !player.swimming && st.deathT <= 0,
+    inBoat: !!player.vehicle && isBoat(player.vehicle) && !st.mount, boatSpeed: player.vehicle ? Math.abs(player.vehicle.speed) : 0,
     fire: !!rawInp.fire, timeLabel: atmosphere?.timeLabel() ?? 'Noon',
     paused: cutscene.active || introTour.active || garages.isOpen() || gunStore.isOpen() || modKit.isOpen() || hunting.isOpen()
       || birding.isOpen() || birding.viewing() || lockup.isOpen() || phone.isOpen() || journal.isOpen() || weaponWheel.isOpen() || econOpen()
-      || craft.shop.isOpen() || deathT > 0,
+      || craft.shop.isOpen() || st.deathT > 0,
   });
   {
     const fy = fishing.facing();
@@ -2739,7 +2000,7 @@ function frameBody(now: number): void {
   section('sound');
   worldSound.update({
     dt, time: critterTime, listener: { x: simX, z: simZ, yaw: chase.yaw },
-    player: { x: player.x, y: player.y, z: player.z, onFoot: !player.vehicle && !mount, grounded: player.grounded, airborne: player.airborne },
+    player: { x: player.x, y: player.y, z: player.z, onFoot: !player.vehicle && !st.mount, grounded: player.grounded, airborne: player.airborne },
     playerVehicle: player.vehicle, vehicles, heat: Math.floor(watch.heat), ambulances: ambulances.sirens(), world,
     critters: critters.list, npcs: npcs.list, biome, night: nightF, timeLabel: atmosphere?.timeLabel() ?? 'Noon',
     district: districtAt(simX, simZ), eventKind: worldEvents.activeEvent()?.kind ?? null, cutscene: cutscene.active,
@@ -2765,7 +2026,7 @@ function frameBody(now: number): void {
     x: simX, y: v ? simY : player.y, z: simZ, yaw: v ? v.yaw : player.yaw,
     veh: v ? VEHICLE_CODES.indexOf(v.kind) : -1, tint: v ? v.tint : 0,
     moving: !interiorHome && Math.abs(inp.moveX) + Math.abs(inp.moveY) > 0.1, aiming: gunOnFoot && gunRaised, hurt: hurtTimer > 0,
-    chute: chuteOpen, ride: riding, pitch: aimPitch,
+    chute: chuteOpen, ride: st.riding, pitch: aimPitch,
     ...(v && v.driver === 'player' && v.air ? { tilt: { pitch: v.air.pitch, roll: v.air.roll } } : {}),
   });
   // Online world sync (online/): emotes, activities, quarry, flocks, sky traffic, street events, the Sling-Lift.
@@ -2783,7 +2044,7 @@ function frameBody(now: number): void {
     play('gnome-hit');
     chase.shake?.(0.14);
   }
-  if (player.health <= 0 && deathT <= 0) crackedUp();
+  if (player.health <= 0 && st.deathT <= 0) crackedUp();
 
   // Camera.
   section('camera');
@@ -2791,14 +2052,14 @@ function frameBody(now: number): void {
   input.setMode(mode);
   // Same priority as the interact key above (ui/enterLabel.ts): every prompt gets a touch button.
   const enterLabel = enterLabelFor({
-    mounting: !!mount, inVehicle: !!v, preferredVehicleVerb: preferVehicle && near ? enterVerb(near) : null,
+    mounting: !!st.mount, inVehicle: !!v, preferredVehicleVerb: preferVehicle && near ? enterVerb(near) : null,
     giver: giverPrompt, garage: garagePrompt, lockup: lockupPrompt, dealer: dealerPrompt, gun: gunPrompt, hunt: huntPrompt, bird: birdPrompt,
     fish: fishPrompt, job: jobPrompt, town: townPrompt, portal: portalPrompt, interactable: interPrompt,
     vehicleVerb: near ? enterVerb(near) : null, ride: !!rideTarget,
   });
   input.setEnterLabel(enterLabel);
   if (v) target.set(v.x, v.y, v.z);
-  else if (deathT > 0) target.set(deathTarget.x, deathTarget.y, deathTarget.z);
+  else if (st.deathT > 0) target.set(st.deathTarget.x, st.deathTarget.y, st.deathTarget.z);
   else target.set(player.x, player.y, player.z);
   // ?showcase=<seconds> (demos): after the shop closes, keep a close orbit on the driven vehicle for that long while it drives.
   if (garages.isOpen()) showcaseSeen = true;
@@ -2806,22 +2067,15 @@ function frameBody(now: number): void {
     showcaseLeft -= dt;
     chase.showroom(showcaseLeft > 0 ? { x: v.x, y: v.y, z: v.z, radius: v.spec.radius, centered: true, distance: 3.6 } : null);
   }
-  const fp = getFirstPersonPref() && firstPersonAllowed();
-  chase.setFirstPerson(fp);
-  if (v) { seatWorld(v, eyePos, player.seat); eyePos.y += EYE_SEATED; }
-  else eyePos.set(player.x + Math.sin(player.yaw) * FP_EYE.forward, player.y + EYE_FOOT, player.z + Math.cos(player.yaw) * FP_EYE.forward);
-  // Hide our own gnome while first person is on, and restore only what we hid.
-  if (fp && !fpHid && player.model.object.visible) { player.model.object.visible = false; fpHid = true; }
-  else if (!fp && fpHid) { if (deathT <= 0) player.model.object.visible = true; fpHid = false; }
-  fpBodyHid = syncFpBody(fpBodyHid, fpHiddenBody(fp, v));
-  chase.update(timing.camDt, target, v ? v.yaw : player.yaw, mode, inp, world, { boost: !!v?.boostActive, airborne: stuntRes.airborne, eye: fp ? eyePos : undefined, size: v ? vehicleFrame(v.object, v.spec.radius) : undefined });
+  const fp = firstPerson.frame(v);
+  chase.update(timing.camDt, target, v ? v.yaw : player.yaw, mode, inp, world, { boost: !!v?.boostActive, airborne: stuntRes.airborne, eye: fp ? firstPerson.eyePos : undefined, size: v ? vehicleFrame(v.object, v.spec.radius) : undefined });
   // The birding scope takes the camera to the gnome's eye; the chase camera follows its aim so the view stays when it comes down.
   const scopeAim = birding.applyCamera(dt);
   // Golf: the address view behind the ball and the camera that follows a shot (golf/view.ts).
   golf.applyCamera(dt);
   // Drainpipe Court: the broadcast camera during a pickup game (court/view.ts).
   court.applyCamera(dt);
-  scopeWasUp = !!scopeAim;
+  st.scopeWasUp = !!scopeAim;
   if (scopeAim) { chase.yaw = scopeAim.yaw; chase.pitch = scopeAim.pitch; }
 
   section('world-events');
@@ -2831,86 +2085,11 @@ function frameBody(now: number): void {
   cityHub?.update(dt);
   tessieWorld.update(dt, player, cutscene.active);
   section('radio');
-  if (!player.vehicle) {
-    if (speakerVehicle && (speakerVehicle.exploded || (!vehicles.includes(speakerVehicle) && !remotes.isRemoteDriven(speakerVehicle)))) {
-      speakerVehicle = null;
-    }
-    let bestSpeaker: { x: number; y: number; z: number; station: (typeof STATIONS)[number]['id'] } | null = null;
-    let bestDist = SPEAKER_MAX_DIST;
-    if (speakerVehicle && radio.station) {
-      const d = Math.hypot(speakerVehicle.x - player.x, speakerVehicle.y - player.y, speakerVehicle.z - player.z);
-      if (d < bestDist) {
-        bestDist = d;
-        bestSpeaker = { x: speakerVehicle.x, y: speakerVehicle.y, z: speakerVehicle.z, station: radio.station };
-      }
-    }
-    const remoteSpeaker = remotes.nearestRadioVehicle(player.x, player.y, player.z, bestDist);
-    if (remoteSpeaker) {
-      bestSpeaker = { x: remoteSpeaker.x, y: remoteSpeaker.y, z: remoteSpeaker.z, station: remoteSpeaker.station };
-    }
-    // E30: no car radio near, so Pardonlin's own loudspeakers and gramophones play Radio Adagio (pardonlin/speakers.ts).
-    if (!bestSpeaker && !currentInterior()) {
-      const ts = nearestTownSpeaker(player.x, player.z, SPEAKER_MAX_DIST);
-      if (ts) bestSpeaker = { x: ts.x, y: ts.y + heightAt(ts.x, ts.z), z: ts.z, station: 'adagio' };
-    }
-    // E17: Loamdeep's dug-in speakers play Subsoil Radio while DJ Moleman is at the Under-Chorus decks.
-    if (!bestSpeaker) bestSpeaker = societies?.speaker(player.x, player.z) ?? null;
-    radio.setListener({ x: player.x, y: player.y, z: player.z, yaw: chase.yaw }, bestSpeaker);
-    if (bestSpeaker?.station === 'adagio') adagioHeard += dt;
-  } else if (radio.station === 'adagio') adagioHeard += dt;
-  // E30: "Largo": three minutes of Radio Adagio (a car tuned to it, or a town speaker on foot), counted per session.
-  if (!adagioDone && adagioHeard >= 180) { adagioDone = true; void achievements.unlock('gta-pl-adagio'); }
-  radio.update(dt);
+  speakers.step(dt); // wiring: app/frame/radio.ts
   // HUD.
   section('hud');
-  // E21: story-mark blips (storyMarks.ts) change only when a quest finishes: rebuilt once a second, not every frame.
-  if (now - storyBlipsAt > 1000) {
-    storyBlipsAt = now;
-    const saves = quests.getJournal().saves;
-    for (const g of storyGrants((id) => saves[id]?.state === 'done')) {
-      if (storyGrantsSeen.has(g.id)) continue;
-      storyGrantsSeen.add(g.id);
-      applyStoryGrant(g);
-    }
-    if (!wholeStoryDone && Object.keys(STORY_ROWS).every((id) => saves[id]?.state === 'done')) {
-      wholeStoryDone = true;
-      void achievements.unlock('gta-the-whole-story');
-    }
-    storyBlips = storyMarkers((id) => saves[id]?.state === 'done').map((m) => ({ x: m.x, z: m.z, color: PLACE_STYLE.story.color, kind: 'story' as const, label: m.label }));
-  }
-  const blips: Blip[] = [
-    { x: whirligig.x, z: whirligig.z, color: '#ff4fd8', kind: 'whirligig', label: 'The Whirligig' },
-    ...placeBlips(),
-    ...storyBlips,
-    ...landmarkBlips(),
-    { x: PAY_N_GLAZE.bay.x, z: PAY_N_GLAZE.bay.z, color: '#ff3b9a', kind: 'glaze', label: "Pay 'n' Glaze" },
-    ...raceTrack.blips(),
-    ...dirtCountry.blips(),
-    ...streetRacing.blips(),
-    ...mountainRoutes.blips(),
-    gunStore.blip,
-    ...outskirts.blips(),
-    ...dealers.blips(),
-    ...homeVisits.blips(),
-    ...living.blips(),
-  ];
-  // E08: the player's own vehicles out in the world (taken out or delivered), so they can find them again.
-  for (const o of lockup.outVehicles()) {
-    if (o.v === player.vehicle) continue;
-    blips.push({ x: o.v.x, z: o.v.z, color: '#ffb347', label: `Your ${o.v.spec.name}` });
-  }
-  for (const veh of vehicles) {
-    if (veh.driver !== 'none' || veh === whirligig) continue;
-    blips.push({ x: veh.x, z: veh.z, color: veh.kind === 'plane' ? '#ffffff' : '#ffd23f' });
-  }
-  blips.push(...quests.blips(), ...vibeNpcs.blips(), ...easterEggs.blips(), ...worldEvents.blips(), ...streetEvents.blips(), ...perkEffects.blips(), ...tessieWorld.blips(), ...stunts.blips(), ...encounters.blips(), ...taxi.blips(), ...jobs.blips(), ...(workplaces?.blips() ?? []), ...tubing.blips(), ...coast.blips(), ...winter.blips(), ...golf.blips(), ...rootwell.blips(), ...countryside.blips(), ...court.blips(), ...skate.blips(), ...(societies?.blips() ?? []));
-  if (!questHinted && performance.now() > 4000) {
-    questHinted = true;
-    const hint = quests.hint();
-    if (hint) hud.toast(hint, 8000);
-  }
-  // Other online players: dots on the minimap (pinned to its rim when far off) and names on the big map. Off in Options.
-  if (getMapPlayers()) for (const r of remotes.blips()) if (!party.isMember(r.id)) blips.push({ x: r.x, z: r.z, color: '#7cf0ff', player: true, label: r.name });
+  // Story grants, every subsystem's blips, the first quest hint, other players' dots (app/mapBlips.ts).
+  const blips = mapBlips.build(now);
   // My party: members in green (leader starred) and their pings, shown even with other players' dots off.
   party.update(dt, onlineText !== null && onlineText.startsWith('Online'), cutscene.active || introTour.active);
   blips.push(...party.blips());
@@ -3099,7 +2278,7 @@ if (startParams.has('herd')) {
   }
   let lastSaved: { x: number; z: number } | null = null;
   const savePosition = (): void => {
-    if (cutscene.active || introTour.active || deathT > 0) return;
+    if (cutscene.active || introTour.active || st.deathT > 0) return;
     let spot: Omit<SavedPosition, 'v' | 't'>;
     const inside = currentInterior();
     const pl = inside ? interiorById(inside) : undefined;
@@ -3147,61 +2326,7 @@ installTrainer(trainerCtx);
 // Quest sim bot (src/questSim/, docs/roadmaps/gta-quest-sim.md): ?questsim[=<quest id>] mounts window.__questSim (lazy).
 if (new URLSearchParams(location.search).has('questsim')) void import('./questSim/browser').then((m) => m.mountQuestSim(trainerCtx));
 
-// Test hook for scripted checks and demos: ?debug exposes the live objects.
+// Test hook for scripted checks and demos: ?debug exposes the live objects (app/debugApi.ts).
 if (new URLSearchParams(location.search).has('debug')) {
-  (window as unknown as Record<string, unknown>).__gta = {
-    // Social (social/): social.target (with npcs.react(n, 'attack', x, z) to start a fight).
-    social,
-    // Sim jobs and tubing (jobs/, tubing/): jobs.goOnDuty('taxi'), jobs.forceGig(), jobs.callCab(id), jobs.debug(); tubing.setTow(true), tubing.hopOn(), tubing.debug().
-    jobs, tubing, jobDeps, onlineHub: () => onlineSync?.hub,
-    // Street racing (streetRace/): streetRacing.session.start(...), and the online sync (onlineSync.race = RaceNet) for tools/gta-race-e2e.mjs.
-    streetRacing, get onlineSync() { return onlineSync; },
-    // Winter sports (winter/): winter.debug(), winter.api.startRun('wool-run'), winter.api.startRun('tea-tray-run').
-    winter,
-    // Hedgeworth Links (golf/): golf.debug(), golf.api.startRound(0), golf.api.breakBoard().
-    golf,
-    // Founders' Green (court/, skate/): court.debug(), court.api.startGame(), skate.debug(), skate.api.startLine('first-push').
-    court,
-    skate,
-    // Birding: birding.spawn(id, x, z), birding.markSeen(id), birding.species, birding.stats().
-    birding,
-    // Fishing: fishing.biteNow(id), fishing.catchById(id, size), fishing.grantAll(), fishing.species, fishing.stats().
-    fishing,
-    // Sky traffic (skyTraffic/): sky.spawn('banner-tow'), sky.list(), sky.clear().
-    sky,
-    // Weather (weather/, E06): weather.force('rain', 0.8, true), weather.force(null), weather.get(), weather.at('pardonlin').
-    weather: { force: forceWeather, get: getWeather, at: weatherAt, region: weatherRegion, enabled: isWeatherEnabled },
-    // Garage (the Handling modal in garages.ts and the Pay 'n' Glaze Handling tab use it too): read or change a vehicle model's setup knobs, then the driven chassis is rebuilt to feel it. Mode: setMode('arcade' | 'casual' | ...).
-    garage: { get: getSetup, set: (k: VehicleKind, patch: Record<string, number>) => { const r = setSetup(k, patch); refreshDriving(); return r; }, reset: (k: VehicleKind) => { const r = resetSetup(k); refreshDriving(); return r; } },
-    setMode: (id: string) => { setTune(id); refreshDriving(); return getTune().id; },
-    // Mount (mount.ts): getIn(v) starts the climb into a vehicle, getOut() the climb down out of the driven one, for scripted shots.
-    getIn, getOut,
-    damageVehicle, repairVehicle, repaintVehicle, spawn: (k: VehicleKind, x: number, z: number, yaw: number) => { const nv = createVehicle(scene, k, x, z, yaw, 0xd8342c); vehicles.push(nv); shareVehicle(nv); return nv; }, fleet, lockup, phone, player, vehicles, traffic, npcs, watch, world, chase, hud, weapons, aim, muzzle, radio, economy, easterEggs, garages, vibeNpcs, quests, worldEvents, tessie: tessieWorld, taxi, route: () => route, cutscene, scenes: SCENES,
-    // World sound (src/sound/): live voice counts, and playAt for scripted checks.
-    sound: { stats: soundStats, playAt },
-    // Mowable plants: flora.nearest(x, z), flora.stats(), flora.mowAllNear(x, z, r), flora.regrowAll().
-    flora,
-    // Gnome animations (src/anim/): every id, and play / stop one on the player (any row; 'lawn:<id>' for @lawn/emotes).
-    anim: { list: () => ANIMS.map((a) => a.id), play: (id: string) => emote.play(id), stop: () => emote.stop(), menu: emoteMenu },
-    // Pay 'n' Glaze: the owned look of a model; patch the driven vehicle's look (demos: glaze.look({ spoiler: 'picket' })); open the shop on the driven vehicle.
-    glaze: {
-      owned: ownedLoadout,
-      look: (patch: Partial<Loadout>) => {
-        const pv = player.vehicle;
-        if (!pv) return null;
-        const next = normalizeLoadout({ ...(pv.look ?? defaultLoadout(pv.tint)), ...patch });
-        setVehicleLook(pv, next);
-        refreshDriving(); // the sim reads the ride height when the chassis is built
-        return next;
-      },
-      open: () => { if (player.vehicle) garages.openGlaze(player.vehicle); },
-    },
-    // Terrain (terrain.ts): heightAt, normalAt, options. Try the test hill with ?terrain=hill (Dust Flats, x 545, z 30).
-    terrain,
-    // Online riders: who holds a seat in my mower (seat book), the seat I hold in someone else's, and the other players.
-    seats: () => seats.riders(), riding: () => riding, remotes, net, online: onlineSync, streetEvents, hunting,
-    // Crossover portal (src/portal/): portal.enterNow(), portal.active, portal.door, portal.prompt(heat).
-    portal: gnomecinoDoor,
-    // Render internals for tools/gta-perf.mjs (renderer.info, scene census).
-    renderer, scene, camera, setLook: setVehicleLook, lights: underglowLights?.pool };
+  installDebugApi(ctx, { aim, muzzle, route: () => route, getIn, getOut });
 }

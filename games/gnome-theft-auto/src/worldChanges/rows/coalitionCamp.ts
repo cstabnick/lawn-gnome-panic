@@ -32,7 +32,7 @@ function placer(root: THREE.Group, ctx: WorldChangeCtx): Put {
 export const CAMP = { x: 246, z: 82, ring: 9 } as const;
 /**
  * Faction slots: angle in degrees from +x towards +z, round the ring. The same angles as the final's caps
- * (quests/story/64-all-hats.ts HATS): each cap waited where its tent now stands.
+ * (quests/story/64-all-hats-p3p4.ts HATS): each cap waited where its tent now stands.
  */
 const FACTIONS = [
   { name: 'carburettors', tint: 0xff7a1a, deg: 25 },

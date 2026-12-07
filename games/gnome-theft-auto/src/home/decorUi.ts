@@ -1,3 +1,4 @@
+import { zOf } from '../ui/layers';
 // The Decorate panel for the player's flat (E10-A2): a touch-first floor plan (tap, drag, rotate), a storage strip, a
 // furniture shop and wall / floor colours. Inside the flat the 3D room moves live; from the tablet it edits the plan only.
 import { prefabIconElement } from '@lawn/prefabs';
@@ -21,7 +22,7 @@ export interface DecorDeps {
 export interface DecorPanel { open(tab?: DecorTab): void; close(): void; isOpen(): boolean }
 
 const CSS = `
-.gta-decor{position:fixed;display:none;z-index:37;box-sizing:border-box;pointer-events:auto;font-family:system-ui,-apple-system,sans-serif;
+.gta-decor{position:fixed;display:none;z-index:${zOf('toasts', 2)};box-sizing:border-box;pointer-events:auto;font-family:system-ui,-apple-system,sans-serif;
   color:#f4f6f8;background:#181c20;border:2px solid rgba(255,255,255,0.22);box-shadow:0 12px 32px rgba(0,0,0,0.65);
   left:0;right:0;bottom:0;max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:14px 14px 0 0;
   padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);flex-direction:column;gap:8px;}

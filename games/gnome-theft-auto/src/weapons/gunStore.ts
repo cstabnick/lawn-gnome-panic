@@ -12,7 +12,7 @@ import { createGunShop, type GunFit, type GunShop } from './gunShop';
 import { playGunShot } from './gunSounds';
 import { heightAt } from '../terrain/terrain';
 import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../engine/canvasMemory';
-import type { Blip, Box, GunKind, Hud, Player, Sfx } from '../types';
+import type { Blip, Box, GunKind, HudToast, Player, Sfx } from '../types';
 
 /** Where the store stands: centre (x, z), its open front faces -x (toward the road at x = 180), drawn at `scale`. */
 export const GUN_STORE = { x: 200, z: -30, yaw: -Math.PI / 2, scale: 3 } as const;
@@ -27,7 +27,7 @@ const DISPLAY_Y = 1.75;
 export interface GunStoreDeps {
   scene: THREE.Scene;
   ui: HTMLElement;
-  hud: Hud;
+  hud: HudToast;
   economy: Economy;
   play(sfx: Sfx): void;
   /** The weapon the player holds now: the shop opens on it. */

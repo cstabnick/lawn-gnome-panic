@@ -53,7 +53,7 @@ const rel = (p: string): string => p.replace(/^\.\.\//, '');
  */
 const SMALL: Record<string, string> = {
   'engine/atmosphere.ts': '128 x 128 mote atlas',
-  'worldBuild/biomes.ts': '256 x 64 van trim',
+  'worldBuild/biomes/setpieces/chapelVan.ts': '256 x 64 van trim',
   'briefing/portrait.ts': '128 x 128 portrait',
   'campus/field.ts': '64 x 64 blot',
   'capwood/run.ts': '128 x 128 ripple, 64 x 4 bed',
@@ -63,12 +63,12 @@ const SMALL: Record<string, string> = {
   'critters/snowcap.ts': '64 x 64 puffs',
   'worldBuild/districts.ts': '512 x 128 welcome boards (65 k px)',
   'fire/view.ts': '64 x 64 soft flame',
-  'hud.ts': 'reads (pointer: coarse) itself: minimap picture capped at 2048 px, 512 px tiles, small shade grids',
+  'hud/bigMapTiles.ts': 'hud.ts reads (pointer: coarse) itself: minimap picture capped at 2048 px, 512 px tiles, small shade grids',
   'hud/paintWorld.ts': 'moved out of hud.ts (epic 5A): the minimap picture, capped at 2048 px (MAP_BG_MAX_PX) in hud.ts',
   'hud/worldLayers.ts': 'moved out of hud.ts (epic 5A): small shade and paint grids',
   'pardonlin/nightGlow.ts': '128 x 128 pool, 64 x 128 pane',
   'quests/cutscene.ts': '128 x 168 poster',
-  'quests/quests.ts': '64 x 64 letter badges',
+  'quests/markers3d.ts': '64 x 64 letter badges',
   'worldBuild/rampSkins.ts': '256 x 256 wheelchair symbol',
   'remotes.ts': 'name pill, about 300 x 56',
   'testing/equipSheet.ts': 'dev tool page, never on a phone',
@@ -77,7 +77,7 @@ const SMALL: Record<string, string> = {
   'water/waterMesh.ts': '128 x 128 flow',
   'weather/render.ts': '32 x 32 and 128 x 128 flakes',
   'winter/slopeLife.ts': '64 x 64 puff',
-  'worldBuild/world.ts': '256 x 256 window grid',
+  'worldBuild/turftonLandmarks.ts': '256 x 256 window grid',
 };
 
 describe('every canvas file is guarded or small', () => {

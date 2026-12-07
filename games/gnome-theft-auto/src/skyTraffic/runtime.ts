@@ -2,7 +2,7 @@
 // table, flies them with the kinematic follower, runs their actions (spray, smoke, parcel drops, the towed advert
 // banner), crashes them when shot down, releases one the player steals, and despawns them by distance.
 import * as THREE from 'three';
-import type { Box, Fx, Hud, Sfx, Vehicle, World } from '../types';
+import type { Box, Fx, HudToast, Sfx, Vehicle, World } from '../types';
 import { createVehicle, explodeVehicle, removeVehicle } from '../vehicle/vehicles';
 import { floorUnder } from '../craft/aircraft';
 import { insideBox } from '../vehicle/collide';
@@ -29,7 +29,7 @@ export interface SkyTrafficDeps {
   world: World;
   vehicles: Vehicle[];
   fx: Fx;
-  hud: Hud;
+  hud: HudToast;
   economy: { earn(amount: number, reason?: string): void };
   achievements: { unlock(id: string): unknown; increment(id: string): unknown };
   /** Hat Watch heat (watch.heat). */

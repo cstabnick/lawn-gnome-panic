@@ -1,3 +1,4 @@
+import { Z } from '../ui/layers';
 import { injectStyle } from '../core/dom';
 // Keyboard, mouse (pointer lock, right-drag, right-button aim) and touch (stick, camera drag, on-screen buttons, Aim toggle, Gas / Brake pedals) folded into one InputState per frame.
 import { currentTouchActivity, ensureActivityCss, onTouchActivityChange, setTouchActivity, type ActivityButton, type TouchActivity } from './activityMode';
@@ -158,7 +159,7 @@ export function createInput(canvas: HTMLCanvasElement, ui: HTMLElement, opts: { 
   // ---- Touch: DOM ---------------------------------------------------------------------------------------------------
   const root = document.createElement('div');
   root.id = 'gta-touch';
-  root.style.cssText = 'position:fixed;inset:0;pointer-events:none;display:none;touch-action:none;z-index:20;';
+  root.style.cssText = 'position:fixed;inset:0;pointer-events:none;display:none;touch-action:none;z-index:' + Z.prompts + ';';
 
   const base = document.createElement('div');
   base.style.cssText = 'position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:rgba(255,255,255,0.18);border:2px solid rgba(255,255,255,0.4);display:none;pointer-events:none;';

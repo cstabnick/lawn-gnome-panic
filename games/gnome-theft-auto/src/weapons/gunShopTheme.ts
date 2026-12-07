@@ -1,3 +1,4 @@
+import { Z } from '../ui/layers';
 // Ammu-Gnation sheet look (W4-7): dark steel, hard edges, warning-orange hazard-stripe sign board, pegboard wall.
 // Pure strings so a test can parse them. Everything is scoped under the root id; no dependence on GLAZE_CSS.
 
@@ -24,7 +25,7 @@ export function ammuSheetCss(rootId: string): string {
   return `
 ${R},${R} *{box-sizing:border-box;}
 ${R} .am-sheet{position:fixed;left:0;right:0;bottom:0;max-height:70vh;height:70vh;display:flex;flex-direction:column;min-width:0;overflow:hidden;
-background:${T.steel};color:${T.text};border-top:3px solid ${T.accent};font:13px/1.3 system-ui,sans-serif;pointer-events:auto;z-index:50;
+background:${T.steel};color:${T.text};border-top:3px solid ${T.accent};font:13px/1.3 system-ui,sans-serif;pointer-events:auto;z-index:${Z.panels};
 box-shadow:0 -6px 24px rgba(0,0,0,0.55);touch-action:manipulation;}
 ${R} .am-sign{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 12px;min-width:0;
 background:repeating-linear-gradient(-45deg,${T.accent} 0,${T.accent} 12px,${T.accentInk} 12px,${T.accentInk} 24px);border-bottom:2px solid ${T.accentInk};}

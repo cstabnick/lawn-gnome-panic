@@ -1,3 +1,4 @@
+import { Z } from '../ui/layers';
 // The interior runtime (E05): door prompts, entering and leaving (fade + teleport), building the room on entry and
 // disposing it on leaving, in-room spots, indoor light, ambience and the change listeners.
 import * as THREE from 'three';
@@ -7,7 +8,7 @@ import { createKit, disposeGroup } from './kit';
 import type { WallDecor } from './kit';
 import { setInteriorCeiling } from './ceiling';
 import { interiorById, onInteriorDefined } from './registry';
-import type { Hud, Player, Sfx, World } from '../types';
+import type { HudToast, Player, Sfx, World } from '../types';
 
 export interface InteriorDeps {
   scene: THREE.Scene;
@@ -17,7 +18,7 @@ export interface InteriorDeps {
   ui: HTMLElement;
   world: World;
   player: Player;
-  hud: Hud;
+  hud: HudToast;
   /** Put the player on foot at (x, z) facing yaw, standing at height y when given (else on the ground). Keeps health. */
   teleport(x: number, z: number, yaw: number, y?: number): void;
   /** The Hat Watch level: doors stay shut while it is >= 1. */
@@ -79,7 +80,7 @@ export function createInteriors(deps: InteriorDeps): Interiors {
 
   if (hasDom) {
     fadeEl = document.createElement('div');
-    fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:none;z-index:30';
+    fadeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:none;z-index:' + Z.hudChrome;
     deps.ui.appendChild(fadeEl);
   }
   if (typeof window !== 'undefined') {

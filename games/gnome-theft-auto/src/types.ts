@@ -903,4 +903,8 @@ export interface Hud {
   bigMap?: { open(): void; close(): void; isOpen(): boolean; zoomTo(x: number, z: number, scale: number): void };
 }
 
+/** What most modules need from the HUD (epics 3O, 5F): take `hud: HudToast` instead of the whole Hud when only toast is used. */
+export type HudToast = Pick<Hud, 'toast'>;
+export type Toast = Hud['toast'];
+
 export type Sfx = 'squirt' | 'crack' | 'steal' | 'door' | 'alarm' | 'whistle' | 'washed' | 'bump' | 'gunshot' | 'shotgun' | 'reload' | 'chute' | 'handbrake' | 'handbrake-release' | 'boom' | 'boost' | 'stunt' | 'splash' | 'shutter' | 'smash' | 'drink' | 'hoa-shot' | 'gnome-hit' | 'player-crack';

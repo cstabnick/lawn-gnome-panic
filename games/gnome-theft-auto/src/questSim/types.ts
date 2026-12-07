@@ -3,7 +3,9 @@
 import type { DriveControls, Npc, Npcs, Player, Vehicle, VehicleKind, Watch, World } from '../types';
 import type { Economy } from '../save/economy';
 import type { Quests } from '../quests/quests';
-import type { ObjectiveDef } from '../quests/types';
+import type { FailClass, ObjectiveDef } from '../quests/types';
+// Plan and failure types live in quests/types.ts (story content imports them there); re-exported for the sim.
+export type { Expectation, FailClass, QuestPlan, SimSuite } from '../quests/types';
 
 // ---- Cheats --------------------------------------------------------------------------------------------------------
 
@@ -54,8 +56,6 @@ export const NO_CHEATS: Cheats = {
 
 // ---- Findings and results ------------------------------------------------------------------------------------------
 
-/** Why something failed: the bot cannot do it yet, the game is wrong, the quest data is wrong, or it depends on unbuilt work. */
-export type FailClass = 'bot' | 'bug' | 'content' | 'blocked';
 
 export interface Finding {
   questId: string;
@@ -234,22 +234,4 @@ export class SimFail extends Error {
     super(message);
     this.name = 'SimFail';
   }
-}
-
-// ---- Plans (plans.ts) -----------------------------------------------------------------------------------------------
-
-/** What the sim expects of a quest. The CI suite fails when a result differs from it. */
-export type Expectation = 'pass' | { status: 'fail' | 'blocked'; class: FailClass; reason: string };
-
-export type SimSuite = 'story' | 'side' | 'city' | 'newcomers' | 'races';
-
-export interface QuestPlan {
-  /** Which sim suite file runs it (<suite>.sim.test.ts, opt-in). */
-  suite: SimSuite;
-  /** Run once per ending ('A', 'B') for a quest with a 'choice' objective; absent = one run. */
-  variants?: ('A' | 'B')[];
-  /** Sim-second budget per objective (default 600). */
-  budget?: number;
-  expect: Expectation;
-  note?: string;
 }

@@ -2,6 +2,7 @@
 // taken or not). Opened at Hazel's counter (atLodge true) or anywhere from the hunt HUD's journal button (atLodge false:
 // buying and selling are greyed out).
 import { el, injectStyle } from '../core/dom';
+import { Z } from '../ui/layers';
 import { prefabIconElement } from '@lawn/prefabs';
 import type { Sfx } from '../types';
 import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';
@@ -47,7 +48,7 @@ const KEEPER_LINES = [
 ];
 
 const CSS = `
-#gta-hunt-lodge{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;box-sizing:border-box;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;-webkit-overflow-scrolling:touch;padding:14px;background:#3a2716;color:#f3e9d2;border:2px solid #6b4a2b;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.55);font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:auto;}
+#gta-hunt-lodge{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:${Z.cutscene};box-sizing:border-box;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;-webkit-overflow-scrolling:touch;padding:14px;background:#3a2716;color:#f3e9d2;border:2px solid #6b4a2b;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.55);font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:auto;}
 #gta-hunt-lodge *{box-sizing:border-box;}
 #gta-hunt-lodge .gh-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
 #gta-hunt-lodge .gh-title{margin:0;font-size:20px;color:#9cc25a;}

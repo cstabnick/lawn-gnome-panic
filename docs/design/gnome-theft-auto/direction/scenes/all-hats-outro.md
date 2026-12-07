@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `all-hats-outro` in `src/cutscene/scenes/story/m64-all-hats.ts` |
+| Scene | `all-hats-outro` in `src/cutscene/scenes/story/m64-all-hats-p3p4.ts` |
 | Played by | quest `m64-all-hats` (the final) as its outro; W16 (the coalition camp) follows it |
 | Kind and length | `outro`, aim 15-45 s (fault above 60) |
 | Where, when | stage `m64-camp-night`, the crate table and the hat rail on W16's spots, night |

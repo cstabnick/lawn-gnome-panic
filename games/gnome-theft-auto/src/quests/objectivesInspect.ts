@@ -1,3 +1,4 @@
+import { Z } from '../ui/layers';
 // Objective runner for 'inspect' (E20): walk to each point on foot and press, or hold, the action button there
 // (photograph a permit, read a barometer, look through a knot-hole). Input: E / Space or the on-screen button; the quest
 // sim sends the same thing as a window `gta:inspect-action` event ({ detail: { down: boolean } }), see INSPECT_EVENT.
@@ -132,7 +133,7 @@ export function inspectRun(obj: Spec, deps: QuestDeps, changed: () => void, say:
     box.id = 'gta-inspect';
     Object.assign(box.style, {
       position: 'fixed', right: 'calc(env(safe-area-inset-right) + 18px)', bottom: 'calc(env(safe-area-inset-bottom) + 150px)',
-      zIndex: '40', display: 'none', pointerEvents: 'none',
+      zIndex: String(Z.bigMap), display: 'none', pointerEvents: 'none',
     });
     btn = doc.createElement('button');
     btn.type = 'button';

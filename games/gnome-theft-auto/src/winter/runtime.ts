@@ -13,6 +13,7 @@ import type { Blip, InputState, Vehicle } from '../types';
 import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
 import { getWeather } from '../weather';
 import { formatTime, newRun, stepRun } from './course';
+import { Z } from '../ui/layers';
 import { buildSnowdropSlope } from './hill';
 import { createIceFishing } from './iceFishing';
 import { buildPailPond } from './pond';
@@ -157,7 +158,7 @@ const portraitPhone = (): boolean => typeof matchMedia === 'function' && matchMe
 
 function buildHud(ui: HTMLElement, hooks: HudHooks): WinterHud {
   const root = document.createElement('div');
-  root.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;pointer-events:none;display:none;z-index:20;';
+  root.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;pointer-events:none;display:none;z-index:' + Z.prompts + ';';
   const pill = document.createElement('div');
   const portraitMq = typeof matchMedia === 'function' ? matchMedia(PORTRAIT_PHONE) : null;
   const pillCss = (portrait: boolean): string => 'position:absolute;'

@@ -42,7 +42,7 @@ export const STAGES: readonly Stage[] = [
     time: 'dawn',
     built: 'existing',
     usedBy: ROW,
-    // G12#1 (FX24): the finale's giver (quests/story/70a-even-cut.ts), where this row leaves the player.
+    // G12#1 (FX24): the finale's giver (quests/story/70-even-cut-p1p2.ts), where this row leaves the player.
     givers: ['meridian-crossing'],
     look: 'A wide empty road junction at first light, the shop shutters down on both sides, the traffic lights blinking amber, one gnome in the road in a mustard cardigan with a round red sign held up, and a very large noise coming from the west.',
     sounds: 'A blinking amber light ticking, a hard-hat dropped on the kerb, a diesel as big as a street growing from the west, then a held breath.',

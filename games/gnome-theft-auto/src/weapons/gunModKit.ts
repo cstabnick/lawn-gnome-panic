@@ -8,14 +8,14 @@ import { registerAction } from '../ui/actions';
 import { moddedGun } from './gunMods';
 import { playGunShot } from './gunSounds';
 import { KEYS, isTyping } from '../engine/keys';
-import type { GunKind, Hud, Sfx, Weapons } from '../types';
+import type { GunKind, HudToast, Sfx, Weapons } from '../types';
 
 /** Acorns added to a Pocket Kit order that buys at least one new mod (refits are free). */
 export const POCKET_KIT_FEE = 10;
 
 export interface GunModKitDeps {
   ui: HTMLElement;
-  hud: Hud;
+  hud: HudToast;
   economy: Economy;
   weapons: Weapons;
   play(sfx: Sfx): void;

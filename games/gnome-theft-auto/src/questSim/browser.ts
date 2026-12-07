@@ -1,3 +1,4 @@
+import { Z } from '../ui/layers';
 // Quest sim, browser layer: the same runner and solvers against the live game (?questsim, the trainer's Quest sim tab,
 // tools/quest-sim.mjs). The live page is the world. A run that needs a fresh save writes it, reloads the page and
 // resumes on the new page from the 'pending' run in sessionStorage (the host's open() cannot build a live world on
@@ -209,7 +210,7 @@ function installHud(ui: HTMLElement): HTMLElement {
   el.id = 'questsim-hud';
   el.style.cssText = [
     'position:fixed', 'top:calc(env(safe-area-inset-top, 0px) + 8px)', 'left:50%', 'transform:translateX(-50%)',
-    'z-index:60', 'pointer-events:none', 'padding:4px 12px', 'border-radius:999px', 'background:rgba(0,0,0,0.65)',
+    'z-index:' + Z.cutscene, 'pointer-events:none', 'padding:4px 12px', 'border-radius:999px', 'background:rgba(0,0,0,0.65)',
     'color:#fff', 'font:13px/1.3 system-ui, sans-serif', 'max-width:90vw', 'white-space:nowrap', 'overflow:hidden',
     'text-overflow:ellipsis', 'display:none',
   ].join(';');

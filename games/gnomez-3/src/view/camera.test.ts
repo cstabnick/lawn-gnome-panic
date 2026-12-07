@@ -111,15 +111,15 @@ describe('chase camera', () => {
     try {
       const cam = createChaseCamera(camera);
       run(cam, 1, () => {}, [], flat, still);
-      // Rotate the orbit by 0.5 rad (lookX = 1 rad/s for 0.5 s).
+      // Look right (lookX = 1 rad/s for 0.5 s) turns the orbit right: yaw goes down by 0.5 rad.
       const look: InputFrame = { ...still, lookX: 1 };
       run(cam, 0.5, () => {}, [], flat, look);
       run(cam, 0.2, () => {}, [], flat, still);
-      // Camera offset from the target should point along -forward(0.5) = (-sin, -cos).
+      // Camera offset from the target should point along -forward(-0.5) = (sin 0.5, cos 0.5) * -1.
       const dx = camera.position.x;
       const dz = camera.position.z;
       const angle = Math.atan2(-dx, -dz);
-      expect(Math.abs(angle - 0.5)).toBeLessThan(0.08);
+      expect(Math.abs(angle + 0.5)).toBeLessThan(0.08);
     } finally {
       CHASE.shoulder = saved;
     }

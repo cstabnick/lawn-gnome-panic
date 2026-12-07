@@ -56,8 +56,9 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): {
       }
 
       // Look input rotates the orbit; any look input restarts the idle timer.
+      // Turning right lowers yaw (right = (-cos yaw, sin yaw)), so look right = yaw down.
       if (Math.abs(input.lookX) + Math.abs(input.lookY) > 1e-3) {
-        orbitYaw = normalizeAngle(orbitYaw + input.lookX * dt);
+        orbitYaw = normalizeAngle(orbitYaw - input.lookX * dt);
         pitch = clamp(pitch + input.lookY * dt, CHASE.pitchMin, CHASE.pitchMax);
         idle = 0;
       } else {

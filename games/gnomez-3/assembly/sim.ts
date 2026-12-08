@@ -175,7 +175,8 @@ const FAC_APPROVAL: usize = 0x5AE0480; // 32 * u8 0..100
 const ORDERS: usize = 0x5AE0500;      // 64 * 16 B order records
 const BASE_SITE: usize = 0x5AE0900;   // 512 * u8: 0 not a site, else site def index + 1
 const SITE_DEF: usize = 0x5AE0B00;    // 16 * 16 B site defs, host-written
-// end 0x5AE0C00 = 95,292,416 B < 100,663,296 B
+// Body parts (assembly/body.ts owns them): AG_BODY 0x5B00000, 16 planes * 262144 * u8, end 0x5F00000.
+// end 0x5F00000 = 99,614,720 B < 100,663,296 B
 
 import { rngState, randU32, randF, randInt } from './rng';
 import { ctrlOf } from './control';
@@ -189,6 +190,7 @@ export { setSiteDef, markSiteBase, siteOwner, siteWarWeight } from './sites';
 export { setCtrl } from './control';
 export { setGoblinShare, factionFolk } from './folk';
 export { deed, noteGift, noteSave } from './standing';
+export { getBodyPtr, bodyInit, bodyHit, bodyBlast, bodyMeds, bodyBandage, bodyDentist, hasToothache, canHear, canSpeak, sightMul, moveMul, strikeMul, bodyLostMask, bodyRestore } from './body';
 
 // Deed kinds (same values as standing.ts and DEED_* in src/game/types.ts)
 const DEED_GIVE: i32 = 1;

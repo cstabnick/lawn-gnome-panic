@@ -34,6 +34,12 @@ export interface Gz3Achievements {
   rareMove(): void;
   /** Sockets filled on one weapon: gz3-kitted when sockets > 0 and filled >= sockets. */
   kitted(filled: number, sockets: number): void;
+  /** The player stopped their own bleeding with a bandage (gz3-patched-up). */
+  bandaged(): void;
+  /** The player lost an eye this life; with `lived` reaching one more whole day after it, unlocks gz3-one-eye. */
+  lostEye(daysLived: number): void;
+  /** The player pulled their own bad tooth with pliers (gz3-pliers). */
+  pulledTooth(): void;
 }
 
 /** The subset of the achievement tracker this module uses (the real one satisfies it). */
@@ -120,5 +126,9 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
     kitted(filled: number, sockets: number): void {
       if (sockets > 0 && filled >= sockets) unlock('gz3-kitted');
     },
+    // Body parts (foundation stubs; the achievements issue fills them in).
+    bandaged(): void {},
+    lostEye(daysLived: number): void { void daysLived; },
+    pulledTooth(): void {},
   };
 }

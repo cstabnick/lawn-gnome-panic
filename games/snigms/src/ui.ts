@@ -21,6 +21,9 @@ export interface UiHooks {
   newGame(): void;
   suggestChat(id: PersonId): void;
   suggestTrip(to: Where): void;
+  /** On-screen camera buttons (touch has no Q/E/+/- keys). */
+  zoom(factor: number): void;
+  orbit(dYaw: number): void;
 }
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -97,7 +100,24 @@ const CSS = `
 #snigms-ui .snu-menu-wrap{position:relative;}
 #snigms-ui .snu-menu{position:absolute;right:0;top:100%;margin-top:4px;padding:6px;background:rgba(24,34,22,.97);border-radius:8px;z-index:2;}
 #snigms-ui .snu-hidden{display:none !important;}
-@media (max-height:500px){#snigms-ui .snu-panel{max-height:50vh;}}
+#snigms-ui .snu-panels{display:flex;flex-direction:column;gap:6px;min-width:0;}
+#snigms-ui .snu-cam{position:absolute;right:0;bottom:0;display:grid;grid-template-columns:44px 44px;gap:4px;padding:4px;}
+#snigms-ui .snu-cam .snu-btn{padding:0;font-size:18px;}
+#snigms-ui .snu-hint{font-size:13px;opacity:.9;}
+@media (max-height:500px){
+  #snigms-ui .snu-panel{max-height:50vh;}
+  #snigms-ui .snu-bottom{flex-direction:row;align-items:flex-end;}
+  #snigms-ui .snu-panels{width:min(520px,62vw);}
+  #snigms-ui .snu-panels .snu-panel{max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);}
+  #snigms-ui .snu-modes{flex-direction:column;margin-left:auto;width:112px;}
+  #snigms-ui .snu-modes .snu-btn{flex:none;}
+  #snigms-ui .snu-card{width:78px;padding:4px;}
+  #snigms-ui .snu-card img,#snigms-ui .snu-card canvas{width:30px;height:30px;}
+  #snigms-ui .snu-cardname{font-size:12px;}
+  #snigms-ui .snu-job-card{width:210px;}
+  #snigms-ui .snu-gnome{width:min(230px,34vw);}
+  #snigms-ui .snu-cam{top:0;bottom:auto;grid-template-columns:repeat(4,44px);}
+}
 `;
 
 function injectStyle(): void {
@@ -234,7 +254,14 @@ export function createUi(root: HTMLElement, app: App, hooks: UiHooks): Ui {
     gBody,
   ]);
   const toastStack = el('div', { cls: 'snu-toasts' });
-  const mid = el('div', { cls: 'snu-mid' }, [gnomeCard, toastStack]);
+  // Camera buttons: the touch twin of Q/E (orbit) and +/- (zoom); pinch and twist still work too.
+  const camBox = el('div', { cls: 'snu-box snu-cam' }, [
+    btn('⟲', () => hooks.orbit(-Math.PI / 4), '', 'Turn the camera left'),
+    btn('⟳', () => hooks.orbit(Math.PI / 4), '', 'Turn the camera right'),
+    btn('+', () => hooks.zoom(0.8), '', 'Zoom in'),
+    btn('−', () => hooks.zoom(1.25), '', 'Zoom out'),
+  ]);
+  const mid = el('div', { cls: 'snu-mid' }, [gnomeCard, toastStack, camBox]);
 
   // ---- careers panel (live mode) ----
   const jobEls = JOB_IDS.map((id: JobId) => {
@@ -352,6 +379,12 @@ export function createUi(root: HTMLElement, app: App, hooks: UiHooks): Ui {
     app.selected = null;
     refresh();
   });
+  // Touch has no Escape or right click: this drops the piece being placed.
+  const cancelBtn = btn('Cancel', () => {
+    app.tool = { ...app.tool, tool: 'select', kind: null };
+    refresh();
+  }, '', 'Stop placing');
+  const placeHint = el('div', { cls: 'snu-hint', text: 'Tap or drag on the lot to place it.' });
   const houseEl = el('div', { cls: 'snu-house' });
   const selName = el('div', { cls: 'snu-selname' });
   const selVerb = el('div', { cls: 'snu-small' });
@@ -376,7 +409,8 @@ export function createUi(root: HTMLElement, app: App, hooks: UiHooks): Ui {
   const furnBox = el('div', { cls: 'snu-box snu-panel snu-hidden' }, [
     el('div', { cls: 'snu-tabs' }, tabBtns),
     cardRow,
-    el('div', { cls: 'snu-actions' }, [turnBtn, eraseBtn]),
+    el('div', { cls: 'snu-actions' }, [turnBtn, eraseBtn, cancelBtn]),
+    placeHint,
     houseEl,
   ]);
 
@@ -392,7 +426,8 @@ export function createUi(root: HTMLElement, app: App, hooks: UiHooks): Ui {
   const townPanel = createTownPanel(app, { suggestChat: hooks.suggestChat, suggestTrip: hooks.suggestTrip });
   const modeBar = el('div', { cls: 'snu-box snu-modes' }, [...modeBtns.map((m) => m.b), careersBtn]);
 
-  const bottom = el('div', { cls: 'snu-bottom' }, [townPanel.el, careersBox, buildBox, selBox, furnBox, modeBar]);
+  const panels = el('div', { cls: 'snu-panels' }, [townPanel.el, careersBox, buildBox, selBox, furnBox]);
+  const bottom = el('div', { cls: 'snu-bottom' }, [panels, modeBar]);
 
   const container = el('div', {});
   container.id = 'snigms-ui';
@@ -527,6 +562,9 @@ export function createUi(root: HTMLElement, app: App, hooks: UiHooks): Ui {
       setOn(c.el, 'snu-off', app.h.funds < c.price);
     }
     setOn(eraseBtn, 'snu-active', app.tool.tool === 'erase');
+    const placing = app.tool.tool === 'place' && app.tool.kind !== null;
+    setOn(cancelBtn, 'snu-hidden', !placing);
+    setOn(placeHint, 'snu-hidden', !placing);
     setText(turnBtn, `Turn: facing ${DIRS[app.tool.rot]}`);
     const rooms = detectRooms(app.h.lot).filter((r) => r.enclosed && r.kind !== 'empty');
     const roomText =

@@ -107,6 +107,12 @@ function masterInsert(T: Tone, keep: Keep, fx: SongFx): Insert {
     high.connect(split);
     split.mid.connect(midG); midG.connect(merge.mid);
     split.side.connect(sideG); sideG.connect(merge.side);
+    // The voices are mono, so there is little side to raise: make some. A short delayed copy of the mid goes into the
+    // side (L = M + kD, R = M - kD), complementary comb filters that decorrelate the channels and cancel exactly when a
+    // phone sums them to mono.
+    const decor = keep(new T.Delay(0.011));
+    const decorG = keep(new T.Gain(0.35 * w));
+    split.mid.connect(decor); decor.connect(decorG); decorG.connect(merge.side);
     merge.connect(out);
     parts.push({ input, output: out });
   }

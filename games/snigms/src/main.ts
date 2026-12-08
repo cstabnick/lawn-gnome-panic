@@ -13,9 +13,11 @@ import { townLot } from './town';
 import { createTools } from './tools';
 import { createUi } from './ui';
 import { createView } from './view';
+import { blockPageZoom } from './noZoom';
 import { detectRooms } from './world';
 import type { App, Lot } from './types';
 
+blockPageZoom();
 await loadMyGnome();
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;

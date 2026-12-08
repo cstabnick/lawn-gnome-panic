@@ -1,4 +1,6 @@
 // The "make your household" start screen shown at start. Resolves when the player picks.
+// It sits in #ui, which ignores pointers (pointer-events: none) so taps reach the canvas: the overlay must turn
+// them back on, or every tap falls through to the canvas and the name fields can never be focused.
 import type { NewHouseholdOptions, TraitId } from './types';
 import { TRAITS, START_FUNDS } from './config';
 
@@ -17,6 +19,7 @@ const MAX_NAME = 24;
 
 const CSS = `
 #snigms-create { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  pointer-events: auto; touch-action: pan-y; overscroll-behavior: contain;
   box-sizing: border-box; display: flex; justify-content: center; align-items: flex-start;
   padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   background: radial-gradient(circle at 50% 20%, #e4f7cf 0%, #9ccb7c 55%, #4f7a3a 100%);
@@ -33,7 +36,9 @@ const CSS = `
 #snigms-create h2 { margin: 18px 0 8px; font-size: 16px; color: #3d6b2a; }
 #snigms-create label { display: block; font-size: 14px; margin-bottom: 8px; color: #4d5f3d; }
 #snigms-create input[type=text] { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 10px; font-size: 16px;
-  border: 2px solid #b7cf9d; border-radius: 10px; background: #fff; color: #26351b; }
+  border: 2px solid #b7cf9d; border-radius: 10px; background: #fff; color: #26351b;
+  user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+#snigms-create button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 #snigms-create input[type=text]:focus { outline: none; border-color: #5b9a3c; }
 #snigms-create .sc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 #snigms-create .sc-lots { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }

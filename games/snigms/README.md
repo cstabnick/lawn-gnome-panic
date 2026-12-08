@@ -111,7 +111,7 @@ Under `games/snigms/src/`:
 
 ## Mobile
 
-Yes: every action has a touch control, targets are at least 44 px, and the layout works at 390x844 in portrait and 844x390 in landscape. The keyboard-only actions have on-screen twins: camera buttons for Q/E and +/-, Turn for R, Sell for Delete and Cancel for Esc. On a short landscape screen (500 px tall or less) the mode bar moves to the right edge and the panels narrow to the left, so the lot stays in view.
+Yes: every action has a touch control, targets are at least 44 px, and the layout works at 390x844 in portrait and 844x390 in landscape. The keyboard-only actions have on-screen twins: camera buttons for Q/E and +/-, Turn for R, Sell for Delete and Cancel for Esc. The page itself never zooms (`src/noZoom.ts` blocks pinch, double-tap, Ctrl + wheel and Ctrl +/-): the camera is the only zoom. The start screen scrolls and takes typing on a phone. On a short landscape screen (500 px tall or less) the mode bar moves to the right edge and the panels narrow to the left, so the lot stays in view.
 
 ## Online
 

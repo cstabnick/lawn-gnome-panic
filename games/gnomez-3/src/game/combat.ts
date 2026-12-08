@@ -2,6 +2,7 @@
 // Positions are scene-local metres = window tile * 2; forward = (sin yaw, cos yaw).
 import type { KernelViews } from '../sim/kernelStream';
 import { KIND_HUMAN, KIND_ZOMBIE, KIND_ANIMAL } from '../world/stream/types';
+import type { ResolvedMove, ResolvedWeapon } from '../combat/types';
 
 export type Weapon = 'fist' | 'tool' | 'gun';
 export const WEAPONS: Record<Weapon, { damage: number; rangeM: number; cooldownS: number; noiseTiles: number }> = {
@@ -132,4 +133,60 @@ export function createFighter(): Fighter {
       return { ...attack(views, player.uid, target.uid, weapon), target };
     },
   };
+}
+
+// ---- Weapon-system API (foundation stubs; the combat issue fills them in) ------------------------------------------
+
+/** What one blow does to one target (resolved from a ResolvedMove). */
+export interface Blow { damage: number; noiseTiles: number; hitChance: number }
+
+/** One target of a strike. dirX/dirZ: unit vector from the attacker to the target (scene axes). */
+export interface StrikeHit extends Target {
+  sub: number;
+  hit: boolean;
+  killed: boolean;
+  dirX: number;
+  dirZ: number;
+  /** Knockback speed to give the target (0 on a miss). */
+  knockMps: number;
+  /** Stagger seconds to give the target (0 on a miss). */
+  staggerS: number;
+}
+
+/** Every living agent in the move's cone, nearest first, at most `max`. */
+export function findTargets(
+  views: KernelViews, activeCount: number, px: number, pz: number, yaw: number, rangeM: number, arcRad: number, max: number, excludeUid = 0,
+): Target[] {
+  void max;
+  const t = findTarget(views, activeCount, px, pz, yaw, rangeM, arcRad, excludeUid);
+  return t ? [t] : [];
+}
+
+/** Applies one resolved move from `attacker` to every target in its cone. Empty when nothing is in reach. */
+export function strike(
+  views: KernelViews, activeCount: number, attacker: { uid: number; pos: { x: number; z: number }; yaw: number }, m: ResolvedMove,
+  rng: () => number = Math.random,
+): StrikeHit[] {
+  void views; void activeCount; void attacker; void m; void rng;
+  return [];
+}
+
+/** A move that has started: the blow lands at hitS, the clip ends at endS (seconds, the clock passed to start). */
+export interface StartedMove { move: ResolvedMove; startS: number; hitS: number; endS: number }
+
+/** Times the player's moves: start picks the move and plays it; due hands it back once when the blow should land. */
+export interface MoveFighter {
+  /** Starts the next move of `w` at nowS, or null while the previous move's cooldown runs. */
+  start(w: ResolvedWeapon, nowS: number): StartedMove | null;
+  /** The started move, once, on the first call with nowS >= hitS; otherwise null. */
+  due(nowS: number): StartedMove | null;
+  /** The move whose blow has not landed yet, or null. */
+  pending(): StartedMove | null;
+  /** Drops a pending blow (bitten into a knockdown, entering a vehicle, death). */
+  cancel(): void;
+}
+
+export function createMoveFighter(rng: () => number = Math.random): MoveFighter {
+  void rng;
+  return { start: () => null, due: () => null, pending: () => null, cancel() {} };
 }

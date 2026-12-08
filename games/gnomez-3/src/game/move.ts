@@ -87,6 +87,7 @@ export function stepMove(
     base = MOVE.jog;
   }
   if (m < FEEL.walkRange && p.stance !== 'sprint') base *= Math.max(FEEL.walkMinScale, m / FEEL.walkRange);
+  base *= p.speedMul ?? 1;
 
   // 3. Load.
   const loadT = clamp((p.loadKg - MOVE.loadKgFree) / (MOVE.loadKgMax - MOVE.loadKgFree), 0, 1);

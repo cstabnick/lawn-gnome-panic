@@ -53,6 +53,7 @@ function makeViews(): KernelViews {
     agInvFood: new Uint8Array(N), agInvWater: new Uint8Array(N), agInvGear: new Uint8Array(N), agInvMeds: new Uint8Array(N), agInvMats: new Uint8Array(N),
     tile: new Uint8Array(PLANE), scent: new Uint8Array(PLANE),
     lootFood: new Uint8Array(PLANE), lootWater: new Uint8Array(PLANE), lootGear: new Uint8Array(PLANE),
+    body: new Uint8Array(16 * 262144),
   } as unknown as KernelViews;
 }
 
@@ -209,6 +210,16 @@ describe('actions', () => {
     expect(views.agInvFood[slot]).toBe(0);
     expect(rt.act(2, { k: 'use', item: 'food' }).ok).toBe(false);
     expect(rt.you(2)?.needs.hunger).toBeGreaterThan(10);
+  });
+
+  it('you() carries the guest body planes (16 values) for a spawned gnome', () => {
+    const { rt, views } = fixture();
+    const seat = rt.addSeat(2, 'Ann');
+    rt.act(2, { k: 'spawn', kind: 'fresh', difficulty: 'normal' });
+    const slot = playerSlot(views, seat.uid);
+    const body = rt.you(2)?.body;
+    expect(body).toHaveLength(16);
+    expect(slot).toBeGreaterThanOrEqual(0);
   });
 
   it('board and exit a vehicle', () => {
@@ -373,7 +384,7 @@ describe('death, bites, window changes', () => {
     const b = rt.seats().get(3)!;
     const a = rt.seats().get(2)!;
     rt.onBite(900, b.state);
-    expect(views.agHp[playerSlot(views, b.uid)]).toBe(90);
+    expect(views.agHp[playerSlot(views, b.uid)]).toBeLessThan(100); // a bite of 10 on a random body part (head x1.6, limbs x0.7)
     expect(views.agHp[playerSlot(views, a.uid)]).toBe(100);
     expect(rt.takeEvents(3).some((e) => e.k === 'bite')).toBe(true);
     expect(rt.takeEvents(2).some((e) => e.k === 'bite')).toBe(false);

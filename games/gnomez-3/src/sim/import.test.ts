@@ -23,8 +23,8 @@ interface Kernel {
   getHerdHintPtr(): number;
 }
 
-// Captured on the kernel before the open-world refactor (FNV-1a 32-bit); agX re-captured in E12 after the balance retune (strike chance, war rules).
-const GOLDEN_CLASSIC = { tileHash: 96162963, lootHash: 3157427360, agX: 1191597542 };
+// Captured on the kernel before the open-world refactor (FNV-1a 32-bit); agX re-captured in E12 after the balance retune (strike chance, war rules), and again for body parts (wounded agents move slower).
+const GOLDEN_CLASSIC = { tileHash: 96162963, lootHash: 3157427360, agX: 663393859 };
 
 const TILE_WATER = 0;
 const TILE_GRASS = 3;

@@ -53,6 +53,8 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
   /** Ids already sent this session, so repeated calls do not hit storage again. */
   const sent = new Set<string>();
   let lastLegsLife = false;
+  /** The day count when this life first lost an eye, or null. */
+  let eyeLostDay: number | null = null;
 
   const unlock = (id: string): void => {
     if (sent.has(id)) return;
@@ -71,6 +73,7 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
       if (daysLived >= 7) unlock('gz3-day-7');
       if (daysLived >= 28) unlock('gz3-day-28');
       if (daysLived >= 1 && lastLegsLife) unlock('gz3-last-legs');
+      if (eyeLostDay !== null && daysLived >= eyeLostDay + 1) unlock('gz3-one-eye');
     },
     cured(): void {
       unlock('gz3-cure');
@@ -83,6 +86,7 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
     },
     newLife(): void {
       lastLegsLife = false;
+      eyeLostDay = null;
     },
     founded(): void {
       unlock('gz3-found');
@@ -126,9 +130,14 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
     kitted(filled: number, sockets: number): void {
       if (sockets > 0 && filled >= sockets) unlock('gz3-kitted');
     },
-    // Body parts (foundation stubs; the achievements issue fills them in).
-    bandaged(): void {},
-    lostEye(daysLived: number): void { void daysLived; },
-    pulledTooth(): void {},
+    bandaged(): void {
+      unlock('gz3-patched-up');
+    },
+    lostEye(daysLived: number): void {
+      if (eyeLostDay === null) eyeLostDay = daysLived;
+    },
+    pulledTooth(): void {
+      unlock('gz3-pliers');
+    },
   };
 }

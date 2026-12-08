@@ -68,6 +68,35 @@ describe('gnomez-3 achievements', () => {
     a.putDownAlpha();
     expect(ids).toEqual(['gz3-cure', 'gz3-alpha-down']);
   });
+  it('unlocks patched-up on a bandage and open-wide on pulling a tooth', () => {
+    const { ids, tracker } = fake();
+    const a = createGz3Achievements(ui, tracker);
+    a.bandaged();
+    a.bandaged();
+    a.pulledTooth();
+    expect(ids).toEqual(['gz3-patched-up', 'gz3-pliers']);
+  });
+
+  it('unlocks one good eye only a whole day after the eye was lost', () => {
+    const { ids, tracker } = fake();
+    const a = createGz3Achievements(ui, tracker);
+    a.lostEye(3);
+    a.lived(3);
+    expect(ids).not.toContain('gz3-one-eye');
+    a.lostEye(5);
+    a.lived(4);
+    expect(ids).toContain('gz3-one-eye');
+  });
+
+  it('a new life forgets the lost eye', () => {
+    const { ids, tracker } = fake();
+    const a = createGz3Achievements(ui, tracker);
+    a.lostEye(2);
+    a.newLife();
+    a.lived(10);
+    expect(ids).not.toContain('gz3-one-eye');
+  });
+
   it('unlocks founder on founding', () => {
     const { ids, tracker } = fake();
     createGz3Achievements(ui, tracker).founded();

@@ -60,16 +60,16 @@ export const BODY = {
   /** A special part that reaches 0 from a single special hit of at least this much is lost for good. */
   loseAt: 20,
   /** Blast (strength 0..100): ears take strength * blastEar, eyes strength * blastEye (same +-noise), never lost by a blast; plus one random main-part hit of strength * blastHit. */
-  blastEar: 1.0,
+  blastEar: 1.25,
   blastEye: 0.3,
   blastHit: 0.4,
-  /** Kernel tick (humans and animals; the Hatless do not bleed): every 8 ticks hp -= (bleed + 31) >> bleedShift (ceil(bleed / 32)), then bleed -= 1 + (bleed >> clotShift) (floor 0). */
-  bleedShift: 5,
-  clotShift: 6,
-  /** Kernel tick: every 32 ticks every main part and every special that is not lost heals +1 (the mouth not while AIL_TOOTHACHE). */
-  healEvery: 32,
-  /** Kernel tick (humans): toothache onset chance per 32-tick check (x3 when hunger < 30); while set, mouth -1 per check down to toothacheFloor. */
-  toothacheChance: 0.0005,
+  /** Kernel tick (humans and animals; the Hatless do not bleed): every 8 ticks hp -= bleed >> bleedShift, then bleed -= 1 + (bleed >> clotShift) (floor 0). Small cracks close without harm; big ones cost a lot. */
+  bleedShift: 3,
+  clotShift: 3,
+  /** Kernel tick (1 Hz): every healEvery ticks every main part and every special that is not lost heals +1 (the mouth not while AIL_TOOTHACHE). */
+  healEvery: 8,
+  /** Kernel tick (humans; the kernel runs at 1 Hz, a check every healEvery = 8 s, so 0.0025 is about one bad tooth per hour of play): toothache onset chance per check (x3 when hunger < 30); while set, mouth -1 per check down to toothacheFloor (below speakMin: an untreated tooth ends up stopping speech). */
+  toothacheChance: 0.0025,
   toothacheFloor: 30,
   /** Dentist (pliers, or a kernel gnome spending meds on it): clears AIL_TOOTHACHE and sets the mouth to this (cannot speak until it heals back to speakMin). */
   dentistMouth: 5,

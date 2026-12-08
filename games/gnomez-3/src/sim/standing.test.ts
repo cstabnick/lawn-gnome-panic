@@ -107,9 +107,15 @@ describe('loyalty drift', () => {
       u8(ex, AG_RANK)[i] = i === leader ? 4 : 0;
       u32(ex, AG_LOYAL)[i] = 0;
     }
-    for (let step = 0; step < 10; step++) ex.stepTicks(64);
-    // The leader's uid (u32 view on the uid plane) must be the loyalty of every member.
+    // The leader's uid (u32 view on the uid plane) must be the loyalty of every member. Checked after each step: over
+    // many steps the leader's standing can change.
     const loyal = u32(ex, AG_LOYAL);
+    for (let step = 0; step < 10; step++) {
+      // Faction 3 is not an active faction in this bare world, so the kernel may drop a member to solo between steps;
+      // keep them in it (this test is about loyalty, not membership).
+      for (const i of idx) { soc[i] = SOC_SOCIETY; grp[i] = 3; }
+      ex.stepTicks(64);
+    }
     for (const i of members) expect(loyal[i]).toBe(uid[leader]);
   });
 

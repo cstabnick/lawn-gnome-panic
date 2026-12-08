@@ -8,7 +8,10 @@ import { createInput } from '../game/input';
 import { knockPlayer, stepMove } from '../game/move';
 import { createTileBlocked, resolve } from '../game/collide';
 import { bindPlayer, playerSlot, readNeeds, unbindPlayer, writePlayer, type Needs } from '../game/playerAgent';
-import { applyBite, createMoveFighter, strike, type StrikeHit } from '../game/combat';
+import { applyBite, blastAt, createMoveFighter, strike, type StrikeHit } from '../game/combat';
+import { bodyBlast, hearOf, isLost, moveMul, moveOf, readBody, speakOf } from '../game/body';
+import { PART_EAR_L, PART_EAR_R, PART_EYE_L, PART_EYE_R, PART_LOST, PART_NAMES } from '../game/bodyParts';
+import { createBodyHud } from '../ui/bodyHud';
 import { equippedWeapon, newArsenal, type Arsenal } from '../game/arsenal';
 import { createArsenalPanel } from '../ui/arsenalPanel';
 import { createAnimPlayer } from '../view/animPlayer';
@@ -126,6 +129,10 @@ declare global {
       society: () => SocietyAdapter;
       openBoard: () => void;
       openTalk: (uid: number) => void;
+      /** Body parts test hooks: blast around the player's window tile (radius 3); returns agents touched. */
+      blast: (strength: number) => number;
+      /** The player's own 16 body-part plane values (null when not in the world). */
+      body: () => number[] | null;
       /** Test helper: n fresh gnomes in a ring around the player (uids). */
       spawnNpcs: (n: number) => number[];
       /** E11 test hooks. */
@@ -347,6 +354,7 @@ export async function startPlay(): Promise<void> {
   const near = createNearTier();
   const input = createInput(renderer.domElement, ui);
   const hud = createHud(ui);
+  const bodyHud = createBodyHud(ui);
   const driveHud = createDriveHud(ui);
   const guestVehicles = guest ? createGuestVehicleStore() : null;
   const vehicleStore: VehicleStore = guestVehicles ?? createVehicleStore();
@@ -405,6 +413,7 @@ export async function startPlay(): Promise<void> {
   let camYaw = 0;
   let needs: Needs = { hp: 100, hunger: 100, thirst: 100, energy: 100, infection: 0, serum: 0 };
   let needsAt = -Infinity;
+  let bodyAt = -Infinity;
   const merged: AgentSnap[] = [];
   const nearUids = new Set<number>();
   const camPos = new THREE.Vector3();
@@ -540,7 +549,11 @@ export async function startPlay(): Promise<void> {
       if (state !== 'alive') return;
       if (guest && link) {
         // The host owns the bag: ask it, then show what it says. Brazier / candle lights arrive as 'light' events.
-        void link.act({ k: 'use', item }).then((r) => { panel.setMessage(r.message); if (!panel.isOpen()) prompts.say(r.message); panel.refresh(); });
+        void link.act({ k: 'use', item }).then((r) => {
+          panel.setMessage(r.message); if (!panel.isOpen()) prompts.say(r.message); panel.refresh();
+          if (r.ok && item === 'bandage') ach.bandaged();
+          if (r.ok && item === 'pliers') ach.pulledTooth();
+        });
         return;
       }
       const before = readNeeds(sim.stream.views, player.uid).infection;
@@ -561,6 +574,8 @@ export async function startPlay(): Promise<void> {
       panel.setMessage(r.message);
       if (!panel.isOpen()) prompts.say(r.message);
       if (item === 'meds' && r.ok && before >= 1 && before < 180) ach.cured();
+      if (item === 'bandage' && r.ok) ach.bandaged();
+      if (item === 'pliers' && r.ok) ach.pulledTooth();
       syncCarried();
     },
     onDrink: () => {
@@ -642,11 +657,41 @@ export async function startPlay(): Promise<void> {
     onTalk: (uid) => openTalk(uid),
   });
   const boardPanel = guest ? (noopPanel as unknown as ReturnType<typeof createFactionBoard>) : createFactionBoard(ui, society.board);
+  /** The player's own body values: the guest's from the host (YouWire.body), else the kernel planes. Null when no agent. */
+  const bodyOfPlayer = (views: KernelViews): number[] | null => {
+    if (guest) return link?.you()?.body ?? null;
+    if (player.uid < 0) return null;
+    return readBody(views.body, playerSlot(views, player.uid));
+  };
+  /** Top-speed multiplier from the player's legs (1 when no body is known). */
+  const bodyMoveMul = (views: KernelViews): number => {
+    if (guest) { const b = link?.you()?.body; return b ? moveOf(b) : 1; }
+    if (player.uid < 0) return 1;
+    return moveMul(views.body, playerSlot(views, player.uid));
+  };
+  /** Any eye lost this life (the host reads the planes; a guest reads its YouWire body). */
+  const eyeLost = (views: KernelViews): boolean => {
+    if (guest) { const b = link?.you()?.body; return !!b && (b[PART_EYE_L] === PART_LOST || b[PART_EYE_R] === PART_LOST); }
+    if (player.uid < 0) return false;
+    const sl = playerSlot(views, player.uid);
+    return isLost(views.body, sl, PART_EYE_L) || isLost(views.body, sl, PART_EYE_R);
+  };
+  /** False (and says why) when the player is deaf or their mouth is hurt. */
+  const canTalkNow = (): boolean => {
+    const vals = bodyOfPlayer(sim.stream.views);
+    if (vals && !speakOf(vals)) {
+      prompts.say(hearOf(vals) ? "Your mouth won't work. No talking for now." : "You can't hear a thing. No talking for now.", 1800);
+      return false;
+    }
+    return true;
+  };
   const openTalk = (uid: number): void => {
+    if (!canTalkNow()) return;
     talkPanel.open(uid);
     if (talkPanel.isOpen()) input.setMode('menu');
   };
   const tryTalk = (): void => {
+    if (!canTalkNow()) return;
     const c = society.nearest();
     if (c) openTalk(c.uid); else prompts.say('No one is near enough to talk to.', 1500);
   };
@@ -829,7 +874,9 @@ export async function startPlay(): Promise<void> {
     tickCarried(inv, useCtx());
     society.step(nowTick());
     { const f = society.myFaction(); if (f >= 0) lastFaction = f; }
-    ach.lived(Math.floor((nowTick() - cur.bornTick) / 1440));
+    const days = Math.floor((nowTick() - cur.bornTick) / 1440);
+    ach.lived(days);
+    if (eyeLost(sim.stream.views)) ach.lostEye(days);
     syncCarried();
   };
 
@@ -907,6 +954,13 @@ export async function startPlay(): Promise<void> {
       const lost = crash(v, ev.impact);
       if (ev.impact > 6) { audio.event('hit'); }
       if (lost > 0 && v.wreck) prompts.say('The engine is wrecked.', 2000);
+    }
+    // Host only: a hard crash rattles the body (blast by impact; the hp it costs is taken off the player).
+    if (!guest && ev.impact > 12 && player.uid >= 0) {
+      const sl = playerSlot(views, player.uid);
+      const b = bodyBlast(views.body, sl, Math.min(100, ev.impact * 4));
+      views.agHp[sl] = Math.max(0, views.agHp[sl] - b.hpDamage);
+      if (b.specials.some((s) => s.part === PART_EAR_L || s.part === PART_EAR_R)) prompts.say('Your ears ring.', 1500);
     }
     if (burn(v, dt, throttle)) prompts.say('Out of Black Dew.', 2500);
     if (guest) link?.sendVehicle(vehicleToWire(v, origin.x, origin.y), performance.now()); else engineNoise(v, views, dt);
@@ -1339,6 +1393,7 @@ export async function startPlay(): Promise<void> {
       if (driving) { driveFrame(inp, dt, views); return; }
       if (inp.enterExit || inp.board) tryBoard();
       if (driving) return;
+      player.speedMul = bodyMoveMul(views);
       stepMove(player, inp, dt, ground, camYaw);
       resolve(player, allColliders(), tileBlocked);
     });
@@ -1477,6 +1532,7 @@ export async function startPlay(): Promise<void> {
         onBite: (zUid, p) => {
           if (p !== player) { primarySeats?.onBite(zUid, p); agents.react(zUid, 'zombie-lunge', 0, 0); return; }
           const r = applyBite(sim.stream.views, p.uid, zUid);
+          for (const s of r.body.specials) if (s.lost) prompts.say(`You lost your ${PART_NAMES[s.part].toLowerCase()}!`, 2000);
           audio.event('bite'); fightUntil = performance.now() + 6000;
           playerBitten(zUid);
           prompts.bite();
@@ -1561,6 +1617,7 @@ export async function startPlay(): Promise<void> {
     guard('hud', () => {
       if (guest) { const y = link?.you(); if (y && state === 'alive') needs = y.needs; }
       else if (now - needsAt > 250 && player.uid >= 0) { needs = readNeeds(views, player.uid); needsAt = now; }
+      if (now - bodyAt > 250) { bodyAt = now; bodyHud.update(state === 'alive' ? bodyOfPlayer(views) : null); }
       hud.update(needs, session.clock(), camYaw);
       driveHud.update(driving ? { name: VEHICLE_SPECS[driving.v.kind].name, speed: driving.v.speed, fuel: driving.v.fuel, hp: driving.v.hp } : null);
     });
@@ -1890,6 +1947,14 @@ export async function startPlay(): Promise<void> {
     society: () => society,
     openBoard: () => boardPanel.open(),
     openTalk: (uid) => openTalk(uid),
+    blast: (strength) => {
+      const v = sim.stream.views;
+      // Centred on the player's kernel agent (the kernel runs at 1 Hz, so its position can trail the walking gnome): the player takes the full bang.
+      const sl = playerSlot(v, player.uid);
+      const tx = sl >= 0 ? v.agX[sl] : player.pos.x / 2, ty = sl >= 0 ? v.agY[sl] : player.pos.z / 2;
+      return blastAt(v, sim.stream.activeAgents, tx, ty, 3, strength);
+    },
+    body: () => bodyOfPlayer(sim.stream.views),
     spawnNpcs: (n) => {
       const c = spawnCtx(); const out: number[] = [];
       const tx = Math.floor(player.pos.x / 2), ty = Math.floor(player.pos.z / 2);
@@ -2008,6 +2073,15 @@ export async function startPlay(): Promise<void> {
         if (state !== 'alive') return;
         window.clearInterval(iv);
         window.__gz3?.spawnVehicle(demoVehicle as VehicleKind, 6);
+      }, 500);
+    }
+    // ?blast=<0..100>: a bang round the player a few seconds after spawn (demos and tests of the body-part HUD).
+    const demoBlast = Number(q.get('blast') ?? 0) || 0;
+    if (demoBlast > 0 && !guest) {
+      const iv = window.setInterval(() => {
+        if (state !== 'alive') return;
+        window.clearInterval(iv);
+        window.setTimeout(() => { window.__gz3?.blast(Math.min(100, demoBlast)); prompts.say('BANG! Your ears ring.', 2000); }, 3000);
       }, 500);
     }
   };

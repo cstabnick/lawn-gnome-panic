@@ -78,6 +78,8 @@ export interface PlayerState {
   knockX?: number;
   /** Shove velocity, m/s, z (see knockX). */
   knockZ?: number;
+  /** Top-speed multiplier from the body (hurt legs); undefined = 1. */
+  speedMul?: number;
 }
 
 export function newPlayer(uid: number, x: number, z: number, yaw = 0): PlayerState {

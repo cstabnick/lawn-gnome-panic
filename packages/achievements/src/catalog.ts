@@ -2848,6 +2848,30 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     description: 'Fill every socket on one weapon.',
     reward: { slot: 'back', prefabId: 'gz3-tool-roll', label: 'Tool Roll', exclusive: true },
   },
+  {
+    id: 'gz3-patched-up',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Patched Up',
+    description: 'Stop your own bleeding with a bandage.',
+    reward: { slot: 'hand', prefabId: 'rag', label: 'Rag' },
+  },
+  {
+    id: 'gz3-one-eye',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'One Good Eye',
+    description: 'Lose an eye and live through a whole day after.',
+    reward: { slot: 'head', prefabId: 'gz3-eye-patch', label: 'Eye Patch' },
+  },
+  {
+    id: 'gz3-pliers',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Open Wide',
+    description: 'Pull your own bad tooth.',
+    reward: { slot: 'hand', prefabId: 'gz3-tooth-pliers', label: 'Tooth Pliers' },
+  },
 ];
 
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));

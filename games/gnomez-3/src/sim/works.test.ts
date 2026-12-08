@@ -71,7 +71,7 @@ describe('chemical and metal works', () => {
   it('a faction that knows chemistry with a chemical works makes gunpowder', async () => {
     const { ex, slot } = await worldWithFaction();
     setWorks(ex, slot, { level: 3, chem: 1, metal: 0, mats: 50, know: KNOW_CHEM });
-    ex.stepTicks(512);
+    ex.stepTicks(2048); // works fire on 1 in 32 ticks with chance RATE_SCALE (~0.14): 512 ticks missed them ~9% of rng streams
     const gp = f32(ex, ex.getFacGunpowderPtr(), slot);
     expect(gp).toBeGreaterThanOrEqual(1);
     expect(gp).toBeLessThanOrEqual(200);
@@ -98,7 +98,7 @@ describe('chemical and metal works', () => {
   it('a faction that knows metallurgy with a metal works makes ammo from gunpowder', async () => {
     const { ex, slot } = await worldWithFaction();
     setWorks(ex, slot, { level: 3, chem: 1, metal: 1, mats: 50, know: KNOW_CHEM | KNOW_METAL });
-    ex.stepTicks(1024);
+    ex.stepTicks(4096);
     const ammo = f32(ex, ex.getFacAmmoPtr(), slot);
     expect(ammo).toBeGreaterThanOrEqual(1);
     expect(ammo).toBeLessThanOrEqual(200);

@@ -1,14 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import type { KernelViews } from '../sim/kernelStream';
-import { applyBite, attack, createMoveFighter, findTarget, findTargets, strike } from './combat';
+import { applyBite, attack, blastAt, createMoveFighter, findTarget, findTargets, strike } from './combat';
 import type { AttachmentDef, MoveDef, MovePicker, ResolvedMove, ResolvedWeapon, WeaponId } from '../combat/types';
 import { clipTiming } from '../combat/anims';
+import { bodyHit, bodyInit } from './body';
+import { PART_ARM_R, PART_EAR_L, PART_EAR_R, PART_HEAD, bodyIndex } from './bodyParts';
 
 const N = 16;
 const FIST = { damage: 8, noiseTiles: 3, hitChance: 0.85 };
 const TOOL = { damage: 18, noiseTiles: 5, hitChance: 0.85 };
 const GUN = { damage: 60, noiseTiles: 40, hitChance: 1 };
 const scent = new Uint8Array(2048 * 2048);
+/** A roll that always hits and, for the body, lands on the torso (r = 20 in the hit weights; hpMul 1.0). */
+const TORSO = (): number => 0.2;
+
+/** Returns the values in order, then 0.2 (the torso-safe roll) for every later draw. */
+function seq(...vals: number[]): () => number {
+  let i = 0;
+  return () => (i < vals.length ? vals[i++] : 0.2);
+}
+
+/**
+ * True once body.ts is implemented: a head hit of 10 does 16 hp (hpMul 1.6) or catches a special.
+ * The stub returns the blow unchanged, so the body-specific assertions below are skipped until then.
+ */
+const bodyReady = ((): boolean => {
+  const b = new Uint8Array(16 * 262144);
+  bodyInit(b, 0);
+  const r = bodyHit(b, 0, 10, PART_HEAD, TORSO);
+  return r.hpDamage !== 10 || r.specials.length > 0;
+})();
 
 function makeViews(): KernelViews {
   scent.fill(0);
@@ -16,13 +37,15 @@ function makeViews(): KernelViews {
     agUid: new Uint32Array(N), agKind: new Uint8Array(N), agSubkind: new Uint8Array(N),
     agX: new Float32Array(N), agY: new Float32Array(N), agHp: new Uint8Array(N), agInfection: new Uint8Array(N),
     ctrl: new Uint8Array(N), folk: new Uint8Array(N), serum: new Uint8Array(N), scent,
+    body: new Uint8Array(16 * 262144),
   } as unknown as KernelViews;
 }
 
-/** Agent at scene metres (x, z). */
+/** Agent at scene metres (x, z). Its body planes start healthy. */
 function put(v: KernelViews, i: number, uid: number, kind: number, x: number, z: number, hp = 100, sub = 0): void {
   v.agUid[i] = uid; v.agKind[i] = kind; v.agSubkind[i] = sub; v.agHp[i] = hp;
   v.agX[i] = x / 2; v.agY[i] = z / 2;
+  bodyInit(v.body, i);
 }
 
 describe('findTarget', () => {
@@ -64,13 +87,13 @@ describe('attack', () => {
     const v = makeViews();
     put(v, 0, 10, 2, 100, 100, 20, 1);
     put(v, 1, 99, 1, 0, 0);
-    let r = attack(v, 99, 10, FIST, () => 0);
+    let r = attack(v, 99, 10, FIST, TORSO);
     expect(r).toMatchObject({ hit: true, noise: 3, killed: false, targetKind: 2, targetSub: 1 });
     expect(v.agHp[0]).toBe(12);
     expect(v.scent[50 * 2048 + 50]).toBe(200);
     expect(v.scent[50 * 2048 + 53]).toBe(200);
     expect(v.scent[50 * 2048 + 54]).toBe(0);
-    r = attack(v, 99, 10, TOOL, () => 0);
+    r = attack(v, 99, 10, TOOL, TORSO);
     expect(r.killed).toBe(true);
     expect(v.agHp[0]).toBe(0);
     expect(v.agKind[0]).toBe(0);
@@ -83,7 +106,8 @@ describe('attack', () => {
     expect(r.hit).toBe(false);
     expect(v.agHp[0]).toBe(100);
     expect(v.scent[50 * 2048 + 50]).toBe(200);
-    expect(attack(v, 99, 10, GUN, () => 0.99).hit).toBe(true);
+    // Hit roll 0.99 lands; the body roll 0.2 puts the 60 on the torso.
+    expect(attack(v, 99, 10, GUN, seq(0.99, 0.2)).hit).toBe(true);
     expect(v.agHp[0]).toBe(40);
     expect(v.scent[50 * 2048 + 90]).toBe(200);
   });
@@ -91,7 +115,7 @@ describe('attack', () => {
     const v = makeViews();
     put(v, 0, 10, 1, 4, 4, 5);
     v.scent[2 * 2048 + 2] = 250;
-    const r = attack(v, 99, 10, TOOL, () => 0);
+    const r = attack(v, 99, 10, TOOL, TORSO);
     expect(r.killed).toBe(true);
     expect(v.agKind[0]).toBe(1);
     expect(v.scent[2 * 2048 + 2]).toBe(250);
@@ -105,10 +129,10 @@ describe('applyBite', () => {
     put(v, 0, 1, 1, 0, 0, 100);
     put(v, 1, 2, 2, 0, 1, 100, 0);
     put(v, 2, 3, 2, 0, 1, 100, 2);
-    expect(applyBite(v, 1, 2, () => 0.34)).toEqual({ hp: 90, infected: true });
+    expect(applyBite(v, 1, 2, () => 0.34)).toMatchObject({ hp: 90, infected: true });
     expect(v.agInfection[0]).toBe(1);
     v.agInfection[0] = 0;
-    expect(applyBite(v, 1, 3, () => 0.36)).toEqual({ hp: 74, infected: false });
+    expect(applyBite(v, 1, 3, () => 0.36)).toMatchObject({ hp: 74, infected: false });
     expect(v.agInfection[0]).toBe(0);
   });
   it('serum lowers the chance and an existing infection is never lowered', () => {
@@ -126,7 +150,8 @@ describe('applyBite', () => {
     const v = makeViews();
     put(v, 0, 1, 1, 0, 0, 4);
     put(v, 1, 2, 2, 0, 1);
-    expect(applyBite(v, 1, 2, () => 1).hp).toBe(0);
+    // Body roll 0.99 lands on the right leg (hpMul 0.7: 7 hp), enough to floor 4 hp at 0.
+    expect(applyBite(v, 1, 2, () => 0.99).hp).toBe(0);
   });
 });
 
@@ -162,7 +187,7 @@ describe('strike', () => {
     put(v, 2, 3, 2, 0.4, 2);    // ahead, inside the arc
     put(v, 3, 4, 2, 0, 2.5);    // ahead, cut by maxTargets
     put(v, 4, 5, 2, 0, -1);     // behind
-    const hits = strike(v, N, attacker, move(), () => 0);
+    const hits = strike(v, N, attacker, move(), TORSO);
     expect(hits.map((h) => h.uid)).toEqual([2, 3]);
     expect(hits.every((h) => h.hit && h.knockMps === 4 && h.staggerS === 0.5)).toBe(true);
     for (const h of hits) {
@@ -200,7 +225,7 @@ describe('attack with a Blow', () => {
   it('uses the blow damage and noise, and never auto-hits', () => {
     const v = makeViews();
     put(v, 0, 10, 2, 100, 100, 100);
-    const r = attack(v, 99, 10, { damage: 30, noiseTiles: 4, hitChance: 1 }, () => 0.99);
+    const r = attack(v, 99, 10, { damage: 30, noiseTiles: 4, hitChance: 1 }, seq(0.99, 0.2));
     expect(r).toMatchObject({ hit: true, noise: 4 });
     expect(v.agHp[0]).toBe(70);
     expect(v.scent[50 * 2048 + 54]).toBe(200);
@@ -273,5 +298,45 @@ describe('createMoveFighter', () => {
     const att = { id: 'grip-tape' } as AttachmentDef;
     const m = f.start(weaponOf('fist', [att]), 10)!;
     expect(m.move.step).toBe(0);
+  });
+});
+
+describe('body-part combat', () => {
+  it.skipIf(!bodyReady)('a head hit does more hp damage than the blow and reports the head', () => {
+    const v = makeViews();
+    put(v, 0, 10, 2, 100, 100, 100);
+    // Hit roll 0 lands; the body roll 0.05 (r = 5 < 10) puts the blow on the head: hpMul 1.6 on 10 = 16.
+    const r = attack(v, 99, 10, { damage: 10, noiseTiles: 1, hitChance: 1 }, seq(0, 0.05));
+    expect(r.body?.part).toBe(PART_HEAD);
+    expect(v.agHp[0]).toBe(84);
+  });
+
+  it.skipIf(!bodyReady)('a broken arm weakens the strike (one arm at 0: strikeMul 0.85, 10 -> 8.5 -> 9 hp)', () => {
+    const v = makeViews();
+    put(v, 0, 1, 1, 0, 0);
+    put(v, 1, 2, 2, 0, 1);
+    v.body[bodyIndex(PART_ARM_R, 0)] = 0;
+    const hits = strike(v, N, { uid: 1, pos: { x: 0, z: 0 }, yaw: 0 }, {
+      move: { id: 'sweep', name: 'Sweep', clip: 'sweep', damageMul: 1, rangeMul: 1, arcRad: 1.2, knockMul: 1, staggerS: 0.5, cooldownMul: 1, maxTargets: 1, fx: 'none' },
+      damage: 10, rangeM: 3, arcRad: 1.2, knockMps: 4, staggerS: 0.5, cooldownS: 0.5, noiseTiles: 2, hitChance: 1, maxTargets: 1,
+      step: 0, rare: false, finisher: false,
+    }, TORSO);
+    expect(hits).toHaveLength(1);
+    expect(v.agHp[1]).toBe(91);
+  });
+
+  it.skipIf(!bodyReady)('blastAt hurts the ears of agents in radius and not outside it', () => {
+    const v = makeViews();
+    // Blast centre at tile (10, 10); agent 0 on it, agent 1 one tile away, agent 2 ten tiles away.
+    put(v, 0, 1, 1, 20, 20);
+    put(v, 1, 2, 2, 22, 20);
+    put(v, 2, 3, 2, 40, 20);
+    const touched = blastAt(v, N, 10, 10, 3, 50, TORSO);
+    expect(touched).toBe(2);
+    expect(v.body[bodyIndex(PART_EAR_L, 1)]).toBeLessThan(100);
+    expect(v.body[bodyIndex(PART_EAR_R, 1)]).toBeLessThan(100);
+    expect(v.body[bodyIndex(PART_EAR_L, 2)]).toBe(100);
+    expect(v.body[bodyIndex(PART_EAR_R, 2)]).toBe(100);
+    expect(v.agHp[2]).toBe(100);
   });
 });

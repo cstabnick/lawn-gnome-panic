@@ -491,7 +491,8 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
 
   function tuneTo(id: StationId | null, opts: { save?: boolean; showDial?: boolean } = {}): void {
     stopRadio();
-    dropDeck();
+    // Re-tuning the station already on keeps its stream, so it keeps its deck (and any blend in progress) too.
+    if (id !== program.station) dropDeck();
     program.tune(id);
     if (opts.save) saveDial(program.station);
     current = null;

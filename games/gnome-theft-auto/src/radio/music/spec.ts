@@ -106,4 +106,43 @@ export interface SongSpec {
   reverb: number;
   /** Echo time for the delay return. */
   echo: '8n' | '8n.' | '4n' | '4n.';
+  /** Per-song effects (see SongFx). Missing = the plain Subsoil mix. */
+  fx?: SongFx;
+  /**
+   * Drum fills: the last bar before a part whose energy rises gets a fill (a snare/tom run into the downbeat) and the
+   * bar before a breakdown drops out its last beat. Needs a kit. Off when missing.
+   */
+  fills?: boolean;
+  /** Ghost notes, 0..1: soft extra snare and hat hits between the written ones (0.2 a little life, 0.6 busy). */
+  ghost?: number;
+}
+
+/**
+ * Per-song effects (music/songFx.ts builds them as inserts; build.ts wires them). Every field is optional and off when
+ * missing, so a song with no `fx` sounds exactly as before. Use them to give each song its own colour; keep the low end
+ * mono and clean (width and chorus never touch the bass).
+ */
+export interface SongFx {
+  /** Tape saturation on the whole mix, 0..1: warmth and glue (0.15 subtle, 0.5 crunchy). */
+  tape?: number;
+  /** Chorus on the chord bus, 0..1 wet: width and shimmer (rhodes, strings, nylon love it). */
+  chorus?: number;
+  /** Phaser on the chord bus, 0..1 wet: a slow seventies swirl (organ, rhodes, crunch). */
+  phaser?: number;
+  /** Tremolo on the chord bus, synced: '4n' slow pulse .. '16n' fast flutter. */
+  tremolo?: '4n' | '8n' | '8t' | '16n';
+  /** A slow filter sweep across the chord bus, one full sweep every N bars (4..32). Off when missing. */
+  sweepBars?: number;
+  /** Ping-pong (stereo) delay on the lead, 0..1 send: dotted-eighth bounces left and right. */
+  pingPong?: number;
+  /** Drive on the bass, 0..1: harmonics so the bass still reads on a phone speaker. */
+  bassDrive?: number;
+  /** Bit-crush on the drum bus, 0..1: lo-fi grit (0.2 dusty, 0.6 broken sampler). */
+  crush?: number;
+  /** A short room on the drums, 0..1 send: puts the kit in a space instead of a box. */
+  drumRoom?: number;
+  /** Stereo width of the whole mix above ~200 Hz, 0..1 (0.3 natural, 0.7 wide). */
+  width?: number;
+  /** Lead doubler, 0..1: a detuned, slightly late copy of the lead for a thicker, chorused line. */
+  leadDouble?: number;
 }

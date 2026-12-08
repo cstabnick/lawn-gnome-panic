@@ -50,6 +50,8 @@ export interface RadioHooks {
   onFullDial?(): void;
   /** An event bulletin (about something the player did) went out on the air. Gets the achievement id. */
   onEventBulletin?(key: string): void;
+  /** The auto-DJ mixed one song into the next (not after a talk break), in a vehicle. Gets the transition kind. */
+  onMix?(kind: import('./dj/types').TransitionKind): void;
 }
 
 export interface Radio {
@@ -81,6 +83,10 @@ export interface Radio {
   news(key: string): void;
   /** A mission call or briefing is on: duck the radio to 0.35 (0.3 s in, 0.6 s out). Combines with the cutscene duck. */
   setCallDuck(on: boolean): void;
+  /** The player's health 0..1, every frame: with the "Radio detunes when hurt" option on, low health detunes the radio. */
+  setHealth(health: number): void;
+  /** How out of tune the radio is right now, 0..1 (0 with the option off or the radio silent). */
+  readonly detune: number;
   /** Advance the programme by a frame. */
   update(dt: number): void;
 }
@@ -559,6 +565,10 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
       bangerPill.style.display = 'flex';
     },
     news,
+    setHealth(health) {
+      void health; // stub: filled in by the player issue
+    },
+    get detune() { return 0; },
     update(dt) {
       if (bangerLeft > 0) {
         bangerLeft = Math.max(0, bangerLeft - dt);

@@ -7,6 +7,7 @@ import type * as ToneNS from 'tone';
 import type { Keep, Tone } from '@lawn/music';
 import { createFx, midiToNote } from '@lawn/music';
 import { compose, levelsAt, titleSeed } from './compose';
+import { makeSongInserts } from './songFx';
 import type { Bus, Ev, Layer } from './compose';
 import type { BassVoice, ChordVoice, DrumKit, LeadVoice, SongSpec, Texture } from './spec';
 
@@ -61,7 +62,9 @@ function buildSong(T: Tone, keep: Keep, out: ToneNS.Volume, spec: SongSpec, opts
 
   // ----- the bus: everything -> master lowpass (opens on the way in) -> out
   const masterLp = keep(new T.Filter({ frequency: 18000, type: 'lowpass', rolloff: -12, Q: 0.5 })).connect(out);
-  const mix = keep(new T.Gain(1)).connect(masterLp);
+  const ins = makeSongInserts(T, keep, spec.fx, comp.bpm);
+  ins.master.output.connect(masterLp);
+  const mix = keep(new T.Gain(1)).connect(ins.master.input);
   const fx = createFx(T, keep, mix, {
     reverbDecay: spec.reverb, reverbHp: 350, snareSend: 0.12, echoTime: spec.echo, echoFeedback: 0.38, echoLp: 3200,
     delayDry: 0.6, delayRevSend: 0.3,
@@ -71,13 +74,14 @@ function buildSong(T: Tone, keep: Keep, out: ToneNS.Volume, spec: SongSpec, opts
     threshold: spec.kit === 'break' ? -20 : -16, ratio: spec.kit === 'break' ? 5 : 3.5, attack: 0.006, release: 0.12,
   })).connect(mix);
   const gains: Record<Bus, ToneNS.Gain> = {
-    drums: keep(new T.Gain(0)).connect(drumBus),
+    drums: keep(new T.Gain(0)).connect(ins.drums.input),
     bass: keep(new T.Gain(0)).connect(duck),
     chord: keep(new T.Gain(0)).connect(duck),
     pad: keep(new T.Gain(0)).connect(duck),
     lead: keep(new T.Gain(0)).connect(duck),
     texture: keep(new T.Gain(0)).connect(mix),
   };
+  ins.drums.output.connect(drumBus);
   const busLp = {} as Record<TonalBus, ToneNS.Filter>;
   for (const bus of TONAL) busLp[bus] = keep(new T.Filter({ frequency: 18000, type: 'lowpass', rolloff: -12 })).connect(gains[bus]);
 
@@ -94,7 +98,8 @@ function buildSong(T: Tone, keep: Keep, out: ToneNS.Volume, spec: SongSpec, opts
 
   // ----- chords, pad, bass, lead
   const chord = makeChord(T, keep, spec.chord);
-  route(chord.out, 'chord', spec.chord === 'crunch' ? 100 : 200, spec.chord === 'strings' ? 0.35 : 0.25, spec.chord === 'musicBox' ? 0.2 : 0);
+  chord.out.connect(ins.chord.input);
+  route(ins.chord.output, 'chord', spec.chord === 'crunch' ? 100 : 200, spec.chord === 'strings' ? 0.35 : 0.25, spec.chord === 'musicBox' ? 0.2 : 0);
   schedule('chord', (time, ev) => chord.play(time, notes(ev), dur(ev), ev.vel));
   if (spec.pad) {
     const pad = makePad(T, keep);
@@ -102,11 +107,14 @@ function buildSong(T: Tone, keep: Keep, out: ToneNS.Volume, spec: SongSpec, opts
     schedule('pad', (time, ev) => pad.play(time, notes(ev), dur(ev), ev.vel));
   }
   const bass = makeBass(T, keep, spec.bass);
-  bass.out.connect(gains.bass);
+  bass.out.connect(ins.bass.input);
+  ins.bass.output.connect(gains.bass);
   schedule('bass', (time, ev) => bass.play(time, notes(ev)[0], dur(ev), ev.vel));
   if (spec.lead !== 'none') {
     const lead = makeLead(T, keep, spec.lead);
-    route(lead.out, 'lead', 200, 0.2, 0.2);
+    lead.out.connect(ins.lead.input);
+    route(ins.lead.output, 'lead', 200, 0.2, 0.2);
+    if (ins.leadSend) ins.lead.output.connect(ins.leadSend);
     schedule('lead', (time, ev) => lead.play(time, notes(ev)[0], dur(ev), ev.vel));
   }
 

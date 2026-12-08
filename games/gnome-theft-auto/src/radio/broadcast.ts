@@ -123,3 +123,9 @@ export function liveAt(station: StationId, nowSec: number = Date.now() / 1000): 
     songIndex: lastSongIndex,
   };
 }
+
+/** What airs right after the segment live at `nowSec` on `station` (the auto-DJ looks one segment ahead). */
+export function nextSlot(station: StationId, nowSec: number = Date.now() / 1000): LiveSlot {
+  const cur = liveAt(station, nowSec);
+  return liveAt(station, nowSec + cur.remainingSec + 0.01);
+}

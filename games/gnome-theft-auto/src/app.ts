@@ -457,6 +457,8 @@ const achievements = {
 const radio = createRadio(ui, {
   onFullDial: () => void tracker.unlock('gta-drive-time'),
   onEventBulletin: () => void tracker.unlock('gta-on-air'),
+  // The auto-DJ (radio/dj/): "Seamless" counts ten song-to-song mixes heard in a vehicle.
+  onMix: () => void tracker.increment('gta-radio-mixes'),
 });
 const economy = createEconomy();
 const atmosphere = world.sun && world.hemi ? createAtmosphere(scene, world.sun, world.hemi) : null;

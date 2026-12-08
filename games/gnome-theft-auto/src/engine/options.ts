@@ -6,7 +6,7 @@ import { el, injectStyle } from '../core/dom';
 // the Profiler. View, Water waves and Sound register themselves (viewPrefs.ts, waveOptions.ts, sound/volumeUi.ts).
 import { TUNES, getTune, type Tune } from '../vehicle/simdrive';
 import type { TimeMode } from './atmosphere';
-import { getRadioText, setRadioText } from '../radio/prefs';
+import { getRadioDetune, getRadioText, setRadioDetune, setRadioText } from '../radio/prefs';
 import { TEXT_SPEEDS, getTextSpeed, setTextSpeed, type TextSpeed } from '../cutscene/textSpeed';
 import { KEYS } from './keys';
 import { getMapPlayers, setMapPlayers } from '../map/mapPrefs';
@@ -256,6 +256,11 @@ function registerBuiltInOptions(
     section: 'dialogue', id: 'radio-text', label: 'Radio text', kind: 'toggle', order: 10,
     desc: 'Station, DJ, adverts and bulletins as floating text. Off keeps the music and hides the words.',
     get: getRadioText, set: setRadioText,
+  });
+  registerOption({
+    section: 'dialogue', id: 'radio-detune', label: 'Radio detunes when hurt', kind: 'toggle', order: 15, watch: 'gta:radio-detune',
+    desc: 'At low health the radio wobbles off the station: wow, static and a thin AM sound. Off keeps it clean.',
+    get: getRadioDetune, set: setRadioDetune,
   });
   const speedLabels: Record<TextSpeed, string> = { slow: 'Slow', normal: 'Normal', fast: 'Fast', instant: 'Instant' };
   registerOption({

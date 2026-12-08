@@ -15,6 +15,8 @@ export function createRadioFrame(ctx: GameCtx) {
   const { st, player, vehicles, remotes, radio, chase, achievements } = ctx;
   let adagioHeard = 0;
   let adagioDone = false;
+  let staticHeard = 0;
+  let staticDone = false;
 
   function step(dt: number): void {
     if (!player.vehicle) {
@@ -46,6 +48,13 @@ export function createRadioFrame(ctx: GameCtx) {
     } else if (radio.station === 'adagio') adagioHeard += dt;
     // E30: "Largo": three minutes of Radio Adagio (a car tuned to it, or a town speaker on foot), counted per session.
     if (!adagioDone && adagioHeard >= 180) { adagioDone = true; void achievements.unlock('gta-pl-adagio'); }
+    // The radio detunes at low health (option "Radio detunes when hurt", radio/tuner.ts). "Bad Reception": listen through
+    // 30 s of it badly out of tune (detune above 0.5), counted per session.
+    radio.setHealth(player.health);
+    if (!staticDone && radio.detune > 0.5) {
+      staticHeard += dt;
+      if (staticHeard >= 30) { staticDone = true; void achievements.unlock('gta-radio-static'); }
+    }
     radio.update(dt);
   }
 

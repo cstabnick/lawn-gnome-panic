@@ -16,7 +16,8 @@
     "quest-sim": "node ../../tools/quest-sim.mjs --headless",
     "quest-fuzz": "node ../../tools/quest-fuzz.mjs",
     "quest-sim:e2e": "node ../../tools/quest-sim.mjs",
-    "quest-sim:suites": "vitest run --config vitest.sim.config.ts"
+    "quest-sim:suites": "vitest run --config vitest.sim.config.ts",
+    "radio:analyze": "node tools/radio-analyze.mjs"
   },
   "dependencies": {
     "@lawn/achievements": "*",

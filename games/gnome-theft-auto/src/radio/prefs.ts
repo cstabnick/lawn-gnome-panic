@@ -19,3 +19,23 @@ export function setRadioText(on: boolean): void {
   }
   window.dispatchEvent(new Event('gta:radio-text'));
 }
+
+const DETUNE_KEY = 'gta.radioDetune';
+
+/** Whether the radio goes out of tune while the player is badly hurt (default on). */
+export function getRadioDetune(): boolean {
+  try {
+    return localStorage.getItem(DETUNE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function setRadioDetune(on: boolean): void {
+  try {
+    localStorage.setItem(DETUNE_KEY, on ? 'on' : 'off');
+  } catch {
+    /* per-session only */
+  }
+  window.dispatchEvent(new Event('gta:radio-detune'));
+}

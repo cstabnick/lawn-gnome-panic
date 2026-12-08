@@ -1,5 +1,5 @@
 // GnomeZ 3's screen look, "Fenceland toon": the scene is drawn small (an art pixel is a few device pixels, scaled so
-// the short side of the screen is about LOOK_ART_ROWS art pixels), then one fullscreen pass turns it into the look:
+// the short side of the screen has at least LOOK_ART_ROWS art pixels), then one fullscreen pass turns it into the look:
 //   1. toon bands: brightness snapped to a few bands, hue kept, shadows pushed cool and lights warm,
 //   2. a soft 4x4 ordered dither across band edges (the pixel-art texture, without a tiny palette),
 //   3. coloured ink outlines: one art pixel on the near side of every depth break, a dark version of the
@@ -11,8 +11,8 @@ import * as THREE from 'three';
 
 export type LookName = 'toon' | 'plain';
 
-/** Art rows on the short side of the screen the scale aims for. More = finer, less pixely. */
-export const LOOK_ART_ROWS = 300;
+/** Fewest art rows on the short side of the screen (the scale rounds down, so it lands at or above this). More = finer, less pixely. */
+export const LOOK_ART_ROWS = 380;
 
 export interface LookTuning {
   /** Brightness bands. */
@@ -50,7 +50,7 @@ export const FENCELAND_TOON: LookTuning = {
 /** Device pixels per art pixel for a drawing buffer of this size: an integer >= 1. */
 export function artPixelScale(bufW: number, bufH: number, rows = LOOK_ART_ROWS): number {
   const short = Math.min(bufW, bufH);
-  return Math.max(1, Math.round(short / Math.max(1, rows)));
+  return Math.max(1, Math.floor(short / Math.max(1, rows)));
 }
 
 /** Low-res target size for a drawing buffer and scale (ceil, so the grid covers the whole screen). */

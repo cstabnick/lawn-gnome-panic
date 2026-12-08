@@ -3,6 +3,9 @@
 import type { KernelViews } from '../sim/kernelStream';
 import { KIND_HUMAN, KIND_ZOMBIE, KIND_ANIMAL } from '../world/stream/types';
 import type { ResolvedMove, ResolvedWeapon } from '../combat/types';
+import { createMovePicker, type MovePickerState } from '../combat/picker';
+import { resolveMove } from '../combat/resolve';
+import { clipTiming } from '../combat/anims';
 
 export type Weapon = 'fist' | 'tool' | 'gun';
 export const WEAPONS: Record<Weapon, { damage: number; rangeM: number; cooldownS: number; noiseTiles: number }> = {
@@ -70,22 +73,27 @@ export function stampNoise(views: KernelViews, tx: number, ty: number, radius: n
   }
 }
 
-/** Applies one hit (see WEAPONS). Noise is stamped round the target tile whether or not the blow lands. */
+/**
+ * Applies one hit. A Weapon name uses its own numbers (only 'gun' never misses); a Blow uses its damage, noise and
+ * hitChance and never auto-hits. Noise is stamped round the target tile whether or not the blow lands.
+ */
 export function attack(
-  views: KernelViews, attackerUid: number, targetUid: number, weapon: Weapon, rng: () => number = Math.random,
+  views: KernelViews, attackerUid: number, targetUid: number, weapon: Weapon | Blow, rng: () => number = Math.random,
 ): { hit: boolean; noise: number; killed: boolean; targetKind: number; targetSub: number } {
   void attackerUid;
-  const w = WEAPONS[weapon];
+  const blow: Blow = typeof weapon === 'string'
+    ? { damage: WEAPONS[weapon].damage, noiseTiles: WEAPONS[weapon].noiseTiles, hitChance: HIT_CHANCE }
+    : weapon;
   const s = slotOf(views, targetUid);
   if (s < 0 || views.agKind[s] < KIND_HUMAN || views.agKind[s] > KIND_ANIMAL || views.agHp[s] === 0) {
     return { hit: false, noise: 0, killed: false, targetKind: 0, targetSub: 0 };
   }
   const kind = views.agKind[s], sub = views.agSubkind[s];
-  stampNoise(views, Math.floor(views.agX[s]), Math.floor(views.agY[s]), w.noiseTiles);
-  const hit = weapon === 'gun' || rng() < HIT_CHANCE;
+  stampNoise(views, Math.floor(views.agX[s]), Math.floor(views.agY[s]), blow.noiseTiles);
+  const hit = (typeof weapon === 'string' && weapon === 'gun') || rng() < blow.hitChance;
   let killed = false;
   if (hit) {
-    const hp = Math.max(0, views.agHp[s] - w.damage);
+    const hp = Math.max(0, views.agHp[s] - blow.damage);
     views.agHp[s] = hp;
     if (hp === 0) {
       killed = true;
@@ -93,7 +101,7 @@ export function attack(
       if (kind !== KIND_HUMAN) views.agKind[s] = 0;
     }
   }
-  return { hit, noise: w.noiseTiles, killed, targetKind: kind, targetSub: sub };
+  return { hit, noise: blow.noiseTiles, killed, targetKind: kind, targetSub: sub };
 }
 
 /** A Hatless bite on the player: hp -10 (alpha -16); may set infection 0 -> 1 (never lowers it). */
@@ -157,18 +165,62 @@ export interface StrikeHit extends Target {
 export function findTargets(
   views: KernelViews, activeCount: number, px: number, pz: number, yaw: number, rangeM: number, arcRad: number, max: number, excludeUid = 0,
 ): Target[] {
-  void max;
-  const t = findTarget(views, activeCount, px, pz, yaw, rangeM, arcRad, excludeUid);
-  return t ? [t] : [];
+  if (max <= 0) return [];
+  const n = Math.min(activeCount, views.agUid.length);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const cosArc = Math.cos(arcRad);
+  const r2 = rangeM * rangeM;
+  const found: Array<{ slot: number; d2: number }> = [];
+  for (let i = 0; i < n; i++) {
+    const kind = views.agKind[i];
+    if (kind < KIND_HUMAN || kind > KIND_ANIMAL || views.agHp[i] === 0 || views.ctrl[i] === 2) continue;
+    if (excludeUid !== 0 && views.agUid[i] === excludeUid) continue;
+    const dx = views.agX[i] * TILE_M - px, dz = views.agY[i] * TILE_M - pz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 > r2) continue;
+    // Almost on top of the player: any facing counts.
+    if (d2 > 0.09 && (dx * fx + dz * fz) < Math.sqrt(d2) * cosArc) continue;
+    found.push({ slot: i, d2 });
+  }
+  found.sort((a, b) => a.d2 - b.d2);
+  return found.slice(0, max).map(({ slot, d2 }) => ({
+    uid: views.agUid[slot], slot, kind: views.agKind[slot], folk: views.folk[slot], distM: Math.sqrt(d2),
+  }));
 }
 
-/** Applies one resolved move from `attacker` to every target in its cone. Empty when nothing is in reach. */
+/**
+ * Applies one resolved move from `attacker` to every target in its cone (at most m.maxTargets, nearest first).
+ * Empty when nothing is in reach; then only the noise is stamped, at the attacker's tile.
+ */
 export function strike(
   views: KernelViews, activeCount: number, attacker: { uid: number; pos: { x: number; z: number }; yaw: number }, m: ResolvedMove,
   rng: () => number = Math.random,
 ): StrikeHit[] {
-  void views; void activeCount; void attacker; void m; void rng;
-  return [];
+  const targets = findTargets(
+    views, activeCount, attacker.pos.x, attacker.pos.z, attacker.yaw, m.rangeM, m.arcRad, m.maxTargets, attacker.uid,
+  );
+  if (targets.length === 0) {
+    stampNoise(views, Math.floor(attacker.pos.x / TILE_M), Math.floor(attacker.pos.z / TILE_M), m.noiseTiles);
+    return [];
+  }
+  const blow: Blow = { damage: m.damage, noiseTiles: m.noiseTiles, hitChance: m.hitChance };
+  const out: StrikeHit[] = [];
+  for (const t of targets) {
+    const r = attack(views, attacker.uid, t.uid, blow, rng);
+    let dx = views.agX[t.slot] * TILE_M - attacker.pos.x;
+    let dz = views.agY[t.slot] * TILE_M - attacker.pos.z;
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-3) {
+      dx = Math.sin(attacker.yaw); dz = Math.cos(attacker.yaw);
+    } else {
+      dx /= len; dz /= len;
+    }
+    out.push({
+      ...t, kind: r.targetKind, sub: r.targetSub, hit: r.hit, killed: r.killed, dirX: dx, dirZ: dz,
+      knockMps: r.hit ? m.knockMps : 0, staggerS: r.hit ? m.staggerS : 0,
+    });
+  }
+  return out;
 }
 
 /** A move that has started: the blow lands at hitS, the clip ends at endS (seconds, the clock passed to start). */
@@ -187,6 +239,35 @@ export interface MoveFighter {
 }
 
 export function createMoveFighter(rng: () => number = Math.random): MoveFighter {
-  void rng;
-  return { start: () => null, due: () => null, pending: () => null, cancel() {} };
+  let readyAt = -Infinity;
+  let pendingMove: StartedMove | null = null;
+  // One picker for the weapon currently held; rebuilt whenever its key (definition + attachments) changes.
+  let picker: MovePickerState | null = null;
+  let pickerKey = '';
+  return {
+    start(w, nowS) {
+      if (nowS < readyAt) return null;
+      const key = w.def.id + '|' + w.attachments.map((a) => a.id).join(',');
+      if (!picker || key !== pickerKey) {
+        picker = createMovePicker(w.picker, rng);
+        pickerKey = key;
+      }
+      const move = resolveMove(w, picker.next(nowS));
+      const { durationS, hitAt } = clipTiming(move.move.clip);
+      const started: StartedMove = { move, startS: nowS, hitS: nowS + durationS * hitAt, endS: nowS + durationS };
+      readyAt = nowS + Math.max(move.cooldownS, durationS * 0.8);
+      pendingMove = started;
+      return started;
+    },
+    due(nowS) {
+      if (pendingMove && nowS >= pendingMove.hitS) {
+        const p = pendingMove;
+        pendingMove = null;
+        return p;
+      }
+      return null;
+    },
+    pending: () => pendingMove,
+    cancel() { pendingMove = null; },
+  };
 }

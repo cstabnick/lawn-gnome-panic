@@ -90,3 +90,25 @@ export function renderAttack(hit: boolean, sr: number): Float32Array {
   const thud = normalise(mix(blip(sr, 0.1, 240, 90, 26), noise(sr, 0.08, 2800, 45, rng(23), 0.7)), 0.45);
   return mix(whoosh, thud);
 }
+
+/** A heavier, slower swing: a long whoosh with the top rolled off (a lower-pass near 900 Hz). */
+export function renderHeavySwing(sr: number): Float32Array {
+  return normalise(noise(sr, 0.24, 900, 12, rng(31), 0.12), 0.3);
+}
+
+/** A heavy hit: a deep thud, a crunchy noise burst and the heavy whoosh under it. */
+export function renderHeavyHit(sr: number): Float32Array {
+  const thud = normalise(mix(blip(sr, 0.18, 160, 45, 18), noise(sr, 0.1, 2200, 35, rng(37), 0.9)), 0.5);
+  return mix(renderHeavySwing(sr), thud);
+}
+
+/** The finisher: a heavy hit plus a short bright ring (two blips near 880 and 1320 Hz), mixed lower. */
+export function renderFinisher(sr: number): Float32Array {
+  const ring = mix(blip(sr, 0.35, 880, 880, 9), blip(sr, 0.35, 1320, 1320, 12));
+  return normalise(mix(renderHeavyHit(sr), normalise(ring, 0.25)), 0.6);
+}
+
+/** Hurt grunt-thud: a soft body thud (200 to 90 Hz) with a little noise. */
+export function renderHurtHit(sr: number): Float32Array {
+  return normalise(mix(blip(sr, 0.12, 200, 90, 22), noise(sr, 0.06, 700, 50, rng(41))), 0.4);
+}

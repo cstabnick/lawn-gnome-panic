@@ -925,7 +925,7 @@ export async function startPlay(): Promise<void> {
       const weapon = (link.you()?.inv.gear ?? 0) > 0 ? 'tool' : 'fist';
       if (now / 1000 >= guestAttackAt) {
         guestAttackAt = now / 1000 + WEAPONS[weapon].cooldownS;
-        void link.act({ k: 'attack', weapon }).then((r) => {
+        void link.act({ k: 'attack', weapon: weapon === 'tool' ? 'trowel' : 'fist', attachments: [], move: '', step: 0, rare: false, finisher: false }).then((r) => {
           const a = r.attack;
           if (!a) { if (r.message) prompts.say(r.message, 700); return; }
           audio.event(a.hit ? 'hit' : 'swing');

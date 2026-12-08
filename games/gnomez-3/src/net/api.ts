@@ -17,6 +17,8 @@ import type { VehicleStore } from '../game/vehicles';
 import type { Inventory } from '../game/inventory';
 import type { SpawnContext } from '../game/spawn';
 import type { AgentSnap, PlayerState } from '../game/types';
+import type { StrikeHit } from '../game/combat';
+import type { ResolvedMove } from '../combat/types';
 import type { Action, ActionResult, EventWire, PoseWire, VehicleWire, WorldAgent, YouWire } from './protocol';
 
 /** Everything a window offers the seats that live in it. */
@@ -36,6 +38,10 @@ export interface SeatEnv {
   spawnCtx(): SpawnContext;
   /** Latest window-local lots (streamer.windowView().lots), for search spots. */
   lots(): import('../world/types').Lot[];
+  /** Knockback for a target hit by a strike: velocity in scene m/s and stagger seconds. */
+  knock?(uid: number, vx: number, vz: number, staggerS: number): void;
+  /** Called once per strike with every target it hit or missed. */
+  onStrike?(attacker: PlayerState, move: ResolvedMove, hits: StrikeHit[]): void;
 }
 
 export interface Seat {

@@ -15,7 +15,8 @@ export type Surface = 'grass' | 'gravel' | 'stone' | 'moss' | 'mud';
 export type AudioEventKind =
   | 'step' | 'swing' | 'hit' | 'bite' | 'hurt' | 'gunshot'
   | 'dusk' | 'dawn' | 'infection' | 'death' | 'respawn'
-  | 'eat' | 'drink' | 'loot' | 'achievement' | 'tap' | 'torch' | 'brazier' | 'candle';
+  | 'eat' | 'drink' | 'loot' | 'achievement' | 'tap' | 'torch' | 'brazier' | 'candle'
+  | 'hit-heavy' | 'swing-heavy' | 'finisher' | 'hurt-hit';
 
 /** Sampled by the play loop (or built by the director) about 4 times a second. */
 export interface AudioState {

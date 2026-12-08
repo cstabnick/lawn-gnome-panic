@@ -137,4 +137,25 @@ describe('gnomez-3 achievements', () => {
     a.claimedSites(3);
     expect(ids).toEqual(['gz3-site-first', 'gz3-sites-3']);
   });
+
+  it('unlocks last word on a finisher and once on a rare move', () => {
+    const { ids, tracker } = fake();
+    const a = createGz3Achievements(ui, tracker);
+    a.finisher();
+    a.finisher();
+    a.rareMove();
+    a.rareMove();
+    expect(ids).toEqual(['gz3-finisher', 'gz3-rare-move']);
+  });
+
+  it('unlocks fully kitted only when every socket is filled', () => {
+    const { ids, tracker } = fake();
+    const a = createGz3Achievements(ui, tracker);
+    a.kitted(0, 0);
+    a.kitted(2, 3);
+    expect(ids).toEqual([]);
+    a.kitted(3, 3);
+    a.kitted(4, 3);
+    expect(ids).toEqual(['gz3-kitted']);
+  });
 });

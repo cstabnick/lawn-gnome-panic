@@ -2,11 +2,13 @@
 // local player (spawn, pose -> kernel agent, search, fight, use, drink, board, death), with the same game modules.
 // Scene space is window-local metres; the wire is WORLD metres (wx = scene x + 2 * origin.x).
 import type { KernelViews } from '../sim/kernelStream';
-import { applyBite, createFighter, type Fighter } from '../game/combat';
+import { applyBite, strike, type StrikeHit } from '../game/combat';
+import { resolveById, resolveMove } from '../combat/resolve';
+import { ATTACHMENT_IDS, WEAPON_IDS, type AttachmentId, type WeaponId } from '../combat/types';
 import { createDeathWatch, riseAsHatless, type DeathInfo, type DeathWatch } from '../game/death';
 import type { LifeRecord, SpawnWay } from '../game/chronicle';
 import {
-  add, count, createInventory, drinkFromWater, ITEM_INFO, tickCarried, use as useItem, weightKg,
+  add, count, createInventory, drinkFromWater, ITEM_INFO, remove, tickCarried, use as useItem, weightKg,
   type Inventory, type ItemId, type UseCtx,
 } from '../game/inventory';
 import { dismount, interact, MOUNT_RANGE_M, seatWorld } from '../game/mount';
@@ -20,7 +22,7 @@ import { T } from '../world/tiles';
 import type { AudioEventKind } from '../audio/types';
 import type { Seat, SeatEnv, SeatParcel, SeatRuntime } from './api';
 import { vehicleFromWire, vehicleToWire } from './codec';
-import { NETCFG, type Action, type ActionResult, type EventWire, type PoseWire, type StanceCode, type YouWire } from './protocol';
+import { NETCFG, type Action, type ActionResult, type EventWire, type HitWire, type PoseWire, type StanceCode, type YouWire } from './protocol';
 
 const TILE_M = 2;
 /** A pose must land inside tiles [EDGE, WINDOW - EDGE) of the window. */
@@ -42,7 +44,8 @@ function stanceToCode(s: PlayerState['stance']): StanceCode { return Math.max(0,
 
 interface Rec {
   seat: Seat;
-  fighter: Fighter;
+  /** performance-clock seconds before which the next attack is refused ('Too soon'). */
+  nextAttackS: number;
   death: DeathWatch;
   events: EventWire[];
   /** Last accepted pose, WORLD metres (null until the first). */
@@ -73,7 +76,7 @@ export function createSeatRuntime(env: SeatEnv): SeatRuntime {
   const newRec = (netId: number, name: string): Rec => {
     const seat: Seat = { netId, name, uid: -1, state: newPlayer(-1, 0, 0, 0), inv: createInventory(), alive: false, lastPoseAt: performance.now() };
     const r: Rec = {
-      seat, fighter: createFighter(), death: createDeathWatch(), events: [], pose: null,
+      seat, nextAttackS: 0, death: createDeathWatch(), events: [], pose: null,
       bornTick: 0, way: 'fresh', searched: 0, putDown: 0, lastInfected: false, jumpOkUntil: -Infinity,
     };
     recs.set(netId, r);
@@ -193,7 +196,7 @@ export function createSeatRuntime(env: SeatEnv): SeatRuntime {
     s.uid = uid;
     s.alive = true;
     r.death.reset();
-    r.fighter = createFighter();
+    r.nextAttackS = 0;
     r.bornTick = env.tick();
     r.way = way;
     r.searched = 0; r.putDown = 0; r.lastInfected = false;
@@ -210,15 +213,44 @@ export function createSeatRuntime(env: SeatEnv): SeatRuntime {
     if (!s.alive) return fail('You are not in the world.');
     if (s.state.inVehicle >= 0) return fail('Not from a vehicle.');
     const views = env.views();
-    const weapon = a.weapon === 'tool' && count(s.inv, 'gear', ctxOf(s)) > 0 ? 'tool' : 'fist';
-    const res = r.fighter.swing(views, env.kernel().activeAgents, s.state, weapon, clock / 1000);
-    if (!res) return { ok: true, message: 'Miss', attack: { hit: false, killed: false, targetKind: 0, targetSub: 0 } };
-    audio(r, res.hit ? 'hit' : 'swing');
-    if (res.killed && res.targetKind === 2) r.putDown++;
+    const weapon: WeaponId = (WEAPON_IDS as readonly string[]).includes(a.weapon) ? a.weapon : 'fist';
+    const attachments = Array.from(new Set(Array.isArray(a.attachments) ? a.attachments : []))
+      .filter((x): x is AttachmentId => (ATTACHMENT_IDS as readonly string[]).includes(x))
+      .slice(0, 3);
+    const w = resolveById(weapon, attachments);
+    const m = resolveMove(w, { move: String(a.move), step: a.step | 0, rare: !!a.rare, finisher: !!a.finisher });
+    const now = clock / 1000;
+    if (now < r.nextAttackS) return { ok: true, message: 'Too soon', attack: { hit: false, killed: false, targetKind: 0, targetSub: 0, hits: [] } };
+    r.nextAttackS = now + m.cooldownS * 0.6;
+    const hits = strike(views, env.kernel().activeAgents, s.state, m);
+    for (const h of hits) {
+      if (h.knockMps > 0) env.knock?.(h.uid, h.dirX * h.knockMps, h.dirZ * h.knockMps, h.staggerS);
+    }
+    env.onStrike?.(s.state, m, hits);
+    audio(r, hits.some((h) => h.hit) ? 'hit' : 'swing');
+    for (const h of hits) if (h.killed && h.kind === 2) r.putDown++;
+    const first: StrikeHit | undefined = hits[0];
+    const message = !first ? 'Miss' : first.killed ? (first.kind === 2 ? 'Put down' : 'Down') : first.hit ? 'Hit' : 'Miss';
+    const wire: HitWire[] = hits.map((h) => ({
+      uid: h.uid, hit: h.hit, killed: h.killed, kind: h.kind, dirX: h.dirX, dirZ: h.dirZ, knockMps: h.knockMps, staggerS: h.staggerS,
+    }));
     return {
-      ok: true, message: res.killed ? (res.targetKind === 2 ? 'Put down' : 'Down') : res.hit ? 'Hit' : 'Miss',
-      attack: { hit: res.hit, killed: res.killed, targetKind: res.targetKind, targetSub: res.targetSub },
+      ok: true, message,
+      attack: { hit: !!first?.hit, killed: !!first?.killed, targetKind: first?.kind ?? 0, targetSub: first?.sub ?? 0, hits: wire },
     };
+  };
+
+  /** Crafting cost: all or nothing, taken from this seat's bag. */
+  const doSpend = (r: Rec, a: Extract<Action, { k: 'spend' }>): ActionResult => {
+    const s = r.seat;
+    const okAmount = (n: number): boolean => Number.isInteger(n) && n >= 0 && n <= 20;
+    if (!okAmount(a.mats) || !okAmount(a.gear)) return fail('Bad cost.');
+    const ctx = ctxOf(s);
+    if (count(s.inv, 'mats', ctx) < a.mats || count(s.inv, 'gear', ctx) < a.gear) return fail('Not enough scrap or gear.');
+    remove(s.inv, 'mats', a.mats, ctx);
+    remove(s.inv, 'gear', a.gear, ctx);
+    s.state.loadKg = weightKg(s.inv, ctx);
+    return { ok: true, message: 'Crafted.' };
   };
 
   const doSearch = (r: Rec, a: Extract<Action, { k: 'search' }>): ActionResult => {
@@ -397,6 +429,7 @@ export function createSeatRuntime(env: SeatEnv): SeatRuntime {
       switch (a.k) {
         case 'spawn': return doSpawn(r, a);
         case 'attack': return doAttack(r, a);
+        case 'spend': return doSpend(r, a);
         case 'search': return doSearch(r, a);
         case 'use': return doUse(r, a.item);
         case 'drink': return doDrink(r);
@@ -437,7 +470,7 @@ export function createSeatRuntime(env: SeatEnv): SeatRuntime {
       for (const r of recs.values()) {
         if (r.seat.state !== p) continue;
         const res = applyBite(env.views(), p.uid, zombieUid);
-        push(r, { k: 'bite', infected: res.infected });
+        push(r, { k: 'bite', infected: res.infected, zombie: zombieUid });
         audio(r, 'bite');
         return;
       }

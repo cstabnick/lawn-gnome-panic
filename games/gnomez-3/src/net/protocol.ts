@@ -10,6 +10,7 @@
 // A window's scene space is window-local metres (scene x = wx - 2 * originX). Never put scene-local numbers on the wire.
 import type { NetClient } from '@lawn/mp/client';
 import type { PlayerInfo } from '@lawn/mp/protocol';
+import type { AttachmentId, WeaponId } from '../combat/types';
 import type { LifeRecord } from '../game/chronicle';
 import type { ItemId } from '../game/inventory';
 import type { Needs } from '../game/playerAgent';
@@ -131,8 +132,10 @@ export type Difficulty = 'easy' | 'normal' | 'hard';
 export type Action =
   /** Start a life. The host picks the tile (primary window) or the gnome to take over. */
   | { k: 'spawn'; kind: 'fresh' | 'takeover'; difficulty: Difficulty }
-  /** One swing with the seat's latest pose (fighter.swing on the host). */
-  | { k: 'attack'; weapon: 'fist' | 'tool' }
+  /** One swing with the seat's latest pose. The guest names the weapon, attachments and the move it played (sent when its local animation reaches the hit moment). */
+  | { k: 'attack'; weapon: WeaponId; attachments: AttachmentId[]; move: string; step: number; rare: boolean; finisher: boolean }
+  /** Crafting cost, paid from the seat's bag on the host (all or nothing). */
+  | { k: 'spend'; mats: number; gear: number }
   /** Search the spot at world tile (tx, ty) in `room`. The host checks the player is within reach. */
   | { k: 'search'; tx: number; ty: number; room: string | null }
   | { k: 'use'; item: ItemId }
@@ -141,11 +144,15 @@ export type Action =
   | { k: 'board'; id: number }
   | { k: 'exit' };
 
+/** One target a move hit (every target in the cone, not only the first). */
+export interface HitWire { uid: number; hit: boolean; killed: boolean; kind: number; dirX: number; dirZ: number; knockMps: number; staggerS: number }
+
 export interface ActionResult {
   ok: boolean;
   message: string;
   spawn?: { uid: number; wx: number; wz: number; name: string };
-  attack?: { hit: boolean; killed: boolean; targetKind: number; targetSub: number };
+  /** hit/killed/targetKind/targetSub describe the first target (or all false/0); hits lists every target. */
+  attack?: { hit: boolean; killed: boolean; targetKind: number; targetSub: number; hits?: HitWire[] };
   found?: Partial<Record<ItemId, number>>;
   mounted?: VehicleWire;
 }
@@ -155,7 +162,7 @@ export interface ActionResult {
 export type EventWire =
   | { k: 'say'; text: string; ms?: number }
   | { k: 'died'; rec: LifeRecord; risen: boolean }
-  | { k: 'bite'; infected: boolean }
+  | { k: 'bite'; infected: boolean; zombie?: number }
   | { k: 'light'; id: string; kind: 'brazier' | 'candle'; wx: number; wz: number; untilTick: number }
   | { k: 'audio'; name: AudioEventKind; arg?: number }
   | { k: 'window'; kind: 'full' | 'light' }

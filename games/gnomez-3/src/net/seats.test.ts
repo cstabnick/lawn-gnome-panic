@@ -9,9 +9,18 @@ import { playerSlot } from '../game/playerAgent';
 import type { SeatEnv } from './api';
 import type { PoseWire } from './protocol';
 import { createSeatRuntime } from './seats';
+import { resolveById, resolveMove } from '../combat/resolve';
 
 // The kernel-bound parts of spawn (a real kernel takes ~minutes) are faked: the agent is written into the fake views.
-const h = vi.hoisted(() => ({ spawned: [] as number[] }));
+const h = vi.hoisted(() => ({ spawned: [] as number[], strikeHits: null as null | unknown[] }));
+// strike() is a foundation stub until the combat worker lands; a test can set h.strikeHits to fake the targets it hits.
+vi.mock('../game/combat', async (orig) => {
+  const real = await orig<typeof import('../game/combat')>();
+  return {
+    ...real,
+    strike: (...args: Parameters<typeof real.strike>) => (h.strikeHits ? (h.strikeHits as ReturnType<typeof real.strike>) : real.strike(...args)),
+  };
+});
 vi.mock('../game/spawn', async (orig) => {
   const real = await orig<typeof import('../game/spawn')>();
   return {
@@ -162,7 +171,7 @@ describe('actions', () => {
     let killed = false;
     for (let i = 0; i < 40 && !killed; i++) {
       rt.frame(0.016, 10_000 + i * 1000);
-      const r = rt.act(2, { k: 'attack', weapon: 'fist' });
+      const r = rt.act(2, { k: 'attack', weapon: 'fist', attachments: [], move: 'jab', step: 0, rare: false, finisher: false });
       expect(r.ok).toBe(true);
       killed = r.attack!.killed;
       if (killed) expect(r.attack!.targetKind).toBe(2);
@@ -217,6 +226,76 @@ describe('actions', () => {
     expect(v.driver).toBe(-1);
     expect(seat.state.inVehicle).toBe(-1);
     expect(rt.act(2, { k: 'board', id: 404 }).ok).toBe(false);
+  });
+});
+
+describe('weapon attacks and crafting', () => {
+  const swing = (weapon: string) => ({
+    k: 'attack' as const, weapon: weapon as 'fist', attachments: [], move: 'jab', step: 0, rare: false, finisher: false,
+  });
+  const spawn = { k: 'spawn' as const, kind: 'fresh' as const, difficulty: 'normal' as const };
+
+  it('an unknown weapon falls back to fist', () => {
+    const { rt, env } = fixture();
+    rt.addSeat(2, 'Ann');
+    rt.act(2, spawn);
+    rt.frame(0.016, 10_000);
+    env.onStrike = vi.fn();
+    const r = rt.act(2, swing('bogus'));
+    expect(r.ok).toBe(true);
+    const fist = resolveMove(resolveById('fist', []), { move: 'jab', step: 0, rare: false, finisher: false });
+    const [seatArg, move] = (env.onStrike as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(seatArg).toBeDefined();
+    expect(move.move.id).toBe('jab');
+    expect(move.damage).toBe(fist.damage);
+  });
+
+  it('refuses a swing before the cooldown with Too soon', () => {
+    const { rt } = fixture();
+    rt.addSeat(2, 'Ann');
+    rt.act(2, spawn);
+    rt.frame(0.016, 10_000);
+    expect(rt.act(2, swing('fist')).message).not.toBe('Too soon');
+    const r = rt.act(2, swing('fist'));
+    expect(r.ok).toBe(true);
+    expect(r.message).toBe('Too soon');
+    expect(r.attack?.hits).toEqual([]);
+  });
+
+  it('a hit calls env.knock and env.onStrike and reports every target', () => {
+    const { rt, env } = fixture();
+    rt.addSeat(2, 'Ann');
+    rt.act(2, spawn);
+    rt.frame(0.016, 10_000);
+    const hit = { uid: 900, slot: 20, kind: 2, folk: 0, distM: 1, sub: 0, hit: true, killed: true, dirX: 0, dirZ: 1, knockMps: 3, staggerS: 0.5 };
+    h.strikeHits = [hit];
+    env.knock = vi.fn();
+    env.onStrike = vi.fn();
+    let r;
+    try { r = rt.act(2, swing('fist')); } finally { h.strikeHits = null; }
+    expect(env.knock).toHaveBeenCalledWith(900, 0, 3, 0.5);
+    expect(env.onStrike).toHaveBeenCalledTimes(1);
+    expect(r.attack?.killed).toBe(true);
+    expect(r.attack?.targetKind).toBe(2);
+    expect(r.attack?.hits?.[0].uid).toBe(900);
+    expect(r.message).toBe('Put down');
+  });
+
+  it('spend takes the cost or fails without taking anything', () => {
+    const { rt, views } = fixture();
+    const seat = rt.addSeat(2, 'Ann');
+    rt.act(2, spawn);
+    const slot = playerSlot(views, seat.uid);
+    views.agInvMats[slot] = 3;
+    views.agInvGear[slot] = 1;
+    expect(rt.act(2, { k: 'spend', mats: 2, gear: 1 }).ok).toBe(true);
+    expect(views.agInvMats[slot]).toBe(1);
+    expect(views.agInvGear[slot]).toBe(0);
+    const short = rt.act(2, { k: 'spend', mats: 5, gear: 0 });
+    expect(short.ok).toBe(false);
+    expect(short.message).toBe('Not enough scrap or gear.');
+    expect(views.agInvMats[slot]).toBe(1);
+    expect(rt.act(2, { k: 'spend', mats: -1, gear: 0 }).message).toBe('Bad cost.');
   });
 });
 

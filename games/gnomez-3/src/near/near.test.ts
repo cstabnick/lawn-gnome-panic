@@ -3,6 +3,7 @@ import type { KernelViews } from '../sim/kernelStream';
 import { newPlayer, type PlayerState } from '../game/types';
 import { NEAR } from '../config';
 import { createNearTier, playerNoiseRadius, type NearEnv } from './near';
+import type { Box } from '../view/buildings';
 
 const DT = 1 / 30;
 const KIND_HUMAN = 1, KIND_ZOMBIE = 2, KIND_ANIMAL = 3;
@@ -309,5 +310,55 @@ describe('near tier society members (E12.6)', () => {
     const tier = createNearTier();
     run(tier, 1, [player(1, 0, 0)], v, { boxes: [], tileBlocked: () => false, keepNear: (u) => u === 3101 });
     expect(v.ctrl[0]).toBe(1);
+  });
+});
+
+describe('near tier knockback', () => {
+  function promotedZombie(uid: number, x: number, z: number, p: PlayerState, env?: NearEnv) {
+    const v = makeViews();
+    place(v, 0, uid, KIND_ZOMBIE, x, z);
+    const tier = createNearTier();
+    tier.step(0, [p], v, 0, 0, env);
+    return { v, tier };
+  }
+
+  it('moves a knocked zombie further along +x than an unknocked one over 0.3 s', () => {
+    const far = player(1, 50, 10);
+    const a = promotedZombie(4101, 50, 0, far);
+    const b = promotedZombie(4101, 50, 0, far);
+    expect(a.tier.knock(4101, 6, 0, 0.5)).toBe(true);
+    const knocked = run(a.tier, 0.3, [far], a.v).find((s) => s.uid === 4101)!;
+    const idle = run(b.tier, 0.3, [far], b.v).find((s) => s.uid === 4101)!;
+    expect(knocked.x - idle.x).toBeGreaterThan(0.3);
+  });
+
+  it('stops steering for the stagger time (no bite inside the pause) and the knock decays to rest', () => {
+    // Zombie 0.7 m from the player: it bites if not paused; the player stays inside its hearing stop distance.
+    let bites = 0;
+    const env: NearEnv = { boxes: [], tileBlocked: () => false, onBite: () => { bites++; } };
+    const p = player(1, 50.5, 0.5);
+    const { v, tier } = promotedZombie(4102, 50, 0, p, env);
+    expect(tier.knock(4102, 6, 0, 0.5)).toBe(true);
+    run(tier, 0.4, [p], v, env);
+    expect(bites).toBe(0);
+    const at2 = run(tier, 1.6, [p], v, env).find((s) => s.uid === 4102)!;
+    const at25 = run(tier, 0.5, [p], v, env).find((s) => s.uid === 4102)!;
+    expect(at25.x).toBeCloseTo(at2.x, 6);
+  });
+
+  it('returns false for a uid that is not promoted', () => {
+    const { tier } = promotedZombie(4103, 50, 0, player(1, 50, 10));
+    expect(tier.knock(999999, 1, 0, 0.5)).toBe(false);
+  });
+
+  it('does not push a knocked zombie through a blocking box', () => {
+    const box = { minX: 51, maxX: 53, minZ: -5, maxZ: 5, minY: 0, maxY: 3 } as unknown as Box;
+    const env: NearEnv = { boxes: [box], tileBlocked: () => false };
+    const p = player(1, 50, 10);
+    const { v, tier } = promotedZombie(4104, 50, 0, p, env);
+    expect(tier.knock(4104, 12, 0, 0.5)).toBe(true);
+    const s = run(tier, 1, [p], v, env).find((sn) => sn.uid === 4104)!;
+    expect(s.x).toBeGreaterThan(50.3);
+    expect(s.x).toBeLessThan(51);
   });
 });

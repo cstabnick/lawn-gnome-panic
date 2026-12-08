@@ -115,6 +115,8 @@ export interface SongSpec {
   fills?: boolean;
   /** Ghost notes, 0..1: soft extra snare and hat hits between the written ones (0.2 a little life, 0.6 busy). */
   ghost?: number;
+  /** Level trim in dB, -12..12 (default 0): match the song's loudness to its station (check with `npm run radio:analyze`). */
+  trim?: number;
 }
 
 /**

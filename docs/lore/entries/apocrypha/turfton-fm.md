@@ -41,6 +41,14 @@ the gnome can actually drive to. Breaks rotate so that a long drive does not loo
 the Hat Watch level (1 to 3, the Watch's limit) and things the player has done (borrowing a mower, cracking up, the
 Whirligig, a crop-duster take-off). Music is ducked under talk. U mutes the radio with everything else (M is the map).
 
+Between songs the stations mix like a club DJ would rather than stopping dead: a beat-matched blend when two tunes share
+a tempo and a key, a filter swap, a crossfade for the quiet ones, an echo thrown into the next track, or a hard cut on
+the bar when both are loud. Nobody at Turfton FM admits to doing it; the desk just does. After a break the next song
+drops in on the bar as the host finishes talking.
+
+When the gnome is badly cracked the radio goes off the station: the tune wobbles, the sound thins to a tin can, static
+crackles and a faint whistle creeps in. It comes back as the gnome mends. (An Options toggle turns this off.)
+
 ## In the games
 
 - Gnome Theft Auto: the radio in every vehicle the gnome drives or flies. Off is a station too. The dial is kept per

@@ -22,9 +22,9 @@ const TONAL: readonly TonalBus[] = ['chord', 'pad', 'lead'];
 const BUSES: readonly Bus[] = ['drums', 'bass', 'chord', 'pad', 'lead', 'texture'];
 
 /** A voice that plays chords (several notes at once). `out` is the last node of its own chain (its own filter). */
-interface PolyVoice { out: ToneNS.ToneAudioNode; play(time: number, notes: string[], dur: number, vel: number): void }
+interface PolyVoice { out: ToneNS.ToneAudioNode; play(time: number, notes: string[], dur: ToneNS.Unit.Time, vel: number): void }
 /** A voice that plays one note at a time. */
-interface MonoVoice { out: ToneNS.ToneAudioNode; play(time: number, note: string, dur: number, vel: number): void }
+interface MonoVoice { out: ToneNS.ToneAudioNode; play(time: number, note: string, dur: ToneNS.Unit.Time, vel: number): void }
 interface Drums {
   kick(time: number, vel: number): void;
   snare(time: number, vel: number): void;
@@ -40,42 +40,95 @@ const monoClock = (): ((t: number) => number) => {
 
 const lowpassHz = (level: number): number => Math.min(16000, 250 * 2 ** (level * 6));
 
+/** One song as its own disposable channel on the shared transport (see createSongChannel). */
+export interface SongChannel {
+  readonly spec: SongSpec;
+  readonly fader: ToneNS.Gain;
+  readonly hp: ToneNS.Filter;
+  readonly lp: ToneNS.Filter;
+  readonly bassKill: ToneNS.Gain;
+  readonly throwSend: ToneNS.Gain;
+  /** Ticks in one bar and in one loop of the song. */
+  readonly barTicks: number;
+  readonly loopTicks: number;
+  /** The transport tick the song's bar 0 lines up with (set by start: atTick - fromTick). */
+  readonly originTick: number;
+  connectThrow(dest: ToneNS.InputNode): void;
+  start(atTick: number, fromTick: number): void;
+  stop(atTick: number): void;
+  dispose(): void;
+}
+
+export interface ChannelOpts {
+  /** The master lowpass opens from 500 Hz over two bars at start (default true). */
+  intro?: boolean;
+  /** Seconds into the song the broadcast starts (sets the first bar's levels); default 0. */
+  startSeconds?: number;
+}
+
+const ECHO_BEATS: Record<SongSpec['echo'], number> = { '8n': 0.5, '8n.': 0.75, '4n': 1, '4n.': 1.5 };
+
 export function buildRadioSong(T: Tone, keep: Keep, out: ToneNS.Volume, spec: SongSpec, opts: BuildOpts = {}): void {
   try {
-    buildSong(T, keep, out, spec, opts);
+    const offset = opts.offsetSeconds ?? 0;
+    const barSeconds = (15 / spec.bpm) * (spec.meter === 3 ? 12 : 16);
+    T.getTransport().bpm.value = spec.bpm;
+    const ch = createSongChannel(T, out, spec, { intro: offset < barSeconds, startSeconds: offset });
+    keep(ch);
+    ch.start(0, 0);
   } catch (err) {
     // The music must never break the game.
     console.warn('[radio] could not build song', spec.title, err);
   }
 }
 
-function buildSong(T: Tone, keep: Keep, out: ToneNS.Volume, spec: SongSpec, opts: BuildOpts): void {
+/**
+ * Builds one song as a self-contained channel: song mix -> master lowpass -> hp -> lp -> fader -> out. Every Part is
+ * timed in transport ticks (so a tempo glide carries it) and starts on start(); dispose() frees just this song.
+ */
+export function createSongChannel(T: Tone, out: ToneNS.InputNode, spec: SongSpec, opts: ChannelOpts = {}): SongChannel {
+  const items: { dispose(): unknown }[] = [];
+  const keep: Keep = (x) => { items.push(x); return x; };
+  const transport = T.getTransport();
   const comp = compose(spec, titleSeed(spec.title));
-  T.getTransport().bpm.value = comp.bpm;
-  const six = 15 / comp.bpm; // one sixteenth, seconds
-  const barS = six * comp.grid;
-  const loopEnd = comp.bars * barS;
-  const offset = opts.offsetSeconds ?? 0;
-  const timeOf = (ev: Ev): number => ev.bar * barS + ev.pos * six + (ev.pos % 4 === 2 ? spec.swing * 2 * six : 0);
-  const dur = (ev: Ev): number => ev.len * six * 0.92;
+  const PPQ = transport.PPQ;
+  const sixT = PPQ / 4;
+  const barT = sixT * comp.grid;
+  const loopT = barT * comp.bars;
+  const barSecAt = (): number => (barT / PPQ) * (60 / transport.bpm.value);
+  const timeOf = (ev: Ev): string => `${Math.round(ev.bar * barT + ev.pos * sixT + (ev.pos % 4 === 2 ? spec.swing * 2 * sixT : 0))}i`;
+  const dur = (ev: Ev): string => `${Math.max(1, Math.round(ev.len * sixT * 0.92))}i`;
   const notes = (ev: Ev): string[] => ev.midi.map((m) => midiToNote(m));
+  const echoSec = (60 / comp.bpm) * ECHO_BEATS[spec.echo];
+  const parts: { start(t: string, o: string): unknown; stop(t?: string): unknown }[] = [];
+  const events: number[] = [];
+  let origin = 0;
+  let disposed = false;
 
-  // ----- the bus: everything -> master lowpass (opens on the way in) -> out
-  const masterLp = keep(new T.Filter({ frequency: 18000, type: 'lowpass', rolloff: -12, Q: 0.5 })).connect(out);
+  // ----- the bus: everything -> master lowpass (opens on the way in) -> hp -> lp -> fader -> out
+  const fader = keep(new T.Gain(1)).connect(out);
+  const lp = keep(new T.Filter({ frequency: 20000, type: 'lowpass', rolloff: -12, Q: 0.5 })).connect(fader);
+  const hp = keep(new T.Filter({ frequency: 10, type: 'highpass', rolloff: -12, Q: 0.5 })).connect(lp);
+  const throwSend = keep(new T.Gain(0));
+  lp.connect(throwSend);
+  const masterLp = keep(new T.Filter({ frequency: 18000, type: 'lowpass', rolloff: -12, Q: 0.5 })).connect(hp);
   const ins = makeSongInserts(T, keep, spec.fx, comp.bpm);
-  ins.master.output.connect(masterLp);
+  // Per-song level trim (SongSpec.trim, dB) so songs sit level with each other on their station.
+  const trim = keep(new T.Gain(10 ** ((spec.trim ?? 0) / 20))).connect(masterLp);
+  ins.master.output.connect(trim);
   const mix = keep(new T.Gain(1)).connect(ins.master.input);
   const fx = createFx(T, keep, mix, {
-    reverbDecay: spec.reverb, reverbHp: 350, snareSend: 0.12, echoTime: spec.echo, echoFeedback: 0.38, echoLp: 3200,
+    reverbDecay: spec.reverb, reverbHp: 350, snareSend: 0.12, echoTime: echoSec, echoFeedback: 0.38, echoLp: 3200,
     delayDry: 0.6, delayRevSend: 0.3,
   });
   const duck = keep(new T.Gain(1)).connect(mix); // every tonal bus goes through the pump
+  const bassKill = keep(new T.Gain(1)).connect(duck);
   const drumBus = keep(new T.Compressor({
     threshold: spec.kit === 'break' ? -20 : -16, ratio: spec.kit === 'break' ? 5 : 3.5, attack: 0.006, release: 0.12,
   })).connect(mix);
   const gains: Record<Bus, ToneNS.Gain> = {
     drums: keep(new T.Gain(0)).connect(ins.drums.input),
-    bass: keep(new T.Gain(0)).connect(duck),
+    bass: keep(new T.Gain(0)).connect(bassKill),
     chord: keep(new T.Gain(0)).connect(duck),
     pad: keep(new T.Gain(0)).connect(duck),
     lead: keep(new T.Gain(0)).connect(duck),
@@ -88,9 +141,9 @@ function buildSong(T: Tone, keep: Keep, out: ToneNS.Volume, spec: SongSpec, opts
   const send = (amount: number, to: ToneNS.InputNode): ToneNS.Gain => keep(new T.Gain(amount)).connect(to);
   /** A tonal voice: high-passed, then its bus lowpass, with reverb and delay sends taken after the voice's own filter. */
   const route = (src: ToneNS.ToneAudioNode, bus: TonalBus, hz: number, rev: number, dly: number): void => {
-    const hp = keep(new T.Filter(hz, 'highpass'));
-    hp.connect(busLp[bus]);
-    const targets: ToneNS.InputNode[] = [hp];
+    const hpv = keep(new T.Filter(hz, 'highpass'));
+    hpv.connect(busLp[bus]);
+    const targets: ToneNS.InputNode[] = [hpv];
     if (rev > 0) targets.push(send(rev, fx.rev));
     if (dly > 0) targets.push(send(dly, fx.delay));
     src.fan(...targets);
@@ -147,46 +200,77 @@ function buildSong(T: Tone, keep: Keep, out: ToneNS.Volume, spec: SongSpec, opts
   riser.start();
 
   // ----- levels: once a bar, every bus ramps to the level for the next bar
-  const levelPart = keep(new T.Part<[number, number]>((time, b) => {
-    const lv = levelsAt(spec, comp, b + 1);
-    for (const bus of BUSES) gains[bus].gain.rampTo(lv[bus], barS, time);
-    for (const bus of TONAL) busLp[bus].frequency.rampTo(lowpassHz(lv[bus]), barS, time);
-    if (spec.kit !== 'none' && b % 4 === 0 && b > 0 && comp.energy[b] > comp.energy[b - 1] + 0.03) {
-      crash.triggerAttackRelease(1.2, time, 0.5);
-    }
-    if (comp.breakdown[b]) {
-      const p = breakdownProgress(comp.breakdown, b);
-      riserGain.gain.rampTo(0.03 + 0.05 * p, barS, time);
-      riserBp.frequency.rampTo(500 + 4000 * p, barS, time);
-    } else {
-      riserGain.gain.rampTo(0, barS, time);
-    }
-  }, Array.from({ length: comp.bars }, (_, b): [number, number] => [b * barS, b])));
+  const levelPart = keep(new T.Part<[string, number]>((time, b) => {
+    try {
+      const barS = barSecAt();
+      const lv = levelsAt(spec, comp, b + 1);
+      for (const bus of BUSES) gains[bus].gain.rampTo(lv[bus], barS, time);
+      for (const bus of TONAL) busLp[bus].frequency.rampTo(lowpassHz(lv[bus]), barS, time);
+      if (spec.kit !== 'none' && b % 4 === 0 && b > 0 && comp.energy[b] > comp.energy[b - 1] + 0.03) {
+        crash.triggerAttackRelease(1.2, time, 0.5);
+      }
+      if (comp.breakdown[b]) {
+        const p = breakdownProgress(comp.breakdown, b);
+        riserGain.gain.rampTo(0.03 + 0.05 * p, barS, time);
+        riserBp.frequency.rampTo(500 + 4000 * p, barS, time);
+      } else {
+        riserGain.gain.rampTo(0, barS, time);
+      }
+    } catch { /* skip this bar */ }
+  }, Array.from({ length: comp.bars }, (_, b): [string, number] => [`${b * barT}i`, b])));
   levelPart.loop = true;
-  levelPart.loopEnd = loopEnd;
-  levelPart.start(0);
+  levelPart.loopEnd = `${loopT}i`;
+  parts.push(levelPart);
 
-  // ----- start state: the levels of the bar the broadcast is in, and the master opening if the song is starting
-  const startBar = Math.floor(offset / barS) % comp.bars;
+  // ----- start state: the levels of the bar the broadcast is in; the master opening if the song is starting
+  const intro = opts.intro ?? true;
+  const startBar = Math.floor((opts.startSeconds ?? 0) / ((barT / PPQ) * (60 / comp.bpm))) % comp.bars;
   const lv0 = levelsAt(spec, comp, startBar);
   for (const bus of BUSES) gains[bus].gain.value = lv0[bus];
   for (const bus of TONAL) busLp[bus].frequency.value = lowpassHz(lv0[bus]);
-  if (offset < barS) {
-    masterLp.frequency.setValueAtTime(500, T.now());
-    masterLp.frequency.exponentialRampToValueAtTime(18000, T.now() + barS * 2);
-  }
+  if (intro) masterLp.frequency.value = 500;
 
   /** One looping Part per layer, timed from the composed events. */
   function schedule(layer: Layer, fn: (time: number, ev: Ev) => void): void {
-    const pairs: [number, Ev][] = comp.events.filter((e) => e.layer === layer).map((e) => [timeOf(e), e]);
+    const pairs: [string, Ev][] = comp.events.filter((e) => e.layer === layer).map((e) => [timeOf(e), e]);
     if (pairs.length === 0) return;
-    const part = keep(new T.Part<[number, Ev]>((time, ev) => {
+    const part = keep(new T.Part<[string, Ev]>((time, ev) => {
       try { fn(time, ev); } catch { /* skip this note */ }
     }, pairs));
     part.loop = true;
-    part.loopEnd = loopEnd;
-    part.start(0);
+    part.loopEnd = `${loopT}i`;
+    parts.push(part);
   }
+
+  return {
+    spec, fader, hp, lp, bassKill, throwSend,
+    barTicks: barT,
+    loopTicks: loopT,
+    get originTick() { return origin; },
+    connectThrow(dest) { throwSend.connect(dest); },
+    start(atTick, fromTick) {
+      origin = atTick - fromTick;
+      for (const p of parts) p.start(`${atTick}i`, `${fromTick}i`);
+      if (intro) {
+        events.push(transport.scheduleOnce((time) => {
+          try {
+            masterLp.frequency.setValueAtTime(500, time);
+            masterLp.frequency.exponentialRampToValueAtTime(18000, time + barSecAt() * 2);
+          } catch { /* ignore */ }
+        }, `${atTick}i`));
+      }
+    },
+    stop(atTick) {
+      for (const p of parts) { try { p.stop(`${atTick}i`); } catch { /* ignore */ } }
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      for (const id of events) { try { transport.clear(id); } catch { /* ignore */ } }
+      for (const p of parts) { try { p.stop(); } catch { /* ignore */ } }
+      for (const it of items) { try { it.dispose(); } catch { /* ignore */ } }
+    },
+  };
 }
 
 /** How far through a run of breakdown bars bar b is, 0..1. */

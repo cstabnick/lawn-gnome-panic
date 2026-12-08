@@ -107,6 +107,16 @@ export function checkSpec(spec: SongSpec): string[] {
   for (const [pos] of spec.bassPat) if (pos < 0 || pos >= grid) out.push(`bass step ${pos} is outside the bar`);
   if (!(spec.melody.lo >= -3 && spec.melody.hi <= 12 && spec.melody.lo < spec.melody.hi)) out.push('melody range must be lo -3..hi 12, lo < hi');
   if (spec.melody.lens.some((l) => l < 1 || l > grid)) out.push('melody note lengths must be 1..bar');
+  if (spec.fx) {
+    for (const [k, v] of Object.entries(spec.fx)) {
+      if (typeof v === 'number' && k !== 'sweepBars' && !(v >= 0 && v <= 1)) out.push(`fx.${k} ${v} is outside 0..1`);
+    }
+    const sw = spec.fx.sweepBars;
+    if (sw !== undefined && !(sw >= 4 && sw <= 32)) out.push(`fx.sweepBars ${sw} is outside 4..32`);
+  }
+  if (spec.trim !== undefined && !(spec.trim >= -12 && spec.trim <= 12)) out.push(`trim ${spec.trim} is outside -12..12`);
+  if (spec.ghost !== undefined && !(spec.ghost >= 0 && spec.ghost <= 1)) out.push(`ghost ${spec.ghost} is outside 0..1`);
+  if (spec.fills && spec.kit === 'none') out.push('fills needs a drum kit (kit is none)');
   const seconds = spec.form.length * 4 * spec.meter * (60 / spec.bpm);
   if (seconds < 40 || seconds > 130) out.push(`the loop is ${seconds.toFixed(0)} s long (40..130)`);
   return out;
@@ -232,6 +242,11 @@ export function compose(spec: SongSpec, seed: number): Composition {
     return 0.9 + 0.1 * (x - Math.floor(x));
   };
 
+  // Fills and ghost notes draw from their own stream, so a song without them composes exactly as before.
+  const rnd2 = mulberry32((seed ^ 0x9e3779b9) >>> 0);
+  const accentBars = new Set<number>();
+  const comp_breakdown = (bd: readonly boolean[], bar: number): boolean => !!bd[bar];
+
   // Melody: one phrase per progression, composed once, so a section sounds the same each time it comes round.
   const phrases = new Map<string, MelNote[]>();
   const lastName = spec.form[spec.form.length - 1].s;
@@ -310,12 +325,29 @@ export function compose(spec: SongSpec, seed: number): Composition {
       // Drums: the grid, with a snare fill into the next part when the energy is up; no kick in a breakdown.
       if (spec.kit !== 'none') {
         const vel = (c: string | undefined): number => (c === 'x' ? 0.9 : c === 'o' ? 0.45 : 0);
+        // Real fills (spec.fills): a sixteenth snare run over the last beat into a rising part, or a stop before a breakdown.
+        const nextPart = spec.form[(pi + 1) % spec.form.length];
+        const lastBar = b === 3;
+        const stop = !!spec.fills && lastBar && !!nextPart.brk;
+        const realFill = !!spec.fills && lastBar && !stop && !nextPart.brk && (nextPart.e > part.e || brk);
+        if (realFill) accentBars.add((bar + 1) % bars);
+        const ghostOn = !!spec.ghost && !brk && part.e >= 0.35;
         for (let pos = 0; pos < grid; pos++) {
           const h = human(bar, pos);
+          const inLast = pos >= grid - 4;
+          // Ghost draws happen for every slot, so the extra rng stream is stable whatever the grid says.
+          const gs = rnd2();
+          const gv = rnd2();
+          const gh = rnd2();
+          const gv2 = rnd2();
+          if (stop && inLast) continue;
           if (!brk && vel(spec.drums.k?.[pos])) push('kick', bar, pos, [], 1, vel(spec.drums.k?.[pos]) * h);
-          if (fill && pos >= grid - 4) push('snare', bar, pos, [], 1, (0.45 + 0.12 * (pos - grid + 4)) * h);
+          if (fill && !spec.fills && pos >= grid - 4) push('snare', bar, pos, [], 1, (0.45 + 0.12 * (pos - grid + 4)) * h);
+          else if (realFill && inLast) push('snare', bar, pos, [], 1, (0.45 + (0.5 * (pos - (grid - 4))) / 3) * h);
           else if (vel(spec.drums.s?.[pos])) push('snare', bar, pos, [], 1, vel(spec.drums.s?.[pos]) * h);
+          else if (ghostOn && pos % 2 === 1 && !realFill && gs < (spec.ghost ?? 0) * 0.35) push('snare', bar, pos, [], 1, 0.12 + 0.1 * gv);
           if (vel(spec.drums.h?.[pos])) push('hat', bar, pos, [], 1, vel(spec.drums.h?.[pos]) * h);
+          else if (ghostOn && !vel(spec.drums.o?.[pos]) && !realFill && gh < (spec.ghost ?? 0) * 0.25) push('hat', bar, pos, [], 1, 0.15 + 0.15 * gv2);
           if (vel(spec.drums.o?.[pos])) push('open', bar, pos, [], 2, vel(spec.drums.o?.[pos]) * h);
         }
       }
@@ -330,6 +362,13 @@ export function compose(spec: SongSpec, seed: number): Composition {
       }
     }
   });
+
+  // The kick that lands the fill: an accent on the next downbeat (the grid's own kick, or one added when it has none).
+  for (const bar of accentBars) {
+    const k = events.find((e) => e.layer === 'kick' && e.bar === bar && e.pos === 0);
+    if (k) k.vel = 1;
+    else if (!comp_breakdown(breakdown, bar)) push('kick', bar, 0, [], 1, 1);
+  }
 
   events.sort((a, b) => a.bar - b.bar || a.pos - b.pos);
   return { bpm: spec.bpm, tonic, meter: spec.meter, grid, bars, scale, harmony, energy, breakdown, events };

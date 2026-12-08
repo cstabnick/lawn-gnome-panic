@@ -10,14 +10,20 @@ import {
   setMusicBoost,
   setMusicDuck,
   stopSong,
+  type SongBuilder,
 } from '@lawn/music';
-import { liveAt } from './broadcast';
+import { liveAt, nextSlot } from './broadcast';
+import { buildRadioDeck } from './dj/deck';
+import { leadSeconds, planTransition, profileSong } from './dj/profile';
+import type { Deck, Transition } from './dj/types';
+import { createTuner, damageFor, type Tuner } from './tuner';
+import { mulberry32 } from '../core/math';
 import { playBulletinIntro } from './bulletinAudio';
 import { EVENT_BULLETINS, STATIONS, type StationId } from './content';
 import { buildRadioSong } from './music/build';
 import { RADIO_SONGS } from './music/songs';
 import { CHARS_PER_SECOND, getTextSpeed } from '../cutscene/textSpeed';
-import { getRadioText } from './prefs';
+import { getRadioDetune, getRadioText } from './prefs';
 import { getMusicVolume, onMusicVolume } from '../sound/bus';
 import { speakRadio, stopRadio } from './radioVoice';
 import { radioTextHold } from './textHold';
@@ -199,6 +205,41 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
   let painted = '';
   /** Currently playing audio stream key (`station:seed` or `under:blockId:seed`), so re-entering a car doesn't restart it. */
   let activeTrackKey: string | null = null;
+  /** The auto-DJ deck of the playing non-underground song stream, once its builder has run. */
+  let deck: Deck | null = null;
+  let deckToken = 0;
+  /** The broadcast key of the song the deck has been told to mix in next (it is already playing it, never restart it). */
+  let queuedKey: string | null = null;
+  let plannedFor: { key: string; tr: Transition } | null = null;
+  /** The detune tuner of the playing stream, and how far the radio is detuned now / aiming for / last sent to the tuner. */
+  let tuner: Tuner | null = null;
+  let detuneNow = 0;
+  let detuneTarget = 0;
+  let lastSent = 0;
+  let lastHealth = 1;
+  window.addEventListener('gta:radio-detune', () => {
+    detuneTarget = getRadioDetune() ? damageFor(lastHealth) : 0;
+  });
+  function dropDeck(): void {
+    deck = null;
+    queuedKey = null;
+    deckToken++;
+  }
+  function stopStream(): void {
+    dropDeck();
+    tuner = null;
+    stopSong();
+  }
+  /** Every radio song goes through the tuner: low health detunes it. */
+  function withTuner(build: SongBuilder): SongBuilder {
+    return (T, keep, out) => {
+      const tun = createTuner(T, keep, out);
+      tuner = tun;
+      lastSent = detuneNow;
+      tun.set(detuneNow, 0);
+      build(T, keep, tun.input);
+    };
+  }
   /** External speaker station when listening on foot. */
   let externalStation: StationId | null = null;
   let lastSpatialGain = 1;
@@ -218,7 +259,7 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
     else if (now - silentSince > SILENT_STOP_MS) {
       silentSince = 0;
       activeTrackKey = null;
-      stopSong();
+      stopStream();
     }
   }
 
@@ -313,10 +354,17 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
 
   function ensureStream(station: StationId, trackKey: string, songSeed: number, songOffsetSec: number, songIndex: number): void {
     if (activeTrackKey === trackKey) return;
+    if (trackKey === queuedKey) {
+      // The deck is already playing that song (mixed in): never restart it.
+      activeTrackKey = trackKey;
+      queuedKey = null;
+      return;
+    }
     activeTrackKey = trackKey;
+    dropDeck();
     if (station === 'under') {
       playSong(
-        (T, keep, out) =>
+        withTuner((T, keep, out) =>
           buildUndergroundSet(T, keep, out, songSeed, {
             offsetSeconds: songOffsetSec,
             onCut: (index) => {
@@ -329,7 +377,7 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
                 render();
               }
             },
-          }),
+          })),
         { offsetSeconds: songOffsetSec },
       );
     } else {
@@ -337,7 +385,14 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
       // same every time it airs; the broadcast clock only says where in it we are.
       const songs = RADIO_SONGS[station];
       const spec = songs[Math.max(0, Math.min(songs.length - 1, songIndex))];
-      playSong((T, keep, out) => buildRadioSong(T, keep, out, spec, { offsetSeconds: songOffsetSec }), { offsetSeconds: songOffsetSec });
+      const token = deckToken;
+      playSong(
+        withTuner((T, keep, out) => {
+          const d = buildRadioDeck(T, keep, out, spec, { offsetSeconds: songOffsetSec });
+          if (token === deckToken) deck = d;
+        }),
+        { offsetSeconds: songOffsetSec },
+      );
     }
   }
 
@@ -348,7 +403,7 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
       activeTrackKey = null;
       stopRadio();
       setSongMuffled(false);
-      stopSong();
+      stopStream();
       render();
       return;
     }
@@ -436,6 +491,7 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
 
   function tuneTo(id: StationId | null, opts: { save?: boolean; showDial?: boolean } = {}): void {
     stopRadio();
+    dropDeck();
     program.tune(id);
     if (opts.save) saveDial(program.station);
     current = null;
@@ -461,6 +517,7 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
     },
     cycle() {
       stopRadio();
+      dropDeck();
       program.cycle();
       saveDial(program.station);
       current = null;
@@ -511,7 +568,7 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
         activeTrackKey = null;
         setSongSpatial(null);
         setSongMuffled(false);
-        stopSong();
+        stopStream();
       }
       render();
     },
@@ -566,10 +623,24 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
     },
     news,
     setHealth(health) {
-      void health; // stub: filled in by the player issue
+      lastHealth = health;
+      detuneTarget = getRadioDetune() ? damageFor(health) : 0;
     },
-    get detune() { return 0; },
+    get detune() { return activeTrackKey ? detuneNow : 0; },
     update(dt) {
+      if (detuneNow !== detuneTarget) {
+        const up = detuneTarget > detuneNow;
+        const step = (up ? 0.6 : 1.5) * dt;
+        detuneNow = up ? Math.min(detuneTarget, detuneNow + step) : Math.max(detuneTarget, detuneNow - step);
+      }
+      if (Math.abs(detuneNow - lastSent) > 0.02 || (detuneNow === 0 && lastSent !== 0)) {
+        lastSent = detuneNow;
+        try {
+          tuner?.set(detuneNow, 0.3);
+        } catch {
+          /* music must never break the game */
+        }
+      }
       if (bangerLeft > 0) {
         bangerLeft = Math.max(0, bangerLeft - dt);
         if (bangerLeft <= 0) {
@@ -590,6 +661,33 @@ export function createRadio(ui: HTMLElement, hooks: RadioHooks = {}): Radio {
       const activeSt = inVehicle ? program.station : externalStation;
       if (!activeSt || !current) return;
       remaining -= dt;
+      if (activeSt !== 'under' && deck && !deck.mixing && queuedKey === null && current.kind !== 'bulletin') {
+        try {
+          const next = nextSlot(activeSt);
+          if (next.segment.kind === 'song') {
+            const nextSpec = RADIO_SONGS[activeSt][next.songIndex];
+            if (nextSpec === deck.current) {
+              queuedKey = next.trackKey;
+            } else if (nextSpec) {
+              const afterTalk = current.kind !== 'song';
+              const a = profileSong(deck.current);
+              if (plannedFor?.key !== next.trackKey) {
+                plannedFor = {
+                  key: next.trackKey,
+                  tr: planTransition(a, profileSong(nextSpec), mulberry32(next.songSeed), { afterTalk }),
+                };
+              }
+              const tr = plannedFor.tr;
+              if (remaining <= leadSeconds(a, tr) && deck.queue(nextSpec, tr) >= 0) {
+                queuedKey = next.trackKey;
+                if (!afterTalk && inVehicle) hooks.onMix?.(tr.kind);
+              }
+            }
+          }
+        } catch {
+          /* music must never break the game */
+        }
+      }
       if (remaining <= 0) advance();
     },
   };

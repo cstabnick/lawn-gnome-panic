@@ -131,3 +131,44 @@ describe('Turfton FM songs', () => {
     expect(compose(s, titleSeed(s.title)).events).toEqual(compose(s, titleSeed(s.title)).events);
   });
 });
+
+describe('song fills, ghost notes and fx checks', () => {
+  const base = all.find(([, s]) => s.kit !== 'none' && s.meter === 4 && s.form.some((p, i) => p.e > s.form[(i + 3) % s.form.length].e && i > 0))![1];
+  const seed = titleSeed(base.title);
+
+  it('composes a song without fills/ghost exactly as with them off', () => {
+    const plain = { ...base, fills: undefined, ghost: undefined };
+    const off = { ...base, fills: false, ghost: 0 };
+    expect(compose(plain, seed).events).toEqual(compose(off, seed).events);
+  });
+
+  it('writes a snare run in the last beat before a rising part', () => {
+    const spec: SongSpec = { ...base, fills: true };
+    const c = compose(spec, seed);
+    const rise = spec.form.findIndex((p, i) => i > 0 && p.e > spec.form[i - 1].e && !p.brk && !spec.form[i - 1].brk);
+    expect(rise).toBeGreaterThan(0);
+    const bar = rise * 4 - 1;
+    const run = c.events.filter((e) => e.layer === 'snare' && e.bar === bar && e.pos >= 12);
+    expect(run.map((e) => e.pos)).toEqual([12, 13, 14, 15]);
+    expect(run[3].vel).toBeGreaterThan(run[0].vel);
+    expect(c.events.find((e) => e.layer === 'kick' && e.bar === rise * 4 && e.pos === 0)?.vel).toBe(1);
+  });
+
+  it('adds soft ghost snares, and none in a breakdown', () => {
+    const withBrk: SongSpec = { ...base, form: base.form.map((p, i) => (i === 1 ? { ...p, brk: true } : p)), ghost: 0.6 };
+    const c = compose(withBrk, seed);
+    const baseline = compose({ ...withBrk, ghost: 0 }, seed);
+    const soft = c.events.filter((e) => e.layer === 'snare' && e.vel < 0.25);
+    expect(soft.length).toBeGreaterThan(0);
+    expect(c.events.filter((e) => e.layer === 'snare' && e.vel < 0.25 && c.breakdown[e.bar])).toEqual([]);
+    expect(baseline.events.filter((e) => e.layer === 'snare' && e.vel < 0.25)).toEqual([]);
+  });
+
+  it('refuses out-of-range fx, ghost and fills without a kit', () => {
+    expect(checkSpec({ ...base, fx: { tape: 1.5 } }).join()).toContain('fx.tape');
+    expect(checkSpec({ ...base, fx: { sweepBars: 2 } }).join()).toContain('sweepBars');
+    expect(checkSpec({ ...base, fx: { sweepBars: 16, width: 0.5 } })).toEqual([]);
+    expect(checkSpec({ ...base, ghost: 2 }).join()).toContain('ghost');
+    expect(checkSpec({ ...base, kit: 'none', drums: {}, fills: true }).join()).toContain('fills');
+  });
+});

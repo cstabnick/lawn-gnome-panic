@@ -200,6 +200,7 @@ import { GTA_CAMPUS_PROPS } from './gta-campus-props';
 import { GTA_EAST_KIT } from './gta-east-kit';
 import { GTA_EAST_FIELD_KIT } from './gta-east-field-kit';
 import { GTA_CAMPUS_GEAR } from './gta-campus-gear';
+import { GTA_RADIO_GEAR } from './gta-radio-gear';
 import { GTA_PRESERVE_KIT } from './gta-preserve-kit';
 import { GTA_PRESERVE_TRAIL } from './gta-preserve-trail';
 import { GTA_LIVING_CRITTERS } from './gta-living-critters';
@@ -302,6 +303,7 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_DRAINPIPE_COURT, ...GTA_GUTTER_BOWLS, ...GTA_SPORTS_GEAR,
   ...GTA_DINER, ...GTA_MECHANIC, ...GTA_COMEDY,
   ...GTA_CAMPUS_HALLS, ...GTA_CAMPUS_BUILDINGS, ...GTA_ANTHILL_FIELD, ...GTA_PINWHEEL_CAMPUS_PROPS, ...GTA_CAMPUS_PROPS, ...GTA_CAMPUS_GEAR, ...GTA_EAST_KIT, ...GTA_EAST_FIELD_KIT,
+  ...GTA_RADIO_GEAR,
   ...GTA_PRESERVE_KIT, ...GTA_PRESERVE_TRAIL, ...GTA_LIVING_CRITTERS, ...GTA_LIVING_RIDES, ...GTA_LIVING_GEAR, ...GTA_HAMLET_KIT,
   ...GTA_JOBS3_FLEET, ...GTA_BIN_ROUND, ...GTA_FIRE_BRIGADE, ...GTA_GNOMAZON,
   ...GTA_COUNTRY_DEER, ...GTA_COUNTRY_CROPS, ...GTA_COUNTRY_CROPS_B, ...GTA_COUNTRY_CROFT, ...GTA_COUNTRY_SITE, ...GTA_COUNTRY_VINEYARD, ...GTA_COUNTRY_MANOR, ...GTA_COUNTRY_CAMP, ...GTA_COUNTRY_GEAR,

@@ -44,6 +44,7 @@ import type { Lot } from '../world/types';
 import { createAgentsView } from '../view/agents';
 import { createBuildings } from '../view/buildings';
 import { createChaseCamera, CHASE } from '../view/camera';
+import { createLook, lookFromQuery } from '../view/look';
 import { createNature } from '../view/nature';
 import { createSky } from '../view/sky';
 import { createLights, lanternSpots } from '../view/lights';
@@ -215,8 +216,11 @@ export async function startPlay(): Promise<void> {
   let guestJoin: RoomJoin | null = null;
   let resumeData: WorldSaveData | null = null;
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const lookQ = lookFromQuery(q);
+  // The toon look draws on a coarse art-pixel grid, so MSAA on the canvas would be wasted work.
+  const renderer = new THREE.WebGLRenderer({ antialias: lookQ.name === 'plain' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const screenLook = createLook(renderer, lookQ);
   app.appendChild(renderer.domElement);
   renderer.domElement.style.cssText = 'display:block;width:100vw;height:100vh;touch-action:none';
   const scene = new THREE.Scene();
@@ -224,6 +228,7 @@ export async function startPlay(): Promise<void> {
   const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1500);
   const resize = (): void => {
     renderer.setSize(innerWidth, innerHeight);
+    screenLook.resize();
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
   };
@@ -1616,7 +1621,7 @@ export async function startPlay(): Promise<void> {
         audio.update(audioState, dt);
       });
     });
-    guard('render', () => renderer.render(scene, camera));
+    guard('render', () => screenLook.render(scene, camera));
 
     if (++frames === 1) {
       const marker = document.createElement('div');
@@ -2039,6 +2044,7 @@ export async function startPlay(): Promise<void> {
     removeEventListener('keydown', onKeyDown);
     removeEventListener('keyup', onKeyUp);
     for (const m of [terrain, buildings, nature, agents]) guard('dispose', () => m.dispose());
+    screenLook.dispose();
     renderer.dispose();
   });
 }

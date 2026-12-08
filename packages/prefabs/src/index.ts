@@ -16,3 +16,10 @@ export {
   getPrefabInteractTarget, getPrefabPart, getPrefabParts, getPrefabRestTarget, getPrefabSitTarget, prefabFromObject,
   type InteractTarget, type PrefabHit, type RestTarget, type SitTarget,
 } from './interact';
+export {
+  SPRITE_STYLES, SPRITE_STYLE_NAMES, resolveSpriteStyle, spriteKey, spriteStyleKey,
+  type ResolvedSpriteStyle, type SpriteOptions, type SpriteSheet, type SpriteSheetOptions, type SpriteStyle, type SpriteStyleName,
+} from './sprite/types';
+export {
+  bakePrefabSprite, clearPrefabSprites, prefabSprite, prefabSpriteElement, prefabSpriteSheet, prewarmPrefabSprites,
+} from './sprite/bake';

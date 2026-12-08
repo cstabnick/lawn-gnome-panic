@@ -13,9 +13,9 @@ Open http://localhost:5203.
 ## Play
 
 - **Build**: drag along the tile grid to lay walls. Tap an edge to put a door or a window in it. Paint floors on tiles. Build and furnish work at home only: while the gnome is in town the lot on screen is the town.
-- **Furnish**: the furnish tab has five groups: bedroom, bathroom, kitchen, living room and decor. Pick an item, then place it on a tile.
+- **Furnish**: the furnish tab has five groups: bedroom, bathroom, kitchen, living room and decor. Pick an item, then tap or drag on the lot to place it. **Turn** rotates it; **Cancel** (or Esc, or a right click) stops placing.
 - **Select and move**: tap a placed item to select it, then move it or sell it (sells back at 70%).
-- **Camera**: pan, zoom and orbit the lot.
+- **Camera**: pan, zoom and orbit the lot. Mouse: right or middle drag, wheel, Q/E, WASD. Touch: drag empty ground to pan, pinch to zoom, twist to orbit, or the ⟲ ⟳ + − buttons.
 - **Speed**: pause or run at one of three speeds from the clock panel. At 1x one sim day is about 12 real minutes.
 - **Jobs**: the jobs panel lists the four jobs. Pick one and the gnome walks to the carpool stop and leaves for work.
 - **Suggest**: tap a placed item in live mode to suggest the gnome uses it. The gnome may ignore you (see below).
@@ -111,7 +111,7 @@ Under `games/snigms/src/`:
 
 ## Mobile
 
-Yes: every action has a touch control, targets are at least 44 px, and the layout works at 390x844 in portrait and in landscape.
+Yes: every action has a touch control, targets are at least 44 px, and the layout works at 390x844 in portrait and 844x390 in landscape. The keyboard-only actions have on-screen twins: camera buttons for Q/E and +/-, Turn for R, Sell for Delete and Cancel for Esc. On a short landscape screen (500 px tall or less) the mode bar moves to the right edge and the panels narrow to the left, so the lot stays in view.
 
 ## Online
 

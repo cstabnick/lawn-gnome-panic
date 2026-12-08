@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { GnomeModel } from '@lawn/gnome';
-import { skiPose } from './skiPose';
+import { skiPose, unskiPose } from './skiPose';
 
 function fakeModel(): GnomeModel {
   return {
@@ -32,6 +32,16 @@ describe('skiPose', () => {
     skiPose(m, 0.5);
     expect(m.legs!.left.rotation.z).toBeCloseTo(-0.125);
     expect(m.legs!.right.rotation.z).toBeCloseTo(-0.125);
+  });
+
+  it('unskiPose clears the sideways hip and arm angles left by the ride', () => {
+    const m = fakeModel();
+    skiPose(m, 0.5);
+    unskiPose(m);
+    expect(m.legs!.left.rotation.z).toBe(0);
+    expect(m.legs!.right.rotation.z).toBe(0);
+    expect(m.arms.left.rotation.z).toBe(0);
+    expect(m.arms.right.rotation.z).toBe(0);
   });
 
   it('works on a model without legs', () => {

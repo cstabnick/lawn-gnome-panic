@@ -309,7 +309,8 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
 
       // Drift back behind the target when the player is not steering the view (not while the clip distance is jumping).
       clipHold = Math.max(0, clipHold - dt);
-      if (sinceDrag > v.followAfter && speed >= v.followMinSpeed && clipHold <= 0 && !holdLook) {
+      // Not while a wall holds the camera in (last frame's clip): the drift would swing the view through the wall's edge.
+      if (sinceDrag > v.followAfter && speed >= v.followMinSpeed && clipHold <= 0 && !walled && !holdLook) {
         const diff = angleDiff(targetYaw, chase.yaw);
         const step = clamp(diff, -v.followRate * dt, v.followRate * dt);
         chase.yaw += step;
@@ -400,6 +401,7 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
       clipHist.push({ t: time, d: clippedDist });
       while (clipHist.length > 1 && time - clipHist[0].t > CAM_STEADY.jumpWindow) clipHist.shift();
       if (Math.abs(clippedDist - clipHist[0].d) > CAM_STEADY.jumpDist) clipHold = CAM_STEADY.jumpWindow;
+      walled = clippedDist < distance - CAM_STEADY.jumpDist;
       const placedFloor = groundAt(placed.x, placed.z, target.y + 1) + MIN_Y;
       if (placed.y < placedFloor) placed.y = placedFloor;
       // Under a skyway viaduct (highways/deck.ts): keep the camera below the deck so the player stays in view.
@@ -578,6 +580,8 @@ export function createChaseCamera(camera: THREE.PerspectiveCamera): ChaseCamera 
   let safeHeld = -1;
   let shoulderClip = -1;
   let clipHold = 0;
+  /** Last frame the camera was pulled in by a wall (closer than its wanted distance): the yaw auto-follow waits. */
+  let walled = false;
   const clipHist: { t: number; d: number }[] = [];
   let fpApplied = false;
   let savedNear = camera.near;

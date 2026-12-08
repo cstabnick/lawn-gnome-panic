@@ -227,8 +227,15 @@ export function createTraffic(scene: THREE.Scene, world: World, onToast?: (text:
       for (const v of ts.liveVehicles) {
         if (v.driver !== 'npc' || !v.rider || v.exploded || !ts.drivers.has(v.id)) continue;
         seatWorld(v, p, 0);
-        const h = Math.min(1.6, Math.max(0.6, DRIVER_HEAD_HEIGHT_PER_SCALE * v.spec.scale));
         const r = DRIVER_HIT_RADIUS * Math.max(1, v.spec.scale / 1.5);
+        // The driver's own hat marks where the head is (the gnome model is posed in the car, not at the seat's guessed height).
+        const hat = v.rider?.hat;
+        if (hat) {
+          const head = hat.getWorldPosition(new THREE.Vector3());
+          if (Math.hypot(head.x - x, head.y - y, head.z - z) < r) return v;
+          continue;
+        }
+        const h = Math.min(1.6, Math.max(0.6, DRIVER_HEAD_HEIGHT_PER_SCALE * v.spec.scale));
         if (Math.hypot(p.x - x, p.y + h - y, p.z - z) < r) return v;
       }
       return null;

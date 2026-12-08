@@ -406,8 +406,17 @@ describe('NPC drivers can be cracked out of their car', () => {
     traffic.update(0, vehicles, world, car.x, car.z);
     const p = seatWorld(car, new THREE.Vector3(), 0);
     const h = Math.min(1.6, Math.max(0.6, 0.75 * car.spec.scale));
-    expect(traffic.driverAt!(p.x, p.y + h, p.z)).toBe(car);
+    // Hit where the driver's hat really is when the rider model has one (the guessed seat height misses a posed gnome).
+    const hat = new THREE.Object3D();
+    hat.position.set(0.4, 1.3, 0);
+    car.object.add(hat);
+    car.rider = { ...car.rider, hat } as unknown as Vehicle['rider'];
+    car.object.updateMatrixWorld(true);
+    const headWorld = hat.getWorldPosition(new THREE.Vector3());
+    expect(traffic.driverAt!(headWorld.x, headWorld.y, headWorld.z)).toBe(car);
     expect(traffic.driverAt!(p.x, p.y + h + 2, p.z)).toBeNull();
+    car.rider = { ...car.rider, hat: undefined } as unknown as Vehicle['rider'];
+    expect(traffic.driverAt!(p.x, p.y + h, p.z)).toBe(car);
 
     car.speed = 8;
     const out = traffic.crackDriver!(car);

@@ -2818,6 +2818,30 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     description: 'Skip or watch 28 days in Watch mode.',
     reward: { slot: 'hand', prefabId: 'gz3-long-spyglass', label: 'Long Spyglass', exclusive: true },
   },
+  {
+    id: 'gz3-finisher',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Last Word',
+    description: 'Land a combo finisher on the Hatless.',
+    reward: { slot: 'hand', prefabId: 'old-trowel', label: 'Old Trowel', exclusive: true },
+  },
+  {
+    id: 'gz3-rare-move',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Once in a Blue Moss',
+    description: 'Pull off a rare move.',
+    reward: { slot: 'neck', prefabId: 'gz3-lucky-nail', label: 'Lucky Nail', exclusive: true },
+  },
+  {
+    id: 'gz3-kitted',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Fully Kitted',
+    description: 'Fill every socket on one weapon.',
+    reward: { slot: 'back', prefabId: 'gz3-tool-roll', label: 'Tool Roll', exclusive: true },
+  },
 ];
 
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));

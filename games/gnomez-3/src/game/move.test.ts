@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOVE } from '../config';
-import { stepMove } from './move';
+import { knockPlayer, stepMove } from './move';
 import { newPlayer, type InputFrame, type PlayerState } from './types';
 
 const DT = 1 / 60;
@@ -164,5 +164,31 @@ describe('stepMove', () => {
       return p;
     };
     expect(go().pos).toEqual(go().pos);
+  });
+});
+
+describe('knockPlayer', () => {
+  it('shoves the player, clamps to 10 m/s, and the shove decays to rest', () => {
+    const p = newPlayer(1, 0, 0);
+    knockPlayer(p, 30, 0);
+    expect(p.knockX).toBe(10);
+    stepMove(p, input(), DT, flat);
+    expect(p.pos.x).toBeCloseTo(10 * DT, 3);
+    run(p, input(), 3, flat);
+    expect(p.knockX).toBe(0);
+    expect(p.knockZ).toBe(0);
+    expect(p.pos.x).toBeGreaterThan(1.1);
+    expect(p.pos.x).toBeLessThan(1.4);
+  });
+
+  it('no knock leaves the old behaviour unchanged', () => {
+    const a = newPlayer(1, 0, 0);
+    const b = newPlayer(1, 0, 0);
+    b.knockX = 0;
+    b.knockZ = 0;
+    run(a, input({ moveY: 1 }), 1, flat);
+    run(b, input({ moveY: 1 }), 1, flat);
+    expect(a.knockX).toBeUndefined();
+    expect(b.pos).toEqual(a.pos);
   });
 });

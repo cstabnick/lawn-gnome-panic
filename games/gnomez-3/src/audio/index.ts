@@ -12,7 +12,9 @@ import { createMusic, type Music } from './music';
 import { createRadioAudio, type RadioAudio } from './radio';
 import { clampSettings, loadSettings, type AudioSettings } from './settings';
 import { surfaceFor } from './surfaces';
-import { blip, mix, noise, normalise, renderAttack, renderStep, renderUi, rng } from './synth';
+import {
+  blip, mix, noise, normalise, renderAttack, renderFinisher, renderHeavyHit, renderHeavySwing, renderHurtHit, renderStep, renderUi, rng,
+} from './synth';
 import { QUIET_STATE, type AudioEventKind, type AudioState } from './types';
 import { createVoiceBudget, type VoiceBudget, type VoiceKind } from './voices';
 
@@ -297,6 +299,21 @@ export function createAudio(opts: { seed?: number; onRumour?: (site: SiteId, qua
           if (hit) music.fight();
           return;
         }
+        case 'swing-heavy':
+          play(buffer('atk:heavy-swing', (sr) => renderHeavySwing(sr)), g.sfx, 'sfx', 0.8);
+          return;
+        case 'hit-heavy':
+          play(buffer('atk:heavy-hit', (sr) => renderHeavyHit(sr)), g.sfx, 'sfx', 0.8);
+          music.fight();
+          return;
+        case 'finisher':
+          play(buffer('atk:finisher', (sr) => renderFinisher(sr)), g.sfx, 'sfx', 0.9);
+          music.fight();
+          return;
+        case 'hurt-hit':
+          play(buffer('atk:hurt-hit', (sr) => renderHurtHit(sr)), g.sfx, 'sfx', 0.7);
+          music.fight();
+          return;
         case 'bite':
         case 'gunshot':
           music.fight();

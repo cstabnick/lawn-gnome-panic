@@ -28,6 +28,12 @@ export interface Gz3Achievements {
   brokeAway(): void;                   // gz3-breakaway
   /** Total world days the player has skipped or watched in Watch mode (E12: gz3-watcher at >= 7, gz3-long-view at >= 28). */
   watched(totalDays: number): void;
+  /** The player landed a combo finisher on the Hatless (gz3-finisher). */
+  finisher(): void;
+  /** The player pulled off a rare move (gz3-rare-move). */
+  rareMove(): void;
+  /** Sockets filled on one weapon: gz3-kitted when sockets > 0 and filled >= sockets. */
+  kitted(filled: number, sockets: number): void;
 }
 
 /** The subset of the achievement tracker this module uses (the real one satisfies it). */
@@ -104,6 +110,15 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
     watched(totalDays: number): void {
       if (totalDays >= 7) unlock('gz3-watcher');
       if (totalDays >= 28) unlock('gz3-long-view');
+    },
+    finisher(): void {
+      unlock('gz3-finisher');
+    },
+    rareMove(): void {
+      unlock('gz3-rare-move');
+    },
+    kitted(filled: number, sockets: number): void {
+      if (sockets > 0 && filled >= sockets) unlock('gz3-kitted');
     },
   };
 }

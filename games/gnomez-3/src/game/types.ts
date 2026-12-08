@@ -74,6 +74,10 @@ export interface PlayerState {
   vaultT: number;
   /** Seconds left of a stumble (set by stepMove on a hard turn at sprint; 0 = none). */
   stumbleT: number;
+  /** Shove velocity, m/s, x (a decaying knockback; stepMove owns it; undefined = none). */
+  knockX?: number;
+  /** Shove velocity, m/s, z (see knockX). */
+  knockZ?: number;
 }
 
 export function newPlayer(uid: number, x: number, z: number, yaw = 0): PlayerState {

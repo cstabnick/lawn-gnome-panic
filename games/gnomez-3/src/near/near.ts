@@ -36,6 +36,10 @@ const STAND_DIST = 1.5;
 const ST = { FLEE: 2, FIGHT: 3, GUARD: 5, RAID: 6, SHAMBLE: 7, CHASE: 8, HUNT: 10 } as const;
 /** Obstacle slides, tried in order when the straight step is blocked (radians). */
 const DEFLECT = [50, -50, 100, -100].map((d) => (d * Math.PI) / 180);
+const KNOCK_DECAY = 7;
+const KNOCK_MAX = 12;
+const KNOCK_STOP = 0.05;
+const KNOCK_FACE = 0.5;
 
 interface Near {
   uid: number; slot: number;
@@ -44,6 +48,8 @@ interface Near {
   seed: number; heading: number; timer: number;
   /** Seconds left of a lunge pause after a bite. */
   pause: number;
+  /** Knock velocity, m/s (a shove that decays; 0 when not knocked). */
+  kx: number; kz: number;
 }
 interface Want { x: number; z: number; accel: number }
 interface Nearest { p: PlayerState | null; d2: number }
@@ -270,6 +276,8 @@ export function createNearTier(): {
   /** Demote everything (ctrl 0), e.g. before a window shift or on exit. */
   flush(views: KernelViews): void;
   promotedCount(): number;
+  /** Knock a promoted agent: adds (vx, vz) m/s (total clamped to 12 m/s) and stops its steering for staggerS seconds. False if uid is not promoted. */
+  knock(uid: number, vx: number, vz: number, staggerS: number): boolean;
 } {
   const near = new Map<number, Near>();
   const live: Near[] = [];
@@ -389,6 +397,7 @@ export function createNearTier(): {
         x: views.agX[c.i] * TILE_M, z: views.agY[c.i] * TILE_M,
         vx: views.agVx[c.i] * TILE_M, vz: views.agVy[c.i] * TILE_M,
         yaw: 0, seed: (Math.imul(uid ^ 0x5bd1e995, 0x9e3779b1) >>> 0) || 1, heading: 0, timer: 0, pause: 0,
+        kx: 0, kz: 0,
       };
       nr.heading = rnd(nr) * TAU;
       nr.timer = rnd(nr) * 3;
@@ -450,11 +459,22 @@ export function createNearTier(): {
       const ox = nr.x, oz = nr.z;
       nr.x += nr.vx * STEP;
       nr.z += nr.vz * STEP;
+      if (nr.kx !== 0 || nr.kz !== 0) {
+        // Knock: slide on the shove, stop at obstacles, then decay.
+        const nx = nr.x + nr.kx * STEP, nz = nr.z + nr.kz * STEP;
+        if (env && blocked(nx, nz, env)) { nr.kx = 0; nr.kz = 0; } else {
+          nr.x = nx; nr.z = nz;
+          const f = Math.exp(-KNOCK_DECAY * STEP);
+          nr.kx *= f; nr.kz *= f;
+          if (Math.hypot(nr.kx, nr.kz) < KNOCK_STOP) { nr.kx = 0; nr.kz = 0; }
+        }
+      }
       const rp = views.repel;
       if (rp && views.agKind[nr.slot] === KIND_ZOMBIE && repelAt(rp, nr.x, nr.z) > repelAt(rp, ox, oz)) {
         nr.x = ox; nr.z = oz; nr.vx = 0; nr.vz = 0; // never deeper into the field than it started
       }
-      if (Math.hypot(nr.vx, nr.vz) > 0.15) nr.yaw = Math.atan2(nr.vx, nr.vz);
+      // While knocked the agent keeps facing the attacker, not its slide direction.
+      if (Math.hypot(nr.vx, nr.vz) > 0.15 && Math.hypot(nr.kx, nr.kz) <= KNOCK_FACE) nr.yaw = Math.atan2(nr.vx, nr.vz);
     }
 
     // Separation: uniform 2 m grid, each pair once.
@@ -551,5 +571,15 @@ export function createNearTier(): {
       scanned = false;
     },
     promotedCount: () => near.size,
+    knock(uid, vx, vz, staggerS) {
+      const nr = near.get(uid);
+      if (!nr) return false;
+      nr.kx += vx;
+      nr.kz += vz;
+      const sp = Math.hypot(nr.kx, nr.kz);
+      if (sp > KNOCK_MAX) { const k = KNOCK_MAX / sp; nr.kx *= k; nr.kz *= k; }
+      nr.pause = Math.max(nr.pause, staggerS);
+      return true;
+    },
   };
 }

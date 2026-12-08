@@ -1,4 +1,6 @@
-// GnomeZ 3 survival items (sourgrass, Sourdraught, Black Dew, scrap) and six achievement gear pieces.
+// GnomeZ 3 survival items (sourgrass, Sourdraught, Black Dew, scrap), achievement gear pieces, and weapon
+// attachments (nail studs, grip tape, iron weight, sourgrass charm, whetted edge: small pieces fixed onto a held
+// weapon at its socket point, extending along +y; the charm hangs along -y) with two achievement rewards.
 import type { PrefabDef } from '../types';
 
 const SOUR = 0x8a9a6a;      // sourgrass grey-green
@@ -507,6 +509,139 @@ export const GNOMEZ3_ITEMS: PrefabDef[] = [
       { s: 'cyl', d: [0.011, 0.011, 0.14], at: [0, 0.14, 0], c: 'brass', seg: 8 },
       { s: 'cyl', d: [0.02, 0.02, 0.1], at: [0, 0.27, 0], c: 'steel', seg: 8 },
       { s: 'ring', d: [0.02, 0.006], at: [0, 0.33, 0], rot: [90, 0, 0], c: 'brass', seg: 8 },
+    ],
+  },
+
+  // ---- Weapon attachments (fixed onto a held weapon at its socket; each stays within about 0.08) ----
+  {
+    id: 'gz3-nail-studs', name: 'Nail Studs', category: 'tool', uses: ['craft', 'collect'],
+    tags: ['nail', 'nails', 'studs', 'collar', 'attachment', 'spikes', 'bent', 'metal', 'weapon'], emoji: [],
+    about: 'A short iron collar with six bent nails poking out round it, fixed onto a held weapon. Plain colours.',
+    examine: [
+      'A short iron collar ringed with six bent nails, each one bent a different way by a different fence.',
+      'Saying: a nail that has been hammered once is a nail, and a nail that has been hammered twice is a stud.',
+      'Tip: fix the collar at the grip end, where the hand will not feel the points. The points will feel the Hatless.',
+      'Joke: the nails were meant for a gate. The gate was meant for keeping things in, and so the nails have nothing left to do.',
+      'Two of the nails are bent straight again, and one has been bent back, which is the kind of decision a gnome remembers.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.02, 0.02, 0.03], at: [0, 0.015, 0], c: 'iron-dark', seg: 8 },
+      { s: 'cyl', d: [0.003, 0.003, 0.03], at: [0.024, 0.03, 0], rot: [0, 0, -30], c: 'steel', seg: 4 },
+      { s: 'cyl', d: [0.003, 0.003, 0.03], at: [0.012, 0.03, 0.021], rot: [26, 0, -15], c: 'steel', seg: 4 },
+      { s: 'cyl', d: [0.003, 0.003, 0.03], at: [-0.012, 0.03, 0.021], rot: [26, 0, 15], c: 'steel', seg: 4 },
+      { s: 'cyl', d: [0.003, 0.003, 0.03], at: [-0.024, 0.03, 0], rot: [0, 0, 30], c: 'steel', seg: 4 },
+      { s: 'cyl', d: [0.003, 0.003, 0.03], at: [-0.012, 0.03, -0.021], rot: [-26, 0, 15], c: 'steel', seg: 4 },
+      { s: 'cyl', d: [0.003, 0.003, 0.03], at: [0.012, 0.03, -0.021], rot: [-26, 0, -15], c: 'steel', seg: 4 },
+    ],
+  },
+  {
+    id: 'gz3-grip-tape', name: 'Grip Tape', category: 'tool', uses: ['craft', 'collect'],
+    tags: ['grip', 'tape', 'cloth', 'wrap', 'wrapping', 'handle', 'attachment', 'weapon', 'strap'], emoji: [],
+    about: 'Four stacked dark cloth wraps with one loose end, bound round a held weapon. Plain colours.',
+    examine: [
+      'Four stacked wraps of dark cloth tape, bound tight round the handle, with one loose end left flapping like a tail.',
+      'Saying: a good grip is a patient wrap, and a patient wrap is one that does not come undone in the middle of a fight.',
+      'Tip: wrap from the bottom up, so the sweat runs off the way it should. Tape wound the other way holds the wet.',
+      'Joke: the tape is black, which makes it the only part of the weapon that matches the Hatless.',
+      'The loose end has been chewed by something with teeth, and then tucked back in by somebody with patience.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.02, 0.02, 0.012], at: [0, 0.008, 0], c: 'leather-dark', seg: 8 },
+      { s: 'cyl', d: [0.02, 0.02, 0.012], at: [0, 0.022, 0], c: 'leather-dark', seg: 8 },
+      { s: 'cyl', d: [0.02, 0.02, 0.012], at: [0, 0.036, 0], c: 'leather-dark', seg: 8 },
+      { s: 'cyl', d: [0.02, 0.02, 0.012], at: [0, 0.05, 0], c: 'leather-dark', seg: 8 },
+      { s: 'box', d: [0.004, 0.035, 0.014], at: [0.018, 0.03, 0], rot: [0, 0, -8], c: 'leather-dark' },
+    ],
+  },
+  {
+    id: 'gz3-iron-weight', name: 'Iron Weight', category: 'tool', uses: ['craft', 'collect'],
+    tags: ['iron', 'weight', 'collar', 'bolt', 'heavy', 'counterweight', 'attachment', 'weapon', 'ring'], emoji: [],
+    about: 'A chunky dark iron collar with a cap and a bolt head, fixed onto a held weapon. Plain colours.',
+    examine: [
+      'A chunky dark iron collar with a flat cap on top and a square bolt head on the side, too heavy to be a decoration.',
+      'Saying: a heavy end on a short stick hits harder than a light end on a long one, and it is cheaper to carry.',
+      'Tip: a weight at the end swings true. Hold it close to the hand and it will feel like a friend.',
+      'Joke: the bolt head is there to stop the weight coming off, which it has done on every single occasion so far.',
+      'Someone has scratched a row of tiny tallies round the rim, and the last of them is deeper than the rest.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.028, 0.028, 0.035], at: [0, 0.0175, 0], c: 'iron-dark', seg: 10 },
+      { s: 'cyl', d: [0.02, 0.02, 0.01], at: [0, 0.04, 0], c: 'iron', seg: 8 },
+      { s: 'box', d: [0.012, 0.012, 0.012], at: [0.028, 0.0175, 0], c: 'iron' },
+    ],
+  },
+  {
+    id: 'gz3-sour-charm', name: 'Sourgrass Charm', category: 'tool', uses: ['craft', 'collect'],
+    tags: ['sourgrass', 'charm', 'knot', 'blades', 'string', 'citronella', 'grass', 'attachment', 'weapon'], emoji: [],
+    about: 'A small knot of sourgrass blades hanging from a string loop under the socket, fixed onto a held weapon. Plain colours.',
+    examine: [
+      'A small knot of grey-green sourgrass blades hanging from a loop of string, tied off with a neat half-hitch.',
+      'Saying: a charm of sourgrass keeps the nose busy, and a nose that is busy is less likely to smell fear.',
+      'Tip: replace the blades when they go brown. The string can stay, since it was never the part that did the work.',
+      'Joke: the charm is a small garden hung from a large weapon, which is the sort of arrangement the Yard approves of.',
+      'One blade is tied in with red thread, and nobody will say whose thread it was, only that it was a good day.',
+    ],
+    parts: [
+      { s: 'ring', d: [0.01, 0.002], at: [0, -0.01, 0], c: 'straw', seg: 6 },
+      { s: 'cone', d: [0.007, 0.022], at: [0, -0.016, 0], rot: [180, 0, 0], c: SOUR, seg: 5 },
+      { s: 'cone', d: [0.006, 0.02], at: [0.008, -0.014, 0.004], rot: [180, 0, 20], c: SOUR_DARK, seg: 5 },
+      { s: 'cone', d: [0.006, 0.02], at: [-0.008, -0.014, -0.003], rot: [180, 0, -20], c: SOUR, seg: 5 },
+    ],
+  },
+  {
+    id: 'gz3-whetstone-edge', name: 'Whetted Edge', category: 'tool', uses: ['craft', 'collect'],
+    tags: ['whetstone', 'whetted', 'edge', 'steel', 'sliver', 'blade', 'bevel', 'sharp', 'attachment', 'weapon'], emoji: [],
+    about: 'A thin bright steel plate with a pale ground bevel, fixed onto a held weapon. Plain colours.',
+    examine: [
+      'A thin bright plate of steel, rubbed down on a stone until one edge shines and the other edge has given up trying.',
+      'Saying: an edge is only as good as the stone that made it, and the stone is only as good as the gnome who kept it wet.',
+      'Tip: whet away from yourself, in short strokes, and the edge will hold a long time. Long strokes make the Hatless jealous.',
+      'Joke: the plate has been sharpened so often it is now mostly sharpening, which is a fine thing to be for a plate.',
+      'The pale line along the bevel is where the stone has worn the steel down, one patient stroke at a time.',
+    ],
+    parts: [
+      { s: 'box', d: [0.012, 0.07, 0.004], at: [0, 0.035, 0], c: 'steel' },
+      { s: 'box', d: [0.002, 0.06, 0.006], at: [0.005, 0.035, 0], c: 'silver' },
+      { s: 'box', d: [0.012, 0.004, 0.006], at: [0, 0.002, 0], c: 'silver' },
+    ],
+  },
+
+  // ---- Achievement rewards (gear) ----
+  {
+    id: 'gz3-lucky-nail', name: 'Lucky Nail', category: 'trinket', uses: ['wear-neck'],
+    tags: ['lucky', 'nail', 'bent', 'cord', 'neck', 'trophy', 'reward', 'fence', 'charm'], emoji: [],
+    about: 'A bent nail on a cord worn at the throat. Plain colours.',
+    examine: [
+      'A bent nail the length of a finger, hung on a cord by its crooked end, with the bend worn bright by a thumb.',
+      'Saying: a nail that bent and did not break has been through a fence and come out the other side, which is luck of a sort.',
+      'Tip: hold it when the Hatless are near. It will not stop them, but it will steady the hand that is holding it.',
+      'Joke: it is the only nail on the Fence that has never been asked to hold anything up, and it is proud of it.',
+      'One end is sharpened to a point that has never once been used, and every gnome who has held it has checked.',
+    ],
+    parts: [
+      { s: 'ring', d: [0.21, 0.01], at: [0, 0.01, -0.05], rot: [90, 0, 0], c: 'leather', seg: 12 },
+      { s: 'cyl', d: [0.004, 0.004, 0.06], at: [0, 0.04, 0.2], c: 'steel', seg: 6 },
+      { s: 'cyl', d: [0.004, 0.004, 0.03], at: [0, 0.012, 0.215], rot: [90, 0, 0], c: 'steel', seg: 6 },
+      { s: 'ball', d: [0.008], at: [0, 0.072, 0.2], c: 'steel', seg: 6 },
+    ],
+  },
+  {
+    id: 'gz3-tool-roll', name: 'Tool Roll', category: 'armor', uses: ['wear-back'],
+    tags: ['tool', 'roll', 'canvas', 'wrap', 'handles', 'tools', 'back', 'reward', 'pack'], emoji: [],
+    about: 'A rolled canvas tool wrap, strapped across the back with handles poking out of the top. Plain colours.',
+    examine: [
+      'A rolled canvas wrap of tools, cinched with a leather tie, with wooden handles poking out of the top like the ears of a sleeping dog.',
+      'Saying: a gnome with a roll of tools can mend anything but the thing he is angry at, and that is what the spare hammer is for.',
+      'Tip: lay the tools out by size before you roll, the small ones on the outside. Nobody wants a spanner when they need a nail.',
+      'Joke: the roll has more pockets than tools, and every pocket has a different tool that was definitely there last week.',
+      'One handle is worn pale where a hand has gripped it for a long time, and the other is new, and that is the whole family history.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.06, 0.06, 0.2], at: [0, 0.06, 0], rot: [0, 0, 90], c: 'burlap', seg: 10 },
+      { s: 'box', d: [0.012, 0.13, 0.13], at: [0.06, 0.06, 0], c: 'leather' },
+      { s: 'cyl', d: [0.006, 0.006, 0.12], at: [-0.03, 0.12, 0], c: 'wood', seg: 6 },
+      { s: 'cyl', d: [0.006, 0.006, 0.1], at: [0.02, 0.11, 0.01], c: 'wood', seg: 6 },
+      { s: 'box', d: [0.03, 0.02, 0.01], at: [-0.03, 0.19, 0], c: 'steel' },
     ],
   },
 ];

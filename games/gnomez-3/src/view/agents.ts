@@ -7,6 +7,8 @@ import type { AgentSnap } from '../game/types';
 import { FOLK_GOBLIN } from '../game/types';
 import { KIND_ANIMAL, KIND_HUMAN, KIND_ZOMBIE } from '../world/stream/types';
 import { disposeAgentGnome, goblinLook, hatlessLook, makeAgentGnome, npcLook, GNOME_HEIGHT } from './agentLooks';
+import { createAnimPlayer } from './animPlayer';
+import type { ReactionId } from '../combat/types';
 
 export const FULL_RADIUS_M = 60;
 const TIER_HYSTERESIS_M = 10;
@@ -19,6 +21,11 @@ const SNAP_DIST_M = 8;
 const MOVE_EPS = 0.05; // m/s; below this an agent counts as standing
 const GOBLIN_HEIGHT_MUL = 0.9;
 const KIND_DEAD = 0;
+const FLASH_S = 0.12; // white hit flash on full models
+const TILT_RAD = 0.5; // cheap far-tier flinch: tilt and return
+const TILT_S = 0.25;
+const KNOCKDOWN_TILT_RAD = 1.2;
+const KNOCKDOWN_S = 0.6;
 
 /** Animal species (AgentSnap.sub): 0 deer, 1 wolf, 2 boar. Lengths in metres, nose to tail. */
 const SPECIES_LENGTH = [1.4, 0.9, 0.8] as const;
@@ -32,6 +39,8 @@ interface Body {
   object: THREE.Object3D;
   animate(p: Pose, dt: number): void;
   dispose(): void;
+  /** Plays a hit reaction (flinch, stagger, knockdown, Hatless lunge or swipe). (dirX, dirZ) is the push direction. */
+  react?(r: ReactionId, dirX: number, dirZ: number): void;
 }
 interface Pose { speed: number; yaw: number; vx: number; vz: number }
 
@@ -116,23 +125,63 @@ function animalPrototype(sub: number): THREE.Object3D {
   return proto;
 }
 
+/**
+ * Cheap far-tier reaction: the holder (the scene object) tilts about a world-horizontal axis perpendicular to the push,
+ * out and back over the reaction's time. Kept on the holder so yaw on the inner groups does not fight it.
+ */
+interface Tilt { start(r: ReactionId, dirX: number, dirZ: number): void; step(obj: THREE.Object3D, dt: number): void }
+function makeTilt(): Tilt {
+  const axis = new THREE.Vector3(1, 0, 0);
+  let t = -1; // seconds into the tilt; -1 = idle
+  let dur = TILT_S;
+  let max = TILT_RAD;
+  return {
+    start(r, dirX, dirZ) {
+      const big = r === 'react-knockdown';
+      max = big ? KNOCKDOWN_TILT_RAD : TILT_RAD;
+      dur = big ? KNOCKDOWN_S : TILT_S;
+      const len = Math.hypot(dirX, dirZ);
+      // Axis = up x dir: a positive turn about it moves the top toward dir (the body falls the way it was pushed).
+      if (len > 1e-6) axis.set(dirZ / len, 0, -dirX / len);
+      else axis.set(1, 0, 0);
+      t = 0;
+    },
+    step(obj, dt) {
+      if (t < 0) return;
+      t += dt;
+      const u = Math.min(1, t / dur);
+      if (u >= 1) {
+        t = -1;
+        obj.quaternion.identity();
+        return;
+      }
+      obj.quaternion.setFromAxisAngle(axis, max * Math.sin(Math.PI * u));
+    },
+  };
+}
+
 function animalBody(sub: number): Body {
   const holder = new THREE.Group();
+  const yawed = new THREE.Group();
   const inner = new THREE.Group();
   inner.add(animalPrototype(sub).clone(true));
-  holder.add(inner);
+  yawed.add(inner);
+  holder.add(yawed);
   let phase = 0;
+  const tilt = makeTilt();
   return {
     object: holder,
     animate(p, dt) {
-      holder.rotation.y = p.yaw;
+      yawed.rotation.y = p.yaw;
       if (p.speed > MOVE_EPS) {
         phase += dt * p.speed * 4;
         inner.position.y = 0.04 * Math.abs(Math.sin(phase));
       } else {
         inner.position.y = 0;
       }
+      tilt.step(holder, dt);
     },
+    react(r, dirX, dirZ) { tilt.start(r, dirX, dirZ); },
     dispose() { /* shared geometry and materials; the prototype is freed in dispose() */ },
   };
 }
@@ -143,8 +192,35 @@ function variantKey(r: Rec): string {
   return `${r.kind}|${r.folk}|${Math.round(r.stage * 10)}`;
 }
 
-/** Pose for a model: the model faces +z at yaw 0, so its facing is the yaw and its velocity is in world space. */
+/** Materials of every mesh under root that carry an emissive colour, with their resting emissive (read once). */
+function emissiveMats(root: THREE.Object3D): Array<{ mat: THREE.Material & { emissive: THREE.Color }; base: THREE.Color }> {
+  const out: Array<{ mat: THREE.Material & { emissive: THREE.Color }; base: THREE.Color }> = [];
+  const seen = new Set<THREE.Material>();
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (seen.has(m)) continue;
+      seen.add(m);
+      const e = (m as { emissive?: unknown }).emissive;
+      if (e instanceof THREE.Color) out.push({ mat: m as THREE.Material & { emissive: THREE.Color }, base: e.clone() });
+    }
+  });
+  return out;
+}
+
+/**
+ * Pose for a model: the model faces +z at yaw 0, so its facing is the yaw and its velocity is in world space.
+ * Gnome materials are made per model (makeAgentGnome, disposed by disposeAgentGnome), so the hit flash writes them in place.
+ */
 function fullBody(model: GnomeModel): Body {
+  const player = createAnimPlayer(model);
+  const flashMats = emissiveMats(model.object);
+  let flashLeft = 0; // seconds of white flash left
+  let flashing = false;
+  const restore = (): void => {
+    for (const f of flashMats) f.mat.emissive.copy(f.base);
+    flashing = false;
+  };
   return {
     object: model.object,
     animate(p, dt) {
@@ -152,6 +228,21 @@ function fullBody(model: GnomeModel): Body {
       _vel.set(p.vx, 0, p.vz);
       _pose.facing = p.yaw;
       model.update(_pose, dt);
+      player.update(dt);
+      if (flashLeft > 0) {
+        flashLeft -= dt;
+        if (flashLeft > 0) {
+          const k = flashLeft / FLASH_S;
+          for (const f of flashMats) f.mat.emissive.setRGB(k, k, k);
+          flashing = true;
+        } else if (flashing) {
+          restore();
+        }
+      }
+    },
+    react(r) {
+      player.play(r, { speed: 1 });
+      if (r === 'react-flinch' || r === 'react-stagger' || r === 'react-knockdown') flashLeft = FLASH_S;
     },
     dispose() { disposeAgentGnome(model); },
   };
@@ -169,12 +260,17 @@ function lodBody(look: GnomeLook, hatless: boolean, scale: number): Body | null 
     return null;
   }
   lod.object.scale.setScalar(scale);
+  const holder = new THREE.Group();
+  holder.add(lod.object);
+  const tilt = makeTilt();
   return {
-    object: lod.object,
+    object: holder,
     animate(p, dt) {
       lod.object.rotation.y = p.yaw;
       lod.update(p.speed, dt);
+      tilt.step(holder, dt);
     },
+    react(r, dirX, dirZ) { tilt.start(r, dirX, dirZ); },
     dispose() { lod.dispose(); },
   };
 }
@@ -214,6 +310,7 @@ function isDead(s: AgentSnap): boolean {
 
 export function createAgentsView(scene: THREE.Scene, heightAt: (x: number, z: number) => number): {
   update(snaps: AgentSnap[], dt: number, camera: THREE.Camera): void;
+  react(uid: number, r: ReactionId, dirX: number, dirZ: number): void;
   dispose(): void;
 } {
   const recs = new Map<number, Rec>();
@@ -343,6 +440,15 @@ export function createAgentsView(scene: THREE.Scene, heightAt: (x: number, z: nu
         r.body.animate({ speed: r.speed, yaw: r.yaw, vx: r.vx, vz: r.vz }, dt);
       }
 
+    },
+
+    react(uid, r, dirX, dirZ) {
+      const rec = recs.get(uid);
+      if (!rec) return;
+      // A hit turns the agent to face its attacker (the push comes from the source, so the source is -dir).
+      if (r.startsWith('react-') && (dirX !== 0 || dirZ !== 0)) rec.yaw = Math.atan2(-dirX, -dirZ);
+      // No body yet: the reaction is dropped (not queued); the agent appears without it.
+      rec.body?.react?.(r, dirX, dirZ);
     },
 
     dispose() {

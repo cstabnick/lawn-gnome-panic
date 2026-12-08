@@ -31,6 +31,19 @@ export const FEEL = {
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
+const KNOCK_MAX = 10;
+const KNOCK_DECAY = 8;
+const KNOCK_STOP = 0.05;
+
+/** Shoves the on-foot player by (vx, vz) m/s; the total knock speed is clamped to 10 m/s and decays in stepMove. */
+export function knockPlayer(p: PlayerState, vx: number, vz: number): void {
+  let kx = (p.knockX ?? 0) + vx, kz = (p.knockZ ?? 0) + vz;
+  const sp = Math.hypot(kx, kz);
+  if (sp > KNOCK_MAX) { const k = KNOCK_MAX / sp; kx *= k; kz *= k; }
+  p.knockX = kx;
+  p.knockZ = kz;
+}
+
 /**
  * Advances `p` by `dt` seconds. `camYaw` is the camera heading (forward = (sin camYaw, 0, cos camYaw)); the stick
  * (moveX right, moveY forward) is camera-relative. Defaults to `p.yaw` (stick relative to the gnome).
@@ -147,5 +160,13 @@ export function stepMove(
   p.vel.y = 0;
   p.pos.x += p.vel.x * dt;
   p.pos.z += p.vel.z * dt;
+  if (p.knockX !== undefined && p.knockZ !== undefined && (p.knockX !== 0 || p.knockZ !== 0)) {
+    p.pos.x += p.knockX * dt;
+    p.pos.z += p.knockZ * dt;
+    const f = Math.exp(-KNOCK_DECAY * dt);
+    p.knockX *= f;
+    p.knockZ *= f;
+    if (Math.hypot(p.knockX, p.knockZ) < KNOCK_STOP) { p.knockX = 0; p.knockZ = 0; }
+  }
   p.pos.y = ground.heightAt(p.pos.x, p.pos.z) + vaultOffset;
 }

@@ -117,4 +117,59 @@ describe('createAgentsView', () => {
     view.dispose();
     expect(scene.children.length).toBe(0);
   });
+
+  it('react on a full-tier agent plays its clip: the pose changes after an update', () => {
+    const scene = new THREE.Scene();
+    const view = createAgentsView(scene, flat);
+    const cam = camAt();
+    const still = [snap({ uid: 11, kind: 1, x: 2, y: 0 })];
+    view.update(still, 0.016, cam);
+    expect(tierOf(scene, 11)).toBe('full');
+    const obj = scene.children.find((c) => c.userData.agentUid === 11)!;
+    const poses = (): string => {
+      const out: number[] = [];
+      obj.traverse((o) => { out.push(o.rotation.x, o.rotation.z); });
+      return out.join(',');
+    };
+    view.update(still, 0.016, cam);
+    const before = poses();
+    expect(() => view.react(11, 'react-flinch', 1, 0)).not.toThrow();
+    view.update(still, 0.05, cam);
+    expect(poses()).not.toBe(before);
+    view.dispose();
+  });
+
+  it('react on an unknown uid is a no-op', () => {
+    const scene = new THREE.Scene();
+    const view = createAgentsView(scene, flat);
+    const cam = camAt();
+    view.update([snap({ uid: 12, x: 2, y: 0 })], 0.016, cam);
+    expect(() => view.react(999, 'react-knockdown', 1, 0)).not.toThrow();
+    expect(scene.children.length).toBe(1);
+    view.update([snap({ uid: 12, x: 2, y: 0 })], 0.016, cam);
+    expect(scene.children.length).toBe(1);
+    view.dispose();
+  });
+
+  it('LOD and animal bodies tilt on a hit and return to upright', () => {
+    const scene = new THREE.Scene();
+    const view = createAgentsView(scene, flat);
+    const cam = camAt();
+    const far = [snap({ uid: 20, kind: 1, x: 70, y: 0 }), snap({ uid: 21, kind: 3, sub: 1, x: 5, y: 0 })];
+    view.update(far, 0.016, cam);
+    expect(tierOf(scene, 20)).toBe('lod');
+    expect(tierOf(scene, 21)).toBe('animal');
+    const angleOf = (uid: number): number => {
+      const o = scene.children.find((c) => c.userData.agentUid === uid)!;
+      return o.quaternion.angleTo(new THREE.Quaternion());
+    };
+    for (const uid of [20, 21]) {
+      view.react(uid, 'react-flinch', 1, 0);
+      view.update(far, 0.1, cam);
+      expect(angleOf(uid)).toBeGreaterThan(0.05);
+      view.update(far, 0.3, cam);
+      expect(angleOf(uid)).toBeCloseTo(0, 5);
+    }
+    view.dispose();
+  });
 });

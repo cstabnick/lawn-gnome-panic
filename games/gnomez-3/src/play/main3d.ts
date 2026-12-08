@@ -5,10 +5,19 @@ import * as THREE from 'three';
 import { createGnomeModel, createLocomotion, getMyGnome, GNORMAN_LOOK, loadMyGnome } from '@lawn/gnome';
 import { MOVE, WORLD3D } from '../config';
 import { createInput } from '../game/input';
-import { stepMove } from '../game/move';
+import { knockPlayer, stepMove } from '../game/move';
 import { createTileBlocked, resolve } from '../game/collide';
 import { bindPlayer, playerSlot, readNeeds, unbindPlayer, writePlayer, type Needs } from '../game/playerAgent';
-import { applyBite, createFighter } from '../game/combat';
+import { applyBite, createMoveFighter, strike, type StrikeHit } from '../game/combat';
+import { equippedWeapon, newArsenal, type Arsenal } from '../game/arsenal';
+import { createArsenalPanel } from '../ui/arsenalPanel';
+import { createAnimPlayer } from '../view/animPlayer';
+import { mountWeapon } from '../view/heldWeapon';
+import { createCombatFx } from '../view/combatFx';
+import { CLIPS } from '../combat/anims';
+import type { AttachmentId, ReactionId, ResolvedMove, WeaponId } from '../combat/types';
+import { ATTACHMENT_IDS, WEAPON_IDS } from '../combat/types';
+import { KIND_ZOMBIE } from '../world/stream/types';
 import { createDeathWatch, riseAsHatless, type DeathInfo } from '../game/death';
 import { epitaph, lives, recordLife, type LifeRecord } from '../game/chronicle';
 import { createGz3Achievements } from '../game/achievements';
@@ -70,7 +79,6 @@ import { createTalk } from '../ui/talk';
 import { createFactionBoard } from '../ui/factionBoard';
 import type { Wallet } from '../game/society';
 import { createSnapper, snapAgents } from './snaps';
-import { WEAPONS } from '../game/combat';
 import { joinRoom, createGuestLink } from '../net/client';
 import { createNetHost } from '../net/host';
 import { createSeatRuntime } from '../net/seats';
@@ -137,6 +145,9 @@ declare global {
       warp: () => Warp;
       watching: () => boolean;
       chronicle: () => void;
+      /** Weapon-system test hooks. */
+      combat: () => { weapon: WeaponId; attachments: AttachmentId[]; playing: string | null; arsenal: Arsenal };
+      equip: (id: WeaponId, attachments?: AttachmentId[]) => void;
     };
   }
 }
@@ -362,6 +373,12 @@ export async function startPlay(): Promise<void> {
   const loco = createLocomotion(model, { strideM: 0.7, heightAt });
   scene.add(model.object);
   model.object.visible = false;
+  let arsenal: Arsenal = newArsenal();
+  let weapon = equippedWeapon(arsenal);
+  const animP = createAnimPlayer(model);
+  let held = mountWeapon(model, weapon);
+  const fx = createCombatFx(scene);
+  const tipVec = new THREE.Vector3();
   input.setMode('menu');
   const gPose = { position: new THREE.Vector3(), velocity: new THREE.Vector3(), facing: 0, grounded: true, jumpsUsed: 0 };
 
@@ -392,7 +409,8 @@ export async function startPlay(): Promise<void> {
   let state: 'choosing' | 'alive' | 'dead' = 'choosing';
   let inv: Inventory = createInventory();
   let searcher = createSearcher();
-  const fighter = createFighter();
+  const moveFighter = createMoveFighter();
+  let curMove: ResolvedMove | null = null;
   const death = createDeathWatch();
   const ach = createGz3Achievements(ui);
   const prompts = createPrompts(ui);
@@ -454,7 +472,7 @@ export async function startPlay(): Promise<void> {
   let useNow = false;
   const scripts = createSiteScripts({
     playerTile: () => playerWorldTile(),
-    playerActive: () => !guest && state === 'alive' && !driving && !crudeMap.isOpen() && !noteReader.isOpen() && !panel.isOpen() && !talkPanel.isOpen(),
+    playerActive: () => !guest && state === 'alive' && !driving && !crudeMap.isOpen() && !noteReader.isOpen() && !panel.isOpen() && !talkPanel.isOpen() && !arsenalPanel.isOpen(),
     usePressed: () => useNow,
     owner: (site) => siteOwners(sim.stream.views)[site] ?? -1,
     playerFaction: () => lastFaction,
@@ -559,6 +577,42 @@ export async function startPlay(): Promise<void> {
     void link.act({ k: 'drink' }).then((r) => { if (r.ok) audio.event('drink'); panel.setMessage(r.message); prompts.say(r.message); });
   };
 
+  // ---- Arsenal (weapon system): equip, craft, fit; the held weapon follows ----
+  const remount = (): void => {
+    held.dispose();
+    weapon = equippedWeapon(arsenal);
+    held = mountWeapon(model, weapon);
+    moveFighter.cancel();
+    ach.kitted((arsenal.fitted[arsenal.equipped] ?? []).length, weapon.def.sockets.length);
+    arsenalPanel.refresh();
+  };
+  const bagHas = (): { mats: number; gear: number } => {
+    if (guest) { const i = link?.you()?.inv; return { mats: i?.mats ?? 0, gear: i?.gear ?? 0 }; }
+    const ctx = invCtx();
+    return { mats: count(inv, 'mats', ctx), gear: count(inv, 'gear', ctx) };
+  };
+  const arsenalPanel = createArsenalPanel(ui, {
+    get: () => arsenal,
+    onChange: remount,
+    have: bagHas,
+    pay: (c) => {
+      const mats = c.mats ?? 0, gear = c.gear ?? 0;
+      const h = bagHas();
+      if (h.mats < mats || h.gear < gear) return false;
+      if (guest) {
+        if (!link) return false;
+        void link.act({ k: 'spend', mats, gear }).then((r) => { if (!r.ok) prompts.say(r.message); });
+        return true;
+      }
+      const ctx = invCtx();
+      if (mats > 0) removeItem(inv, 'mats', mats, ctx);
+      if (gear > 0) removeItem(inv, 'gear', gear, ctx);
+      syncCarried();
+      return true;
+    },
+    onOpenChange: (o) => input.setMode(o ? 'menu' : state === 'alive' && !driving ? 'foot' : 'menu'),
+  });
+
   // ---- Society (E10): talk, recruit, faction board, politics, site effects ----
   const wallet = (): Wallet => ({
     count: (i) => count(inv, i, invCtx()),
@@ -599,6 +653,7 @@ export async function startPlay(): Promise<void> {
     if (boardPanel.isOpen()) boardPanel.close();
     if (crudeMap.isOpen()) crudeMap.hide();
     if (noteReader.isOpen()) noteReader.hide();
+    if (arsenalPanel.isOpen()) arsenalPanel.close();
   };
 
   const startLife = (kind: SpawnKind, difficulty: Difficulty = 'normal', takeOverUid?: number): boolean => {
@@ -639,6 +694,7 @@ export async function startPlay(): Promise<void> {
     Object.assign(player, newPlayer(uid, views.agX[slot] * 2, views.agY[slot] * 2, 0));
     player.pos.y = heightAt(player.pos.x, player.pos.z);
     bindPlayer(views, uid);
+    arsenal = newArsenal(); remount();
     inv = createInventory();
     searcher = createSearcher();
     searching = false;
@@ -675,6 +731,7 @@ export async function startPlay(): Promise<void> {
     anchorDone = () => {
       Object.assign(player, newPlayer(sp.uid, sp.wx - 2 * origin.x, sp.wz - 2 * origin.y, 0));
       player.pos.y = heightAt(player.pos.x, player.pos.z);
+      arsenal = newArsenal(); remount();
       inv = createInventory();
       searcher = createSearcher();
       searching = false;
@@ -746,6 +803,7 @@ export async function startPlay(): Promise<void> {
     // The kernel does not turn a hp 0 gnome into a corpse by itself (it healed ours back to life): do it here.
     if (slot >= 0 && views.agKind[slot] === 1) { views.agHp[slot] = 0; views.agKind[slot] = 0; }
     unbindPlayer(views, uid);
+    animP.stop(); moveFighter.cancel(); fx.endTrail();
     audio.event('death');
     state = 'dead';
     player.uid = -1;
@@ -779,6 +837,7 @@ export async function startPlay(): Promise<void> {
     chaseCam = createChaseCamera(camera); // re-initialises behind the vehicle
     model.object.visible = !VEHICLE_SPECS[v.kind].closed;
     searching = false;
+    animP.stop(); moveFighter.cancel(); fx.endTrail(); arsenalPanel.close();
   };
   /** Get out (or, forced, drop out wherever it is: death). Refuses above 6 m/s or with no clear spot. */
   const exitVehicle = (force = false): boolean => {
@@ -856,6 +915,41 @@ export async function startPlay(): Promise<void> {
   const nearestSpot = (radius = 1.5): SearchSpot | null =>
     findSearchSpot(lots, player.pos.x / 2, player.pos.z / 2, radius); // streamer lots are window-local tiles, not world tiles
 
+  /** What a landed strike looks like: hit reactions, impact fx, sounds; `mine` adds the local prompts and counters. */
+  type HitView = { uid: number; hit: boolean; killed: boolean; kind: number; sub?: number; dirX: number; dirZ: number; staggerS: number; slot?: number };
+  const showHits = (hits: (HitView | StrikeHit)[], mv: ResolvedMove, mine: boolean): void => {
+    const views = sim.stream.views;
+    let landed = 0;
+    let killedKind = -1;
+    let alpha = false;
+    for (const h of hits) {
+      if (!h.hit) continue;
+      landed++;
+      if (h.killed && killedKind < 0) { killedKind = h.kind; alpha = h.sub === 2; }
+      const reaction: ReactionId = h.killed || h.staggerS >= 0.8 || mv.move.heavy ? 'react-knockdown' : h.staggerS >= 0.4 ? 'react-stagger' : 'react-flinch';
+      agents.react(h.uid, reaction, h.dirX, h.dirZ);
+      let x = NaN, z = NaN;
+      const slot = h.slot ?? -1;
+      if (slot >= 0 && views.agUid[slot] === h.uid) { x = views.agX[slot] * 2; z = views.agY[slot] * 2; }
+      else { const s = merged.find((m) => m.uid === h.uid); if (s) { x = s.x; z = s.y; } }
+      if (Number.isFinite(x)) fx.impact(x, heightAt(x, z) + 0.7, z, mv.move.fx, !!mv.move.heavy);
+    }
+    if (landed > 0) {
+      fightUntil = performance.now() + 6000;
+      audio.event(mv.finisher ? 'finisher' : mv.move.heavy ? 'hit-heavy' : 'hit');
+    }
+    if (!mine) return;
+    if (landed > 0 && mv.finisher) ach.finisher();
+    if (killedKind >= 0) {
+      prompts.say(killedKind === 2 ? 'Put down' : 'Down', 1200);
+      if (killedKind === 2 && cur) {
+        cur.putDown++;
+        if (alpha) ach.putDownAlpha(); // ZOM_ALPHA
+      }
+    } else if (landed > 0) prompts.say(mv.finisher ? mv.move.name : 'Hit', 700);
+    else prompts.say('Miss', 700);
+  };
+
   // Life actions of one frame: search, drink, fight, death.
   const lifeFrame = (inp: ReturnType<typeof input.frame>, dt: number, now: number, views: KernelViews, useConsumed = false): void => {
     if (state !== 'alive' || !cur) return;
@@ -921,32 +1015,37 @@ export async function startPlay(): Promise<void> {
       prompts.setHint(mv ? mountPrompt(mv, inv, ctx, coarse) : sh ? sh + (coarse ? ' (tap Use)' : ' (press E)') : null);
     }
 
-    if ((inp.attack || testHold.attack) && guest && link) {
-      const weapon = (link.you()?.inv.gear ?? 0) > 0 ? 'tool' : 'fist';
-      if (now / 1000 >= guestAttackAt) {
-        guestAttackAt = now / 1000 + WEAPONS[weapon].cooldownS;
-        void link.act({ k: 'attack', weapon: weapon === 'tool' ? 'trowel' : 'fist', attachments: [], move: '', step: 0, rare: false, finisher: false }).then((r) => {
-          const a = r.attack;
-          if (!a) { if (r.message) prompts.say(r.message, 700); return; }
-          audio.event(a.hit ? 'hit' : 'swing');
-          if (a.hit) fightUntil = performance.now() + 6000;
-          if (a.killed) { prompts.say(a.targetKind === 2 ? 'Put down' : 'Down', 1200); if (a.targetKind === 2 && cur) cur.putDown++; }
-          else prompts.say(a.hit ? 'Hit' : 'Miss', 700);
-        });
+    // Attacking: a press starts the weapon's next move; the blow lands at the clip's hit moment.
+    if ((inp.attack || testHold.attack) && !arsenalPanel.isOpen()) {
+      const st = moveFighter.start(weapon, now / 1000);
+      if (st) {
+        curMove = st.move;
+        animP.play(st.move.move.clip);
+        audio.event(st.move.move.heavy ? 'swing-heavy' : 'swing');
+        if (st.move.rare) { prompts.say(st.move.move.name + '!', 1000); ach.rareMove(); }
       }
-    } else if (inp.attack || testHold.attack) {
-      const weapon = count(inv, 'gear', ctx) > 0 ? 'tool' : 'fist';
-      const r = fighter.swing(views, sim.stream.activeAgents, player, weapon, now / 1000);
-      if (r) {
-        audio.event(r.hit ? 'hit' : 'swing');
-        if (r.hit) fightUntil = performance.now() + 6000;
-        if (r.killed) {
-          prompts.say(r.targetKind === 2 ? 'Put down' : 'Down', 1200);
-          if (r.targetKind === 2) {
-            cur.putDown++;
-            if (r.targetSub === 2) ach.putDownAlpha(); // ZOM_ALPHA
+    }
+    const due = moveFighter.due(now / 1000);
+    if (due) {
+      if (guest && link) {
+        const mv = due.move;
+        void link.act({
+          k: 'attack', weapon: weapon.def.id, attachments: weapon.attachments.map((x) => x.id),
+          move: mv.move.id, step: mv.step, rare: mv.rare, finisher: mv.finisher,
+        }).then((r) => {
+          if (!r.attack) { if (r.message) prompts.say(r.message, 700); return; }
+          showHits(r.attack.hits ?? [], mv, true);
+        });
+      } else {
+        const hits = strike(views, sim.stream.activeAgents, player, due.move);
+        for (const h of hits) {
+          if (h.knockMps <= 0) continue;
+          if (!near.knock(h.uid, h.dirX * h.knockMps, h.dirZ * h.knockMps, h.staggerS)) {
+            views.agX[h.slot] += h.dirX * h.knockMps * 0.15 / 2;
+            views.agY[h.slot] += h.dirZ * h.knockMps * 0.15 / 2;
           }
-        } else prompts.say(r.hit ? 'Hit' : 'Miss', 700);
+        }
+        showHits(hits, due.move, true);
       }
     }
 
@@ -955,10 +1054,33 @@ export async function startPlay(): Promise<void> {
     if (info) die(info);
   };
 
+  /** The local player was bitten: flinch, hurt flash, sound, a shove away from the zombie, and its lunge. */
+  const playerBitten = (zUid: number | undefined): void => {
+    animP.play('react-flinch');
+    fx.hurt(0.5);
+    audio.event('hurt-hit');
+    if (zUid === undefined) return;
+    let zx = NaN, zz = NaN;
+    if (guest) {
+      const s = merged.find((m) => m.uid === zUid);
+      if (s) { zx = s.x; zz = s.y; }
+    } else {
+      const v = sim.stream.views;
+      const n = Math.min(sim.stream.activeAgents, v.agUid.length);
+      for (let i = 0; i < n; i++) if (v.agUid[i] === zUid) { zx = v.agX[i] * 2; zz = v.agY[i] * 2; break; }
+    }
+    if (Number.isFinite(zx)) {
+      const dx = player.pos.x - zx, dz = player.pos.z - zz;
+      const len = Math.hypot(dx, dz);
+      if (len > 1e-3) knockPlayer(player, (dx / len) * 4, (dz / len) * 4);
+    }
+    agents.react(zUid, 'zombie-lunge', 0, 0);
+  };
+
   /** Guest: events the host sent since the last frame. */
   const guestEvent = (ev: EventWire): void => {
     if (ev.k === 'say') prompts.say(ev.text, ev.ms);
-    else if (ev.k === 'bite') { audio.event('bite'); fightUntil = performance.now() + 6000; prompts.bite(); prompts.say(ev.infected ? 'Bitten. The moss is in you.' : 'Ouch!', 1500); }
+    else if (ev.k === 'bite') { audio.event('bite'); playerBitten(ev.zombie); fightUntil = performance.now() + 6000; prompts.bite(); prompts.say(ev.infected ? 'Bitten. The moss is in you.' : 'Ouch!', 1500); }
     else if (ev.k === 'audio') audio.event(ev.name, ev.arg);
     else if (ev.k === 'light') { if (!seenLights.has(ev.id)) { seenLights.set(ev.id, ev.untilTick); lights.add({ id: ev.id, kind: ev.kind, wx: ev.wx, wz: ev.wz, untilTick: ev.untilTick }); } }
     else if (ev.k === 'window') { if (ev.kind === 'light') prompts.say('The air is hazy here: walk toward the others.', 5000); }
@@ -968,6 +1090,7 @@ export async function startPlay(): Promise<void> {
       recordLife(ev.rec);
       closePanels();
       exitVehicle(true);
+      animP.stop(); moveFighter.cancel(); fx.endTrail();
       audio.event('death');
       state = 'dead';
       player.uid = -1;
@@ -1000,7 +1123,6 @@ export async function startPlay(): Promise<void> {
     input.setMode('menu');
   };
   link?.onStatus((s) => { if (s === 'lost' || s === 'ended') showLost('Connection to the host lost'); });
-  let guestAttackAt = 0;
 
   // ---- E12: kernel hooks shared by play and watch, time warp, the watch view, votes, guest lights ----
   const seenLights = new Map<string, number>();
@@ -1348,9 +1470,10 @@ export async function startPlay(): Promise<void> {
       nearSnaps = near.step(dt, players, views, origin.x, origin.y, {
         boxes: allColliders(), tileBlocked, activeCount: sim.stream.activeAgents,
         onBite: (zUid, p) => {
-          if (p !== player) { primarySeats?.onBite(zUid, p); return; }
+          if (p !== player) { primarySeats?.onBite(zUid, p); agents.react(zUid, 'zombie-lunge', 0, 0); return; }
           const r = applyBite(sim.stream.views, p.uid, zUid);
           audio.event('bite'); fightUntil = performance.now() + 6000;
+          playerBitten(zUid);
           prompts.bite();
           prompts.say(r.infected ? 'Bitten. The moss is in you.' : 'Ouch!', 1500);
         },
@@ -1363,6 +1486,7 @@ export async function startPlay(): Promise<void> {
     });
 
     // The player's own gnome.
+    guard('combat-fx', () => { fx.update(dt); arsenalPanel.setButtonVisible(state === 'alive' && !driving); });
     guard('avatar', () => {
       gPose.position.set(player.pos.x, player.pos.y, player.pos.z);
       gPose.velocity.set(player.vel.x, 0, player.vel.z);
@@ -1373,15 +1497,25 @@ export async function startPlay(): Promise<void> {
         model.object.scale.y = 1;
         return;
       }
-      const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
-      const slope = (heightAt(player.pos.x + fx * 0.6, player.pos.z + fz * 0.6) - heightAt(player.pos.x, player.pos.z)) / 0.6;
+      const fwx = Math.sin(player.yaw), fwz = Math.cos(player.yaw);
+      const slope = (heightAt(player.pos.x + fwx * 0.6, player.pos.z + fwz * 0.6) - heightAt(player.pos.x, player.pos.z)) / 0.6;
       loco.update({ speed: player.speed, load01: Math.min(1, player.loadKg / MOVE.loadKgMax), slope, turnRate: player.turnRate, groundY: heightAt(player.pos.x, player.pos.z) }, dt);
       if (player.stumbleT > 0 && !loco.stumbling) loco.stumble();
       model.object.scale.y = player.stance === 'crouch' ? 0.82 : 1;
+      animP.update(dt * fx.timeScale());
+      const clipId = animP.playing();
+      const trail = clipId ? CLIPS[clipId].trail : undefined;
+      const prog = animP.progress();
+      if (trail && prog >= trail[0] && prog <= trail[1]) {
+        held.tip(tipVec);
+        const k = curMove?.move.fx;
+        fx.trail(tipVec.x, tipVec.y, tipVec.z, k === 'slash' ? 0xfff3c0 : k === 'sour-flare' ? 0xd8f5b8 : k === 'spark' ? 0xffc070 : 0xffffff);
+      } else fx.endTrail();
     });
 
     guard('chase-camera', () => {
       chaseCam.update(center, player.yaw, inp, dt, allColliders(), heightAt);
+      { const sh = fx.shake(); camera.position.x += sh.x; camera.position.y += sh.y; camera.position.z += sh.z; }
       guard('occlusion', () => {
         const px = (driving ? driving.v.x : player.pos.x), pz = (driving ? driving.v.z : player.pos.z);
         nature.setOcclusion(
@@ -1408,7 +1542,7 @@ export async function startPlay(): Promise<void> {
           const s = worldToSnap(a, origin.x, origin.y);
           if (s.uid !== player.uid && s.ctrl !== 2) merged.push(s);
         }
-        agents.update(merged, dt, camera);
+        agents.update(merged, dt * fx.timeScale(), camera);
         return;
       }
       const far = snapper.get(now / 1000, views, sim.stream.activeAgents, player.pos.x, player.pos.z, WORLD3D.viewM);
@@ -1417,7 +1551,7 @@ export async function startPlay(): Promise<void> {
       merged.length = 0;
       for (const s of far) if (s.uid !== player.uid && !nearUids.has(s.uid) && s.ctrl !== 2) merged.push(s);
       for (const s of nearSnaps) merged.push(s);
-      agents.update(merged, dt, camera);
+      agents.update(merged, dt * fx.timeScale(), camera);
     });
     guard('hud', () => {
       if (guest) { const y = link?.you(); if (y && state === 'alive') needs = y.needs; }
@@ -1509,6 +1643,8 @@ export async function startPlay(): Promise<void> {
   const primaryEnv: SeatEnv = {
     world, seed, views: () => sim.stream.views, kernel: () => sim.stream, origin: () => origin, tick: worldTick, boxes: allColliders,
     tileBlocked, vehicles: vehicleStore, spawnCtx, lots: () => lots,
+    knock: (uid, vx, vz, st) => { near.knock(uid, vx, vz, st); },
+    onStrike: (_att, m, hits) => showHits(hits, m, false),
   };
 
   if (resumeData) {
@@ -1784,6 +1920,13 @@ export async function startPlay(): Promise<void> {
     warp: () => warp,
     watching: () => watching,
     chronicle: () => openChronicle(),
+    combat: () => ({ weapon: weapon.def.id, attachments: weapon.attachments.map((x) => x.id), playing: animP.playing(), arsenal }),
+    equip: (id, attachments) => {
+      if (!arsenal.owned.includes(id)) arsenal.owned.push(id);
+      arsenal.equipped = id;
+      arsenal.fitted[id] = attachments ? [...attachments] : [];
+      remount();
+    },
     teleportWorld: (wx, wz) => new Promise<void>((resolveP) => {
       const lx = wx / 2 - origin.x, ly = wz / 2 - origin.y;
       const place = (): void => {
@@ -1833,6 +1976,25 @@ export async function startPlay(): Promise<void> {
         if (state !== 'alive') return;
         window.clearInterval(iv2);
         void window.__gz3?.gotoSite(demoSite as SiteId);
+      }, 500);
+    }
+    // Demo and test params: `?weapon=mallet&atts=iron-weight,grip-tape` equips the first life; `?hatless=4` rings it with Hatless.
+    const demoWeapon = q.get('weapon') as WeaponId | null;
+    const demoHatless = Math.min(12, Number(q.get('hatless') ?? 0) || 0);
+    if ((demoWeapon || demoHatless > 0) && !guest) {
+      const iv3 = window.setInterval(() => {
+        if (state !== 'alive') return;
+        window.clearInterval(iv3);
+        if (demoWeapon && (WEAPON_IDS as readonly string[]).includes(demoWeapon)) {
+          const atts = (q.get('atts') ?? '').split(',').filter((a): a is AttachmentId => (ATTACHMENT_IDS as readonly string[]).includes(a));
+          window.__gz3?.equip(demoWeapon, atts);
+        }
+        if (demoHatless > 0) {
+          const v = sim.stream.views;
+          for (const uid of window.__gz3?.spawnNpcs(demoHatless) ?? []) {
+            for (let i = 0; i < sim.stream.activeAgents; i++) if (v.agUid[i] === uid) { v.agKind[i] = KIND_ZOMBIE; v.agInfection[i] = 255; }
+          }
+        }
       }, 500);
     }
     const demoVehicle = q.get('vehicle');

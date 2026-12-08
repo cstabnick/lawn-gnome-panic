@@ -36,7 +36,7 @@ const TOAST_MS = 2500;
 const SLOT_LABEL: Record<AttachSlot, string> = { head: 'Head', grip: 'Grip', charm: 'Charm' };
 
 const CSS = `
-#gz3-arsenal{position:fixed;inset:0;pointer-events:none;font:600 13px ui-sans-serif,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);}
+#gz3-arsenal{position:fixed;inset:0;pointer-events:none;z-index:8;font:600 13px ui-sans-serif,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);}
 #gz3-arsenal button{font:inherit;color:inherit;pointer-events:auto;cursor:pointer;touch-action:manipulation;}
 #gz3-arsenal .gz3-ars-btn{position:absolute;right:calc(68px + env(safe-area-inset-right,0px));top:calc(110px + env(safe-area-inset-top,0px));width:48px;height:48px;min-width:48px;min-height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(40,52,30,.85);display:flex;align-items:center;justify-content:center;font-size:12px;padding:0;}
 #gz3-arsenal .gz3-ars-btn.gz3-ars-hidden{display:none;}

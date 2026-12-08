@@ -7,20 +7,12 @@ import { createMovePicker, type MovePickerState } from '../combat/picker';
 import { resolveMove } from '../combat/resolve';
 import { clipTiming } from '../combat/anims';
 
-export type Weapon = 'fist' | 'tool' | 'gun';
-export const WEAPONS: Record<Weapon, { damage: number; rangeM: number; cooldownS: number; noiseTiles: number }> = {
-  fist: { damage: 8, rangeM: 1.2, cooldownS: 0.6, noiseTiles: 3 },
-  tool: { damage: 18, rangeM: 1.6, cooldownS: 0.9, noiseTiles: 5 },
-  gun: { damage: 60, rangeM: 40, cooldownS: 0.5, noiseTiles: 40 },
-};
-
 export interface Target { uid: number; slot: number; kind: number; folk: number; distM: number }
 
 const TILE_M = 2;
 const GRID_W = 2048;
 const ZOM_ALPHA = 2;
 const NOISE_HEAT = 200;
-const HIT_CHANCE = 0.85;
 const BITE_DAMAGE = 10;
 const BITE_DAMAGE_ALPHA = 16;
 const INFECT_CHANCE = 0.35;
@@ -73,24 +65,18 @@ export function stampNoise(views: KernelViews, tx: number, ty: number, radius: n
   }
 }
 
-/**
- * Applies one hit. A Weapon name uses its own numbers (only 'gun' never misses); a Blow uses its damage, noise and
- * hitChance and never auto-hits. Noise is stamped round the target tile whether or not the blow lands.
- */
+/** Applies one blow (its damage, noise and hitChance). Noise is stamped round the target tile whether or not it lands. */
 export function attack(
-  views: KernelViews, attackerUid: number, targetUid: number, weapon: Weapon | Blow, rng: () => number = Math.random,
+  views: KernelViews, attackerUid: number, targetUid: number, blow: Blow, rng: () => number = Math.random,
 ): { hit: boolean; noise: number; killed: boolean; targetKind: number; targetSub: number } {
   void attackerUid;
-  const blow: Blow = typeof weapon === 'string'
-    ? { damage: WEAPONS[weapon].damage, noiseTiles: WEAPONS[weapon].noiseTiles, hitChance: HIT_CHANCE }
-    : weapon;
   const s = slotOf(views, targetUid);
   if (s < 0 || views.agKind[s] < KIND_HUMAN || views.agKind[s] > KIND_ANIMAL || views.agHp[s] === 0) {
     return { hit: false, noise: 0, killed: false, targetKind: 0, targetSub: 0 };
   }
   const kind = views.agKind[s], sub = views.agSubkind[s];
   stampNoise(views, Math.floor(views.agX[s]), Math.floor(views.agY[s]), blow.noiseTiles);
-  const hit = (typeof weapon === 'string' && weapon === 'gun') || rng() < blow.hitChance;
+  const hit = rng() < blow.hitChance;
   let killed = false;
   if (hit) {
     const hp = Math.max(0, views.agHp[s] - blow.damage);
@@ -120,27 +106,6 @@ export function applyBite(
     if (rng() < chance) { views.agInfection[ps] = 1; infected = true; }
   }
   return { hp, infected };
-}
-
-/** Melee/shot cooldown holder for the player. */
-export interface Fighter {
-  swing(
-    views: KernelViews, activeCount: number, player: { uid: number; pos: { x: number; z: number }; yaw: number }, weapon: Weapon, nowS: number,
-  ): (ReturnType<typeof attack> & { target: Target }) | null;
-}
-
-export function createFighter(): Fighter {
-  let readyAt = -Infinity;
-  return {
-    swing(views, activeCount, player, weapon, nowS) {
-      if (nowS < readyAt) return null;
-      const w = WEAPONS[weapon];
-      const target = findTarget(views, activeCount, player.pos.x, player.pos.z, player.yaw, w.rangeM, 0.9, player.uid);
-      if (!target) return null;
-      readyAt = nowS + w.cooldownS;
-      return { ...attack(views, player.uid, target.uid, weapon), target };
-    },
-  };
 }
 
 // ---- Weapon-system API (foundation stubs; the combat issue fills them in) ------------------------------------------

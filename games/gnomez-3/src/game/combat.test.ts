@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { KernelViews } from '../sim/kernelStream';
-import { WEAPONS, applyBite, attack, createFighter, createMoveFighter, findTarget, findTargets, strike } from './combat';
+import { applyBite, attack, createMoveFighter, findTarget, findTargets, strike } from './combat';
 import type { AttachmentDef, MoveDef, MovePicker, ResolvedMove, ResolvedWeapon, WeaponId } from '../combat/types';
 import { clipTiming } from '../combat/anims';
 
 const N = 16;
+const FIST = { damage: 8, noiseTiles: 3, hitChance: 0.85 };
+const TOOL = { damage: 18, noiseTiles: 5, hitChance: 0.85 };
+const GUN = { damage: 60, noiseTiles: 40, hitChance: 1 };
 const scent = new Uint8Array(2048 * 2048);
 
 function makeViews(): KernelViews {
@@ -61,26 +64,26 @@ describe('attack', () => {
     const v = makeViews();
     put(v, 0, 10, 2, 100, 100, 20, 1);
     put(v, 1, 99, 1, 0, 0);
-    let r = attack(v, 99, 10, 'fist', () => 0);
+    let r = attack(v, 99, 10, FIST, () => 0);
     expect(r).toMatchObject({ hit: true, noise: 3, killed: false, targetKind: 2, targetSub: 1 });
     expect(v.agHp[0]).toBe(12);
     expect(v.scent[50 * 2048 + 50]).toBe(200);
     expect(v.scent[50 * 2048 + 53]).toBe(200);
     expect(v.scent[50 * 2048 + 54]).toBe(0);
-    r = attack(v, 99, 10, 'tool', () => 0);
+    r = attack(v, 99, 10, TOOL, () => 0);
     expect(r.killed).toBe(true);
     expect(v.agHp[0]).toBe(0);
     expect(v.agKind[0]).toBe(0);
-    expect(attack(v, 99, 10, 'gun').hit).toBe(false); // already gone
+    expect(attack(v, 99, 10, GUN).hit).toBe(false); // already gone
   });
-  it('misses above the hit chance but still makes noise; the gun never misses', () => {
+  it('misses above the hit chance but still makes noise; a hitChance of 1 never misses', () => {
     const v = makeViews();
     put(v, 0, 10, 3, 100, 100);
-    const r = attack(v, 99, 10, 'fist', () => 0.9);
+    const r = attack(v, 99, 10, FIST, () => 0.9);
     expect(r.hit).toBe(false);
     expect(v.agHp[0]).toBe(100);
     expect(v.scent[50 * 2048 + 50]).toBe(200);
-    expect(attack(v, 99, 10, 'gun', () => 0.99).hit).toBe(true);
+    expect(attack(v, 99, 10, GUN, () => 0.99).hit).toBe(true);
     expect(v.agHp[0]).toBe(40);
     expect(v.scent[50 * 2048 + 90]).toBe(200);
   });
@@ -88,7 +91,7 @@ describe('attack', () => {
     const v = makeViews();
     put(v, 0, 10, 1, 4, 4, 5);
     v.scent[2 * 2048 + 2] = 250;
-    const r = attack(v, 99, 10, 'tool', () => 0);
+    const r = attack(v, 99, 10, TOOL, () => 0);
     expect(r.killed).toBe(true);
     expect(v.agKind[0]).toBe(1);
     expect(v.scent[2 * 2048 + 2]).toBe(250);
@@ -124,22 +127,6 @@ describe('applyBite', () => {
     put(v, 0, 1, 1, 0, 0, 4);
     put(v, 1, 2, 2, 0, 1);
     expect(applyBite(v, 1, 2, () => 1).hp).toBe(0);
-  });
-});
-
-describe('Fighter', () => {
-  it('swings once per cooldown and returns null without a target', () => {
-    const v = makeViews();
-    put(v, 0, 1, 1, 0, 0);
-    put(v, 1, 2, 2, 0, 1, 250);
-    const f = createFighter();
-    const p = { uid: 1, pos: { x: 0, z: 0 }, yaw: 0 };
-    expect(f.swing(v, N, p, 'gun', 0)?.target.uid).toBe(2);
-    expect(v.agHp[1]).toBe(250 - WEAPONS.gun.damage);
-    expect(f.swing(v, N, p, 'gun', 0.3)).toBeNull();
-    expect(f.swing(v, N, p, 'gun', 0.5)).not.toBeNull();
-    expect(v.agHp[1]).toBe(250 - 2 * WEAPONS.gun.damage);
-    expect(createFighter().swing(v, N, { ...p, yaw: Math.PI }, 'fist', 0)).toBeNull();
   });
 });
 

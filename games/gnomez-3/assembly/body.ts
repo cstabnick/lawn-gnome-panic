@@ -47,7 +47,7 @@ const BLAST_EAR: f32 = 1.0;
 const BLAST_EYE: f32 = 0.3;
 const BLAST_HIT: f32 = 0.4;
 const BLEED_SHIFT: i32 = 5;
-const CLOT_SHIFT: i32 = 4;
+const CLOT_SHIFT: i32 = 6;
 const HEAL_EVERY: i32 = 32;
 const TOOTHACHE_CHANCE: f32 = 0.0005;
 const TOOTHACHE_FLOOR: i32 = 30;
@@ -90,6 +90,9 @@ export function bodyTick(i: i32, tick: i32, human: bool, hunger: i32): i32 {
   void i; void tick; void human; void hunger;
   return 0;
 }
+
+/** Bleed level 0..255 of agent i. */
+export function bodyBleed(i: i32): i32 { void i; return 0; }
 
 /** Meds: bleed -= MEDS_BLEED (floor 0), every main part +MEDS_HEAL (cap 100). */
 export function bodyMeds(i: i32): void { void i; }

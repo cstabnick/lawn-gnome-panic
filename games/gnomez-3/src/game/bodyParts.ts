@@ -63,9 +63,9 @@ export const BODY = {
   blastEar: 1.0,
   blastEye: 0.3,
   blastHit: 0.4,
-  /** Kernel tick (humans and animals; the Hatless do not bleed): every 8 ticks hp -= bleed >> bleedShift, then bleed -= 1 + (bleed >> clotShift). */
+  /** Kernel tick (humans and animals; the Hatless do not bleed): every 8 ticks hp -= (bleed + 31) >> bleedShift (ceil(bleed / 32)), then bleed -= 1 + (bleed >> clotShift) (floor 0). */
   bleedShift: 5,
-  clotShift: 4,
+  clotShift: 6,
   /** Kernel tick: every 32 ticks every main part and every special that is not lost heals +1 (the mouth not while AIL_TOOTHACHE). */
   healEvery: 32,
   /** Kernel tick (humans): toothache onset chance per 32-tick check (x3 when hunger < 30); while set, mouth -1 per check down to toothacheFloor. */

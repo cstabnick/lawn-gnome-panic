@@ -190,7 +190,7 @@ export { setSiteDef, markSiteBase, siteOwner, siteWarWeight } from './sites';
 export { setCtrl } from './control';
 export { setGoblinShare, factionFolk } from './folk';
 export { deed, noteGift, noteSave } from './standing';
-export { getBodyPtr, bodyInit, bodyHit, bodyBlast, bodyMeds, bodyBandage, bodyDentist, hasToothache, canHear, canSpeak, sightMul, moveMul, strikeMul, bodyLostMask, bodyRestore } from './body';
+export { getBodyPtr, bodyInit, bodyHit, bodyBlast, bodyMeds, bodyBandage, bodyDentist, bodyBleed, hasToothache, canHear, canSpeak, sightMul, moveMul, strikeMul, bodyLostMask, bodyRestore } from './body';
 
 // Deed kinds (same values as standing.ts and DEED_* in src/game/types.ts)
 const DEED_GIVE: i32 = 1;

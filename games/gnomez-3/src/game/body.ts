@@ -75,3 +75,11 @@ export function strikeMul(body: Uint8Array, slot: number): number { void body; v
 
 /** The 16 plane values of one agent (for the online YouWire.body and the HUD). */
 export function readBody(body: Uint8Array, slot: number): number[] { void body; void slot; return new Array(16).fill(100); }
+
+// Penalties from the 16 plane values of one agent (readBody output, or YouWire.body on a guest). The (body, slot)
+// versions above give the same answers as these on readBody(body, slot).
+export function hearOf(vals: ArrayLike<number>): boolean { void vals; return true; }
+export function speakOf(vals: ArrayLike<number>): boolean { void vals; return true; }
+export function sightOf(vals: ArrayLike<number>): number { void vals; return 1; }
+export function moveOf(vals: ArrayLike<number>): number { void vals; return 1; }
+export function strikeOf(vals: ArrayLike<number>): number { void vals; return 1; }

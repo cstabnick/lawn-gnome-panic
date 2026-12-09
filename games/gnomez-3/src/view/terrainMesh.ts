@@ -8,6 +8,7 @@
 // Heights: bilinear sampling of the kernel elevation, then a 3x3 blur over the 1-tile grid. Water tiles sink to a
 // bed below the shore. heightAt() reads the same function, so the ring-0 mesh and heightAt agree.
 import * as THREE from 'three';
+import type { MacroWorld } from '../world/types';
 import type { KernelViews } from '../sim/kernelStream';
 import type { Vec3 } from '../game/types';
 import { WORLD3D } from '../config';
@@ -283,7 +284,11 @@ interface Entry {
   builtAt: number;
 }
 
-export function createTerrain(scene: THREE.Scene): {
+export function createTerrain(
+  scene: THREE.Scene,
+  /** World revamp 2: the macro world, for field and golf colours. Absent = plain tile colours. */
+  world?: MacroWorld,
+): {
   update(center: Vec3, views: KernelViews, originX: number, originY: number): void;
   heightAt(x: number, z: number): number;
   dispose(): void;

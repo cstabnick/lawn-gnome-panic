@@ -47,6 +47,7 @@ import type { Lot } from '../world/types';
 import { createAgentsView } from '../view/agents';
 import { createBuildings } from '../view/buildings';
 import { createFurniture } from '../view/furniture';
+import { createLandProps } from '../view/landProps';
 import { createWayfinder } from '../ui/wayfinder';
 import { createChaseCamera, CHASE } from '../view/camera';
 import { createLook, lookFromQuery } from '../view/look';
@@ -330,11 +331,12 @@ export async function startPlay(): Promise<void> {
   const { sim, streamer } = session;
   streamer.prefetchWindow(); // start generating the window's chunks (lots, buildings) in the background
 
-  const terrain = createTerrain(scene);
+  const terrain = createTerrain(scene, sim.openWorld?.world);
   const heightAt = (x: number, z: number): number => terrain.heightAt(x, z);
   const buildings = createBuildings(scene, heightAt);
   const furniture = createFurniture(scene, heightAt);
-  const nature = createNature(scene, heightAt, seed);
+  const nature = createNature(scene, heightAt, seed, sim.openWorld?.world);
+  const landProps = sim.openWorld ? createLandProps(scene, sim.openWorld.world, heightAt) : null;
   const sites = createSites(scene, sim.openWorld?.world.sites ?? [], heightAt);
   const agents = createAgentsView(scene, heightAt);
   const sky = createSky(scene, renderer);
@@ -1533,6 +1535,7 @@ export async function startPlay(): Promise<void> {
       vehiclesView.update(vehicleStore.list(), { x: player.pos.x, z: player.pos.z }, 400, dt);
     });
     guard('nature', () => nature.update(center, views, origin.x, origin.y));
+    guard('landProps', () => landProps?.update(center, views, origin.x, origin.y));
 
     // Near tier: agents around us are steered at 30 Hz.
     let nearSnaps: AgentSnap[] = [];

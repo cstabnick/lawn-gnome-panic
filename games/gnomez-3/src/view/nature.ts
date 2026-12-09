@@ -1,6 +1,7 @@
 // Trees and props as instanced prefab meshes, streamed in 64 m cells around the camera.
 // Scatter is a pure function of (world tile, kernel tile) in natureScatter.ts; this file builds and drops cells.
 import * as THREE from 'three';
+import type { MacroWorld } from '../world/types';
 import { buildPrefab, buildPrefabInstances } from '@lawn/prefabs';
 import type { KernelViews } from '../sim/kernelStream';
 import type { Vec3 } from '../game/types';
@@ -180,8 +181,10 @@ function disposeCell(group: THREE.Group): void {
 export function createNature(
   scene: THREE.Scene,
   heightAt: (x: number, z: number) => number = () => 0,
-  /** World seed (world revamp: the nature-areas issue uses it for the area mix). */
+  /** World seed: picks each named area's tree mix. */
   seed = 0,
+  /** World revamp 2: the macro world, for land use (crops on fields, hedgerows). Absent = no land use. */
+  world?: MacroWorld,
 ): {
   update(center: Vec3, views: KernelViews, originX: number, originY: number): void;
   /** E9: the point the camera looks at (scene-local metres, null = none) and the camera position; trees and canopies on the line camera -> target fade out. */

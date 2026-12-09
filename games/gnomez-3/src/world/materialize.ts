@@ -6,6 +6,8 @@ import { placeTrees } from './flora';
 import { layoutCity } from './city';
 import { SITE_PACKS } from '../sites/packs';
 import { landmarkLots } from './landmarks';
+import { stampLandUse } from './landStamp';
+import { suburbsForChunk } from './sprawl';
 import { homesteadLots } from './homesteads';
 import { nodesInRect } from './spatial';
 import { fenceRectsInRect, isFenceTile, isGateTile, shapeInfo } from './shape';
@@ -308,6 +310,31 @@ export function materializeChunk(w: MacroWorld, cx: number, cy: number): RegionT
     out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
   }
 
+  // Suburbs (world revamp 2): lanes on natural tiles only, then house lots. sprawl.ts keeps lots clear of roads,
+  // settlements, sites and landmarks, so painting here is the same in every chunk a lot touches.
+  {
+    const sub = suburbsForChunk(w, cx, cy);
+    for (const edge of sub.streets) {
+      const width = ROAD_WIDTH[edge.cls];
+      traceRoad(edge, (x, y) => {
+        forEachRoadTile(x, y, width, (px, py) => {
+          const i = indexOf(out, px, py);
+          if (i < 0) return;
+          const t = out.tile[i];
+          if (t !== T.GRASS && t !== T.FOREST && t !== T.HILL) return;
+          out.tile[i] = T.STREET;
+          out.roadCond[i] = 230;
+          out.water[i] = 0;
+        });
+      });
+    }
+    for (const lot of sub.lots) {
+      if (!lotOverlaps(lot, out)) continue;
+      paintLot(out, lot);
+      if (lot.x >= ox && lot.x <= x1 && lot.y >= oy && lot.y <= y1) out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
+    }
+  }
+
   // Homesteads (farmsteads, cabins, bunkers, ruins outside settlements): only where every tile is plain natural land.
   for (const lot of homesteadLots(w, cx, cy)) {
     let plain = true;
@@ -322,6 +349,9 @@ export function materializeChunk(w: MacroWorld, cx: number, cy: number): RegionT
     paintLot(out, lot);
     out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
   }
+
+  // Land use (world revamp 2): fields, hedgerows, tracks, pasture, golf, allotments, commons.
+  stampLandUse(w, out);
 
   // Flora and fauna.
   placeTrees(w, out);

@@ -106,6 +106,20 @@ export function createAmbientFx(T: Tone, keep: Keep, out: ToneNS.InputNode, opts
   return { rev, delay, chorusSend, sweepSend };
 }
 
+/**
+ * A unity pass-through that keeps note starts cheap: put one between a voice and the mix it feeds
+ * (`voice.connect(createIsolator(T, keep)).connect(bus)`), and one after a bus with a long chain behind it.
+ *
+ * Why: Tone runs on standardized-audio-context, which on every `connect` walks every path from the new
+ * source to the speakers looking for feedback cycles, and a synth connects a fresh oscillator on every note.
+ * Each parallel stage downstream (a wet/dry blend, a send, a mid/side split, an EQ's bands) multiplies the
+ * paths, so a rich mix made each note cost milliseconds on the main thread. That walk ends at a DelayNode,
+ * and a DelayNode at 0 s outside a feedback loop passes the signal through with no latency.
+ */
+export function createIsolator(T: Tone, keep: Keep): ToneNS.Delay {
+  return keep(new T.Delay(0, 0.001));
+}
+
 const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
 
 /** Places a mono or stereo source at a fixed position in the stereo field (-1 left .. +1 right). */

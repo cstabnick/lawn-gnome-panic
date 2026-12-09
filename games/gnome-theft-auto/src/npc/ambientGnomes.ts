@@ -404,7 +404,15 @@ export function makeBubbleSprite(name: string, text: string): THREE.Sprite {
   sprite.frustumCulled = false;
   sprite.addEventListener('added', () => liveBubbles.add(sprite));
   sprite.addEventListener('removed', () => liveBubbles.delete(sprite));
-  sprite.onBeforeRender = (renderer, _scene, camera) => fitBubble(sprite, renderer, camera);
+  // fitBubble rewrites matrixWorld for this render only. It is put back afterwards: the scene's matrix update
+  // (engine/matrixWalk.ts) recomputes only what moved, so nothing else would rebuild it from position and scale.
+  const ownWorld = new THREE.Matrix4();
+  sprite.onBeforeRender = (renderer, _scene, camera) => {
+    ownWorld.copy(sprite.matrixWorld);
+    fitBubble(sprite, renderer, camera);
+  };
+  sprite.onAfterRender = () => { sprite.matrixWorld.copy(ownWorld); };
+
   bubble.drawOn(sprite);
   return sprite;
 }

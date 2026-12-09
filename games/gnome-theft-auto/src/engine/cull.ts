@@ -189,6 +189,23 @@ function makePrunable(obj: THREE.Object3D): void {
     }
     base.call(this, force);
   };
+  onPrunableChange?.(obj);
+}
+
+/** True for a root the culler can hide (registered and not owned): matrixWalk.ts asks culledNow only for these. */
+export function cullable(obj: THREE.Object3D): boolean {
+  return (obj as Prunable)[OWN_VISIBLE] !== undefined;
+}
+
+let onPrunableChange: ((obj: THREE.Object3D) => void) | null = null;
+/** Called with every object that starts or stops being cullable (matrixWalk.ts rebuilds its list). */
+export function setCullableListener(fn: ((obj: THREE.Object3D) => void) | null): void {
+  onPrunableChange = fn;
+}
+
+/** True while `obj` is a root the culler has hidden for this frame's render (matrixWalk.ts leaves its subtree alone). */
+export function culledNow(obj: THREE.Object3D): boolean {
+  return pass && (obj as Prunable)[CULLED] === true;
 }
 
 /** Undoes makePrunable: `visible` is a plain property again with the game's value. */
@@ -203,6 +220,7 @@ function unprune(obj: THREE.Object3D): void {
   delete p[OWN_VISIBLE];
   delete p[CULLED];
   delete p[BASE_UMW];
+  onPrunableChange?.(obj);
 }
 
 const passScenes = new WeakSet<THREE.Object3D>();

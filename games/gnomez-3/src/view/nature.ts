@@ -180,6 +180,8 @@ function disposeCell(group: THREE.Group): void {
 export function createNature(
   scene: THREE.Scene,
   heightAt: (x: number, z: number) => number = () => 0,
+  /** World seed (world revamp: the nature-areas issue uses it for the area mix). */
+  seed = 0,
 ): {
   update(center: Vec3, views: KernelViews, originX: number, originY: number): void;
   /** E9: the point the camera looks at (scene-local metres, null = none) and the camera position; trees and canopies on the line camera -> target fade out. */

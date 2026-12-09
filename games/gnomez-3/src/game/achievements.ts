@@ -28,6 +28,8 @@ export interface Gz3Achievements {
   brokeAway(): void;                   // gz3-breakaway
   /** Total world days the player has skipped or watched in Watch mode (E12: gz3-watcher at >= 7, gz3-long-view at >= 28). */
   watched(totalDays: number): void;
+  /** Distinct wild areas entered this session (world revamp; the wayfinder issue fills the body). */
+  explored(areas: number): void;
   /** The player landed a combo finisher on the Hatless (gz3-finisher). */
   finisher(): void;
   /** The player pulled off a rare move (gz3-rare-move). */
@@ -116,6 +118,9 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
     },
     brokeAway(): void {
       unlock('gz3-breakaway');
+    },
+    explored(areas: number): void {
+      void areas; // stub: the wayfinder issue unlocks its achievements here
     },
     watched(totalDays: number): void {
       if (totalDays >= 7) unlock('gz3-watcher');

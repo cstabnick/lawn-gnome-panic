@@ -46,6 +46,8 @@ import type { KernelViews } from '../sim/kernelStream';
 import type { Lot } from '../world/types';
 import { createAgentsView } from '../view/agents';
 import { createBuildings } from '../view/buildings';
+import { createFurniture } from '../view/furniture';
+import { createWayfinder } from '../ui/wayfinder';
 import { createChaseCamera, CHASE } from '../view/camera';
 import { createLook, lookFromQuery } from '../view/look';
 import { createNature } from '../view/nature';
@@ -331,7 +333,8 @@ export async function startPlay(): Promise<void> {
   const terrain = createTerrain(scene);
   const heightAt = (x: number, z: number): number => terrain.heightAt(x, z);
   const buildings = createBuildings(scene, heightAt);
-  const nature = createNature(scene, heightAt);
+  const furniture = createFurniture(scene, heightAt);
+  const nature = createNature(scene, heightAt, seed);
   const sites = createSites(scene, sim.openWorld?.world.sites ?? [], heightAt);
   const agents = createAgentsView(scene, heightAt);
   const sky = createSky(scene, renderer);
@@ -449,6 +452,8 @@ export async function startPlay(): Promise<void> {
   const world = sim.openWorld?.world;
   if (!world) throw new Error('[play] the sim has no open world');
   const nowTick = (): number => sim.readStats().tick;
+  const wayfinder = createWayfinder(ui, world, seed);
+  let wayAt = -Infinity;
 
   // ---- Sites (E9): map knowledge, rumours, scripts, notes, colliders ----
   const MAP_KEY = 'gnomez-3.map.v1', SITES_KEY = 'gnomez-3.sites.v1';
@@ -510,7 +515,7 @@ export async function startPlay(): Promise<void> {
   }
   let boxes: Box[] = [];
   const allColliders = (): Box[] => boxes;
-  const refreshColliders = (): void => { boxes = [...buildings.colliders(), ...sites.colliders()]; };
+  const refreshColliders = (): void => { boxes = [...buildings.colliders(), ...furniture.colliders(), ...sites.colliders()]; };
   let anchorDone: (() => void) | null = null;
   let spawnAt: { tileX: number; tileY: number } | null = null; // test hook: spawn here instead of near a settlement
   const spawnCtx = (): SpawnContext => ({
@@ -1490,6 +1495,13 @@ export async function startPlay(): Promise<void> {
       }
     });
     guard('buildings', () => buildings.update(center, lots, origin.x, origin.y));
+    guard('furniture', () => furniture.update(center, lots));
+    guard('wayfinder', () => {
+      if (now - wayAt < 250) return;
+      wayAt = now;
+      wayfinder.update(origin.x + player.pos.x / 2, origin.y + player.pos.z / 2);
+      ach.explored(wayfinder.visited());
+    });
     guard('sites', () => sites.update(center, origin.x, origin.y));
     guard('society', () => {
       if (guest || now - societyAt < 250) return;

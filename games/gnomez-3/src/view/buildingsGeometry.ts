@@ -94,5 +94,14 @@ export class GeoBuilder {
 }
 
 export const WALL_H = 3;
+
+/** Top of a lot's floor slab (scene metres): the highest ground under the lot (3x3 samples) plus 5 cm. Furniture stands on it. */
+export function slabTop(lot: { x: number; y: number; w: number; h: number }, heightAt: (x: number, z: number) => number): number {
+  const ox = lot.x * 2;
+  const oz = lot.y * 2;
+  let hi = -Infinity;
+  for (let i = 0; i <= 2; i++) for (let j = 0; j <= 2; j++) hi = Math.max(hi, heightAt(ox + (lot.w * 2 * i) / 2, oz + (lot.h * 2 * j) / 2));
+  return hi + 0.05;
+}
 export const CELL_M = 0.5;
 export { Cell };

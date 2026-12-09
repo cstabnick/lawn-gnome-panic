@@ -31,6 +31,10 @@ A one-note Tone voice (`Synth`, `MonoSynth`, `MembraneSynth`, `NoiseSynth`, ...)
 
 The engine also guards the runtime case: when the main thread stalls past Tone's look-ahead (a long frame), late notes are clamped to "now" and two on one mono voice would collide, so `engine.ts` (`guardLateStarts`) retries such a start 3 ms after the previous one instead of letting Tone throw. That is a safety net, not a licence: still keep songs free of same-instant retriggers.
 
+## Note starts and the size of the mix
+
+Every note start connects a new oscillator, and the audio library under Tone (standardized-audio-context) then walks every path from it to the speakers to look for feedback loops. Each parallel stage on the way (a wet/dry blend, a reverb or echo send, a mid/side split, an EQ) multiplies the paths: Gnome Theft Auto's radio reached 60-80 % of the main thread in that walk (`detectCycles`) once its songs got insert effects. The walk stops at a delay node, so put a `createIsolator(T, keep)` (a 0 s delay: no latency, no change in sound) between each voice and the bus it feeds, and after a bus that has a long chain behind it. `games/gnome-theft-auto/src/radio/music/build.ts` shows both.
+
 ## Mixing & Harmony Guidelines
 
 - **Keep low end (`< ~220 Hz`) out of spatial & modulation FX**: Always high-pass **inputs** (not just outputs) of reverb, delay, chorus, phaser, and stereo-widening buses (`createFx`, `createAmbientFx`, and `createStereoBus` enforce `220 Hz` pre-FX high-passing by default). Letting sub/kick/bass fundamentals into reverb or modulation smears the envelope and muddies the mix.

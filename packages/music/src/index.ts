@@ -85,6 +85,7 @@ export {
   createAmbientFx,
   createAutoPanner,
   createFx,
+  createIsolator,
   createPanner,
   createStereoBus,
   createStereoWidener,

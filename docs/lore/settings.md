@@ -100,7 +100,7 @@ Parodies and one-offs. Their lore is theirs; no other game has to agree with it,
   a semi-horror Souls-parody in the Sunken Spigot culvert where gnomes wield a two-handed greatsword against
   Hollow Gnomes and Slink, the Uncoiled Hose); `games/hedge-protocol` (Metal Gnome: a top-down stealth game in
   the New Neighbours' Yard over the back fence, held by the Neatline, whose Metal Gnome is a mower on two legs).
-- **Games:** `games/gnomez-3` (GnomeZ 3: zombie-gnome survival in the Fencelands, the country inside the Long Fence after the Long Greying, with gnomes, goblins and the Hatless; design in `docs/design/gnomez-3/README.md`; R-292, R-293).
+- **Games:** `games/gnomez-3` (GnomeZ 3: zombie-gnome survival in the Fencelands, the country inside the Long Fence after the Long Greying, with gnomes, goblins and the Hatless; design in `docs/design/gnomez-3/README.md`; R-292, R-293, R-299).
 
 ## `none` No setting
 

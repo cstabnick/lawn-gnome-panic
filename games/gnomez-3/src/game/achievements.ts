@@ -120,7 +120,8 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
       unlock('gz3-breakaway');
     },
     explored(areas: number): void {
-      void areas; // stub: the wayfinder issue unlocks its achievements here
+      if (areas >= 5) unlock('gz3-wayfarer');
+      if (areas >= 15) unlock('gz3-far-wanderer');
     },
     watched(totalDays: number): void {
       if (totalDays >= 7) unlock('gz3-watcher');

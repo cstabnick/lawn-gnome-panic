@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import type { KernelViews } from '../sim/kernelStream';
 import { T } from '../world/tiles';
 import { createNature, NATURE_FADE, OCCLUSION_FADE, occlusionFade } from './nature';
-import { scatterCell, bandSig, WINDOW_TILES } from './natureScatter';
+import { scatterCell, bandSig, WINDOW_TILES, CELL_TILES, AREA_NATURE, ALL_TREE_PREFABS } from './natureScatter';
+import { areaAt, AREA_KINDS, type AreaKind } from '../world/areas';
 
 function viewsWith(fill: (tile: Uint8Array) => void): KernelViews {
   const tile = new Uint8Array(WINDOW_TILES * WINDOW_TILES);
@@ -151,5 +152,44 @@ describe('nature view', () => {
     const far = scatterCell(6, 6, 0, 0, tile, bandSig(500)).length;
     expect(near).toBeGreaterThan(far);
     expect(far).toBeGreaterThan(0);
+  });
+});
+
+describe('wild areas in the nature view', () => {
+  const SEED = 1337;
+
+  it('a T.TREE tile always yields a tree in band 0', () => {
+    const tile = new Uint8Array(WINDOW_TILES * WINDOW_TILES).fill(T.TREE);
+    const out = scatterCell(6, 6, 0, 0, tile, 0, SEED);
+    expect(out.length).toBe(CELL_TILES * CELL_TILES);
+    expect(out.every((p) => p.tree)).toBe(true);
+  });
+
+  it('cells in areas of different kinds use different tree species', () => {
+    const uniformKind = (cx: number, cy: number): AreaKind | null => {
+      const pts: Array<[number, number]> = [[0, 0], [31, 0], [0, 31], [31, 31], [16, 16]];
+      const kinds = new Set(pts.map(([dx, dy]) => areaAt(SEED, cx * CELL_TILES + dx, cy * CELL_TILES + dy).kind));
+      return kinds.size === 1 ? [...kinds][0] : null;
+    };
+    const firstCell = (want: AreaKind): [number, number] => {
+      for (let cy = 0; cy < 80; cy++) for (let cx = 0; cx < 80; cx++) if (uniformKind(cx, cy) === want) return [cx, cy];
+      throw new Error(`no ${want} cell`);
+    };
+    const tile = new Uint8Array(WINDOW_TILES * WINDOW_TILES).fill(T.FOREST);
+    const treesIn = (kind: AreaKind) => {
+      const [cx, cy] = firstCell(kind);
+      const ids = new Set(scatterCell(cx, cy, 0, 0, tile, 0, SEED).filter((p) => p.tree).map((p) => p.prefab));
+      for (const id of ids) expect(AREA_NATURE[kind].trees).toContain(id);
+      return ids;
+    };
+    const pine = treesIn('pinewood');
+    const birch = treesIn('birch-grove');
+    expect(pine.size).toBeGreaterThan(0);
+    expect(birch.size).toBeGreaterThan(0);
+    expect([...birch].some((id) => !pine.has(id))).toBe(true);
+  });
+
+  it('the tree scale table covers every area tree, so each one is sized to the same height', () => {
+    for (const kind of AREA_KINDS) for (const id of AREA_NATURE[kind].trees) expect(ALL_TREE_PREFABS.has(id)).toBe(true);
   });
 });

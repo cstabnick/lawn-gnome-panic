@@ -6,7 +6,7 @@ import type { KernelViews } from '../sim/kernelStream';
 import type { Vec3 } from '../game/types';
 import { WORLD3D } from '../config';
 import {
-  CELL_TILES, TREE_PREFABS, bandSig, scatterCell, type Placement,
+  ALL_TREE_PREFABS, CELL_TILES, bandSig, scatterCell, type Placement,
 } from './natureScatter';
 
 /** Cells built per update() call at most. */
@@ -130,7 +130,7 @@ function nominalFor(id: string): number {
   const box = new THREE.Box3().setFromObject(buildPrefab(id));
   const h = box.max.y - box.min.y;
   // Trees are scaled to TREE_NOMINAL_M tall; props keep their own size.
-  const s = TREE_PREFABS.includes(id) && h > 0 ? TREE_NOMINAL_M / h : 1;
+  const s = ALL_TREE_PREFABS.has(id) && h > 0 ? TREE_NOMINAL_M / h : 1;
   nominalScale.set(id, s);
   return s;
 }
@@ -262,7 +262,7 @@ export function createNature(
         if (budget <= 0) continue;
         budget--;
         if (existing) removeCell(w.key);
-        const placements = scatterCell(w.cx, w.cy, originX, originY, views.tile, w.sig);
+        const placements = scatterCell(w.cx, w.cy, originX, originY, views.tile, w.sig, seed);
         const group = buildCellGroup(placements, heightAt, occ);
         group.name = `nature:${w.key}`;
         root.add(group);

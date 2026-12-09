@@ -6,6 +6,7 @@ import { placeTrees } from './flora';
 import { layoutCity } from './city';
 import { SITE_PACKS } from '../sites/packs';
 import { landmarkLots } from './landmarks';
+import { homesteadLots } from './homesteads';
 import { nodesInRect } from './spatial';
 import { fenceRectsInRect, isFenceTile, isGateTile, shapeInfo } from './shape';
 import { siteRects } from './sitePlacement';
@@ -304,6 +305,21 @@ export function materializeChunk(w: MacroWorld, cx: number, cy: number): RegionT
     for (let y = lot.y; y < lot.y + lot.h; y++) {
       for (let x = lot.x; x < lot.x + lot.w; x++) setTile(out, x, y, T.BUILDING);
     }
+    out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
+  }
+
+  // Homesteads (farmsteads, cabins, bunkers, ruins outside settlements): only where every tile is plain natural land.
+  for (const lot of homesteadLots(w, cx, cy)) {
+    let plain = true;
+    for (let y = lot.y; y < lot.y + lot.h && plain; y++) {
+      for (let x = lot.x; x < lot.x + lot.w && plain; x++) {
+        const i = indexOf(out, x, y);
+        const t = i < 0 ? -1 : out.tile[i];
+        if (t !== T.GRASS && t !== T.FOREST && t !== T.HILL && t !== T.BEACH && t !== T.SWAMP) plain = false;
+      }
+    }
+    if (!plain) continue;
+    paintLot(out, lot);
     out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
   }
 

@@ -62,7 +62,7 @@ function regionLandmarks(w: MacroWorld, rx: number, ry: number): Lot[] {
     const gateZone = grow(info.gate.rect, GATE_CLEAR);
     const ox = rx * REGION;
     const oy = ry * REGION;
-    const count = 2 + rng.int(5);
+    const count = 4 + rng.int(5);
     for (let k = 0; k < count; k++) {
       for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
         const kind = rng.pick(LANDMARK_KINDS);

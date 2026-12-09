@@ -93,4 +93,46 @@ describe('buildings', () => {
     scene.updateMatrixWorld(true);
     expect(auditCoplanar(scene, { near: 0.1, far: 1000 }).findings).toEqual([]);
   });
+
+  const archLot = (id: number, arch: string, w = 14, h = 12): Lot => ({ id, x: 10, y: 10, w, h, zone: 'res', door: 2, seed: 11 + id, arch });
+  const archs = ['cottage', 'shop', 'shed', 'ruin', 'watchtower', 'greenhouse', 'pavilion', 'barn'];
+  for (const arch of archs) {
+    it(`${arch} builds and is z-fight clean`, () => {
+      const scene = new THREE.Scene();
+      const b = createBuildings(scene, (x, z) => 0.1 * Math.sin(x * 0.1 + z * 0.1));
+      b.update(at(20, 20), [archLot(1, arch)], 0, 0);
+      expect(scene.children.length).toBe(1);
+      scene.updateMatrixWorld(true);
+      expect(auditCoplanar(scene, { near: 0.1, far: 1000 }).findings).toEqual([]);
+      b.dispose();
+    });
+  }
+
+  it('watchtower is taller than 8 m', () => {
+    const scene = new THREE.Scene();
+    const b = createBuildings(scene);
+    b.update(at(20, 20), [archLot(2, 'watchtower', 6, 6)], 0, 0);
+    const box = new THREE.Box3().setFromObject(scene.children[0]);
+    expect(box.max.y - box.min.y).toBeGreaterThan(8);
+    b.dispose();
+  });
+
+  it('ruin has no roof', () => {
+    const scene = new THREE.Scene();
+    const b = createBuildings(scene);
+    b.update(at(20, 20), [archLot(3, 'ruin')], 0, 0);
+    expect(scene.children[0].getObjectByName('roof')).toBeUndefined();
+    b.dispose();
+  });
+
+  it('a fenced building adds yard props that are freed on drop', () => {
+    const scene = new THREE.Scene();
+    const b = createBuildings(scene);
+    b.update(at(20, 20), [archLot(4, 'cottage', 20, 20)], 0, 0);
+    const yard = scene.children[0].getObjectByName('yard-4');
+    expect(yard).toBeDefined();
+    expect(b.colliders().length).toBeGreaterThan(0);
+    b.dispose();
+    expect(scene.children.length).toBe(0);
+  });
 });

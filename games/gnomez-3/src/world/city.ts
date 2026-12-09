@@ -1,5 +1,6 @@
 // City layout: arterials from the node centre, binary block subdivision, lots cut from blocks, zoning.
 // Pure function of (w, nodeId). Coordinates are WORLD tiles. Deterministic: seeded RNG only.
+import { archetypeForLot, districtStyleFor } from './archetypes';
 import { makeRng, mixSeed } from './rng';
 import { ROAD_WIDTH, forEachRoadTile } from './tiles';
 import type { CityLayout, Lot, MacroWorld, RoadClass, RoadEdge, SettlementKind, Zone } from './types';
@@ -160,7 +161,7 @@ export function layoutCity(w: MacroWorld, nodeId: number): CityLayout {
     const lotCx = p.x + p.w / 2;
     const lotCy = p.y + p.h / 2;
     const d = r > 0 ? Math.sqrt((lotCx - cx) * (lotCx - cx) + (lotCy - cy) * (lotCy - cy)) / r : 0;
-    lots.push({
+    const lot: Lot = {
       id: nodeId * 100000 + k,
       x: p.x,
       y: p.y,
@@ -169,7 +170,12 @@ export function layoutCity(w: MacroWorld, nodeId: number): CityLayout {
       zone: zoneFor(n.kind, d, k),
       door: doorFor(p, p.block),
       seed: mixSeed(w.spec.seed, nodeId, k),
-    });
+    };
+    // World revamp: a district style per settlement (per ring of a city), then the archetype picked from the zone.
+    const ring = n.kind === 'city' && d >= 0.6 ? 1 : 0;
+    lot.style = districtStyleFor(w.spec.seed, nodeId, n.kind, ring);
+    lot.arch = archetypeForLot(lot).id;
+    lots.push(lot);
     k++;
   }
 

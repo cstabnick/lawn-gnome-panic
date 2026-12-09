@@ -73,6 +73,8 @@ const FAC_APPROVAL = 0x5ae0480;
 const ORDERS = 0x5ae0500;
 const BASE_SITE = 0x5ae0900;
 const SITE_DEF = 0x5ae0b00;
+/** Body parts: 16 planes of MAX_AGENTS u8 (layout in src/game/bodyParts.ts). */
+const AG_BODY = 0x5b00000;
 
 const MAX_AGENTS = 262144;
 const MAX_FACTIONS = 32;
@@ -128,6 +130,8 @@ export interface KernelViews {
   orders: Uint8Array;
   /** Per base slot: 0 not a site, else site def index + 1. */
   baseSite: Uint8Array;
+  /** Body parts of every agent: 16 planes of MAX_AGENTS u8, index plane * MAX_AGENTS + slot (src/game/bodyParts.ts). */
+  body: Uint8Array;
   /** 16 site defs of 16 B. */
   siteDef: Uint8Array;
 }
@@ -273,6 +277,7 @@ function buildViews(buf: ArrayBufferLike): KernelViews {
     facApproval: new Uint8Array(buf, FAC_APPROVAL, MAX_FACTIONS),
     orders: new Uint8Array(buf, ORDERS, 64 * 16),
     baseSite: new Uint8Array(buf, BASE_SITE, MAX_BASES),
+    body: new Uint8Array(buf, AG_BODY, 16 * MAX_AGENTS),
     siteDef: new Uint8Array(buf, SITE_DEF, 16 * 16),
   };
 }

@@ -4,8 +4,10 @@
 import type { KernelViews, StreamKernel } from '../sim/kernelStream';
 import { MOVE, REPEL, SERUM } from '../config';
 import { playerSlot } from './playerAgent';
+import { bleedOf, bodyBandage, bodyDentist, bodyMeds, hasToothache, partValue } from './body';
+import { MAIN_PARTS, PART_FULL } from './bodyParts';
 
-export type ItemId = 'food' | 'water' | 'meds' | 'serum' | 'sourgrass' | 'torch' | 'candle' | 'brazier' | 'black-dew' | 'mats' | 'gear';
+export type ItemId = 'food' | 'water' | 'meds' | 'bandage' | 'pliers' | 'serum' | 'sourgrass' | 'torch' | 'candle' | 'brazier' | 'black-dew' | 'mats' | 'gear';
 
 /** Kernel-backed items live in the agent's inv planes (agInvFood/Water/Meds/Mats/Gear); the rest live in Inventory.items. */
 export const KERNEL_ITEMS: readonly ItemId[] = ['food', 'water', 'meds', 'mats', 'gear'];
@@ -22,6 +24,8 @@ export const ITEM_INFO: Record<ItemId, ItemInfo> = {
   food: { id: 'food', name: 'Food', kg: 0.5, max: 12, prefab: 'bread-loaf', about: 'Bread for a hungry gnome.' },
   water: { id: 'water', name: 'Water', kg: 0.5, max: 12, prefab: 'glaze-pot', about: 'Clean-ish water in a glazed pot.' },
   meds: { id: 'meds', name: 'Meds', kg: 0.2, max: 6, prefab: 'glaze-pot', about: 'Treats infection, if taken in time.' },
+  bandage: { id: 'bandage', name: 'Mending wrap', kg: 0.1, max: 8, prefab: 'rag', about: 'Binds a crack. Stops the clay dust running.' },
+  pliers: { id: 'pliers', name: 'Tooth pliers', kg: 0.3, max: 1, prefab: 'gz3-tooth-pliers', about: 'For a bad tooth. You will not talk for a while after.' },
   serum: { id: 'serum', name: 'Sourdraught', kg: 0.4, max: 4, prefab: 'sourdraught-flask', about: 'Freezes infection for a while. Costs food and drink.' },
   sourgrass: { id: 'sourgrass', name: 'Sourgrass bundle', kg: 0.3, max: 10, prefab: 'sourgrass-bundle', about: 'A one-use torch. Lights the carried torch.' },
   torch: { id: 'torch', name: 'Sourgrass torch', kg: 0.6, max: 3, prefab: 'sourgrass-torch', about: 'Burns for a while and keeps the Hatless off you.' },
@@ -116,6 +120,13 @@ export function weightKg(inv: Inventory, ctx?: Ctx): number {
 
 type UseResult = { ok: boolean; message: string };
 
+/** A bleed, or any main part below full health. */
+function hasWounds(body: Uint8Array, slot: number): boolean {
+  if (bleedOf(body, slot) > 0) return true;
+  for (const p of MAIN_PARTS) if (partValue(body, slot, p) < PART_FULL) return true;
+  return false;
+}
+
 function fail(message: string): UseResult {
   return { ok: false, message };
 }
@@ -144,13 +155,32 @@ export function use(inv: Inventory, item: ItemId, ctx: UseCtx): UseResult {
       return ok('You drink. Thirst eases.');
     }
     case 'meds': {
+      // Treats an infection (while it is still early) and/or wounds (bleed, hurt main parts). One meds either way.
       const infection = views.agInfection[slot];
-      if (infection === 0) return fail('no infection');
-      if (infection >= MEDS_TOO_LATE) return fail('too late for meds');
+      const curable = infection > 0 && infection < MEDS_TOO_LATE;
+      const wounded = hasWounds(views.body, slot);
+      if (infection === 0 && !wounded) return fail('nothing to treat');
+      if (infection > 0 && !curable && !wounded) return fail('too late for meds');
       remove(inv, 'meds', 1, ctx);
-      views.agInfection[slot] = 0;
-      views.agHp[slot] = Math.min(100, views.agHp[slot] + MEDS_HP);
-      return ok('The meds take. The infection is gone.');
+      if (wounded) bodyMeds(views.body, slot);
+      if (curable) {
+        views.agInfection[slot] = 0;
+        views.agHp[slot] = Math.min(100, views.agHp[slot] + MEDS_HP);
+        return ok('The meds take. The infection is gone.');
+      }
+      return ok('The meds dull the pain. Cracks close a little.');
+    }
+    case 'bandage': {
+      if (bleedOf(views.body, slot) === 0) return fail('no crack to bind');
+      remove(inv, 'bandage', 1, ctx);
+      bodyBandage(views.body, slot);
+      return ok('You bind the crack. The dust stops.');
+    }
+    case 'pliers': {
+      // Not used up: the pliers stay in the pack.
+      if (!hasToothache(views.body, slot)) return fail('no bad tooth');
+      bodyDentist(views.body, slot);
+      return ok('You pull the bad tooth. Your mouth is numb: no talking for a while.');
     }
     case 'serum': {
       remove(inv, 'serum', 1, ctx);

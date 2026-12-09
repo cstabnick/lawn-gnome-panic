@@ -644,4 +644,41 @@ export const GNOMEZ3_ITEMS: PrefabDef[] = [
       { s: 'box', d: [0.03, 0.02, 0.01], at: [-0.03, 0.19, 0], c: 'steel' },
     ],
   },
+  {
+    id: 'gz3-eye-patch', name: 'Eye Patch', category: 'armor', uses: ['wear-head'],
+    tags: ['eye', 'patch', 'band', 'black', 'head', 'reward', 'one', 'eye', 'cloth'], emoji: [],
+    about: 'A thin black band round the head with a black oval patch over one eye. Plain colours.',
+    examine: [
+      'A thin black band round the head with a black oval patch sewn over one eye, stitched in coarse thread by a gnome in a hurry.',
+      'Saying: one eye for the fence and one for the shed, and a gnome who keeps both open will never see the sun set twice.',
+      'Tip: pick the side that still sees. A patch on the good eye is the quickest way to lose the other one as well.',
+      'Joke: it was made for a pirate who turned out to have two good eyes, so the patch has spent most of its life on a hook.',
+      'The band is knotted at the back where the first knot slipped, and the second knot was tied in the dark and is much worse.',
+    ],
+    parts: [
+      { s: 'ring', d: [0.05, 0.008], at: [0, 0.03, 0], rot: [90, 0, 0], c: 'black', seg: 12 },
+      { s: 'ball', d: [0.02], at: [0.025, 0.035, 0.05], scale: [1.3, 1, 0.4], c: 'black', seg: 6 },
+      { s: 'ball', d: [0.006], at: [0.025, 0.035, 0.058], c: 'steel', seg: 4 },
+    ],
+  },
+  {
+    id: 'gz3-tooth-pliers', name: 'Tooth Pliers', category: 'tool', uses: ['hold'], grip: [0, 0.06, 0],
+    tags: ['pliers', 'tooth', 'tongs', 'pincers', 'pull', 'dentist', 'rusty', 'tool'], emoji: [],
+    about: 'Small rusty pliers with wrapped leather handles and short bent jaws, for pulling a bad tooth. Plain colours.',
+    examine: [
+      'A pair of small rusty pliers, the handles wrapped in cracked leather and the jaws bent a little to one side.',
+      'Saying: a bad tooth wants pulling quickly and with a steady hand, and the pliers want nothing else at all.',
+      'Tip: grip the tooth, not the gum, and pull straight down. Twisting only makes the story longer.',
+      'Joke: the jaws have pulled a great many teeth, and every one of them belonged to a gnome who swore it would not hurt.',
+      'The left handle has been mended with string, and the string has been mended with more string, in the way of all good tools.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.016, 0.016, 0.13], at: [-0.014, 0.065, 0], c: 'leather', seg: 6 },
+      { s: 'cyl', d: [0.016, 0.016, 0.13], at: [0.014, 0.065, 0], c: 'leather-dark', seg: 6 },
+      { s: 'ball', d: [0.02], at: [0, 0.135, 0], c: 'iron-dark', seg: 6 },
+      { s: 'box', d: [0.012, 0.1, 0.012], at: [-0.01, 0.19, 0], rot: [0, 0, 8], c: 'rust' },
+      { s: 'box', d: [0.012, 0.1, 0.012], at: [0.01, 0.19, 0], rot: [0, 0, -8], c: 'rust' },
+      { s: 'box', d: [0.02, 0.02, 0.018], at: [0, 0.245, 0], c: 'iron' },
+    ],
+  },
 ];

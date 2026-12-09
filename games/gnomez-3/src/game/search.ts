@@ -146,11 +146,16 @@ interface TableRow { item: ItemId; min: number; max: number; chance: number }
 
 const ROOM_TABLES: Partial<Record<RoomKind, TableRow[]>> = {
   kitchen: [{ item: 'food', min: 1, max: 3, chance: 0.8 }, { item: 'water', min: 1, max: 1, chance: 0.5 }],
-  bath: [{ item: 'meds', min: 1, max: 1, chance: 0.45 }, { item: 'water', min: 1, max: 1, chance: 0.3 }],
+  bath: [
+    { item: 'meds', min: 1, max: 1, chance: 0.45 },
+    { item: 'water', min: 1, max: 1, chance: 0.3 },
+    { item: 'bandage', min: 1, max: 2, chance: 0.3 },
+  ],
   bed: [
     { item: 'meds', min: 1, max: 1, chance: 0.15 },
     { item: 'food', min: 1, max: 1, chance: 0.2 },
     { item: 'gear', min: 1, max: 1, chance: 0.25 },
+    { item: 'bandage', min: 1, max: 2, chance: 0.3 },
   ],
   store: [
     { item: 'food', min: 1, max: 2, chance: 0.6 },
@@ -163,11 +168,13 @@ const ROOM_TABLES: Partial<Record<RoomKind, TableRow[]>> = {
     { item: 'mats', min: 1, max: 3, chance: 0.8 },
     { item: 'gear', min: 1, max: 2, chance: 0.5 },
     { item: 'black-dew', min: 1, max: 1, chance: 0.1 },
+    { item: 'pliers', min: 1, max: 1, chance: 0.05 },
   ],
   office: [
     { item: 'gear', min: 1, max: 1, chance: 0.3 },
     { item: 'mats', min: 1, max: 1, chance: 0.3 },
     { item: 'meds', min: 1, max: 1, chance: 0.1 },
+    { item: 'bandage', min: 1, max: 2, chance: 0.3 },
   ],
   living: [
     { item: 'food', min: 1, max: 1, chance: 0.25 },
@@ -180,6 +187,7 @@ const ROOM_TABLES: Partial<Record<RoomKind, TableRow[]>> = {
     { item: 'gear', min: 1, max: 2, chance: 0.5 },
     { item: 'meds', min: 1, max: 1, chance: 0.25 },
     { item: 'food', min: 1, max: 1, chance: 0.3 },
+    { item: 'bandage', min: 1, max: 2, chance: 0.3 },
   ],
 };
 

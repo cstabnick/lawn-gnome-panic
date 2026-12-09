@@ -15,6 +15,7 @@ import { dismount, interact, MOUNT_RANGE_M, seatWorld } from '../game/mount';
 import { bindPlayer, playerSlot, readNeeds, unbindPlayer, writePlayer } from '../game/playerAgent';
 import { findSearchSpot, markSearched, searchAt } from '../game/search';
 import { freshSpawnTile, gnomeName, listTakeOverCandidates, spawnFresh, takeOver } from '../game/spawn';
+import { readBody } from '../game/body';
 import { newPlayer, type PlayerState } from '../game/types';
 import { VEHICLE_SPECS, type Vehicle } from '../game/vehicles';
 import { KIND_HUMAN } from '../world/stream/types';
@@ -572,6 +573,7 @@ export function createSeatRuntime(env: SeatEnv): SeatRuntime {
       return {
         uid: s.uid, alive: s.alive ? 1 : 0, needs: readNeeds(views, s.uid), inv, torchLit: s.inv.torchLit,
         loadKg: s.alive ? weightKg(s.inv, ctx) : 0, faction,
+        body: slot >= 0 ? readBody(views.body, slot) : undefined,
       };
     },
 

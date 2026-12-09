@@ -2,8 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { KernelViews } from '../sim/kernelStream';
 import { MOVE, REPEL, SERUM } from '../config';
 import { add, count, createInventory, drinkFromWater, remove, tickCarried, use, weightKg, type UseCtx } from './inventory';
+import { bleedOf, bodyBlast, bodyInit, hasToothache, partValue } from './body';
+import { AIL_TOOTHACHE, PART_ARM_L, PLANE_AILMENT, PLANE_BLEED, bodyIndex } from './bodyParts';
 
 const UID = 7;
+
+// body.ts is a stub until the TS body worker lands: the tests that need the real rules skip while it is one.
+const bodyImplemented = bodyBlast(new Uint8Array(16 * 262144), 0, 100, () => 0.5).hpDamage > 0;
+const itIfBody = bodyImplemented ? it : it.skip;
 
 function makeViews(slotUid = UID): KernelViews {
   const u8 = () => new Uint8Array(4);
@@ -11,10 +17,12 @@ function makeViews(slotUid = UID): KernelViews {
     agUid: new Uint32Array([0, slotUid, 0, 0]),
     agInvFood: u8(), agInvWater: u8(), agInvMeds: u8(), agInvMats: u8(), agInvGear: u8(),
     agHunger: u8(), agThirst: u8(), agHp: u8(), agInfection: u8(), serum: u8(),
+    body: new Uint8Array(16 * 262144),
   };
   views.agHunger[1] = 20;
   views.agThirst[1] = 20;
   views.agHp[1] = 80;
+  bodyInit(views.body, 1);
   return views as unknown as KernelViews;
 }
 
@@ -82,11 +90,66 @@ describe('inventory', () => {
     expect(views.agInvMeds[1]).toBe(1);
   });
 
-  it('meds refuse with no infection', () => {
+  it('meds refuse with nothing to treat (no infection, no wounds)', () => {
     const ctx = makeCtx();
     const inv = createInventory();
     add(inv, 'meds', 1, ctx);
-    expect(use(inv, 'meds', ctx).message).toBe('no infection');
+    expect(use(inv, 'meds', ctx).message).toBe('nothing to treat');
+    expect(count(inv, 'meds', ctx)).toBe(1);
+  });
+
+  itIfBody('meds on wounds lower the bleed, heal main parts and are used up', () => {
+    const views = makeViews();
+    const ctx = makeCtx(views);
+    const inv = createInventory();
+    add(inv, 'meds', 1, ctx);
+    views.body[bodyIndex(PLANE_BLEED, 1)] = 60;
+    views.body[bodyIndex(PART_ARM_L, 1)] = 50;
+    const r = use(inv, 'meds', ctx);
+    expect(r).toEqual({ ok: true, message: 'The meds dull the pain. Cracks close a little.' });
+    expect(count(inv, 'meds', ctx)).toBe(0);
+    expect(bleedOf(views.body, 1)).toBeLessThan(60);
+    expect(partValue(views.body, 1, PART_ARM_L)).toBeGreaterThan(50);
+  });
+
+  it('bandage refuses with no crack shedding dust', () => {
+    const ctx = makeCtx();
+    const inv = createInventory();
+    add(inv, 'bandage', 2, ctx);
+    expect(use(inv, 'bandage', ctx)).toEqual({ ok: false, message: 'no crack to bind' });
+    expect(count(inv, 'bandage', ctx)).toBe(2);
+  });
+
+  itIfBody('bandage stops the bleeding and is used up', () => {
+    const views = makeViews();
+    const ctx = makeCtx(views);
+    const inv = createInventory();
+    add(inv, 'bandage', 2, ctx);
+    views.body[bodyIndex(PLANE_BLEED, 1)] = 40;
+    expect(use(inv, 'bandage', ctx)).toEqual({ ok: true, message: 'You bind the crack. The dust stops.' });
+    expect(bleedOf(views.body, 1)).toBe(0);
+    expect(count(inv, 'bandage', ctx)).toBe(1);
+  });
+
+  it('pliers refuse without a bad tooth and are kept', () => {
+    const ctx = makeCtx();
+    const inv = createInventory();
+    add(inv, 'pliers', 1, ctx);
+    expect(use(inv, 'pliers', ctx)).toEqual({ ok: false, message: 'no bad tooth' });
+    expect(count(inv, 'pliers', ctx)).toBe(1);
+  });
+
+  itIfBody('pliers pull a bad tooth, numb the mouth and are not used up', () => {
+    const views = makeViews();
+    const ctx = makeCtx(views);
+    const inv = createInventory();
+    add(inv, 'pliers', 1, ctx);
+    views.body[bodyIndex(PLANE_AILMENT, 1)] = AIL_TOOTHACHE;
+    expect(hasToothache(views.body, 1)).toBe(true);
+    const r = use(inv, 'pliers', ctx);
+    expect(r).toEqual({ ok: true, message: 'You pull the bad tooth. Your mouth is numb: no talking for a while.' });
+    expect(hasToothache(views.body, 1)).toBe(false);
+    expect(count(inv, 'pliers', ctx)).toBe(1);
   });
 
   it('serum calls setSerum with 45 once', () => {

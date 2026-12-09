@@ -34,6 +34,12 @@ export interface Gz3Achievements {
   rareMove(): void;
   /** Sockets filled on one weapon: gz3-kitted when sockets > 0 and filled >= sockets. */
   kitted(filled: number, sockets: number): void;
+  /** The player stopped their own bleeding with a bandage (gz3-patched-up). */
+  bandaged(): void;
+  /** The player lost an eye this life; with `lived` reaching one more whole day after it, unlocks gz3-one-eye. */
+  lostEye(daysLived: number): void;
+  /** The player pulled their own bad tooth with pliers (gz3-pliers). */
+  pulledTooth(): void;
 }
 
 /** The subset of the achievement tracker this module uses (the real one satisfies it). */
@@ -47,6 +53,8 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
   /** Ids already sent this session, so repeated calls do not hit storage again. */
   const sent = new Set<string>();
   let lastLegsLife = false;
+  /** The day count when this life first lost an eye, or null. */
+  let eyeLostDay: number | null = null;
 
   const unlock = (id: string): void => {
     if (sent.has(id)) return;
@@ -65,6 +73,7 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
       if (daysLived >= 7) unlock('gz3-day-7');
       if (daysLived >= 28) unlock('gz3-day-28');
       if (daysLived >= 1 && lastLegsLife) unlock('gz3-last-legs');
+      if (eyeLostDay !== null && daysLived >= eyeLostDay + 1) unlock('gz3-one-eye');
     },
     cured(): void {
       unlock('gz3-cure');
@@ -77,6 +86,7 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
     },
     newLife(): void {
       lastLegsLife = false;
+      eyeLostDay = null;
     },
     founded(): void {
       unlock('gz3-found');
@@ -119,6 +129,15 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
     },
     kitted(filled: number, sockets: number): void {
       if (sockets > 0 && filled >= sockets) unlock('gz3-kitted');
+    },
+    bandaged(): void {
+      unlock('gz3-patched-up');
+    },
+    lostEye(daysLived: number): void {
+      if (eyeLostDay === null) eyeLostDay = daysLived;
+    },
+    pulledTooth(): void {
+      unlock('gz3-pliers');
     },
   };
 }

@@ -126,7 +126,8 @@ describe('works goods trade (open world)', () => {
     const tradeVol = new Uint32Array(ex.memory.buffer, ex.getFacTradeVolPtr(), MAX_FACTIONS);
     ammo[SELLER] = 30;
     mats[BUYER] = 30;
-    ex.stepTicks(TICKS);
+    // A trade pass fires with chance RATE_SCALE: give it up to 4 x TICKS, stopping at the first trade.
+    for (let k = 0; k < 4 && ammo[SELLER] >= 30; k++) ex.stepTicks(TICKS);
     expect(ammo[SELLER]).toBeLessThan(30);
     expect(ammo[BUYER]).toBeGreaterThan(0);
     expect(mats[SELLER]).toBeGreaterThan(0);

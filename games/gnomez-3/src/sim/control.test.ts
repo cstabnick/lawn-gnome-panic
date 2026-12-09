@@ -7,6 +7,7 @@ interface ControlKernel extends Kernel {
   brushSpawnHumans(cx: number, cy: number, radius: number, count: number): void;
   setCtrl(i: number, v: number): void;
   getAgHpPtr(): number;
+  getAgUidPtr(): number;
   getAgHungerPtr(): number;
   getAgThirstPtr(): number;
   getAgInvFoodPtr(): number;
@@ -61,7 +62,7 @@ describe('control byte (E2)', () => {
     setField(ex, ex.getAgHungerPtr(), idx, 100);
     setField(ex, ex.getAgThirstPtr(), idx, 100);
     const before = pos(ex, idx);
-    ex.stepTicks(50);
+    ex.stepTicks(400); // hunger falls on 1 in 8 ticks with chance RATE_SCALE (~0.14): 50 ticks could miss every draw
     const after = pos(ex, idx);
     expect(after.x).toBe(before.x);
     expect(after.y).toBe(before.y);
@@ -78,8 +79,11 @@ describe('control byte (E2)', () => {
     setField(ex, ex.getAgInvFoodPtr(), idx, 0);
     setField(ex, ex.getAgInvWaterPtr(), idx, 0);
     setField(ex, ex.getAgInvMedsPtr(), idx, 0); // a spawned human carries meds, which heal at hp < 45
+    const uid0 = new Uint32Array(ex.memory.buffer, ex.getAgUidPtr(), MAX_AGENTS)[idx];
     ex.stepTicks(2400); // needs fire on 1/8 of ticks, each gated by RATE_SCALE (~0.14)
-    expect(field(ex, ex.getAgKindPtr(), idx)).not.toBe(KIND_HUMAN); // dead (a migrating zombie may turn the body first)
+    // Dead: the slot is no longer a human, or a newborn has taken the freed slot (new uid).
+    const uid1 = new Uint32Array(ex.memory.buffer, ex.getAgUidPtr(), MAX_AGENTS)[idx];
+    expect(field(ex, ex.getAgKindPtr(), idx) !== KIND_HUMAN || uid1 !== uid0).toBe(true); // dead (a migrating zombie may turn the body first)
   });
 
   it('with ctrl 0 the same human moves', async () => {

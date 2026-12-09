@@ -175,7 +175,9 @@ const FAC_APPROVAL: usize = 0x5AE0480; // 32 * u8 0..100
 const ORDERS: usize = 0x5AE0500;      // 64 * 16 B order records
 const BASE_SITE: usize = 0x5AE0900;   // 512 * u8: 0 not a site, else site def index + 1
 const SITE_DEF: usize = 0x5AE0B00;    // 16 * 16 B site defs, host-written
-// end 0x5AE0C00 = 95,292,416 B < 100,663,296 B
+// Body parts (assembly/body.ts owns them): 16 planes * 262144 * u8, end 0x5F00000.
+const AG_BODY: usize = 0x5B00000; // used by assembly/body.ts
+// end 0x5F00000 = 99,614,720 B < 100,663,296 B
 
 import { rngState, randU32, randF, randInt } from './rng';
 import { ctrlOf } from './control';
@@ -184,11 +186,13 @@ import { repelAt, stepRepel, serumFrozen, stepSerum } from './citronella';
 import { stepSites, siteWarWeight } from './sites';
 import { policyAllowsRecruit, policyWorkWeight, policyWarAllowed, orderTargetX, orderTargetY, stepOrders } from './policy';
 import { deed, stepLoyalty } from './standing';
+import { bodyInit, bodyHit, bodyBlast, bodyTick, bodyBleed, bodyMeds, bodyDentist, hasToothache, canSpeak, sightMul, moveMul, strikeMul, bodyLostMask, bodyRestore, PART_RANDOM } from './body';
 export { placeRepel, setSerum } from './citronella';
 export { setSiteDef, markSiteBase, siteOwner, siteWarWeight } from './sites';
 export { setCtrl } from './control';
 export { setGoblinShare, factionFolk } from './folk';
 export { deed, noteGift, noteSave } from './standing';
+export { getBodyPtr, bodyInit, bodyHit, bodyBlast, bodyMeds, bodyBandage, bodyDentist, bodyBleed, hasToothache, canHear, canSpeak, sightMul, moveMul, strikeMul, bodyLostMask, bodyRestore } from './body';
 
 // Deed kinds (same values as standing.ts and DEED_* in src/game/types.ts)
 const DEED_GIVE: i32 = 1;
@@ -850,6 +854,7 @@ function spawnAgent(
   store<u8>(AG_SERUM + u, 0);
   store<u8>(AG_ORDER + u, 0);
   store<u32>(AG_LOYAL + (u << 2), 0);
+  bodyInit(slot);
   if (kind == KIND_HUMAN) assignFolk(slot, <i32>x, <i32>y);
   return slot;
 }
@@ -860,7 +865,7 @@ function spawnAgent(
 // 26 u16 personality | 28 u16 age | 30 i16 homeBase | 32 u8 kind | 33 subkind | 34 hp | 35 hunger
 // 36 thirst | 37 energy | 38 invFood | 39 invWater | 40 invGear | 41 invMeds | 42 invMats | 43 state
 // 44 social | 45 i8 rep | 46 cooldown | 47 infection | 48 pdStrategy | 49 pdMem | 50 i8 adaptTrust
-// 51 missionFac | 52 birthCd | 53 tame (0 wild, else owner faction + 1) | 54 skill (bit 1 handler)
+// 51 u8 255 ^ lost-parts mask (255 = nothing lost; bit p - 6 for special part p = 6..12 lost) | 52 birthCd | 53 tame (0 wild, else owner faction + 1) | 54 skill (bit 1 handler)
 // 55 folk (0 gnome, 1 goblin) | 56 standing | 57 rank | 58 serum | 59 order | 60 u32 loyalUid
 // (ctrl is not part of the record: an imported agent always comes back with ctrl 0; the host must not let a
 // ctrl != 0 agent be exported, see the streamer rule in docs/roadmaps/gnomez-3.md E2)
@@ -926,7 +931,7 @@ export function exportAgentsInRect(x0: i32, y0: i32, x1: i32, y1: i32, max: i32)
     store<u8>(r + 48, load<u8>(AG_PD_STRATEGY + u));
     store<u8>(r + 49, load<u8>(AG_PD_MEM + u));
     store<i8>(r + 50, load<i8>(AG_ADAPT_TRUST + u));
-    store<u8>(r + 51, 255);
+    store<u8>(r + 51, <u8>(255 ^ bodyLostMask(i)));
     store<u8>(r + 52, load<u8>(AG_BIRTH_CD + u));
     store<u8>(r + 53, load<u8>(AG_TAME + u));
     store<u8>(r + 54, load<u8>(AG_SKILL + u));
@@ -1036,6 +1041,7 @@ export function importAgents(n: i32, ox: i32, oy: i32): i32 {
     store<f32>(AG_VY + (u << 2), load<f32>(r + 16));
     store<i16>(AG_HOME_BASE + (u << 1), -1);
     store<u8>(AG_MISSION_FAC + u, 255);
+    bodyRestore(slot, (255 ^ <i32>load<u8>(r + 51)) & 127);
     made++;
   }
   recountAll();
@@ -2629,13 +2635,13 @@ function resolvePrisonersDilemma(a: i32, b: i32): void {
         }
       }
     } else if (socA != SOC_SOCIETY && socB == SOC_SOCIETY && <i32>grpB < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>grpB) != 0) {
-      if (load<u16>(FAC_POP + (<usize>grpB << 1)) < 180 && (load<u8>(FAC_ETHOS + <usize>grpB) != ETHOS_RAIDER || load<u8>(AG_SUBKIND + ua) == ARCH_RAIDER) && policyAllowsRecruit(<i32>grpB, a)) {
+      if (load<u16>(FAC_POP + (<usize>grpB << 1)) < 180 && (load<u8>(FAC_ETHOS + <usize>grpB) != ETHOS_RAIDER || load<u8>(AG_SUBKIND + ua) == ARCH_RAIDER) && policyAllowsRecruit(<i32>grpB, a) && canSpeak(a) && canSpeak(b)) {
         store<u8>(AG_SOCIAL + ua, SOC_SOCIETY);
         store<u16>(AG_GROUP + (ua << 1), grpB);
         deed(a, DEED_RECRUIT);
       }
     } else if (socB != SOC_SOCIETY && socA == SOC_SOCIETY && <i32>grpA < MAX_FACTIONS && load<u8>(FAC_ACTIVE + <usize>grpA) != 0) {
-      if (load<u16>(FAC_POP + (<usize>grpA << 1)) < 180 && (load<u8>(FAC_ETHOS + <usize>grpA) != ETHOS_RAIDER || load<u8>(AG_SUBKIND + ub) == ARCH_RAIDER) && policyAllowsRecruit(<i32>grpA, b)) {
+      if (load<u16>(FAC_POP + (<usize>grpA << 1)) < 180 && (load<u8>(FAC_ETHOS + <usize>grpA) != ETHOS_RAIDER || load<u8>(AG_SUBKIND + ub) == ARCH_RAIDER) && policyAllowsRecruit(<i32>grpA, b) && canSpeak(a) && canSpeak(b)) {
         store<u8>(AG_SOCIAL + ub, SOC_SOCIETY);
         store<u16>(AG_GROUP + (ub << 1), grpA);
         deed(b, DEED_RECRUIT);
@@ -2781,8 +2787,8 @@ function resolvePrisonersDilemma(a: i32, b: i32): void {
     }
   } else {
     // Mutual Defection: skirmish & behavioral deterrence
-    const hpA = clampI(<i32>load<u8>(AG_HP + ua) - 10, 0, 100);
-    const hpB = clampI(<i32>load<u8>(AG_HP + ub) - 10, 0, 100);
+    const hpA = clampI(<i32>load<u8>(AG_HP + ua) - bodyHit(a, 10, PART_RANDOM), 0, 100);
+    const hpB = clampI(<i32>load<u8>(AG_HP + ub) - bodyHit(b, 10, PART_RANDOM), 0, 100);
     store<u8>(AG_HP + ua, <u8>hpA);
     store<u8>(AG_HP + ub, <u8>hpB);
     store<i8>(AG_REP + ua, <i8>clampI(repA - 8, -120, 120));
@@ -2860,6 +2866,9 @@ function stepHuman(i: i32, tick: i32): void {
     if (thirst <= 0) { thirst = 0; hp -= 4; }
   }
 
+  // Body parts: bleeding and the slow ailment tick (player included).
+  hp -= bodyTick(i, tick, true, hunger);
+
   // Infection & Meds
   let inf = <i32>load<u8>(AG_INFECTION + u);
   if (inf > 0) {
@@ -2886,6 +2895,19 @@ function stepHuman(i: i32, tick: i32): void {
   if (hp < 45 && meds > 0) {
     meds--;
     hp = clampI(hp + 35, 0, 100);
+    bodyMeds(i);
+  }
+
+  // Kernel-run gnomes (not the player): patch a bleeding wound, pull a bad tooth. The player bleeds too (tick above).
+  if (ctrlOf(i) == 0) {
+    if (meds > 0 && bodyBleed(i) >= 48) {
+      meds--;
+      bodyMeds(i);
+    }
+    if (((tick + i) & 31) == 0 && hasToothache(i) && meds > 0 && randF() < 0.25) {
+      meds--;
+      bodyDentist(i);
+    }
   }
 
   if (hp <= 0) {
@@ -2965,7 +2987,8 @@ function stepHuman(i: i32, tick: i32): void {
 
   // Neighbor scan (staggered every 2 ticks for high agent counts)
   let nearZ = -1;
-  let nearZD2: f32 = 144.0;
+  const sightM = sightMul(i);
+  let nearZD2: f32 = 144.0 * sightM * sightM;
   let zCount = 0;
   let nearPrey = -1;
   let nearPreyD2: f32 = 81.0;
@@ -3135,8 +3158,9 @@ function stepHuman(i: i32, tick: i32): void {
       const range: f32 = 2.0 + <f32>gear * 0.06;
       if (dist <= range) {
         if (cd == 0 && randF() < STRIKE_CHANCE) {
-          const dmg = 24 + ((gear * 3) >> 2);
-          const zHp = <i32>load<u8>(AG_HP + <usize>nearZ) - dmg;
+          const baseDmg: i32 = 24 + ((gear * 3) >> 2);
+          const dmg = <i32>(<f32>baseDmg * strikeMul(i));
+          const zHp = <i32>load<u8>(AG_HP + <usize>nearZ) - bodyHit(nearZ, dmg, PART_RANDOM);
           if (zHp <= 0) {
             store<u8>(AG_KIND + <usize>nearZ, KIND_DEAD);
             addStat(ST_ZKILLS, 1);
@@ -3171,8 +3195,9 @@ function stepHuman(i: i32, tick: i32): void {
     const dist = Mathf.sqrt(nearCaravanD2) + 0.001;
     if (dist <= 2.2) {
       if (cd == 0) {
-        const dmg = 24 + (gear >> 2);
-        const cHp = <i32>load<u8>(AG_HP + <usize>nearCaravan) - dmg;
+        const baseDmg: i32 = 24 + (gear >> 2);
+        const dmg = <i32>(<f32>baseDmg * strikeMul(i));
+        const cHp = <i32>load<u8>(AG_HP + <usize>nearCaravan) - bodyHit(nearCaravan, dmg, PART_RANDOM);
         if (cHp <= 0) {
           store<u8>(AG_KIND + <usize>nearCaravan, KIND_DEAD);
           addStat(ST_DEATHS, 1);
@@ -3200,8 +3225,11 @@ function stepHuman(i: i32, tick: i32): void {
     const dist = Mathf.sqrt(nearEnemyD2) + 0.001;
     if (dist <= 2.2) {
       if (cd == 0) {
-        const dmg = 18 + (gear >> 2);
-        const eHp = <i32>load<u8>(AG_HP + <usize>nearEnemyHuman) - dmg;
+        const baseDmg: i32 = 18 + (gear >> 2);
+        const dmg = <i32>(<f32>baseDmg * strikeMul(i));
+        let eHp = <i32>load<u8>(AG_HP + <usize>nearEnemyHuman) - bodyHit(nearEnemyHuman, dmg, PART_RANDOM);
+        // Gunshot: a well-armed attacker's blow sometimes also bangs the victim's ears and eyes.
+        if (gear > 60 && randF() < 0.25) eHp -= bodyBlast(nearEnemyHuman, 30);
         if (eHp <= 0) {
           store<u8>(AG_KIND + <usize>nearEnemyHuman, KIND_DEAD);
           addStat(ST_DEATHS, 1);
@@ -3356,7 +3384,9 @@ function stepHuman(i: i32, tick: i32): void {
     const dist = Mathf.sqrt(nearPreyD2) + 0.001;
     if (dist <= 2.2) {
       if (cd == 0) {
-        const aHp = <i32>load<u8>(AG_HP + <usize>nearPrey) - (18 + (gear >> 2));
+        const baseDmg: i32 = 18 + (gear >> 2);
+        const huntDmg = <i32>(<f32>baseDmg * strikeMul(i));
+        const aHp = <i32>load<u8>(AG_HP + <usize>nearPrey) - bodyHit(nearPrey, huntDmg, PART_RANDOM);
         if (aHp <= 0) {
           store<u8>(AG_KIND + <usize>nearPrey, KIND_DEAD);
           addStat(ST_ANIMALS, -1);
@@ -3742,6 +3772,11 @@ function stepHuman(i: i32, tick: i32): void {
     }
   }
 
+  // Body parts: hurt legs slow the final velocity (before the position step).
+  const legMul = moveMul(i);
+  vx *= legMul;
+  vy *= legMul;
+
   if (!isPassable(tileAt(tx, ty))) {
     const land = findNearestPassable(tx, ty);
     if (land >= 0) {
@@ -3884,8 +3919,9 @@ function stepZombie(i: i32, tick: i32): void {
         const pKind = load<u8>(AG_KIND + <usize>nearPrey);
         const pGear = pKind == KIND_HUMAN ? <i32>load<u8>(AG_INV_GEAR + <usize>nearPrey) : 0;
         const pSoc = pKind == KIND_HUMAN ? <i32>load<u8>(AG_SOCIAL + <usize>nearPrey) : 0;
-        const dmg = clampI(15 - (pGear >> 3) - (pSoc > 0 ? 3 : 0), 4, 16);
-        const pHp = <i32>load<u8>(AG_HP + <usize>nearPrey) - dmg;
+        const biteDmg = clampI(15 - (pGear >> 3) - (pSoc > 0 ? 3 : 0), 4, 16);
+        const dmg = <i32>(<f32>biteDmg * strikeMul(i));
+        const pHp = <i32>load<u8>(AG_HP + <usize>nearPrey) - bodyHit(nearPrey, dmg, PART_RANDOM);
         if (pHp <= 0) {
           if (pKind == KIND_HUMAN && randF() < cfg(CFG_INFECTION_CHANCE) * folkInfectionMul(nearPrey)) {
             store<u8>(AG_KIND + <usize>nearPrey, KIND_ZOMBIE);
@@ -3972,6 +4008,11 @@ function stepZombie(i: i32, tick: i32): void {
       }
     }
   }
+
+  // Body parts: hurt legs slow the final velocity (before the position step).
+  const legMul = moveMul(i);
+  vx *= legMul;
+  vy *= legMul;
 
   if (!isPassable(tileAt(tx, ty))) {
     const land = findNearestPassable(tx, ty);
@@ -4104,6 +4145,7 @@ function stepAnimal(i: i32, tick: i32): void {
   let ay = load<f32>(AG_Y + (u << 2));
   const sub = load<u8>(AG_SUBKIND + u);
   let hp = <i32>load<u8>(AG_HP + u);
+  hp -= bodyTick(i, tick, false, 100); // bleeding (no toothache, no hunger penalty for animals)
   if (hp <= 0) {
     store<u8>(AG_KIND + u, KIND_DEAD);
     addStat(ST_ANIMALS, -1);
@@ -4225,7 +4267,7 @@ function stepAnimal(i: i32, tick: i32): void {
     const dy = py - ay;
     const d = Mathf.sqrt(huntD2) + 0.001;
     if (d <= 1.6) {
-      const tHp = <i32>load<u8>(AG_HP + <usize>huntA) - 10;
+      const tHp = <i32>load<u8>(AG_HP + <usize>huntA) - bodyHit(huntA, 10, PART_RANDOM);
       store<u8>(AG_HP + <usize>huntA, <u8>(tHp > 0 ? tHp : 0));
       hp = clampI(hp + 12, 0, 55);
       store<u8>(AG_HP + u, <u8>hp);
@@ -4314,6 +4356,11 @@ function stepAnimal(i: i32, tick: i32): void {
       }
     }
   }
+
+  // Body parts: hurt legs slow the final velocity (before the position step).
+  const legMul = moveMul(i);
+  vx *= legMul;
+  vy *= legMul;
 
   if (!isPassable(tileAt(tx, ty))) {
     const land = findNearestPassable(tx, ty);
@@ -5392,7 +5439,7 @@ function stepIndustry(f: i32): void {
             const ox = load<f32>(AG_X + (<usize>cur << 2)) - <f32>fx;
             const oy = load<f32>(AG_Y + (<usize>cur << 2)) - <f32>fy;
             if (ox * ox + oy * oy <= range2) {
-              const zHp = <i32>load<u8>(AG_HP + <usize>cur) - (45 + indTower * 10);
+              const zHp = <i32>load<u8>(AG_HP + <usize>cur) - bodyHit(cur, 45 + indTower * 10, PART_RANDOM);
               if (zHp <= 0) {
                 store<u8>(AG_KIND + <usize>cur, KIND_DEAD);
                 addStat(ST_ZKILLS, 1);

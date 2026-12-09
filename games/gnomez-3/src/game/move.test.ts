@@ -34,6 +34,15 @@ const jog = () => input({ moveY: 1 });
 const sprint = () => input({ moveY: 1, sprint: true });
 
 describe('stepMove', () => {
+  it('speedMul 0.5 halves the top speed reached', () => {
+    const full = newPlayer(1, 0, 0);
+    run(full, jog(), 4);
+    const hurt = newPlayer(2, 0, 0);
+    hurt.speedMul = 0.5;
+    run(hurt, jog(), 4);
+    expect(hurt.speed).toBeCloseTo(full.speed * 0.5, 2);
+  });
+
   it('(a) jog reaches 95% of top speed in a believable time', () => {
     const t = timeTo(newPlayer(1, 0, 0), jog(), (p) => p.speed >= 0.95 * MOVE.jog);
     expect(t).toBeLessThanOrEqual(1.3);

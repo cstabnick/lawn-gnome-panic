@@ -39,6 +39,10 @@ Gamepad: `@lawn/gamepad` (sticks, triggers drive).
 
 Talk to an NPC, give gifts, cooperate or betray to move their trust, then recruit them with an offer they value. With 3 followers near you, found a faction by paying 8 mats, 10 food and 10 water. The faction board (Overview, Policies with an Auto switch per section, People, Orders) sets how the society grows; officers recruit for you when the recruiting policy says so. Claim sites for bonuses (births at the Kiln, trade at the Fence Gate, reveal at the Mast). A Reckoning, a coup or a breakaway can change who leads.
 
+### Body parts
+
+Every gnome, goblin, Hatless and beast (and you) has a head, torso, two arms and two legs, plus small parts: hands, eyes, mouth and ears. A blow lands on one main part (head blows hit hardest). Torso, arm and leg blows crack the clay, and a cracked gnome sheds dust (slow damage) until a **mending wrap** binds it; meds close cracks a little. Blows to the head can chip or knock off an eye, an ear or the mouth; arm blows can hurt a hand. Chipped parts settle back over time; a part knocked off is gone for good, even after you leave and come back. What it costs: hurt legs slow you, hurt arms and hands weaken your blows, hurt eyes darken your view, and a gnome who cannot hear or whose mouth is hurt cannot talk. A big bang (a hard crash) rings your ears. A **bad tooth** comes on now and then; pull it with **tooth pliers** and your mouth is numb for a while. Tap the little gnome on the HUD for the list. Rules and numbers: `src/game/bodyParts.ts`; plan: `docs/roadmaps/gnomez-3-body-parts.md`.
+
 ### Online
 
 One desktop browser hosts through `@lawn/mp` (game `gnomez-3`, room code only, 16 players): press Online > Host. Friends join with `?online=join&room=CODE`; phones can join but not host. The host keeps the world: it saves every 60 seconds and on leave to IndexedDB (`?online=resume&room=CODE` loads it again; the days that passed are caught up at the world tier, at most 14, `?catchup=0` turns that off). Far-apart players get their own kernel window (up to 4, then light windows).

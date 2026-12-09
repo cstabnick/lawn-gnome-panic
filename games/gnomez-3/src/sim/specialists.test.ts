@@ -115,9 +115,10 @@ describe('specialists and research', () => {
     const humans = 24;
     const ex = await world(humans);
     // One designation per faction per 64-tick pass, so three chemists need a few passes.
-    run(ex, humans, 256 * SLOW);
+    // Each pass fires with chance RATE_SCALE, so allow more passes and stop once three are designated.
+    run(ex, humans, 768 * SLOW, () => count(ex, humans, SKILL_CHEMIST) === 3);
     expect(count(ex, humans, SKILL_CHEMIST)).toBe(3);
-    run(ex, humans, 256 * SLOW);
+    run(ex, humans, 768 * SLOW, () => count(ex, humans, SKILL_ENGINEER) === 3);
     expect(count(ex, humans, SKILL_CHEMIST)).toBe(3);
     // Once chemists are full, the engineer pool fills to 3 as well.
     expect(count(ex, humans, SKILL_ENGINEER)).toBe(3);

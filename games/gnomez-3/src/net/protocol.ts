@@ -124,6 +124,8 @@ export interface YouWire {
   loadKg: number;
   /** Faction slot of the player's agent, or -1. */
   faction: number;
+  /** Body parts of the player's agent: the 16 plane values (src/game/body.ts readBody). Absent from older hosts. */
+  body?: number[];
 }
 
 // ---------------------------------------------------------------- actions (guest -> host, with a request id; host answers with 'res')

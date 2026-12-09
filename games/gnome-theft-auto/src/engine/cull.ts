@@ -197,10 +197,12 @@ export function cullable(obj: THREE.Object3D): boolean {
   return (obj as Prunable)[OWN_VISIBLE] !== undefined;
 }
 
+let onShownChange: ((obj: THREE.Object3D) => void) | null = null;
 let onPrunableChange: ((obj: THREE.Object3D) => void) | null = null;
-/** Called with every object that starts or stops being cullable (matrixWalk.ts rebuilds its list). */
-export function setCullableListener(fn: ((obj: THREE.Object3D) => void) | null): void {
-  onPrunableChange = fn;
+/** For matrixWalk.ts: `changed` gets every object that starts or stops being cullable, `shown` every one shown or hidden. */
+export function setCullListeners(changed: ((obj: THREE.Object3D) => void) | null, shown: ((obj: THREE.Object3D) => void) | null): void {
+  onPrunableChange = changed;
+  onShownChange = shown;
 }
 
 /** True while `obj` is a root the culler has hidden for this frame's render (matrixWalk.ts leaves its subtree alone). */
@@ -376,7 +378,10 @@ export function cullStats(): { registered: number; shown: number; casting: numbe
 
 function setShown(e: Entry, show: boolean): void {
   if (e.owned) e.obj.visible = show;
-  else (e.obj as Prunable)[CULLED] = !show;
+  else {
+    (e.obj as Prunable)[CULLED] = !show;
+    onShownChange?.(e.obj);
+  }
   e.shown = show;
 }
 

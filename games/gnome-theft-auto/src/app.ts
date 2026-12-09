@@ -235,8 +235,8 @@ import { defaultLoadout, encodeLoadout, isStockLoadout, normalizeLoadout, type L
 import { glazeAchievements } from './glaze/glazeAchievements';
 import { createGlazeStage, type GlazeStage } from './glaze/glazeStage';
 import { beginFrame, endFrame, initPerf, section } from './engine/perf';
-import { cullable, cullAll, culledNow, cullStats, setCullableListener, registerLate, registerScenery, setCullScale, syncCullSet, updateCull } from './engine/cull';
-import { installMatrixWalk } from './engine/matrixWalk';
+import { cullAll, cullStats, registerLate, registerScenery, setCullScale, syncCullSet, updateCull } from './engine/cull';
+import { installSceneMatrices } from './engine/sceneMatrices';
 import { createQualityGovernor, initialTier, shadowFrame } from './engine/quality';
 import { createUnderglowLights } from './lights/underglowLights';
 import { followSunShadow, sizeSunShadow } from './engine/sunShadow';
@@ -353,7 +353,7 @@ const perf = initPerf(renderer, ui, () => ({
   quality: quality.tier,
 }), () => {
   const c = cullStats();
-  return { quality: quality.tier + (quality0.adaptive ? ' (auto)' : ''), region: regionAt(player.x, player.z), cull: `${c.shown}/${c.registered} shown, ${c.casting} cast`, matrices: matrixWalkText() };
+  return { quality: quality.tier + (quality0.adaptive ? ' (auto)' : ''), region: regionAt(player.x, player.z), cull: `${c.shown}/${c.registered} shown, ${c.casting} cast`, matrices: sceneMatrices.text() };
 });
 /** Last steps before the render: the culler and the sun's shadow box follow the camera and the focus. */
 let cullX = 0;
@@ -388,17 +388,8 @@ if (stageParams.has('stagemarks')) scene.add(buildStageMarks(scene));
 // Everything buildWorld and the stage sets placed is static scenery: the culler (cull.ts) stops drawing it past its
 // class's distance and stops its shadows sooner. ?cull=0 turns this off to compare.
 if (stageParams.get('cull') !== '0') registerScenery(scene, sceneryFrom);
-// Only what moved gets its matrices recomputed (engine/matrixWalk.ts): three's own walk recomposed about 23,000 nodes a
-// frame, of which about 2,600 ever move. ?matrixwalk=0 goes back to three's walk to compare.
-const matrixWalk = stageParams.get('matrixwalk') !== '0' ? installMatrixWalk(scene, { skip: culledNow, canSkip: cullable }) : null;
-if (matrixWalk) setCullableListener(matrixWalk.invalidate);
-/** For the ?perf overlay: how much of the scene the last matrix update touched. */
-function matrixWalkText(): string {
-  if (!matrixWalk) return 'three';
-  const m = matrixWalk.stats();
-  return `${m.updated} moved, ${m.scanned}/${m.nodes} scanned, ${m.rebuilt} rebuilt`;
-}
-if (stageParams.has('debug')) (globalThis as { __gtaMatrixWalk?: unknown }).__gtaMatrixWalk = matrixWalk;
+// Only what moved gets its matrices recomputed (engine/sceneMatrices.ts; ?matrixwalk=0 and ?matrixwatch=0 compare).
+const sceneMatrices = installSceneMatrices(scene, stageParams);
 const lateFrom = scene.children.length;
 const fx = createFx(scene);
 const chase = createChaseCamera(camera);

@@ -152,7 +152,7 @@ Online game IDs are the keys of `GAMES` in `packages/mp/src/protocol.ts`; a new 
 | `docs/roadmaps/gta-save-trainer.md` | Gnome Theft Auto: Save Trainer pop-out and its registry |
 | `docs/roadmaps/gta-performance-pass-2.md` | Gnome Theft Auto: two perf rounds with measurements |
 | `docs/roadmaps/gta-wasm-perf.md` | Gnome Theft Auto: WebAssembly (SIMD terrain/fields/chunk mesher, static batch packer, delta-stream culler) + scene-graph render plan |
-| `docs/roadmaps/gta-matrix-walk.md` | Gnome Theft Auto: the radio's note-start cost (`createIsolator` in `@lawn/music`) and the incremental matrix walk (`src/engine/matrixWalk.ts`, `?matrixwalk=0`), with measurements |
+| `docs/roadmaps/gta-matrix-walk.md` | Gnome Theft Auto: the radio's note-start cost (`createIsolator` in `@lawn/music`) and the incremental matrix walk (`src/engine/matrixWalk.ts`, `?matrixwalk=0`) and its write traps for still objects (`src/engine/matrixWatch.ts`, `?matrixwatch=0`), with measurements |
 | `docs/roadmaps/gnomomia-wasm-perf.md` | Gnomes of Gnomomia: WebAssembly terrain, 3D A* pathfinding, chunk mesher & minimap tile kernel |
 | `docs/roadmaps/gta-birding.md` | Gnome Theft Auto: binoculars, 28 birds, the Reedwatch Hide |
 | `docs/roadmaps/gta-npc-planes.md` | Gnome Theft Auto: NPC sky traffic and the banner plane |

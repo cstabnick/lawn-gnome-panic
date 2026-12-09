@@ -23,6 +23,7 @@ before this change may not line up (GnomeZ 3 is hidden and in development).
 | Epic | Done when | Issues |
 |---|---|---|
 | 1. Revamp | `npm run build -w games/gnomez-3`, `npm test -w games/gnomez-3`, `npm test -w packages/prefabs`, `npm test -w packages/achievements`, smoke | 6 |
+| 2. Land use and names | same checks, plus zfight | 6 |
 
 ## Epic 1 issues
 
@@ -32,4 +33,21 @@ Files per issue (no overlaps): 1A `src/world/city.ts`, `src/world/interiors/*`, 
 1E `src/world/areas.ts`, `src/view/natureScatter.ts`, `src/view/nature.ts`, new `packages/prefabs/src/catalog/gnomez3-wilds.ts`,
 `packages/prefabs/src/catalog/index.ts` + tests · 1F `src/ui/wayfinder.ts`, `src/game/achievements.ts`, `packages/achievements/src/catalog.ts` + test.
 
-The full issue texts are the prompts the workers received (kept below).
+## Epic 2: land use and stable names
+
+After round 1 the user asked for (a) settlement names that stay the same when chunks stream out and back in, and (b) a
+less samey countryside: farms, golf courses, suburban sprawl, with heavy forest kept where it belongs.
+
+Foundation (planner, commit `ac3d5a03`): `src/world/names.ts` (settlement names from seed and node id),
+`src/world/landuse.ts` (land use per named area: wild, farmland, pasture, golf, suburb, allotments, common; the field
+patchwork `fieldAt`; golf course layout `golfCourse` / `golfPartAt`), stubs `src/world/landStamp.ts`,
+`src/world/sprawl.ts`, `src/view/landProps.ts`, hooks in `materialize.ts` and `main3d.ts`, `world` parameter on
+`createNature` and `createTerrain`. Mix on seed 1337: wild 48%, farmland 30%, pasture 11%, suburb 5%, golf 2%,
+common 2%, allotments 1.5%.
+
+Files per issue: 2A `src/world/landStamp.ts`, `src/world/homesteads.ts` + test · 2B `src/world/sprawl.ts` + test ·
+2C `src/view/natureScatter.ts`, `src/view/nature.ts`, `packages/prefabs/src/catalog/gnomez3-wilds.ts` + test ·
+2D `src/view/landProps.ts` + test · 2E `src/view/terrainMesh.ts` + test · 2F `src/ui/wayfinder.ts`, `src/ui/crudeMap.ts`,
+`src/sim/bridge.ts`, `src/game/achievements.ts`, `packages/achievements/src/catalog.ts` + tests.
+
+The issue texts are the files in `docs/roadmaps/gnomez-3-world-revamp/` (`_env.md` and `_env2.md` hold the shared environment and contracts).

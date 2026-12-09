@@ -1,8 +1,10 @@
 // Wayfinder HUD (world revamp): names the wild area or settlement the player is in, with a banner on entering a
 // new one, and a small line with the nearest settlement's distance and bearing. One overlay (#gz3-wayfinder-style
 // root, click-through) appended to the parent; the place line sits top-centre under the clock, the banner under it.
-import { areaAt, nearestSettlement } from '../world/areas';
+import { nearestSettlement, type Bearing } from '../world/areas';
 import { districtStyleFor, styleById } from '../world/archetypes';
+import { placeAt, type LandUse } from '../world/landuse';
+import { nodeName } from '../world/names';
 import type { MacroWorld, SettlementKind } from '../world/types';
 
 export interface Wayfinder {
@@ -25,6 +27,18 @@ const KIND_WORD: Record<SettlementKind, string> = {
   military: 'Garrison',
   industrial: 'Works',
 };
+
+/** Kind line for made land (wild land keeps its nature kind). */
+const USE_WORD: Record<Exclude<LandUse, 'wild'>, string> = {
+  farmland: 'Fields',
+  pasture: 'Pasture',
+  golf: 'Golf links',
+  suburb: 'Suburb',
+  allotments: 'Allotments',
+  common: 'Common',
+};
+
+const BEARINGS: readonly Bearing[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
 const CSS = `
 .gz3-wayfinder{position:fixed;inset:0;pointer-events:none;z-index:4;font:600 13px ui-sans-serif,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9)}
@@ -49,10 +63,28 @@ export function formatDistance(m: number): string {
   return `${(m / 1000).toFixed(1)} km`;
 }
 
-/** Hint line for the nearest settlement: "Town 420 m NE". */
-export function settlementHint(kind: SettlementKind, distM: number, bearing: string): string {
-  if (distM < 20) return `${KIND_WORD[kind]} edge, just ${bearing}`;
-  return `${KIND_WORD[kind]} ${formatDistance(distM)} ${bearing}`;
+/** Hint line for a settlement by name: "Kettleford 420 m NE". */
+export function settlementHint(name: string, distM: number, bearing: string): string {
+  if (distM < 20) return `${name} edge, just ${bearing}`;
+  return `${name} ${formatDistance(distM)} ${bearing}`;
+}
+
+/** Kind line for made land: "Suburb of Kettleford", "Golf links", "Fields". */
+function useKindLine(world: MacroWorld, use: Exclude<LandUse, 'wild'>, nodeId: number): string {
+  if (use === 'suburb' && nodeId >= 0) {
+    const town = nodeName(world, nodeId);
+    if (town) return `Suburb of ${town}`;
+  }
+  return USE_WORD[use];
+}
+
+/** Distance from WORLD tile (wx, wy) to a settlement's edge (metres, 0 inside) and its compass bearing (N = -y). */
+export function nodeGap(n: { x: number; y: number; radius: number }, wx: number, wy: number): { distM: number; bearing: Bearing } {
+  const gap = Math.max(0, Math.hypot(n.x - wx, n.y - wy) - n.radius);
+  const east = n.x - wx;
+  const north = wy - n.y;
+  const sector = ((Math.round(Math.atan2(east, north) * 180 / Math.PI / 45) % 8) + 8) % 8;
+  return { distM: gap * 2, bearing: BEARINGS[sector] };
 }
 
 export function createWayfinder(parent: HTMLElement, world: MacroWorld, seed: number): Wayfinder {
@@ -105,7 +137,6 @@ export function createWayfinder(parent: HTMLElement, world: MacroWorld, seed: nu
   return {
     update(wx: number, wy: number): void {
       if (disposed) return;
-      const area = areaAt(seed, wx, wy);
       const ns = nearestSettlement(world, wx, wy);
       const inside = ns !== null && ns.distM === 0 ? ns : null;
 
@@ -114,19 +145,26 @@ export function createWayfinder(parent: HTMLElement, world: MacroWorld, seed: nu
       let sub: string;
       let line: string;
       if (inside) {
-        // Inside a settlement the place is the town itself; the hint is left empty.
+        // Inside a settlement the place is the town itself, by its fixed name; the hint is left empty.
         const word = KIND_WORD[inside.kind];
         const styleName = styleById(districtStyleFor(seed, inside.nodeId, inside.kind))?.name;
         key = `s${inside.nodeId}`;
-        title = styleName ? `${styleName} ${word.toLowerCase()}` : word;
-        sub = 'settlement';
+        title = nodeName(world, inside.nodeId) || word;
+        sub = styleName ? `${styleName} ${word.toLowerCase()}` : word;
         line = '';
       } else {
-        seen.add(area.id);
-        key = `a${area.id}`;
-        title = area.name;
-        sub = kindWords(area.kind);
-        line = ns ? settlementHint(ns.kind, ns.distM, ns.bearing) : '';
+        const p = placeAt(world, wx, wy);
+        seen.add(p.id);
+        key = `a${p.id}`;
+        title = p.name;
+        sub = p.use === 'wild' ? kindWords(p.kind) : useKindLine(world, p.use, p.nodeId);
+        // A suburb points to the town it belongs to, which may not be the nearest settlement.
+        let target = ns ? { id: ns.nodeId, kind: ns.kind, distM: ns.distM, bearing: ns.bearing } : null;
+        if (p.use === 'suburb' && p.nodeId >= 0 && p.nodeId !== (ns?.nodeId ?? -1)) {
+          const n = world.nodes[p.nodeId];
+          if (n) target = { id: n.id, kind: n.kind, ...nodeGap(n, wx, wy) };
+        }
+        line = target ? settlementHint(nodeName(world, target.id) || KIND_WORD[target.kind], target.distM, target.bearing) : '';
       }
 
       const now = Date.now();

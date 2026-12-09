@@ -9,6 +9,7 @@ import { siteRects } from './sitePlacement';
 import { roadsInRect } from './roads';
 import { archetypeForLot, districtStyleFor, type WildSetting } from './archetypes';
 import { landmarkLots } from './landmarks';
+import { placeAt } from './landuse';
 import type { Lot, MacroWorld } from './types';
 
 const REGION = 2048;
@@ -30,6 +31,8 @@ const MAX_ELEV = 0.79;
 const WATER_MARGIN = 0.05;
 /** Farmsteads (farmhouse + barn, optional shed) are this percentage of the placements. */
 const FARM_PERCENT = 35;
+/** On farmland, non-farm candidates survive this many times in 1000 (see the use check in regionHomesteads). */
+const FARM_LAND_NON_FARM_KEEP = 135;
 /** Lot ids are 0x6800000 + rx * 4096 + ry * 64 + k, so one region holds at most 64 lots. */
 const MAX_LOTS = 64;
 const ID_BASE = 0x6800000;
@@ -159,7 +162,13 @@ function regionHomesteads(w: MacroWorld, rx: number, ry: number): Lot[] {
         const cyT = y + Math.floor(bboxH / 2);
         const f = shapedField(spec, cxT, cyT);
         if (f.elev < f.waterLevel + WATER_MARGIN || f.elev > MAX_ELEV) continue;
-        const setting = settingAt(w, cxT, cyT, f.elev, f.moisture);
+        // Land use at the centre (landuse.ts): no homesteads on suburbs, golf links, allotments or commons; on farmland
+        // the setting is a field and a homestead is a farmstead about 80% of the time (a farm draw alone is ~35%, so
+        // non-farm candidates there are kept FARM_LAND_NON_FARM_KEEP in 1000 of the time).
+        const use = placeAt(w, cxT, cyT).use;
+        if (use === 'suburb' || use === 'golf' || use === 'allotments' || use === 'common') continue;
+        if (use === 'farmland' && !farm && rng.int(1000) >= FARM_LAND_NON_FARM_KEEP) continue;
+        const setting = use === 'farmland' ? 'field' : settingAt(w, cxT, cyT, f.elev, f.moisture);
         if (farm && setting !== 'field' && setting !== 'roadside') continue;
         const corners = [
           [bbox.x0, bbox.y0],

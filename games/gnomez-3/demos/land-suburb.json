@@ -1,0 +1,14 @@
+{
+  "title": "GnomeZ 3: suburb land use",
+  "url": "http://localhost:5313/",
+  "setup": { "spawn": "fresh", "difficulty": "easy", "hour": 10, "use": "suburb" },
+  "warmup": 90,
+  "size": [800, 500],
+  "fps": 8,
+  "duration": 10,
+  "steps": [
+    { "t": 0.5, "hold": "forward", "for": 9 },
+    { "t": 0.8, "hold": "sprint", "for": 8 },
+    { "t": 5.0, "hold": "right", "for": 1.5 }
+  ]
+}

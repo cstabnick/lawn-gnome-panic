@@ -1,10 +1,12 @@
 import { SIM_WASM_BASE64 } from '../wasm/simBytes';
-import { buildMacroWorld, materializeRegion, type MacroWorld, type OpenWorldState } from '../world';
+import { buildMacroWorld, materializeRegion, type MacroWorld, type OpenWorldState, type SettlementNode } from '../world';
 // index.ts does not re-export pickStartRegion yet (foundation file), so import it directly.
 import { pickStartRegion } from '../world/materialize';
 import type { ShapePreset } from '../game/types';
 import { createStreamKernel, type StreamKernel } from './kernelStream';
 import type { PopulationDensity } from '../world/stream/types';
+import { settlementName as worldSettlementName } from '../world/names';
+import { nodesInRect } from '../world/spatial';
 
 export const MAX_AGENTS = 262144;
 export const MAX_FACTIONS = 32;
@@ -168,6 +170,25 @@ export function settlementName(slot: number, seed: number): string {
   const idx = (slot * 7 + (seed % 32)) % SETTLEMENT_PREFIXES.length;
   const sfx = (slot * 3 + ((seed >> 3) % 8)) % SETTLEMENT_SUFFIXES.length;
   return `${SETTLEMENT_PREFIXES[idx]} ${SETTLEMENT_SUFFIXES[sfx]}`;
+}
+
+/**
+ * Open world: a faction's settlement takes the name of the nearest settlement node to its home (window-local tile
+ * lx, ly), so it keeps one fixed name. Null when the world has no nodes.
+ */
+function homeSettlementName(ow: OpenWorldState, lx: number, ly: number): string | null {
+  const w = ow.world;
+  const wx = ow.window.originX + lx;
+  const wy = ow.window.originY + ly;
+  let pool = nodesInRect(w, wx - 200, wy - 200, wx + 200, wy + 200);
+  if (pool.length === 0) pool = w.nodes;
+  let best: SettlementNode | null = null;
+  let bestD = Infinity;
+  for (const n of pool) {
+    const d = Math.hypot(n.x - wx, n.y - wy);
+    if (d < bestD) { best = n; bestD = d; }
+  }
+  return best ? worldSettlementName(w.spec.seed, best.id, best.kind) : null;
 }
 
 export function republicName(slot: number, seed: number): string {
@@ -1317,7 +1338,7 @@ export class DeadGridSim {
       const rep = this.facRepublic[f];
       out.push({
         id: f,
-        name: settlementName(f, this.seed),
+        name: (this.openWorld && homeSettlementName(this.openWorld, this.facX[f], this.facY[f])) || settlementName(f, this.seed),
         level: this.facLevel[f],
         ethos: this.facEthos[f],
         x: this.facX[f],

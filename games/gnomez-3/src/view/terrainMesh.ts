@@ -14,6 +14,7 @@ import type { Vec3 } from '../game/types';
 import { WORLD3D } from '../config';
 import { REGION_SIZE, T } from '../world/tiles';
 import { CLAIM_MIX, TILE_RGB, claimRgb } from '../view3d/terrain3d';
+import { FIELD_TILES, PLOT_TILES, fieldAt, golfCourse, golfPartAt, placeAt, type Crop, type GolfCourse } from '../world/landuse';
 import { LAYER, flatLayer } from '@lawn/depth';
 
 /** Tiles per chunk side (128 m). */
@@ -40,6 +41,108 @@ const BUILD_BUDGET = 2;
 const GRID = CHUNK + 3;
 
 const WATER_RAW_TILE = T.WATER;
+
+/** Land-use colours (world revamp 2). Used only when the macro world is given. */
+const CROP_HEX: Record<Crop, number> = {
+  wheat: 0xc9a648, barley: 0xd6c27a, cabbage: 0x4f7a3a, pumpkin: 0x6b7a35, carrot: 0x5e8a3c, radish: 0x6a8f45,
+  sunflower: 0x7f8f3a, fallow: 0x7a5a3c, hay: 0xa8a45a,
+};
+const GOLF_HEX = { green: 0x4fa040, tee: 0x58a84a, fairway: 0x5c9a44 } as const;
+const BUNKER_HEX = 0xe2d3a0;
+const DUSTY_HEX = 0x9a8060;
+const LAWN_HEX = 0x5f9a48;
+/** Tracks with a road condition near this value are dusty, not asphalt. */
+const TRACK_COND = 120;
+const TRACK_COND_TOL = 20;
+/** Tiles per block for the land-use cache (placeAt once per block, not per vertex). */
+const LAND_BLOCK = 8;
+/** Block cache size before it is cleared (bounds memory on long play). */
+const LAND_CACHE_MAX = 8192;
+/** Mowing stripe band width in tiles on golf fairways. */
+const MOW_BAND = 4;
+/** Farm colour cache: 2^FARM_BITS slots, keyed by world tile below COORD_MAX. */
+const FARM_BITS = 18;
+const FARM_SLOTS = 1 << FARM_BITS;
+const COORD_MAX = 32768;
+
+/** Colour (0xRRGGBB) of a tile from land use, or undefined to keep the plain tile colour. */
+export type LandColour = (tile: number, worldX: number, worldY: number, roadCond: number) => number | undefined;
+
+function scaleHex(hex: number, k: number): number {
+  const ch = (s: number) => Math.min(255, Math.round(((hex >> s) & 255) * k));
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+/**
+ * Land-use tile colours for one macro world (world revamp 2): farm crops in rows, golf greens, tees, fairways and
+ * bunkers, dusty farm tracks, and suburb lawns. Land use and golf courses are cached per 8x8-tile block.
+ */
+export function createLandColour(world: MacroWorld): LandColour {
+  const seed = world.spec.seed;
+  type Block = { plot: boolean; course: GolfCourse | null; lawn: boolean };
+  const blocks = new Map<number, Block>();
+  // Tiles of one row share a block, so the last block looked up answers most calls without a Map lookup.
+  let lastKey = Number.NaN;
+  let lastBlock: Block | undefined;
+  const blockAt = (wx: number, wy: number): Block => {
+    const bx = Math.floor(wx / LAND_BLOCK);
+    const by = Math.floor(wy / LAND_BLOCK);
+    const key = (by + 0x8000) * 0x10000 + (bx + 0x8000);
+    if (key === lastKey && lastBlock) return lastBlock;
+    let b = blocks.get(key);
+    if (!b) {
+      if (blocks.size >= LAND_CACHE_MAX) blocks.clear();
+      const place = placeAt(world, bx * LAND_BLOCK, by * LAND_BLOCK);
+      b = {
+        plot: place.use === 'allotments',
+        course: place.use === 'golf' ? golfCourse(seed, place) : null,
+        lawn: place.use === 'suburb',
+      };
+      blocks.set(key, b);
+    }
+    lastKey = key;
+    lastBlock = b;
+    return b;
+  };
+  // Direct-mapped cache of farm colours: fieldAt hashes crop names per call and chunks are rebuilt over and over.
+  const farmKey = new Int32Array(FARM_SLOTS);
+  const farmHex = new Int32Array(FARM_SLOTS);
+  const farmColour = (wx: number, wy: number): number => {
+    const b = blockAt(wx, wy);
+    const f = fieldAt(seed, wx, wy, b.plot ? PLOT_TILES : FIELD_TILES);
+    const hex = CROP_HEX[f.crop];
+    const row = f.rowsAlongX ? wy : wx;
+    return (row & 1) === 1 ? scaleHex(hex, 0.88) : hex;
+  };
+  return (tile, wx, wy, roadCond) => {
+    if (tile === T.FARM) {
+      if (wx < 0 || wy < 0 || wx >= COORD_MAX || wy >= COORD_MAX) return farmColour(wx, wy);
+      const key = wy * COORD_MAX + wx + 1;
+      const slot = Math.imul(wx ^ Math.imul(wy, 0x27d4eb2d), 0x9e3779b1) >>> (32 - FARM_BITS);
+      if (farmKey[slot] !== key) {
+        farmHex[slot] = farmColour(wx, wy);
+        farmKey[slot] = key;
+      }
+      return farmHex[slot];
+    }
+    if (tile === T.PARK || tile === T.BEACH) {
+      const b = blockAt(wx, wy);
+      if (b.course) {
+        const part = golfPartAt(b.course, wx, wy);
+        if (tile === T.BEACH) return part === 'bunker' ? BUNKER_HEX : undefined;
+        if (part === 'green') return GOLF_HEX.green;
+        if (part === 'tee') return GOLF_HEX.tee;
+        if (part === 'fairway') {
+          const band = Math.floor(wx / MOW_BAND) + Math.floor(wy / MOW_BAND);
+          return (band & 1) === 1 ? scaleHex(GOLF_HEX.fairway, 1.08) : GOLF_HEX.fairway;
+        }
+      }
+    }
+    if (tile === T.ROAD && Math.abs(roadCond - TRACK_COND) <= TRACK_COND_TOL) return DUSTY_HEX;
+    if ((tile === T.GRASS || tile === T.PARK) && blockAt(wx, wy).lawn) return LAWN_HEX;
+    return undefined;
+  };
+}
 
 /**
  * 3x3 blur of the kernel elevation at tile point (x, y), in metres. Reads outside the window clamp to its edge.
@@ -112,12 +215,32 @@ function pointHeight(views: KernelViews, x: number, y: number): number {
 }
 
 /** Vertex colour (linear 0..1 floats) of tile (x, y), with claim tint and deterministic noise. */
-function tileColour(views: KernelViews, x: number, y: number, worldX: number, worldY: number, out: number[], at: number): void {
+function tileColour(
+  views: KernelViews,
+  x: number,
+  y: number,
+  worldX: number,
+  worldY: number,
+  out: number[],
+  at: number,
+  land?: LandColour,
+): void {
   const i = clampIdx(y) * REGION_SIZE + clampIdx(x);
-  const rgb = TILE_RGB[views.tile[i]] ?? [128, 128, 128];
-  let r = rgb[0] / 255;
-  let g = rgb[1] / 255;
-  let b = rgb[2] / 255;
+  const tile = views.tile[i];
+  const hex = land?.(tile, worldX, worldY, views.roadCond?.[i] ?? 0);
+  let r: number;
+  let g: number;
+  let b: number;
+  if (hex !== undefined) {
+    r = ((hex >> 16) & 255) / 255;
+    g = ((hex >> 8) & 255) / 255;
+    b = (hex & 255) / 255;
+  } else {
+    const rgb = TILE_RGB[tile] ?? [128, 128, 128];
+    r = rgb[0] / 255;
+    g = rgb[1] / 255;
+    b = rgb[2] / 255;
+  }
   const claim = views.claim[i];
   if (claim !== 0) {
     const [or, og, ob] = claimRgb(claim - 1);
@@ -149,7 +272,15 @@ interface ChunkGeo {
 }
 
 /** Builds one chunk's terrain (and water rectangle) for window-local tile range [lo, lo+CHUNK) x [mo, mo+CHUNK). */
-function buildChunk(views: KernelViews, ox: number, oy: number, lo: number, mo: number, step: number): ChunkGeo {
+function buildChunk(
+  views: KernelViews,
+  ox: number,
+  oy: number,
+  lo: number,
+  mo: number,
+  step: number,
+  land?: LandColour,
+): ChunkGeo {
   const loX = Math.max(0, lo);
   const loZ = Math.max(0, mo);
   const hiX = Math.min(REGION_SIZE, lo + CHUNK);
@@ -191,7 +322,7 @@ function buildChunk(views: KernelViews, ox: number, oy: number, lo: number, mo: 
       nrm[v * 3 + 1] = 1 / len;
       nrm[v * 3 + 2] = -dhdz / len;
 
-      tileColour(views, t, m, ox + t, oy + m, rgb, 0);
+      tileColour(views, t, m, ox + t, oy + m, rgb, 0, land);
       col[v * 3] = rgb[0];
       col[v * 3 + 1] = rgb[1];
       col[v * 3 + 2] = rgb[2];
@@ -299,6 +430,7 @@ export function createTerrain(
     LAYER.area,
   );
 
+  const land = world ? createLandColour(world) : undefined;
   const entries = new Map<string, Entry>();
   let views0: KernelViews | null = null;
   let curOx = Number.NaN;
@@ -323,7 +455,7 @@ export function createTerrain(
     // World chunk cw starts at world tile cw*CHUNK; the window origin shifts it to a local tile.
     const lo = cw * CHUNK - ox;
     const mo = cz * CHUNK - oy;
-    const built = buildChunk(views, ox, oy, lo, mo, RING_STEP[lod]);
+    const built = buildChunk(views, ox, oy, lo, mo, RING_STEP[lod], land);
     const mesh = new THREE.Mesh(built.geometry, terrainMat);
     mesh.position.set(built.loX * TILE_M, 0, built.loZ * TILE_M);
     mesh.updateMatrix();

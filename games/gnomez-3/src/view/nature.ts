@@ -265,7 +265,7 @@ export function createNature(
         if (budget <= 0) continue;
         budget--;
         if (existing) removeCell(w.key);
-        const placements = scatterCell(w.cx, w.cy, originX, originY, views.tile, w.sig, seed);
+        const placements = scatterCell(w.cx, w.cy, originX, originY, views.tile, w.sig, seed, world);
         const group = buildCellGroup(placements, heightAt, occ);
         group.name = `nature:${w.key}`;
         root.add(group);

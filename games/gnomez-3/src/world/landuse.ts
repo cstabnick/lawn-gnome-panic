@@ -99,6 +99,19 @@ const CROP_WEIGHTS: W[] | { id: Crop; weight: number }[] = [
   { id: 'hay', weight: 1.5 },
 ];
 
+/** Crop of one field: a stable pick, memoised (a direct-mapped cache; fieldAt runs per tile in the materializer). */
+const cropKeys = new Float64Array(4096).fill(-1);
+const cropVals: Crop[] = new Array<Crop>(4096).fill('wheat');
+function cropOf(s: number, id: number): Crop {
+  const key = s * 4294967296 + id;
+  const slot = (id ^ (id >>> 12) ^ s) & 4095;
+  if (cropKeys[slot] === key) return cropVals[slot];
+  const c = (stablePick(s, id, CROP_WEIGHTS as { id: Crop; weight: number }[])?.id ?? 'wheat') as Crop;
+  cropKeys[slot] = key;
+  cropVals[slot] = c;
+  return c;
+}
+
 /** Field edge kind of a tile: 0 inside a field, 1 hedgerow (with gaps), 2 farm track, 3 a field boundary with no hedge. */
 export type FieldEdge = 0 | 1 | 2 | 3;
 
@@ -143,8 +156,7 @@ export function fieldAt(seed: number, wx: number, wy: number, size = FIELD_TILES
   if (ly === 0) edge = (h32(ry, 3, s) & 1) === 0 ? 2 : 1;
   else if (lx === 0) edge = wy % 9 === 4 ? 3 : 1;
   else if ((splitX ? lx : ly) === at) edge = ((hc >>> 9) & 1) === 0 ? 1 : 3;
-  const crop = (stablePick(s, id, CROP_WEIGHTS as { id: Crop; weight: number }[])?.id ?? 'wheat') as Crop;
-  return { id, crop, edge, rowsAlongX: ((hc >>> 10) & 1) === 0 };
+  return { id, crop: cropOf(s, id), edge, rowsAlongX: ((hc >>> 10) & 1) === 0 };
 }
 
 // ---- Golf ------------------------------------------------------------------------------------------------------

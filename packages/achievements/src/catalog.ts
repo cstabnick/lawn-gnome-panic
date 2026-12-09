@@ -2888,6 +2888,14 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     description: 'Pull your own bad tooth.',
     reward: { slot: 'hand', prefabId: 'gz3-tooth-pliers', label: 'Tooth Pliers' },
   },
+  {
+    id: 'gz3-links',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Lost Ball',
+    description: 'Walk onto a golf links. The gnomes think the Tall Ones\' holes were dug by very tidy moles.',
+    reward: { slot: 'hand', prefabId: 'golf-putter', label: 'Golf Putter' },
+  },
 ];
 
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));

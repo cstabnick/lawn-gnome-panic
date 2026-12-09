@@ -1,7 +1,7 @@
 // GnomeZ 3 wild-area trees (world revamp, issue 1E): a birch for the pale groves and a moss-grey dead tree for the greywoods.
 // Trees are modelled at a tenth of their in-game height: games/gnomez-3 scales every tree copy to a fixed height (TREE_NOMINAL_M),
 // so only the proportions matter here.
-import type { PrefabDef } from '../types';
+import type { Part, PrefabDef } from '../types';
 
 export const GNOMEZ3_WILDS: readonly PrefabDef[] = [
   {
@@ -44,4 +44,43 @@ export const GNOMEZ3_WILDS: readonly PrefabDef[] = [
       { s: 'ball', d: [0.07], scale: [1, 0.5, 1], at: [0, 0.07, 0.03], c: 'moss' },
     ],
   },
+  {
+    id: 'wheat-row', name: 'Wheat Row', category: 'prop', uses: ['place'],
+    tags: ['crop', 'field', 'farm', 'wheat', 'grain', 'row', 'golden', 'gnomez3'], emoji: [],
+    about: 'A 2 m strip of golden wheat at life size: a row of stalks with fat ears on a strip of dirt, about 0.6 m tall. Straw and honey colours, no tint.',
+    examine: [
+      'A strip of golden stalks two gnomes long, bowing politely to every breeze as if it had been asked to.',
+      'The Fencelands gnomes farm the Tall Ones\' old beds, and the beds have never once asked for the rent back.',
+      'Saying: a field of wheat is bread that has not yet made up its mind.',
+      'Tip: the stalks hide a gnome to the shoulders, which is the only reason the wheat is allowed to stay.',
+      'Joke: the grey moss will eat a wall, a car and a gnome\'s good intentions, but it will not touch the grain.',
+    ],
+    parts: cropRowParts('dirt', 'straw', 'honey', 0.52, 0),
+  },
+  {
+    id: 'barley-row', name: 'Barley Row', category: 'prop', uses: ['place'],
+    tags: ['crop', 'field', 'farm', 'barley', 'grain', 'row', 'pale', 'gnomez3'], emoji: [],
+    about: 'A 2 m strip of pale barley at life size: short stalks with ears that droop over, about 0.5 m tall. Sand and chalk colours, no tint.',
+    examine: [
+      'Paler than the wheat, and bent over its own ears as if listening for the harvest bell.',
+      'The Fencelands gnomes say barley is for beer, and beer is for arguing about the wheat.',
+      'Saying: barley never stands up straight, and neither does a gnome after the harvest supper.',
+      'Tip: the drooping ears rattle when you brush past, so go round the row on your tiptoes.',
+      'The grey moss leaves the barley alone, which the barley does not know is a kindness.',
+    ],
+    parts: cropRowParts('dirt', 'sand', 'chalk', 0.42, 35),
+  },
 ];
+
+/** A 2 m row of stalks on a strip of soil: `stalk` and `ear` colours, `height` to the ear base, `droop` degrees (0 upright). */
+function cropRowParts(soil: 'dirt', stalk: 'straw' | 'sand', ear: 'honey' | 'chalk', height: number, droop: number): Part[] {
+  const parts: Part[] = [{ s: 'box', d: [2, 0.03, 0.5], at: [0, 0.015, 0], c: soil }];
+  for (let i = 0; i < 13; i++) {
+    const x = -0.9 + i * 0.15;
+    const z = i % 2 === 0 ? -0.1 : 0.1;
+    const lean = droop * (i % 2 === 0 ? -1 : 1);
+    parts.push({ s: 'cyl', d: [0.008, 0.008, height], at: [x, height / 2 + 0.03, z], c: stalk, seg: 4 });
+    parts.push({ s: 'cyl', d: [0.018, 0.01, 0.1], at: [x, height + 0.06, z], rot: [0, 0, lean], c: ear, seg: 5 });
+  }
+  return parts;
+}

@@ -328,8 +328,11 @@ export function materializeChunk(w: MacroWorld, cx: number, cy: number): RegionT
         });
       });
     }
+    const siteBoxes = siteRects(w, SITE_PACKS).map((r) => r.rect);
     for (const lot of sub.lots) {
       if (!lotOverlaps(lot, out)) continue;
+      // Never over a key site (the same answer in every chunk: site rects are world data).
+      if (siteBoxes.some((r) => lot.x <= r.x1 + 8 && lot.x + lot.w - 1 >= r.x0 - 8 && lot.y <= r.y1 + 8 && lot.y + lot.h - 1 >= r.y0 - 8)) continue;
       paintLot(out, lot);
       if (lot.x >= ox && lot.x <= x1 && lot.y >= oy && lot.y <= y1) out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
     }

@@ -1,5 +1,6 @@
 // GnomeZ 3's achievements, unlocked from the play loop's own events (life length, cures, herd leaders, takeovers).
 import { createAchievementTracker } from '@lawn/achievements';
+import type { LandUse } from '../world/landuse';
 
 /** Takeovers at or below this hp (0..100 scale) count as a gnome on their last legs. */
 const LAST_LEGS_HP = 25;
@@ -28,6 +29,10 @@ export interface Gz3Achievements {
   brokeAway(): void;                   // gz3-breakaway
   /** Total world days the player has skipped or watched in Watch mode (E12: gz3-watcher at >= 7, gz3-long-view at >= 28). */
   watched(totalDays: number): void;
+  /** Distinct wild areas entered this session (world revamp; the wayfinder issue fills the body). */
+  explored(areas: number): void;
+  /** The player walked onto a piece of land (its land use). Walking onto a golf links unlocks gz3-links. */
+  visitedPlace(use: LandUse): void;
   /** The player landed a combo finisher on the Hatless (gz3-finisher). */
   finisher(): void;
   /** The player pulled off a rare move (gz3-rare-move). */
@@ -116,6 +121,13 @@ export function createGz3Achievements(ui: HTMLElement, tracker?: Gz3Tracker): Gz
     },
     brokeAway(): void {
       unlock('gz3-breakaway');
+    },
+    explored(areas: number): void {
+      if (areas >= 5) unlock('gz3-wayfarer');
+      if (areas >= 15) unlock('gz3-far-wanderer');
+    },
+    visitedPlace(use: LandUse): void {
+      if (use === 'golf') unlock('gz3-links');
     },
     watched(totalDays: number): void {
       if (totalDays >= 7) unlock('gz3-watcher');

@@ -6,6 +6,9 @@ import { placeTrees } from './flora';
 import { layoutCity } from './city';
 import { SITE_PACKS } from '../sites/packs';
 import { landmarkLots } from './landmarks';
+import { stampLandUse } from './landStamp';
+import { suburbsForChunk } from './sprawl';
+import { homesteadLots } from './homesteads';
 import { nodesInRect } from './spatial';
 import { fenceRectsInRect, isFenceTile, isGateTile, shapeInfo } from './shape';
 import { siteRects } from './sitePlacement';
@@ -306,6 +309,52 @@ export function materializeChunk(w: MacroWorld, cx: number, cy: number): RegionT
     }
     out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
   }
+
+  // Suburbs (world revamp 2): lanes on natural tiles only, then house lots. sprawl.ts keeps lots clear of roads,
+  // settlements, sites and landmarks, so painting here is the same in every chunk a lot touches.
+  {
+    const sub = suburbsForChunk(w, cx, cy);
+    for (const edge of sub.streets) {
+      const width = ROAD_WIDTH[edge.cls];
+      traceRoad(edge, (x, y) => {
+        forEachRoadTile(x, y, width, (px, py) => {
+          const i = indexOf(out, px, py);
+          if (i < 0) return;
+          const t = out.tile[i];
+          if (t !== T.GRASS && t !== T.FOREST && t !== T.HILL) return;
+          out.tile[i] = T.STREET;
+          out.roadCond[i] = 230;
+          out.water[i] = 0;
+        });
+      });
+    }
+    const siteBoxes = siteRects(w, SITE_PACKS).map((r) => r.rect);
+    for (const lot of sub.lots) {
+      if (!lotOverlaps(lot, out)) continue;
+      // Never over a key site (the same answer in every chunk: site rects are world data).
+      if (siteBoxes.some((r) => lot.x <= r.x1 + 8 && lot.x + lot.w - 1 >= r.x0 - 8 && lot.y <= r.y1 + 8 && lot.y + lot.h - 1 >= r.y0 - 8)) continue;
+      paintLot(out, lot);
+      if (lot.x >= ox && lot.x <= x1 && lot.y >= oy && lot.y <= y1) out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
+    }
+  }
+
+  // Homesteads (farmsteads, cabins, bunkers, ruins outside settlements): only where every tile is plain natural land.
+  for (const lot of homesteadLots(w, cx, cy)) {
+    let plain = true;
+    for (let y = lot.y; y < lot.y + lot.h && plain; y++) {
+      for (let x = lot.x; x < lot.x + lot.w && plain; x++) {
+        const i = indexOf(out, x, y);
+        const t = i < 0 ? -1 : out.tile[i];
+        if (t !== T.GRASS && t !== T.FOREST && t !== T.HILL && t !== T.BEACH && t !== T.SWAMP) plain = false;
+      }
+    }
+    if (!plain) continue;
+    paintLot(out, lot);
+    out.lots.push({ ...lot, x: lot.x - ox, y: lot.y - oy });
+  }
+
+  // Land use (world revamp 2): fields, hedgerows, tracks, pasture, golf, allotments, commons.
+  stampLandUse(w, out);
 
   // Flora and fauna.
   placeTrees(w, out);

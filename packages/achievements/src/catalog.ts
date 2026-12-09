@@ -2865,12 +2865,36 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     reward: { slot: 'head', prefabId: 'gz3-eye-patch', label: 'Eye Patch' },
   },
   {
+    id: 'gz3-wayfarer',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Wayfarer',
+    description: 'Walk into 5 different wild areas in one session. The hedges all look the same from the inside.',
+    reward: { slot: 'hand', prefabId: 'stick', label: 'Walking Stick' },
+  },
+  {
+    id: 'gz3-far-wanderer',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Far Wanderer',
+    description: 'Walk into 15 different wild areas in one session. Nobody asked you to, and nobody will thank you.',
+    reward: { slot: 'hand', prefabId: 'mole-lantern', label: 'Mole Lantern', exclusive: true },
+  },
+  {
     id: 'gz3-pliers',
     game: 'gnomez-3',
     gameTitle: 'GnomeZ 3',
     title: 'Open Wide',
     description: 'Pull your own bad tooth.',
     reward: { slot: 'hand', prefabId: 'gz3-tooth-pliers', label: 'Tooth Pliers' },
+  },
+  {
+    id: 'gz3-links',
+    game: 'gnomez-3',
+    gameTitle: 'GnomeZ 3',
+    title: 'Lost Ball',
+    description: 'Walk onto a golf links. The gnomes think the Tall Ones\' holes were dug by very tidy moles.',
+    reward: { slot: 'hand', prefabId: 'golf-putter', label: 'Golf Putter' },
   },
 ];
 

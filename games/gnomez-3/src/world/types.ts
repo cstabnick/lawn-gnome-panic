@@ -15,7 +15,11 @@ export interface MacroWorld { spec: WorldSpec; nodes: SettlementNode[]; roads: R
 export type Zone = 'res' | 'com' | 'ind' | 'mil' | 'park' | 'farm';
 export interface Lot { id: number; x: number; y: number; w: number; h: number; zone: Zone; door: 0 | 1 | 2 | 3 /*N E S W*/; seed: number;
   /** E3: null/absent = an ordinary lot. 'site:<SiteId>' = a key site's core; any other id = a Tall landmark (scenery, not enterable). */
-  landmark?: string | null }
+  landmark?: string | null;
+  /** World revamp: a BUILDING_ARCHETYPES id (src/world/archetypes.ts). Absent = archetypeForLot picks one from the zone. */
+  arch?: string;
+  /** World revamp: a DISTRICT_STYLES id: the look (wall, roof, trim colours) shared by a settlement or one of its rings. */
+  style?: string }
 export interface CityLayout { nodeId: number; streets: RoadEdge[]; lots: Lot[] } // CityLayout coordinates are WORLD tiles
 export interface TreeInst { x: number; y: number; species: 0 | 1 | 2 | 3 }         // REGION-LOCAL tiles (0..2047)
 export interface HerdHint { x: number; y: number; species: 0 | 1 | 2 /*Deer,Wolf,Boar*/; count: number } // REGION-LOCAL tiles
@@ -35,5 +39,11 @@ export interface Room { id: number; kind: RoomKind; x: number; y: number; w: num
 export const Cell = { Void: 0, Floor: 1, Wall: 2, Door: 3, Window: 4 } as const;
 export type CellKind = (typeof Cell)[keyof typeof Cell];
 
-export interface FloorPlan { lotId: number; w: number; h: number /* TILES */; cellsPerTile: 4; cells: Uint8Array /* (w*4)*(h*4), index cy*(w*4)+cx */; rooms: Room[] }
+export interface FloorPlan { lotId: number; w: number; h: number /* TILES */; cellsPerTile: 4; cells: Uint8Array /* (w*4)*(h*4), index cy*(w*4)+cx */; rooms: Room[];
+  /** World revamp: the building's own rectangle in CELLS (plan-local). Cells outside it are Cell.Void (the yard). Absent = the whole lot. */
+  body?: { x: number; y: number; w: number; h: number };
+  /** World revamp: the BUILDING_ARCHETYPES id the plan was made for. */
+  arch?: string;
+  /** World revamp: storeys the building is tall (1 = ground floor only). Only the ground floor has a plan. */
+  storeys?: number }
 export interface OpenWorldState { world: MacroWorld; rx: number; ry: number; region: RegionTiles; window: { originX: number; originY: number } }

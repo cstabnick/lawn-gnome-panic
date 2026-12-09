@@ -1,0 +1,16 @@
+{
+  "title": "GnomeZ 3: archetype buildings, district style, yards and the wayfinder line",
+  "url": "http://localhost:5313/",
+  "setup": { "spawn": "fresh", "difficulty": "easy", "hour": 10 },
+  "warmup": 60,
+  "size": [800, 500],
+  "fps": 8,
+  "duration": 16,
+  "steps": [
+    { "t": 0.5, "hold": "forward", "for": 7 },
+    { "t": 1.0, "hold": "sprint", "for": 6 },
+    { "t": 7.6, "hold": "right", "for": 3 },
+    { "t": 10.8, "hold": "forward", "for": 5 },
+    { "t": 11.0, "hold": "sprint", "for": 4.5 }
+  ]
+}

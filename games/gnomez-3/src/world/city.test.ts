@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { layoutCity } from './city';
+import { archetypeById, styleById } from './archetypes';
 import { ROAD_WIDTH, forEachRoadTile } from './tiles';
 import type { MacroWorld, RoadEdge, SettlementNode } from './types';
 
@@ -126,5 +127,23 @@ describe('layoutCity', () => {
     const t0 = performance.now();
     for (let id = 0; id < nodes.length; id++) layoutCity(world, id);
     expect(performance.now() - t0).toBeLessThan(200);
+  });
+});
+
+describe('lot archetypes and district styles', () => {
+  it('gives every lot a known archetype and style, one style per settlement ring', () => {
+    const styles = new Set<string>();
+    for (const n of nodes) {
+      const layout = layoutCity(world, n.id);
+      const nodeStyles = new Set<string>();
+      for (const l of layout.lots) {
+        expect(archetypeById(l.arch)).toBeDefined();
+        expect(styleById(l.style)).toBeDefined();
+        if (n.kind !== 'city') nodeStyles.add(l.style!);
+        styles.add(l.style!);
+      }
+      if (n.kind !== 'city') expect(nodeStyles.size).toBeLessThanOrEqual(1);
+    }
+    expect(styles.size).toBeGreaterThanOrEqual(2);
   });
 });

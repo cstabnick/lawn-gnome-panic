@@ -3,7 +3,11 @@ import * as THREE from 'three';
 import type { KernelViews } from '../sim/kernelStream';
 import { T } from '../world/tiles';
 import { createNature, NATURE_FADE, OCCLUSION_FADE, occlusionFade } from './nature';
-import { scatterCell, bandSig, WINDOW_TILES } from './natureScatter';
+import { scatterCell, bandSig, WINDOW_TILES, CELL_TILES, AREA_NATURE, ALL_TREE_PREFABS, ROW_CROP_PREFABS, type Placement } from './natureScatter';
+import { areaAt, AREA_KINDS, type AreaKind } from '../world/areas';
+import { buildMacroWorld } from '../world/macro';
+import { fieldAt, placeAt, FIELD_TILES, PLOT_TILES } from '../world/landuse';
+import type { WorldSpec } from '../world/types';
 
 function viewsWith(fill: (tile: Uint8Array) => void): KernelViews {
   const tile = new Uint8Array(WINDOW_TILES * WINDOW_TILES);
@@ -151,5 +155,132 @@ describe('nature view', () => {
     const far = scatterCell(6, 6, 0, 0, tile, bandSig(500)).length;
     expect(near).toBeGreaterThan(far);
     expect(far).toBeGreaterThan(0);
+  });
+});
+
+describe('wild areas in the nature view', () => {
+  const SEED = 1337;
+
+  it('a T.TREE tile always yields a tree in band 0', () => {
+    const tile = new Uint8Array(WINDOW_TILES * WINDOW_TILES).fill(T.TREE);
+    const out = scatterCell(6, 6, 0, 0, tile, 0, SEED);
+    expect(out.length).toBe(CELL_TILES * CELL_TILES);
+    expect(out.every((p) => p.tree)).toBe(true);
+  });
+
+  it('cells in areas of different kinds use different tree species', () => {
+    const uniformKind = (cx: number, cy: number): AreaKind | null => {
+      const pts: Array<[number, number]> = [[0, 0], [31, 0], [0, 31], [31, 31], [16, 16]];
+      const kinds = new Set(pts.map(([dx, dy]) => areaAt(SEED, cx * CELL_TILES + dx, cy * CELL_TILES + dy).kind));
+      return kinds.size === 1 ? [...kinds][0] : null;
+    };
+    const firstCell = (want: AreaKind): [number, number] => {
+      for (let cy = 0; cy < 80; cy++) for (let cx = 0; cx < 80; cx++) if (uniformKind(cx, cy) === want) return [cx, cy];
+      throw new Error(`no ${want} cell`);
+    };
+    const tile = new Uint8Array(WINDOW_TILES * WINDOW_TILES).fill(T.FOREST);
+    const treesIn = (kind: AreaKind) => {
+      const [cx, cy] = firstCell(kind);
+      const ids = new Set(scatterCell(cx, cy, 0, 0, tile, 0, SEED).filter((p) => p.tree).map((p) => p.prefab));
+      for (const id of ids) expect(AREA_NATURE[kind].trees).toContain(id);
+      return ids;
+    };
+    const pine = treesIn('pinewood');
+    const birch = treesIn('birch-grove');
+    expect(pine.size).toBeGreaterThan(0);
+    expect(birch.size).toBeGreaterThan(0);
+    expect([...birch].some((id) => !pine.has(id))).toBe(true);
+  });
+
+  it('the tree scale table covers every area tree, so each one is sized to the same height', () => {
+    for (const kind of AREA_KINDS) for (const id of AREA_NATURE[kind].trees) expect(ALL_TREE_PREFABS.has(id)).toBe(true);
+  });
+});
+
+describe('land use in the nature view', () => {
+  const spec = { seed: 1337, regions: 16, regionSize: 2048, metersPerTile: 2, waterStyle: 0, shape: 'fenced-basin' } as WorldSpec;
+  const world = buildMacroWorld(spec);
+  const seed = spec.seed;
+
+  /** First WORLD tile on a coarse grid that satisfies `pred`. */
+  function findTile(pred: (x: number, y: number) => boolean): [number, number] {
+    for (let y = 400; y < 16 * 2048; y += 13) for (let x = 400; x < 16 * 2048; x += 13) if (pred(x, y)) return [x, y];
+    throw new Error('no matching tile');
+  }
+
+  /** A window whose origin is 1000 tiles before (x, y), so (x, y) sits at window-local (1000, 1000). */
+  function windowAround(x: number, y: number, fill: (tile: Uint8Array) => void): { tile: Uint8Array; ox: number; oy: number } {
+    const tile = new Uint8Array(WINDOW_TILES * WINDOW_TILES);
+    fill(tile);
+    return { tile, ox: x - 1000, oy: y - 1000 };
+  }
+
+  /** Placements of the 5 x 5 cells round (x, y), in a window whose origin is ox, oy. */
+  function scatterAround(x: number, y: number, ox: number, oy: number, tile: Uint8Array): Placement[] {
+    const c0x = Math.floor(x / CELL_TILES) - 2;
+    const c0y = Math.floor(y / CELL_TILES) - 2;
+    const out: Placement[] = [];
+    for (let cy = c0y; cy < c0y + 5; cy++) for (let cx = c0x; cx < c0x + 5; cx++) {
+      out.push(...scatterCell(cx, cy, ox, oy, tile, 0, seed, world));
+    }
+    return out;
+  }
+
+  /** World tile of a placement (scene metres to window tile, plus the window origin). */
+  const worldTile = (p: Placement, ox: number, oy: number): [number, number] => [
+    Math.floor(p.x / 2) + ox, Math.floor(p.z / 2) + oy,
+  ];
+
+  const sizeFor = (wx: number, wy: number): number => (placeAt(world, wx, wy).use === 'allotments' ? PLOT_TILES : FIELD_TILES);
+
+  it('a farmland plane yields crops from the crop table, one crop family per field, in rows', () => {
+    const [fx, fy] = findTile((x, y) => placeAt(world, x, y).use === 'farmland' && fieldAt(seed, x, y, FIELD_TILES).edge === 0);
+    const { tile, ox, oy } = windowAround(fx, fy, (t) => t.fill(T.FARM));
+    const placed = scatterAround(fx, fy, ox, oy, tile);
+    expect(placed.length).toBeGreaterThan(20);
+    const cropIds = new Set<string>(['giant-sunflower', 'hay-bale', 'haystack', ...Object.values(ROW_CROP_PREFABS).flat()]);
+    const rowIds = new Set<string>(Object.values(ROW_CROP_PREFABS).flat());
+    for (const p of placed) {
+      expect(cropIds.has(p.prefab), p.prefab).toBe(true);
+      expect(p.tree).toBe(false);
+    }
+    // Every tile's prefab belongs to its own field's crop, and rows sit on even row coordinates.
+    const families = new Map<number, Set<string>>();
+    for (const p of placed) {
+      const [wx, wy] = worldTile(p, ox, oy);
+      const f = fieldAt(seed, wx, wy, sizeFor(wx, wy));
+      const set = families.get(f.id) ?? new Set<string>();
+      set.add(f.crop);
+      families.set(f.id, set);
+      if (f.crop in ROW_CROP_PREFABS) {
+        expect(ROW_CROP_PREFABS[f.crop]).toContain(p.prefab);
+        expect((f.rowsAlongX ? wy : wx) % 2).toBe(0);
+      } else if (f.crop === 'sunflower') {
+        expect(p.prefab).toBe('giant-sunflower');
+      } else {
+        expect(f.crop).toBe('hay');
+        expect(['hay-bale', 'haystack']).toContain(p.prefab);
+      }
+    }
+    // Some field grows a row crop and rows are present at all.
+    expect(placed.some((p) => rowIds.has(p.prefab))).toBe(true);
+  });
+
+  it('a hedgerow tile on a field edge yields a hedge-wall, never a tree', () => {
+    const [hx, hy] = findTile((x, y) => placeAt(world, x, y).use === 'farmland' && fieldAt(seed, x, y, FIELD_TILES).edge === 1);
+    const { tile, ox, oy } = windowAround(hx, hy, (t) => t.fill(T.TREE));
+    const placed = scatterAround(hx, hy, ox, oy, tile);
+    const hedges = placed.filter((p) => p.prefab === 'hedge-wall');
+    expect(hedges.length).toBeGreaterThan(0);
+    for (const h of hedges) {
+      expect(h.tree).toBe(false);
+      expect(h.scale).toBeGreaterThan(0.45);
+      expect(h.scale).toBeLessThan(0.6);
+      const [wx, wy] = worldTile(h, ox, oy);
+      expect(fieldAt(seed, wx, wy, sizeFor(wx, wy)).edge).toBe(1);
+      expect(Math.min(Math.abs(h.yaw), Math.abs(h.yaw - Math.PI / 2))).toBeLessThan(1e-9);
+    }
+    // Tiles off the hedge keep their trees (the plane is all TREE tiles).
+    expect(placed.some((p) => p.tree)).toBe(true);
   });
 });

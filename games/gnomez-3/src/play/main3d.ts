@@ -46,6 +46,10 @@ import type { KernelViews } from '../sim/kernelStream';
 import type { Lot } from '../world/types';
 import { createAgentsView } from '../view/agents';
 import { createBuildings } from '../view/buildings';
+import { createFurniture } from '../view/furniture';
+import { createLandProps } from '../view/landProps';
+import { createWayfinder } from '../ui/wayfinder';
+import { golfCourse, placeAt, type LandUse } from '../world/landuse';
 import { createChaseCamera, CHASE } from '../view/camera';
 import { createLook, lookFromQuery } from '../view/look';
 import { createNature } from '../view/nature';
@@ -119,6 +123,10 @@ declare global {
       /** E9 test hooks. */
       sites: () => { id: SiteId; tileX: number; tileY: number; rot: number; owner: number; distTiles: number }[];
       gotoSite: (id: SiteId) => Promise<void>;
+      /** World revamp 2 test hook: start a fresh life at WORLD tile (wx, wy), walking the window there first. */
+      gotoTile: (wx: number, wy: number) => Promise<void>;
+      /** World revamp 2 test hook: the nearest area with this land use (golf: its first tee), as a WORLD tile, or null. */
+      findUse: (use: LandUse) => { x: number; y: number; name: string } | null;
       claimSite: (id: SiteId, faction: number) => boolean;
       factionFood: (faction: number) => number;
       knowledge: () => MapKnowledge;
@@ -328,10 +336,12 @@ export async function startPlay(): Promise<void> {
   const { sim, streamer } = session;
   streamer.prefetchWindow(); // start generating the window's chunks (lots, buildings) in the background
 
-  const terrain = createTerrain(scene);
+  const terrain = createTerrain(scene, sim.openWorld?.world);
   const heightAt = (x: number, z: number): number => terrain.heightAt(x, z);
   const buildings = createBuildings(scene, heightAt);
-  const nature = createNature(scene, heightAt);
+  const furniture = createFurniture(scene, heightAt);
+  const nature = createNature(scene, heightAt, seed, sim.openWorld?.world);
+  const landProps = sim.openWorld ? createLandProps(scene, sim.openWorld.world, heightAt) : null;
   const sites = createSites(scene, sim.openWorld?.world.sites ?? [], heightAt);
   const agents = createAgentsView(scene, heightAt);
   const sky = createSky(scene, renderer);
@@ -449,6 +459,8 @@ export async function startPlay(): Promise<void> {
   const world = sim.openWorld?.world;
   if (!world) throw new Error('[play] the sim has no open world');
   const nowTick = (): number => sim.readStats().tick;
+  const wayfinder = createWayfinder(ui, world, seed);
+  let wayAt = -Infinity;
 
   // ---- Sites (E9): map knowledge, rumours, scripts, notes, colliders ----
   const MAP_KEY = 'gnomez-3.map.v1', SITES_KEY = 'gnomez-3.sites.v1';
@@ -510,7 +522,7 @@ export async function startPlay(): Promise<void> {
   }
   let boxes: Box[] = [];
   const allColliders = (): Box[] => boxes;
-  const refreshColliders = (): void => { boxes = [...buildings.colliders(), ...sites.colliders()]; };
+  const refreshColliders = (): void => { boxes = [...buildings.colliders(), ...furniture.colliders(), ...sites.colliders()]; };
   let anchorDone: (() => void) | null = null;
   let spawnAt: { tileX: number; tileY: number } | null = null; // test hook: spawn here instead of near a settlement
   const spawnCtx = (): SpawnContext => ({
@@ -1490,6 +1502,15 @@ export async function startPlay(): Promise<void> {
       }
     });
     guard('buildings', () => buildings.update(center, lots, origin.x, origin.y));
+    guard('furniture', () => furniture.update(center, lots));
+    guard('wayfinder', () => {
+      if (now - wayAt < 250) return;
+      wayAt = now;
+      const wx = origin.x + player.pos.x / 2, wy = origin.y + player.pos.z / 2;
+      wayfinder.update(wx, wy);
+      ach.explored(wayfinder.visited());
+      ach.visitedPlace(placeAt(world, Math.floor(wx), Math.floor(wy)).use);
+    });
     guard('sites', () => sites.update(center, origin.x, origin.y));
     guard('society', () => {
       if (guest || now - societyAt < 250) return;
@@ -1521,6 +1542,7 @@ export async function startPlay(): Promise<void> {
       vehiclesView.update(vehicleStore.list(), { x: player.pos.x, z: player.pos.z }, 400, dt);
     });
     guard('nature', () => nature.update(center, views, origin.x, origin.y));
+    guard('landProps', () => landProps?.update(center, views, origin.x, origin.y));
 
     // Near tier: agents around us are steered at 30 Hz.
     let nearSnaps: AgentSnap[] = [];
@@ -1932,6 +1954,31 @@ export async function startPlay(): Promise<void> {
       };
       anchor = { x: st.tileX, y: st.tileY };
     }),
+    gotoTile: (gx, gy) => new Promise<void>((resolveP) => {
+      if (state === 'alive') { exitVehicle(true); unbindPlayer(sim.stream.views, player.uid); player.uid = -1; model.object.visible = false; state = 'dead'; near.flush(sim.stream.views); }
+      anchorDone = () => {
+        spawnAt = { tileX: Math.round(gx - origin.x), tileY: Math.round(gy - origin.y) };
+        startLife('fresh', 'normal');
+        chaseCam = createChaseCamera(camera);
+        lotsAt = -Infinity;
+        resolveP();
+      };
+      anchor = { x: gx, y: gy };
+    }),
+    findUse: (use) => {
+      const t = playerWorldTile();
+      for (let r = 0; r <= 8000; r += 150) {
+        const steps = Math.max(1, Math.round((2 * Math.PI * r) / 150));
+        for (let k = 0; k < steps; k++) {
+          const x = Math.round(t.x + Math.cos((k / steps) * Math.PI * 2) * r), y = Math.round(t.y + Math.sin((k / steps) * Math.PI * 2) * r);
+          const p = placeAt(world, x, y);
+          if (p.use !== use) continue;
+          if (use === 'golf') { const tee = golfCourse(world.spec.seed, p).holes[0].tee; return { x: tee.x, y: tee.y, name: p.name }; }
+          return { x: p.cx, y: p.cy, name: p.name };
+        }
+      }
+      return null;
+    },
     claimSite: (id, faction) => {
       const st = (world.sites ?? []).find((x) => x.id === id);
       if (!st) return false;
@@ -2040,6 +2087,16 @@ export async function startPlay(): Promise<void> {
     } else openSpawn();
     // Demo and test param: `?vehicle=golf-cart` puts a running vehicle of that kind a few metres ahead of the first life.
     // Test param: `?site=the-tall-glasshouse` walks the window to that site and starts a life 40 tiles from it (zfight, screenshots).
+    // Test param (world revamp 2): `?use=golf|farmland|pasture|suburb|allotments|common` starts a life at the nearest such area.
+    const demoUse = q.get('use') as LandUse | null;
+    if (demoUse && !guest && !q.get('site')) {
+      const iv3 = window.setInterval(() => {
+        if (state !== 'alive') return;
+        window.clearInterval(iv3);
+        const hit = window.__gz3?.findUse(demoUse);
+        if (hit) void window.__gz3?.gotoTile(hit.x, hit.y);
+      }, 500);
+    }
     const demoSite = q.get('site');
     if (demoSite && !guest) {
       const iv2 = window.setInterval(() => {

@@ -2,6 +2,7 @@
 import type { MapKnowledge } from '../sim/rumours';
 import { SITE_PACKS } from '../sites/packs';
 import { landmarkLots } from '../world/landmarks';
+import { nodeName } from '../world/names';
 import { shapeInfo, shapedField } from '../world/shape';
 import type { MacroWorld } from '../world/types';
 import {
@@ -356,6 +357,10 @@ export function createCrudeMap(ui: HTMLElement, world: MacroWorld): CrudeMap {
         }
       }
     }
+    // Settlement names under each inked house mark; a name that would sit on one already drawn is skipped.
+    const drawn: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
     for (const n of world.nodes) {
       if (inkedAt(k, n.x, n.y) <= 0) continue;
       const p = worldToCanvas(a, size, n.x, n.y);
@@ -368,7 +373,20 @@ export function createCrudeMap(ui: HTMLElement, world: MacroWorld): CrudeMap {
       ctx.lineTo(p.x + s, p.y + s * 0.7);
       ctx.closePath();
       ctx.stroke();
+
+      const text = nodeName(world, n.id);
+      if (!text) continue;
+      const fs = n.kind === 'hamlet' ? 11 : n.kind === 'city' ? 15 : 13;
+      ctx.font = `${fs}px ${FONT}`;
+      const half = ctx.measureText(text).width / 2 + 2;
+      const y0 = p.y + s + 3;
+      const r = { x0: p.x - half, y0, x1: p.x + half, y1: y0 + fs + 2 };
+      if (drawn.some((d) => r.x0 < d.x1 && r.x1 > d.x0 && r.y0 < d.y1 && r.y1 > d.y0)) continue;
+      drawn.push(r);
+      ctx.fillText(text, p.x, y0);
     }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
   }
 
   function drawLandmark(ctx: Ctx, id: string, x: number, y: number, s: number): void {

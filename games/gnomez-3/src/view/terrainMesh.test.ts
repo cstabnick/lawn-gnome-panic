@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { KernelViews } from '../sim/kernelStream';
 import { WORLD3D } from '../config';
 import { REGION_SIZE, T } from '../world/tiles';
-import { createTerrain, smoothedHeights } from './terrainMesh';
+import { TILE_RGB } from '../view3d/terrain3d';
+import { buildMacroWorld } from '../world/macro';
+import { fieldAt, placeAt } from '../world/landuse';
+import type { MacroWorld, WorldSpec } from '../world/types';
+import { createLandColour, createTerrain, smoothedHeights } from './terrainMesh';
 
 const N = REGION_SIZE;
 const toM = (e: number) => (e / 255) * WORLD3D.elevationM;
@@ -125,6 +129,69 @@ describe('update', () => {
       expect(child.frustumCulled).toBe(true);
       expect(child.matrixAutoUpdate).toBe(false);
     }
+    t.dispose();
+  });
+});
+
+describe('land-use colours', () => {
+  const spec = { seed: 1337, regions: 16, regionSize: 2048, metersPerTile: 2, waterStyle: 0, shape: 'fenced-basin' } as WorldSpec;
+  const w: MacroWorld = buildMacroWorld(spec);
+  const cols = (hex: number): [number, number, number] => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+
+  // A farmland tile in the first region whose field grows the given crop.
+  function findFarmTile(crop: string): [number, number] {
+    for (let y = 300; y < 1800; y += 7) {
+      for (let x = 300; x < 1800; x += 7) {
+        if (placeAt(w, x, y).use !== 'farmland') continue;
+        if (fieldAt(spec.seed, x, y).crop === crop) return [x, y];
+      }
+    }
+    throw new Error(`no farmland tile growing ${crop}`);
+  }
+
+  it('colours farm tiles by crop: golden wheat, and not the fallow colour', () => {
+    const land = createLandColour(w);
+    const [wx, wy] = findFarmTile('wheat');
+    const [fx, fy] = findFarmTile('fallow');
+    const wheat = land(T.FARM, wx, wy, 0);
+    const fallow = land(T.FARM, fx, fy, 0);
+    expect(wheat).toBeDefined();
+    expect(fallow).toBeDefined();
+    const [r, g, b] = cols(wheat!);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    expect(fallow).not.toBe(wheat);
+  });
+
+  it('leaves water and trees to the plain tile colour', () => {
+    const land = createLandColour(w);
+    expect(land(T.WATER, 5, 5, 0)).toBeUndefined();
+    expect(land(T.TREE, 5, 5, 0)).toBeUndefined();
+  });
+
+  it('without a world, a farm tile keeps the plain TILE_RGB colour', () => {
+    const scene = new THREE.Scene();
+    const t = createTerrain(scene);
+    t.update({ x: 0, y: 0, z: 0 }, views(() => 128, () => T.FARM), 0, 0);
+    const col = (scene.children[0] as THREE.Mesh).geometry.getAttribute('color');
+    // Vertex 0 is tile (0, 0): the plain colour, with at most +-NOISE applied.
+    const base = TILE_RGB[T.FARM];
+    [col.getX(0), col.getY(0), col.getZ(0)].forEach((got, c) => {
+      const want = base[c] / 255;
+      expect(Math.abs(got - want)).toBeLessThanOrEqual(0.05 * want + 0.005);
+    });
+    t.dispose();
+  });
+
+  it('with a world, a built chunk takes its farm colour from the land use', () => {
+    const scene = new THREE.Scene();
+    const t = createTerrain(scene, w);
+    t.update({ x: 0, y: 0, z: 0 }, views(() => 128, () => T.FARM), 0, 0);
+    const col = (scene.children[0] as THREE.Mesh).geometry.getAttribute('color');
+    const want = cols(createLandColour(w)(T.FARM, 0, 0, 0)!).map((v) => v / 255);
+    [col.getX(0), col.getY(0), col.getZ(0)].forEach((got, c) => {
+      expect(Math.abs(got - want[c])).toBeLessThanOrEqual(0.05 * want[c] + 0.005);
+    });
     t.dispose();
   });
 });

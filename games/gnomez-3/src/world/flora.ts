@@ -35,10 +35,11 @@ export function placeTrees(w: MacroWorld, out: RegionTiles): void {
   const size = out.size;
   const tiles = out.tile;
   const elev = out.elevation;
-  const trees: TreeInst[] = [];
+  // Append: land-use stamping (hedgerows) may already have listed TREE tiles it made.
+  const trees: TreeInst[] = out.trees ?? [];
   out.trees = trees;
   const base = mixSeed(w.spec.seed, out.originX, out.originY, 7);
-  const maxTrees = Math.round(REF_TREES * (size * size) / REF_AREA);
+  const maxTrees = trees.length + Math.round(REF_TREES * (size * size) / REF_AREA);
 
   for (const pass of PASSES) {
     const c = pass.cell;

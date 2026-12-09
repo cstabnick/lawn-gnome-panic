@@ -1,12 +1,13 @@
 // Trees and props as instanced prefab meshes, streamed in 64 m cells around the camera.
 // Scatter is a pure function of (world tile, kernel tile) in natureScatter.ts; this file builds and drops cells.
 import * as THREE from 'three';
+import type { MacroWorld } from '../world/types';
 import { buildPrefab, buildPrefabInstances } from '@lawn/prefabs';
 import type { KernelViews } from '../sim/kernelStream';
 import type { Vec3 } from '../game/types';
 import { WORLD3D } from '../config';
 import {
-  CELL_TILES, TREE_PREFABS, bandSig, scatterCell, type Placement,
+  ALL_TREE_PREFABS, CELL_TILES, bandSig, scatterCell, type Placement,
 } from './natureScatter';
 
 /** Cells built per update() call at most. */
@@ -130,7 +131,7 @@ function nominalFor(id: string): number {
   const box = new THREE.Box3().setFromObject(buildPrefab(id));
   const h = box.max.y - box.min.y;
   // Trees are scaled to TREE_NOMINAL_M tall; props keep their own size.
-  const s = TREE_PREFABS.includes(id) && h > 0 ? TREE_NOMINAL_M / h : 1;
+  const s = ALL_TREE_PREFABS.has(id) && h > 0 ? TREE_NOMINAL_M / h : 1;
   nominalScale.set(id, s);
   return s;
 }
@@ -180,6 +181,10 @@ function disposeCell(group: THREE.Group): void {
 export function createNature(
   scene: THREE.Scene,
   heightAt: (x: number, z: number) => number = () => 0,
+  /** World seed: picks each named area's tree mix. */
+  seed = 0,
+  /** World revamp 2: the macro world, for land use (crops on fields, hedgerows). Absent = no land use. */
+  world?: MacroWorld,
 ): {
   update(center: Vec3, views: KernelViews, originX: number, originY: number): void;
   /** E9: the point the camera looks at (scene-local metres, null = none) and the camera position; trees and canopies on the line camera -> target fade out. */
@@ -260,7 +265,7 @@ export function createNature(
         if (budget <= 0) continue;
         budget--;
         if (existing) removeCell(w.key);
-        const placements = scatterCell(w.cx, w.cy, originX, originY, views.tile, w.sig);
+        const placements = scatterCell(w.cx, w.cy, originX, originY, views.tile, w.sig, seed, world);
         const group = buildCellGroup(placements, heightAt, occ);
         group.name = `nature:${w.key}`;
         root.add(group);

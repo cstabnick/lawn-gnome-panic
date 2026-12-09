@@ -9,6 +9,12 @@
 // children array of its nodes (three never replaces those), because a property read on objects of many shapes (meshes,
 // groups, sprites, objects the culler wrapped) is slow enough that a first version that read `o.position` per node
 // cost as much as three's walk.
+// Units that hold still stop being scanned at all (matrixWatch.ts): after WATCH_AFTER clean scans a unit's positions,
+// quaternions and scales get write traps and its nodes are entered for add() / remove() reports, and from then on the
+// unit is scanned only in a frame where one of those raised its flag. The few nodes with matrixAutoUpdate off (terrain
+// chunks, merged batches) have no trap; their matrixWorldNeedsUpdate is still read each frame. A unit with a part the
+// culler has hidden is woken when the culler shows or hides something in it (wake), and whenever `skipActive` says
+// nothing is being skipped. The result is still exactly three's: a write wakes the unit before the next update.
 // Rules for game code:
 // - If you write an object's matrixWorld yourself for one render (a speech bubble fitted to the screen in
 //   onBeforeRender), put it back in onAfterRender: nothing rebuilds it from position and scale any more.
@@ -18,6 +24,7 @@
 // Check: node tools/gta-matrix-walk.mjs compares every world matrix with a fresh one while driving the map.
 // Roadmap and measurements: docs/roadmaps/gta-matrix-walk.md.
 import type * as THREE from 'three';
+import { watchQuaternion, watchStructure, watchVector3, type WatchCell } from './matrixWatch';
 
 export interface MatrixWalkOptions {
   /** True when this object's subtree must be left alone this frame (a root the culler has hidden). Default: never. */
@@ -27,6 +34,12 @@ export interface MatrixWalkOptions {
    * is then only asked for those. Default: every object is asked every frame (slow on a big scene).
    */
   canSkip?: (o: THREE.Object3D) => boolean;
+  /** False while `skip` returns false for everything (no cull pass is on): units with skipped parts are then scanned. */
+  skipActive?: () => boolean;
+  /** Clean scans in a row before a unit gets write traps and stops being scanned. 0 = never. Default 90. */
+  watchAfter?: number;
+  /** Most nodes given traps in one update (spreads the cost after load). Default 1500. */
+  watchBudget?: number;
 }
 
 /** Counts from the last update (the ?perf overlay, tests). */
@@ -35,6 +48,8 @@ export interface MatrixWalkStats {
   nodes: number;
   /** Nodes compared this update. */
   scanned: number;
+  /** Nodes in units that were not scanned this update (still, with write traps). */
+  asleep: number;
   /** Subtree roots three's updateMatrixWorld(true) was called on this update. */
   updated: number;
   /** Children of the scene whose list was (re)built this update. */
@@ -47,6 +62,8 @@ export interface MatrixWalk {
   stats(): MatrixWalkStats;
   /** Rebuilds the list that holds `o` on the next update (it became skippable, or stopped being). */
   invalidate(o: THREE.Object3D): void;
+  /** Scans the list that holds `o` on the next update (the culler showed or hid it). */
+  wake(o: THREE.Object3D): void;
   /** Gives the scene its own updateMatrixWorld back. */
   uninstall(): void;
 }
@@ -78,6 +95,18 @@ interface Unit {
   stale: Uint8Array;
   /** The update counter value when this unit was last scanned or built. */
   frame: number;
+  /** Raised by a watched write or an add/remove under this unit's root. Kept across rebuilds of the same root. */
+  cell: WatchCell;
+  /** Scans in a row that found nothing to do. */
+  clean: number;
+  /** The unit's nodes have write traps: it is scanned only when its cell is dirty. */
+  watched: boolean;
+  /** Indices of nodes without a trap (matrixAutoUpdate off), read each frame while the unit sleeps. */
+  polled: number[];
+  /** Holds a node whose children are forced every frame: never sleeps. */
+  restless: boolean;
+  /** The last scan skipped something (or left a stale mark). */
+  hasStale: boolean;
 }
 
 /** Replaces `scene.updateMatrixWorld` with the incremental update. */
@@ -87,7 +116,23 @@ export function installMatrixWalk(scene: THREE.Object3D, opts: MatrixWalkOptions
   const hadOwn = Object.prototype.hasOwnProperty.call(scene, 'updateMatrixWorld');
   const base = scene.updateMatrixWorld;
 
+  const skipActive = opts.skipActive;
+  const watchAfter = opts.watchAfter ?? 90;
+  const watchBudget = opts.watchBudget ?? 1500;
   let units = new WeakMap<THREE.Object3D, Unit>();
+  /** One cell per scene child, kept while the child lives, so traps set on an earlier list still reach it. */
+  const cells = new WeakMap<THREE.Object3D, WatchCell>();
+  /** The cell of every node that was in a watched unit (for add / remove reports). */
+  const nodeCell = new WeakMap<THREE.Object3D, WatchCell>();
+  let asleep = 0;
+  let budget = 0;
+  let anyChange = false;
+  // add() and remove() are wrapped on the prototype that owns them (Object3D.prototype), found from the scene.
+  let proto: object = scene;
+  while (proto !== null && !Object.prototype.hasOwnProperty.call(proto, 'add')) proto = Object.getPrototypeOf(proto) as object;
+  const unwatchStructure = watchAfter > 0 && proto !== null
+    ? watchStructure(proto, (parent) => { const c = nodeCell.get(parent); if (c !== undefined) c.dirty = true; })
+    : (): void => {};
   /** The unit of scene.children[c] at the last update, so the usual frame needs no map lookup. */
   let order: (Unit | undefined)[] = [];
   let frame = 0;
@@ -123,7 +168,11 @@ export function installMatrixWalk(scene: THREE.Object3D, opts: MatrixWalkOptions
       flags: new Uint8Array(n),
       stale: new Uint8Array(n),
       frame,
+      cell: cells.get(root) ?? { dirty: false },
+      clean: 0, watched: false, polled: [], restless: false, hasStale: false,
     };
+    cells.set(root, u.cell);
+    u.cell.dirty = false;
     const a = u.snap;
     for (let i = 0; i < n; i++) {
       const o = nodes[i];
@@ -138,6 +187,9 @@ export function installMatrixWalk(scene: THREE.Object3D, opts: MatrixWalkOptions
       const able = skip !== undefined && (canSkip === undefined || canSkip(o));
       u.flags[i] = (o.matrixAutoUpdate ? TRS : FLAGGED) | (o.matrixWorldAutoUpdate !== true ? ALWAYS : 0) | (able ? SKIPPABLE : 0);
       u.stale[i] = able && skip(o) ? 1 : 0;
+      if (u.stale[i] === 1) u.hasStale = true;
+      if ((u.flags[i] & TRS) === 0) u.polled.push(i);
+      if ((u.flags[i] & ALWAYS) !== 0) u.restless = true;
     }
     units.set(root, u);
     return u;
@@ -150,10 +202,13 @@ export function installMatrixWalk(scene: THREE.Object3D, opts: MatrixWalkOptions
     const n = nodes.length;
     let done = 0; // nodes with index < done were already recomputed by an ancestor in this scan
     let i = 0;
+    let hasStale = false;
+    anyChange = false;
     while (i < n) {
       const f = flags[i];
       if ((f & SKIPPABLE) !== 0 && skip!(nodes[i])) {
         stale[i] = 1;
+        hasStale = true;
         skipped++;
         i = end[i];
         continue;
@@ -181,6 +236,7 @@ export function installMatrixWalk(scene: THREE.Object3D, opts: MatrixWalkOptions
       } else if (nodes[i].matrixWorldNeedsUpdate) dirty = true;
       if ((f & ALWAYS) !== 0) dirty = true;
       if (dirty) {
+        anyChange = true;
         stale[i] = 0;
         if (i >= done) {
           nodes[i].updateMatrixWorld(true);
@@ -191,7 +247,31 @@ export function installMatrixWalk(scene: THREE.Object3D, opts: MatrixWalkOptions
       i++;
     }
     scanned += n;
+    u.hasStale = hasStale;
+    u.clean = anyChange ? 0 : u.clean + 1;
     return u;
+  }
+
+  /** Gives every node of `u` write traps: from now on it is scanned only when its cell is dirty. */
+  function watch(u: Unit): void {
+    const cell = u.cell;
+    for (let i = 0; i < u.nodes.length; i++) {
+      watchVector3(u.pos[i], cell);
+      watchQuaternion(u.quat[i], cell);
+      watchVector3(u.scl[i], cell);
+      nodeCell.set(u.nodes[i], cell);
+    }
+    cell.dirty = false;
+    u.watched = true;
+    budget -= u.nodes.length;
+  }
+
+  /** True when a sleeping unit can be left alone this update. */
+  function still(u: Unit, wakeStale: boolean): boolean {
+    if (u.cell.dirty || (wakeStale && u.hasStale)) return false;
+    const polled = u.polled;
+    for (let j = 0; j < polled.length; j++) if (u.nodes[polled[j]].matrixWorldNeedsUpdate) return false;
+    return true;
   }
 
   function update(force?: boolean): void {
@@ -200,6 +280,8 @@ export function installMatrixWalk(scene: THREE.Object3D, opts: MatrixWalkOptions
     updated = 0;
     rebuilt = 0;
     skipped = 0;
+    asleep = 0;
+    budget = watchBudget;
     if (force === true) {
       base.call(scene, true);
       units = new WeakMap<THREE.Object3D, Unit>();
@@ -225,6 +307,7 @@ export function installMatrixWalk(scene: THREE.Object3D, opts: MatrixWalkOptions
     }
     haveSceneElems = true;
 
+    const wakeStale = skipActive !== undefined && !skipActive();
     const kids = scene.children;
     let total = 0;
     for (let c = 0; c < kids.length; c++) {
@@ -234,8 +317,12 @@ export function installMatrixWalk(scene: THREE.Object3D, opts: MatrixWalkOptions
       if (sceneMoved || u === undefined || u.frame !== frame - 1) {
         rebuilt++;
         u = build(child);
+      } else if (u.watched && still(u, wakeStale)) {
+        asleep += u.nodes.length;
       } else {
+        u.cell.dirty = false;
         u = scan(u);
+        if (!u.watched && watchAfter > 0 && u.clean >= watchAfter && !u.restless && budget > 0) watch(u);
       }
       u.frame = frame;
       order[c] = u;
@@ -248,7 +335,13 @@ export function installMatrixWalk(scene: THREE.Object3D, opts: MatrixWalkOptions
   scene.updateMatrixWorld = (force?: boolean): void => update(force);
 
   return {
-    stats: () => ({ nodes: nodeCount, scanned, updated, rebuilt, skipped }),
+    stats: () => ({ nodes: nodeCount, scanned, asleep, updated, rebuilt, skipped }),
+    wake: (o) => {
+      let r: THREE.Object3D | null = o;
+      while (r !== null && r.parent !== scene) r = r.parent;
+      const c = r === null ? undefined : cells.get(r);
+      if (c) c.dirty = true;
+    },
     invalidate: (o) => {
       let r: THREE.Object3D | null = o;
       while (r !== null && r.parent !== scene) r = r.parent;
@@ -256,6 +349,7 @@ export function installMatrixWalk(scene: THREE.Object3D, opts: MatrixWalkOptions
       if (u) u.frame = -1;
     },
     uninstall: () => {
+      unwatchStructure();
       if (hadOwn) scene.updateMatrixWorld = base;
       else delete (scene as Partial<THREE.Object3D>).updateMatrixWorld;
     },

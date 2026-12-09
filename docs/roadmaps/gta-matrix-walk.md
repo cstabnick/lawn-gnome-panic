@@ -18,6 +18,7 @@ Results: see "Measured" at the end.
 
 | Epic | Done when | Issues |
 |---|---|---|
+| 2. Write traps: still units are not scanned (follow-up PR) | the same checks, `tools/gta-matrix-walk.mjs` reports 0 | 1 worker issue (`engine/matrixWatch.ts` and its test); the planner wired sleeping units into matrixWalk.ts, the culler's show/hide report, `engine/sceneMatrices.ts` (the wiring, out of app.ts) and `?matrixwatch=0` |
 | 1. Incremental matrix walk | `npm run build -w games/gnome-theft-auto`, `npm test -w games/gnome-theft-auto`, parity check in the browser, profile re-run | 1 worker issue (the module and its test); the planner wrote the stub, `culledNow` in cull.ts and the wiring in app.ts (`?matrixwalk=0` turns it off) |
 
 ## Epic 1
@@ -74,12 +75,45 @@ Parity: `node tools/gta-matrix-walk.mjs <url> --speed 120` over the gta-perf rou
 
 ## Found, not done
 
-- **Scan cold units less often.** Most of the remaining matrix cost is touching 22,000 static nodes to learn that
-  nothing moved. Scanning a unit that has not changed for a few seconds only every few frames would cut the step to
-  roughly a third, at the price of a late start (up to about 100 ms) for a long-still object that begins to move, and
-  it needs `add`/`remove` hooked so a new child is never drawn before its matrix exists. It trades exactness for
-  speed, so it was left as a decision.
+- **Scanning still units less often** was the idea here; epic 2 below does better (no scan at all, and exact).
 - **`pardonlin-town` is one unit of 2,765 nodes with 440 that move** (flags), 1.6 km from Turfton, and is walked every
   frame. Its root is too wide for the culler; splitting it per block would let most of it be skipped.
 - **Other `@lawn/music` songs** (other games' themes) connect their voices straight into shared effects. Their mixes
   are much smaller than the radio's, so the cost is lower, but `createIsolator` applies there as well.
+
+## Epic 2: write traps (exact, and nothing is scanned while it holds still)
+
+Epic 1 was exact but still touched every node every frame to learn that nothing moved. Scanning less often would
+have made a still object start moving late. Instead the change is reported when it is made:
+
+- After 90 clean scans a unit's `position`, `quaternion` and `scale` objects get instance accessors for their fields
+  (`engine/matrixWatch.ts`: shared getter and setter functions, the values in symbol fields). A write that changes a
+  value raises the unit's flag. Euler writes arrive through the quaternion's `_x`..`_w`, so `rotation.y = ...`,
+  `lookAt`, `rotateY` and the rest are all caught. Writing the value already held raises nothing.
+- `add`, `remove` and `attach` are wrapped once on `Object3D.prototype` and raise the flag of the unit the parent is in.
+- A unit whose flag is down is not scanned. The update reads one flag per unit, plus `matrixWorldNeedsUpdate` of the
+  few nodes with `matrixAutoUpdate` off (terrain chunks, merged batches), which have no trap.
+- The culler reports every root it starts or stops hiding (`setCullListeners` in cull.ts -> `wake`), and an update made
+  while no cull pass is on scans every unit that has a skipped part, so hidden parts catch up exactly as before.
+- Traps are given to at most 1,500 nodes per update, so nothing stalls two seconds after load. `?matrixwatch=0`
+  turns the traps off (epic 1's behaviour).
+
+Issue: [gta-matrix-walk/2A-matrix-watch.md](gta-matrix-walk/2A-matrix-watch.md). The worker also wrapped `attach`
+(three 0.187's `attach` does not go through `add`).
+
+Measured (Turfton, unthrottled, two interleaved pairs, same loaded machine as above):
+
+| | `?matrixwatch=0` (epic 1) | traps on |
+|---|---|---|
+| nodes scanned per frame (perf route) | about 22,000 | 2,751 |
+| profiler `render/matrices`, ms per frame | 5.76, 5.03 | 2.22, 1.94 |
+| `scan`, share of the frame | 20.0 %, 20.1 % | 3.1 %, 3.0 % |
+| the traps themselves (`set` + `get` in matrixWatch.ts) | 0 | 1.6 %, 0.8 % |
+| main thread busy per frame | 20.1, 17.9 ms | 17.0, 17.1 ms |
+
+Against three's own walk (6.75 to 8.38 ms for this step in epic 1's runs) the matrix step is now about 2 ms.
+Parity: 2,926 frames, 585 full checks, 12.9 million node comparisons, 0 differ.
+
+What the traps cost: reads and writes of a watched vector go through an accessor (the 1 to 1.6 % above, mostly idle
+gnomes and parked vehicles that were still long enough to be watched and then moved). Objects that never hold still
+for 90 frames are never watched.

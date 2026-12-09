@@ -299,3 +299,148 @@ describe('matrixWalk', () => {
     expectSame(p.plain, p.walk);
   });
 });
+
+describe('matrixWalk with write traps (sleeping units)', () => {
+  /** A pair whose units go to sleep after 3 clean scans; `settle` runs enough updates for all of them to sleep. */
+  const sleepy = (seed: number, opts: Parameters<typeof installMatrixWalk>[1] = {}): Pair => pair(seed, { watchAfter: 3, ...opts });
+  const settle = (p: Pair): void => { for (let k = 0; k < 6; k++) updateBoth(p); };
+
+  it('stops scanning units that hold still, and still matches three', () => {
+    const p = sleepy(11);
+    settle(p);
+    expectSame(p.plain, p.walk);
+    const s = p.handle.stats();
+    expect(s.scanned).toBe(0);
+    expect(s.asleep).toBe(flat(p.walk).length);
+    expect(s.updated).toBe(0);
+  });
+
+  it('wakes only the unit that was written to, in the same update', () => {
+    const p = sleepy(12);
+    const rnd = mulberry32(120);
+    settle(p);
+    const total = flat(p.walk).length;
+    for (let f = 0; f < 30; f++) {
+      randomEdits(p, rnd, 1 + Math.floor(rnd() * 3));
+      updateBoth(p);
+      expectSame(p.plain, p.walk);
+      const s = p.handle.stats();
+      expect(s.scanned).toBeGreaterThan(0);
+      expect(s.scanned).toBeLessThan(total / 2);
+    }
+    settle(p);
+    expect(p.handle.stats().scanned).toBe(0);
+  });
+
+  it('catches every kind of write on a sleeping node', () => {
+    const p = sleepy(13);
+    settle(p);
+    const other = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, 0.2, 0.1));
+    const m = new THREE.Matrix4().makeRotationX(0.4).setPosition(1, 2, 3);
+    const writes: ((o: THREE.Object3D) => void)[] = [
+      (o) => { o.position.y = 7; },
+      (o) => o.position.set(1, 2, 3),
+      (o) => o.position.add(new THREE.Vector3(0.5, 0, 0)),
+      (o) => { o.rotation.z = 0.7; },
+      (o) => o.rotation.set(0.1, 0.2, 0.3),
+      (o) => o.quaternion.slerp(other, 0.5),
+      (o) => o.quaternion.copy(other),
+      (o) => o.rotateY(0.3),
+      (o) => o.lookAt(5, 1, -3),
+      (o) => o.translateZ(2),
+      (o) => o.scale.setScalar(1.7),
+      (o) => { o.scale.x = 0.25; },
+      (o) => o.applyMatrix4(m),
+    ];
+    writes.forEach((write, k) => {
+      const idx = 3 + k * 7;
+      write(flat(p.plain)[idx]);
+      write(flat(p.walk)[idx]);
+      updateBoth(p);
+      expectSame(p.plain, p.walk);
+      settle(p);
+      expect(p.handle.stats().scanned).toBe(0);
+    });
+  });
+
+  it('catches add and remove under a sleeping unit', () => {
+    const p = sleepy(14);
+    settle(p);
+    const grow = (scene: THREE.Scene): void => {
+      const g = new THREE.Group();
+      g.position.set(1, 2, 3);
+      g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial()));
+      flat(scene)[9].add(g);
+    };
+    grow(p.plain); grow(p.walk);
+    updateBoth(p);
+    expectSame(p.plain, p.walk);
+
+    settle(p);
+    for (const scene of [p.plain, p.walk]) { const o = flat(scene)[17]; o.parent!.remove(o); }
+    updateBoth(p);
+    expectSame(p.plain, p.walk);
+
+    settle(p);
+    // move a subtree from one sleeping unit to another, then move it
+    const a = flat(p.plain)[5], b = flat(p.walk)[5];
+    flat(p.plain)[40].add(a); flat(p.walk)[40].add(b);
+    updateBoth(p);
+    expectSame(p.plain, p.walk);
+    settle(p);
+    a.position.x += 2; b.position.x += 2;
+    updateBoth(p);
+    expectSame(p.plain, p.walk);
+
+    settle(p);
+    for (const scene of [p.plain, p.walk]) { const g = new THREE.Group(); g.position.set(9, 0, 9); scene.add(g); }
+    updateBoth(p);
+    expectSame(p.plain, p.walk);
+  });
+
+  it('a hand-set matrix on a sleeping node with matrixAutoUpdate off is picked up from matrixWorldNeedsUpdate', () => {
+    const plain = makeScene(15), walk = makeScene(15);
+    for (const scene of [plain, walk]) flat(scene)[6].matrixAutoUpdate = false;
+    const p: Pair = { plain, walk, handle: installMatrixWalk(walk, { watchAfter: 3 }) };
+    settle(p);
+    for (const scene of [p.plain, p.walk]) {
+      flat(scene)[6].matrix.makeTranslation(4, 5, 6);
+      flat(scene)[6].matrixWorldNeedsUpdate = true;
+    }
+    updateBoth(p);
+    expectSame(p.plain, p.walk);
+  });
+
+  it('skipped parts of a sleeping unit catch up on wake() and when skipping is off', () => {
+    const hidden = new Set<THREE.Object3D>();
+    let active = true;
+    const p = sleepy(16, { skip: (o) => hidden.has(o), skipActive: () => active });
+    const root = p.walk.children[2];
+    const twin = p.plain.children[2];
+    hidden.add(root);
+    settle(p);
+    // moved while hidden: its matrices wait
+    root.position.x += 3; twin.position.x += 3;
+    updateBoth(p);
+    const before = Array.from(root.matrixWorld.elements);
+    settle(p);
+    expect(Array.from(root.matrixWorld.elements)).toEqual(before);
+    expect(before).not.toEqual(Array.from(twin.matrixWorld.elements));
+    // shown again: the culler reports it
+    hidden.delete(root);
+    p.handle.wake(root);
+    updateBoth(p);
+    expectSame(p.plain, p.walk);
+
+    // hidden and moved again, then an update while nothing is being skipped (no cull pass)
+    hidden.add(root);
+    p.handle.wake(root);
+    settle(p);
+    root.position.z -= 2; twin.position.z -= 2;
+    settle(p);
+    hidden.clear();
+    active = false;
+    updateBoth(p);
+    expectSame(p.plain, p.walk);
+  });
+});

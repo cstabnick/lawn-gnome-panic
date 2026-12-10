@@ -5,12 +5,13 @@ import type { IncomingMessage } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { Matchmaker } from './matchmaker';
 import type { Conn } from './matchmaker';
-import { PRIVATE_FILL_WAIT_S, PUBLIC_FILL_WAIT_S, TELEMETRY_MAX_BYTES, TELEMETRY_PATH } from '../../mp/src/protocol';
+import { FEEDBACK_MAX_BYTES, FEEDBACK_PATH, PRIVATE_FILL_WAIT_S, PUBLIC_FILL_WAIT_S, TELEMETRY_MAX_BYTES, TELEMETRY_PATH } from '../../mp/src/protocol';
 import { cleanBatch, counters, logEvent, logMessage } from './telemetry';
 import { initOtel, shutdownOtel, startSpan } from './otel';
 import type { SpanHandle } from './otel';
 import { endOpenMatches, onMatchEvent } from './matchtrace';
 import { initMetrics, metrics, shutdownMetrics } from './metrics';
+import { cleanFeedback, createIssue, feedbackConfig } from './feedback';
 
 /** Flushes pending OTLP logs, spans and metrics (each bounded by timeoutMs). */
 function flushExports(timeoutMs = 3000): Promise<unknown> {
@@ -25,6 +26,7 @@ function matchMetrics(ev: string, fields: Record<string, unknown>): void {
 }
 
 const PORT = Number(process.env.PORT) || 8787;
+const feedbackCfg = feedbackConfig(process.env); // null: no FEEDBACK_GITHUB_TOKEN, so the route answers 503
 
 const mm = new Matchmaker({
   publicWaitS: Number(process.env.MM_PUBLIC_WAIT_S) || PUBLIC_FILL_WAIT_S,
@@ -48,20 +50,24 @@ const telemetryTimer = setInterval(() => telemetryHits.clear(), 60_000);
 /** SIGTERM/SIGINT received: no new sockets, running matches and ready queues play out. */
 let draining = false;
 
-function readBody(req: import('node:http').IncomingMessage): Promise<string | null> {
+/** The body as UTF-8, or null when it is over max bytes (the rest is discarded, so the caller can still answer 413). */
+function readBody(req: import('node:http').IncomingMessage, max = TELEMETRY_MAX_BYTES): Promise<string | null> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     let size = 0;
+    let tooLarge = false;
     req.on('data', (chunk: Buffer) => {
+      if (tooLarge) return;
       size += chunk.length;
-      if (size > TELEMETRY_MAX_BYTES) {
-        req.destroy();
+      if (size > max) {
+        tooLarge = true;
+        chunks.length = 0;
         resolve(null);
         return;
       }
       chunks.push(chunk);
     });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('end', () => resolve(tooLarge ? null : Buffer.concat(chunks).toString('utf8')));
     req.on('error', () => resolve(null));
   });
 }
@@ -130,11 +136,98 @@ async function handleTelemetryIn(req: IncomingMessage, res: import('node:http').
   res.end();
 }
 
+// ---------------------------------------------------------------- feedback (the arcade's Feedback button)
+
+const FEEDBACK_RATE_MAX = 5; // submissions per client address per 10 minutes, counting refused ones too
+const FEEDBACK_GLOBAL_MAX = Number(process.env.FEEDBACK_MAX_PER_HOUR) || 60; // issues filed per hour, all players together
+const feedbackHits = new Map<string, number>();
+const feedbackTimer = setInterval(() => feedbackHits.clear(), 600_000);
+feedbackTimer.unref();
+let feedbackFiled = 0;
+const feedbackGlobalTimer = setInterval(() => (feedbackFiled = 0), 3_600_000);
+feedbackGlobalTimer.unref();
+
+/**
+ * The player's address for rate limiting. Behind the cluster ingress every socket comes from the ingress pod, so use
+ * the address it forwards (X-Real-IP, else the first X-Forwarded-For hop), then Fly's header, then the socket.
+ */
+function clientKey(req: IncomingMessage): string {
+  const h = req.headers;
+  const real = h['x-real-ip'];
+  if (typeof real === 'string' && real) return real;
+  const fwd = h['x-forwarded-for'];
+  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim();
+  if (first) return first;
+  const fly = h['fly-client-ip'];
+  if (typeof fly === 'string' && fly) return fly;
+  return req.socket.remoteAddress ?? 'unknown';
+}
+
+function sendJson(res: import('node:http').ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(body));
+}
+
+/** POST FEEDBACK_PATH: a player's note becomes a GitHub issue. Logs the game and issue number only. */
+async function handleFeedback(req: IncomingMessage, res: import('node:http').ServerResponse): Promise<void> {
+  const key = clientKey(req);
+  const hits = (feedbackHits.get(key) ?? 0) + 1;
+  feedbackHits.set(key, hits);
+  if (hits > FEEDBACK_RATE_MAX || feedbackFiled >= FEEDBACK_GLOBAL_MAX) {
+    sendJson(res, 429, { error: 'rate_limited' });
+    return;
+  }
+  if (!feedbackCfg) {
+    sendJson(res, 503, { error: 'feedback_disabled' });
+    return;
+  }
+  const body = await readBody(req, FEEDBACK_MAX_BYTES);
+  if (body === null) {
+    sendJson(res, 413, { error: 'too_large' });
+    return;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    sendJson(res, 400, { error: 'bad_feedback' });
+    return;
+  }
+  const feedback = cleanFeedback(parsed);
+  if (feedback === null) {
+    sendJson(res, 400, { error: 'bad_feedback' });
+    return;
+  }
+  try {
+    feedbackFiled++;
+    const created = await createIssue(feedbackCfg, feedback);
+    logEvent('server', 'feedback', { game: feedback.game, issue: created.number });
+    sendJson(res, 201, created);
+  } catch (err) {
+    logEvent('server', 'feedback_failed', { error: String(err) });
+    sendJson(res, 502, { error: 'github_failed' });
+  }
+}
+
 // ---------------------------------------------------------------- HTTP
 
 const http = createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   const path = new URL(req.url ?? '/', 'http://x').pathname;
+  if (path === FEEDBACK_PATH && (req.method === 'POST' || req.method === 'OPTIONS')) {
+    res.setHeader('Access-Control-Allow-Methods', 'POST');
+    res.setHeader('Access-Control-Allow-Headers', 'content-type');
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    handleFeedback(req, res).catch(() => {
+      if (!res.headersSent) sendJson(res, 500, { error: 'server_error' });
+      else res.end();
+    });
+    return;
+  }
   if (path === TELEMETRY_PATH && (req.method === 'POST' || req.method === 'OPTIONS')) {
     res.setHeader('Access-Control-Allow-Methods', 'POST');
     res.setHeader('Access-Control-Allow-Headers', 'content-type');
@@ -286,6 +379,8 @@ if (exitIdleS > 0) {
 /** Everything has played out: close the remaining sockets (1001 = going away) and exit. */
 function finishShutdown(): void {
   clearInterval(telemetryTimer);
+  clearInterval(feedbackTimer);
+  clearInterval(feedbackGlobalTimer);
   clearInterval(pingTimer);
   clearInterval(tickTimer);
   clearInterval(statsTimer);
@@ -347,6 +442,7 @@ void Promise.all([
       publicWaitS: Number(process.env.MM_PUBLIC_WAIT_S) || PUBLIC_FILL_WAIT_S,
       privateWaitS: Number(process.env.MM_PRIVATE_WAIT_S) || PRIVATE_FILL_WAIT_S,
       exitWhenIdleS: exitIdleS || undefined,
+      feedbackEnabled: Boolean(feedbackCfg),
       nodeVersion: process.version,
     });
   });

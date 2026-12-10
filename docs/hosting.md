@@ -84,7 +84,7 @@ On the cluster, store the token as a Kubernetes Secret next to the mp-server Dep
 the endpoint answers 503 and the dialog says feedback isn't switched on yet; everything else keeps working.
 Locally: `FEEDBACK_GITHUB_TOKEN=... npm run dev -w packages/mp-server`.
 
-Limits: 5 reports per address per 10 minutes, 2000 characters. `@mentions` and `#123` references in the text are
+Limits: 5 reports per address per 10 minutes (the address from the ingress's `X-Real-IP` / `X-Forwarded-For`), at most `FEEDBACK_MAX_PER_HOUR` (default 60) issues an hour in all, 2000 characters. `@mentions` and `#123` references in the text are
 defused so feedback can't ping people or link issues. The server logs that feedback was filed (game, issue number),
 never the text or the address.
 

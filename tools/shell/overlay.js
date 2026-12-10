@@ -22,6 +22,41 @@
     params.get('shell') === '0' ||
     hashLower.includes('snap');
 
+  // Feedback: data-mode="feedback" is the game-list button; data-feedback / ?mp= / localhost give the endpoint.
+  const feedbackMode = scriptEl?.dataset?.mode === 'feedback';
+  const resolveFeedbackUrl = () => {
+    const toHttpUrl = (s) => {
+      try {
+        const u = new URL(s, location.href);
+        return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : '';
+      } catch {
+        return '';
+      }
+    };
+    const override = params.get('feedback');
+    if (override) return toHttpUrl(override);
+    if (scriptEl?.dataset?.feedback) return toHttpUrl(scriptEl.dataset.feedback);
+    const mp = params.get('mp');
+    if (mp) {
+      try {
+        const u = new URL(mp);
+        if (u.protocol !== 'ws:' && u.protocol !== 'wss:') return '';
+        u.protocol = u.protocol === 'wss:' ? 'https:' : 'http:';
+        u.pathname = u.pathname.replace(/\/ws\/?$/, '') + '/t/feedback';
+        u.search = '';
+        u.hash = '';
+        return u.href;
+      } catch {
+        return '';
+      }
+    }
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+      return 'http://localhost:8787/t/feedback';
+    }
+    return '';
+  };
+  const feedbackUrl = resolveFeedbackUrl();
+
   const isCoarsePointer = () =>
     window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
 
@@ -47,6 +82,7 @@
     check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
     close: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
     search: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    feedback: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
   };
 
   const CSS = `
@@ -714,6 +750,438 @@
     }
   `;
 
+  const FB_CSS = `
+    [hidden] {
+      display: none !important;
+    }
+
+    /* Feedback button: beside the Arcade pull-tab, or top-right on the game list (.fb-tab--solo) */
+    .fb-tab {
+      position: fixed;
+      top: env(safe-area-inset-top, 0px);
+      left: 0;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 8px 12px;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      pointer-events: auto;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      z-index: 2;
+    }
+
+    .fb-tab.is-hidden {
+      display: none;
+    }
+
+    .fb-tab--solo {
+      left: auto;
+      right: calc(8px + env(safe-area-inset-right, 0px));
+    }
+
+    .fb-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 0 0 11px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-top: none;
+      background: rgba(15, 19, 27, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #eef2f7;
+      font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      opacity: 0.62;
+      transition: opacity 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .fb-pill svg {
+      color: #7da7f8;
+      flex-shrink: 0;
+    }
+
+    .fb-tab:hover .fb-pill,
+    .fb-tab:focus-visible .fb-pill {
+      opacity: 1;
+      background: rgba(20, 26, 38, 0.94);
+      border-color: rgba(91, 141, 239, 0.7);
+    }
+
+    .fb-tab:focus-visible {
+      outline: none;
+    }
+
+    @media (pointer: coarse), (max-width: 640px) {
+      .fb-pill {
+        opacity: 0.78;
+      }
+    }
+
+    /* Feedback dialog */
+    .fb-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        calc(12px + env(safe-area-inset-top, 0px))
+        calc(12px + env(safe-area-inset-right, 0px))
+        calc(12px + env(safe-area-inset-bottom, 0px))
+        calc(12px + env(safe-area-inset-left, 0px));
+      background: rgba(10, 13, 19, 0.6);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+
+    .fb-dialog {
+      width: min(440px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(18, 22, 31, 0.96);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      color: #eef2f7;
+      font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    .fb-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .fb-intro {
+      margin: 0;
+      color: #9aa4b2;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .fb-form,
+    .fb-done {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0;
+    }
+
+    .fb-text,
+    .fb-contact {
+      width: 100%;
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #eef2f7;
+      background: rgba(8, 11, 17, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .fb-text {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .fb-text:focus,
+    .fb-contact:focus {
+      outline: none;
+      border-color: rgba(91, 141, 239, 0.8);
+    }
+
+    .fb-text::placeholder,
+    .fb-contact::placeholder {
+      color: #6b7587;
+    }
+
+    .fb-count {
+      align-self: flex-end;
+      font-size: 12px;
+      color: #8a95a5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fb-status {
+      min-height: 1.4em;
+      font-size: 13px;
+      color: #f0b27a;
+    }
+
+    .fb-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .fb-actions .btn {
+      min-height: 44px;
+    }
+
+    .fb-send:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .fb-view {
+      text-decoration: none;
+    }
+
+    .fb-thanks {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+  `;
+
+  const FB_DRAFT_KEY = 'gnome-shell-feedback-draft';
+  const FB_MAX = 2000;
+
+  // Builds the feedback tab and dialog inside the shadow root. anchorTab: the Arcade pull-tab to sit beside,
+  // or null for the game list's top-right solo button.
+  function mountFeedback(shadow, anchorTab) {
+    const solo = !anchorTab;
+
+    const fbTab = createEl('button', solo ? 'fb-tab fb-tab--solo' : 'fb-tab');
+    fbTab.type = 'button';
+    fbTab.setAttribute('aria-label', 'Send feedback');
+    fbTab.title = 'Send feedback';
+    fbTab.innerHTML = `<span class="fb-pill">${ICONS.feedback}${solo ? '<span>Feedback</span>' : ''}</span>`;
+    if (suppressChrome) fbTab.classList.add('is-hidden');
+    shadow.appendChild(fbTab);
+
+    const backdrop = createEl('div', 'fb-backdrop');
+    backdrop.hidden = true;
+    const dialog = createEl('div', 'fb-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-label', 'Send feedback');
+    dialog.innerHTML = `
+      <h2 class="fb-title">Send feedback</h2>
+      <p class="fb-intro">Bugs, ideas, anything. It goes straight to the team as a GitHub issue — don't include passwords or personal info.</p>
+      <form class="fb-form" novalidate>
+        <textarea class="fb-text" required maxlength="${FB_MAX}" rows="5" aria-label="Feedback" placeholder="What happened? What would you like?"></textarea>
+        <div class="fb-count">0 / ${FB_MAX}</div>
+        <input class="fb-contact" type="text" maxlength="120" autocomplete="off" aria-label="Name or contact (optional)" placeholder="Name or contact (optional)">
+        <div class="fb-status" aria-live="polite"></div>
+        <div class="fb-actions">
+          <button type="button" class="btn fb-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary fb-send" disabled>Send</button>
+        </div>
+      </form>
+      <div class="fb-done" hidden>
+        <p class="fb-thanks" aria-live="polite"></p>
+        <div class="fb-actions">
+          <a class="btn btn-primary fb-view" target="_blank" rel="noopener">View on GitHub</a>
+          <button type="button" class="btn fb-close">Close</button>
+        </div>
+      </div>
+    `;
+    backdrop.appendChild(dialog);
+    shadow.appendChild(backdrop);
+
+    const form = dialog.querySelector('.fb-form');
+    const text = dialog.querySelector('.fb-text');
+    const count = dialog.querySelector('.fb-count');
+    const contact = dialog.querySelector('.fb-contact');
+    const status = dialog.querySelector('.fb-status');
+    const sendBtn = dialog.querySelector('.fb-send');
+    const cancelBtn = dialog.querySelector('.fb-cancel');
+    const done = dialog.querySelector('.fb-done');
+    const thanks = dialog.querySelector('.fb-thanks');
+    const viewLink = dialog.querySelector('.fb-view');
+    const closeBtn = dialog.querySelector('.fb-close');
+
+    let isOpen = false;
+    let inflight = false;
+    let sent = false;
+    let opener = null;
+
+    const readDraft = () => {
+      try {
+        return sessionStorage.getItem(FB_DRAFT_KEY) || '';
+      } catch {
+        return '';
+      }
+    };
+    const writeDraft = (value) => {
+      try {
+        if (value) sessionStorage.setItem(FB_DRAFT_KEY, value);
+        else sessionStorage.removeItem(FB_DRAFT_KEY);
+      } catch {
+        // ignore storage errors
+      }
+    };
+
+    function refresh() {
+      count.textContent = `${text.value.length} / ${FB_MAX}`;
+      sendBtn.disabled = inflight || !text.value.trim();
+      sendBtn.textContent = inflight ? 'Sending…' : 'Send';
+    }
+
+    function showForm() {
+      sent = false;
+      form.hidden = false;
+      done.hidden = true;
+      status.textContent = '';
+      refresh();
+    }
+
+    function showDone(number, url) {
+      sent = true;
+      form.hidden = true;
+      done.hidden = false;
+      thanks.textContent = Number.isFinite(number)
+        ? `Thanks! Filed as issue #${number}.`
+        : 'Thanks! Your feedback was sent.';
+      if (typeof url === 'string' && /^https?:\/\//.test(url)) {
+        viewLink.href = url;
+        viewLink.hidden = false;
+      } else {
+        viewLink.hidden = true;
+      }
+      closeBtn.focus({ preventScroll: true });
+    }
+
+    function openDialog(from) {
+      if (isOpen) return;
+      isOpen = true;
+      opener = from || null;
+      if (!sent) text.value = readDraft();
+      backdrop.hidden = false;
+      refresh();
+      requestAnimationFrame(() => text.focus({ preventScroll: true }));
+    }
+
+    function closeDialog() {
+      if (!isOpen) return;
+      isOpen = false;
+      backdrop.hidden = true;
+      if (sent) {
+        contact.value = '';
+        showForm();
+      }
+      const openerVisible =
+        opener && opener.isConnected && getComputedStyle(opener).visibility !== 'hidden';
+      try {
+        (openerVisible ? opener : fbTab).focus({ preventScroll: true });
+      } catch {
+        // ignore focus errors
+      }
+      opener = null;
+    }
+
+    fbTab.addEventListener('click', () => openDialog(fbTab));
+    cancelBtn.addEventListener('click', closeDialog);
+    closeBtn.addEventListener('click', closeDialog);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeDialog();
+    });
+
+    text.addEventListener('input', () => {
+      writeDraft(text.value);
+      refresh();
+    });
+
+    // Keys typed in the dialog stay here: the game underneath never sees them.
+    for (const ev of ['keydown', 'keyup', 'keypress']) {
+      dialog.addEventListener(ev, (e) => {
+        e.stopPropagation();
+      });
+    }
+    // While open the dialog is modal: Esc closes it from anywhere (focus may be outside after Shift+Tab),
+    // and keys that did not start inside the dialog never reach the overlay or the game.
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!isOpen) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          closeDialog();
+          return;
+        }
+        const path = e.composedPath ? e.composedPath() : [];
+        if (!path.includes(dialog)) e.stopImmediatePropagation();
+      },
+      { capture: true },
+    );
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const value = text.value.trim();
+      if (!value || inflight || sent) return;
+      inflight = true;
+      status.textContent = '';
+      refresh();
+      try {
+        const res = await fetch(feedbackUrl, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            text: value,
+            game: currentGame || undefined,
+            title: currentTitle || undefined,
+            url: location.href.slice(0, 500),
+            ua: navigator.userAgent.slice(0, 300),
+            contact: contact.value.trim() || undefined,
+          }),
+        });
+        if (res.status === 201) {
+          let data = null;
+          try {
+            data = await res.json();
+          } catch {
+            data = null;
+          }
+          writeDraft('');
+          showDone(data?.number, data?.url);
+        } else if (res.status === 429) {
+          status.textContent = 'Too much feedback from here — try again in a few minutes.';
+        } else if (res.status === 503) {
+          status.textContent = "Feedback isn't switched on for this server yet.";
+        } else {
+          status.textContent = "Couldn't send. Check your connection and try again.";
+        }
+      } catch {
+        status.textContent = "Couldn't send. Check your connection and try again.";
+      } finally {
+        inflight = false;
+        refresh();
+      }
+    });
+
+    showForm();
+
+    return {
+      // Sit 4px right of the Arcade pull-tab; the solo button is positioned by CSS.
+      place() {
+        if (solo) return;
+        const rect = anchorTab.getBoundingClientRect();
+        fbTab.style.left = `${rect.right + 4}px`;
+      },
+      open: openDialog,
+      isOpen: () => isOpen,
+    };
+  }
+
   function createEl(tag, className, html) {
     const el = document.createElement(tag);
     if (className) el.className = className;
@@ -734,13 +1202,23 @@
   }
 
   function mount() {
+    // No endpoint: no feedback UI at all.
+    if (feedbackMode && !feedbackUrl) return;
+
     const host = document.createElement('gnome-arcade-shell');
     host.setAttribute('data-arcade-shell', 'true');
     const shadow = host.attachShadow({ mode: 'open' });
 
     const style = document.createElement('style');
-    style.textContent = CSS;
+    style.textContent = CSS + FB_CSS;
     shadow.appendChild(style);
+
+    // Game list page (data-mode="feedback"): only the top-right feedback button, no arcade overlay.
+    if (feedbackMode) {
+      mountFeedback(shadow, null);
+      document.documentElement.appendChild(host);
+      return;
+    }
 
     // 1. Floating top pull-tab
     const tabHit = createEl('div', 'tab-hit');
@@ -758,6 +1236,9 @@
     );
     tabHit.appendChild(tabPill);
     shadow.appendChild(tabHit);
+
+    // Feedback button beside the pull-tab (only when there is an endpoint)
+    const fb = feedbackUrl ? mountFeedback(shadow, tabHit) : null;
 
     // Restore horizontal position if user dragged the tab earlier in this session
     try {
@@ -832,7 +1313,11 @@
     const copyBtn = createEl('button', 'btn', `${ICONS.link}<span>Copy Link</span>`);
     copyBtn.type = 'button';
 
+    const fbBtn = feedbackUrl ? createEl('button', 'btn', `${ICONS.feedback}<span>Feedback</span>`) : null;
+    if (fbBtn) fbBtn.type = 'button';
+
     actions.append(homeLink, fsBtn, restartBtn, copyBtn);
+    if (fbBtn) actions.append(fbBtn);
 
     // Game Switcher
     const switcher = createEl('section', 'switcher');
@@ -871,6 +1356,10 @@
 
     // Append host to documentElement so fullscreening documentElement keeps the overlay inside fullscreen!
     document.documentElement.appendChild(host);
+
+    // Feedback tab position depends on the pull-tab's box, so place it once the host is in the document.
+    fb?.place();
+    window.addEventListener('resize', () => fb?.place());
 
     // State
     const HIDDEN_GAMES = new Set(['water-flow', 'prefab-gallery']);
@@ -1078,6 +1567,7 @@
         const vw = Math.max(window.innerWidth, 1);
         const pct = Math.min(92, Math.max(8, ((dragState.startCenter + dx) / vw) * 100));
         tabHit.style.left = `${pct.toFixed(2)}%`;
+        fb?.place();
       }
     });
 
@@ -1121,6 +1611,13 @@
 
     // Overlay button interactions
     resumeBtn.addEventListener('click', () => closeOverlay());
+
+    if (fbBtn) {
+      fbBtn.addEventListener('click', () => {
+        closeOverlay();
+        fb.open(fbBtn);
+      });
+    }
 
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) closeOverlay();
@@ -1217,6 +1714,8 @@
     window.addEventListener(
       'keydown',
       (e) => {
+        // The feedback dialog is modal: it handles its own keys (Esc closes it; typing stays in it).
+        if (fb?.isOpen()) return;
         if (e.key === 'Tab' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
           e.preventDefault();
           e.stopImmediatePropagation();

@@ -12,6 +12,8 @@
 // A page can choose its own path (`"lawn": { "unlisted": true, "path": "admin/profiler" }`, e.g. games/admin-profiler):
 // it is served at /<path>/ instead of /<name>/ and gets no arcade overlay (its pages are tools, not games).
 // Hidden games (`"lawn": { "hidden": true }`, e.g. water-flow, prefab-gallery) are built, served, and included in shell/games.json with `hidden: true`, but omitted from the default card list and hidden behind "Show hidden" in the overlay.
+// Every overlay also gets a Feedback button (data-feedback, the mp-server's /t/feedback, from VITE_MP_URL); the game list
+// page loads overlay.js with data-mode="feedback" (the button only, no Arcade tab).
 // Usage: npm run site
 import { exec } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -76,11 +78,33 @@ function redirectHtml(to) {
 `;
 }
 
+/**
+ * The Feedback button's endpoint (packages/mp-server, FEEDBACK_PATH in packages/mp/src/protocol.ts), from the
+ * matchmaking URL: wss://host/ws -> https://host/t/feedback. '' when VITE_MP_URL is unset (overlay.js then
+ * falls back to ?mp= or localhost, or hides the button).
+ */
+function feedbackUrl() {
+  const mp = process.env.VITE_MP_URL || '';
+  if (!mp) return '';
+  try {
+    const u = new URL(mp);
+    u.protocol = u.protocol === 'ws:' ? 'http:' : 'https:';
+    u.pathname = u.pathname.replace(/\/ws\/?$/, '') + '/t/feedback';
+    u.search = '';
+    u.hash = '';
+    return u.toString();
+  } catch {
+    return '';
+  }
+}
+const FEEDBACK_URL = feedbackUrl();
+const feedbackAttr = FEEDBACK_URL ? ` data-feedback="${escapeHtml(FEEDBACK_URL)}"` : '';
+
 function injectShell(indexHtmlPath, { name, title }) {
   if (!existsSync(indexHtmlPath)) return;
   const html = readFileSync(indexHtmlPath, 'utf8');
   if (html.includes('../shell/overlay.js')) return;
-  const tag = `<script defer src="../shell/overlay.js" data-game="${escapeHtml(name)}" data-title="${escapeHtml(title)}" data-home="../"></script>`;
+  const tag = `<script defer src="../shell/overlay.js" data-game="${escapeHtml(name)}" data-title="${escapeHtml(title)}" data-home="../"${feedbackAttr}></script>`;
   const updated = /<\/body>/i.test(html)
     ? html.replace(/<\/body>/i, `  ${tag}\n</body>`)
     : `${html}\n${tag}\n`;
@@ -206,6 +230,7 @@ const html = `<!doctype html>
 ${cards}
   </main>
   <footer><a href="https://github.com/cstabnick/lawn-gnome-panic">Source code on GitHub</a> · <a href="https://github.com/cstabnick/lawn-gnome-panic/blob/main/PRIVACY.md">Privacy</a></footer>
+  <script defer src="../shell/overlay.js" data-mode="feedback" data-title="Game list" data-home="../"${feedbackAttr}></script>
 </body>
 </html>
 `;

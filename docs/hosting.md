@@ -61,6 +61,33 @@ The server and a copy of the site run on the whale-net Kubernetes cluster, deplo
 
 Any build can be pointed at another server with `?mp=wss://host/ws` in the page URL.
 
+### Player feedback (GitHub issues)
+
+Every page with the arcade shell has a Feedback button (beside the Arcade tab, and in the overlay; the game list page has
+it top right). It POSTs `{ text, game, title, url, ua, contact }` to the matchmaking server's `/t/feedback`
+(`FEEDBACK_PATH`, `packages/mp-server/src/feedback.ts`), which files an issue labelled `feedback` and answers with its
+number and link. The path sits under `/t` so the existing ingress rule for `/t` routes it (if that rule is an exact
+match rather than a prefix, add `/t/feedback` to it in whale-net/argok8s). `tools/build-site.mjs` derives the URL from
+`VITE_MP_URL`; `?feedback=<url>` overrides it on any page, and on localhost it defaults to `http://localhost:8787/t/feedback`.
+
+The browser never sees a token. The server needs:
+
+| Variable | Value |
+|---|---|
+| `FEEDBACK_GITHUB_TOKEN` | **Secret.** A fine-grained personal access token: Resource owner your account, Repository access "Only select repositories" > `cstabnick/lawn-gnome-panic`, Permissions > Repository > **Issues: Read and write** (nothing else). GitHub > Settings > Developer settings > Fine-grained tokens. Set an expiry and a reminder to rotate it. |
+| `FEEDBACK_GITHUB_REPO` | Optional, default `cstabnick/lawn-gnome-panic`. |
+| `FEEDBACK_LABELS` | Optional, comma-separated, default `feedback`. Create the label once in the repo (Issues > Labels), or GitHub drops it. |
+
+On the cluster, store the token as a Kubernetes Secret next to the mp-server Deployment in whale-net/argok8s
+(`services/lawn-gnome-panic/`, e.g. sealed or external secret, whichever that repo uses) and map it with
+`env: - name: FEEDBACK_GITHUB_TOKEN  valueFrom: secretKeyRef: { name: lawn-gnome-feedback, key: token }`. Without it
+the endpoint answers 503 and the dialog says feedback isn't switched on yet; everything else keeps working.
+Locally: `FEEDBACK_GITHUB_TOKEN=... npm run dev -w packages/mp-server`.
+
+Limits: 5 reports per address per 10 minutes (the address from the ingress's `X-Real-IP` / `X-Forwarded-For`), at most `FEEDBACK_MAX_PER_HOUR` (default 60) issues an hour in all, 2000 characters. `@mentions` and `#123` references in the text are
+defused so feedback can't ping people or link issues. The server logs that feedback was filed (game, issue number),
+never the text or the address.
+
 ### Public URL / ports
 
 The pods listen on 8080 (nginx site, platform, matchmaker) but the public address is `https://gnome.whalenet.app` on 443.

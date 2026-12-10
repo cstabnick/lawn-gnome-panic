@@ -148,6 +148,7 @@ Online game IDs are the keys of `GAMES` in `packages/mp/src/protocol.ts`; a new 
 | `docs/roadmaps/gta-engine-sounds.md` | Gnome Theft Auto: per-vehicle engine profiles |
 | `docs/roadmaps/gta-garage-and-delivery.md` | Gnome Theft Auto: Side-Valve Lock-Up and the Sling-Lift phone |
 | `docs/roadmaps/gta-air-and-sea.md` | Gnome Theft Auto: three handling regimes, three aircraft, the Slipway |
+| `docs/roadmaps/feedback-button.md` | Arcade-shell Feedback button that files a GitHub issue through the mp-server |
 | `docs/roadmaps/gta-hangar-boathouse.md` | Gnome Theft Auto: Hangar Two and the Mossbank Boathouse |
 | `docs/roadmaps/gta-save-trainer.md` | Gnome Theft Auto: Save Trainer pop-out and its registry |
 | `docs/roadmaps/gta-performance-pass-2.md` | Gnome Theft Auto: two perf rounds with measurements |
@@ -260,6 +261,7 @@ Not every task touches these; open the file only when the condition applies.
 - `.github/workflows/ci.yml`: `npm ci` + `npm run site` (builds every game) on PRs.
 - `.github/workflows/pages.yml`: deploys `site/` to GitHub Pages (with `VITE_MP_URL` and `VITE_PLATFORM_URL` pointing at gnome.whalenet.app).
 - `.github/workflows/server.yml`: tests and publishes the mp-server image.
+- Feedback: the arcade shell (`tools/shell/overlay.js`) has a Feedback button on every built page; it POSTs to the mp-server's `/t/feedback` (`packages/mp-server/src/feedback.ts`), which files a GitHub issue with `FEEDBACK_GITHUB_TOKEN`. Setup: `docs/hosting.md` > Player feedback.
 - `.github/workflows/platform.yml`: tests (with Postgres) and publishes the platform service image.
 - `deploy/`: `site.Dockerfile` + `nginx.conf` + `otel-logging.sh` (JSON access log when `ENABLE_OTEL_LOGGING` is on) for the cluster site image. Structured logs, OTEL log export, tracing and metrics for all three images: `docs/hosting.md` > Logging, tracing and metrics. Cluster manifests live in the separate `whale-net/argok8s` repo (`services/lawn-gnome-panic/`).
 

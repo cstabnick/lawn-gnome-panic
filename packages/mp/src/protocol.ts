@@ -179,6 +179,36 @@ export const TELEMETRY_PATH = '/t';
 export const TELEMETRY_MAX_BYTES = 8192;
 export const TELEMETRY_MAX_EVENTS = 50;
 
+// ---------------------------------------------------------------- feedback (HTTP, not the WebSocket)
+// The arcade shell's Feedback button (tools/shell/overlay.js) POSTs a FeedbackRequest as JSON to FEEDBACK_PATH.
+// The server files it as a GitHub issue with its own token (FEEDBACK_GITHUB_TOKEN, never shipped to the browser).
+// It sits under /t so the cluster ingress, which already sends /t to this server, routes it.
+
+export const FEEDBACK_PATH = '/t/feedback';
+export const FEEDBACK_MAX_BYTES = 8192;
+export const FEEDBACK_MAX_CHARS = 2000;
+
+export interface FeedbackRequest {
+  /** What the player wrote: 1..FEEDBACK_MAX_CHARS characters after trimming. */
+  text: string;
+  /** Game folder name, e.g. 'gnome-golf' (<= 64 chars), or '' on the game list. */
+  game?: string;
+  /** Display title of the page (<= 120 chars). */
+  title?: string;
+  /** location.href of the page (<= 500 chars). */
+  url?: string;
+  /** navigator.userAgent (<= 300 chars). */
+  ua?: string;
+  /** Optional name or way to reach the player (<= 120 chars). */
+  contact?: string;
+}
+
+/** 201 body. Errors answer { error: string } with 400, 413, 429, 502 or 503 (503: no token configured). */
+export interface FeedbackResponse {
+  number: number;
+  url: string;
+}
+
 export type ClientEventName =
   | 'load'          // page loaded: touch, w, h (window size rounded to 100)
   | 'run_start'     // mode ('solo' | 'royale' | 'online'), level

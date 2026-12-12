@@ -14,10 +14,11 @@
     "@arcade/volume": "*",
     "@lawn/gnome": "*",
     "@lawn/mp": "*",
-    "@lawn/oakcount": "*",
     "@lawn/music": "*",
+    "@lawn/oakcount": "*",
     "@lawn/party": "*",
     "@lawn/prefabs": "*",
+    "@lawn/ui": "*",
     "three": "0.187.0"
   },
   "devDependencies": {

@@ -1,7 +1,8 @@
 // Gnome models in the world (mine and other players'), their walk animation, and the DOM labels over their heads:
-// name tag (in the player's colour, with 🎮 while they are in a game) and speech/emote bubble.
+// name tag (in the player's colour, with a play mark while they are in a game) and speech/emote bubble.
 import * as THREE from 'three';
 import { createGnomeModel, type GnomeLook, type GnomeModel, type PlayerState } from '@lawn/gnome';
+import { icon } from '@lawn/ui';
 import { createEmotePlayer, type EmotePlayer } from '@lawn/emotes';
 import { Interp } from '@lawn/mp/interp';
 import { CHAT, ME, type AvatarPose } from './config';
@@ -113,7 +114,8 @@ export function createAvatars(world: World, ui: HTMLElement): Avatars {
 
   function renderTag(a: Avatar, busy: boolean): void {
     a.tagBusy = busy;
-    a.tag.textContent = (busy ? '🎮 ' : '') + a.name;
+    if (busy) a.tag.replaceChildren(icon('play', 12), document.createTextNode(' ' + a.name));
+    else a.tag.textContent = a.name;
   }
 
   return {

@@ -3,6 +3,7 @@
 // and chat input (both only while open), and a bottom row with the GitHub and PRIVACY links (left) and the emote
 // and chat buttons (right). Everything at the bottom is pointer-transparent except those small controls, so the
 // ground under the gnome stays tappable. Phone-first: 44 px targets, safe-area insets, no hover-only UI.
+import { icon, setIconLabel } from '@lawn/ui';
 import { CHAT, EMOTE_IDS, EMOTES, MAP_BLURBS, MAP_IDS, MAP_NAMES } from './config';
 import type { EmoteId, MapId, NetStatus } from './config';
 
@@ -34,8 +35,8 @@ export interface Hud {
   log(name: string, color: number, text: string): void;
   /** Appends a grey system line to the log ("You entered the Gnomecino."). */
   system(text: string): void;
-  /** The account button's label, e.g. "👤 Guest" or "👤 Pip". */
-  setAccount(label: string): void;
+  /** The account button's name, e.g. "Guest" or "Pip"; the HUD adds the person icon. */
+  setAccount(name: string): void;
   /** True while the chat input is open and has focus (main.ts then ignores movement keys). */
   readonly typing: boolean;
   /** Opens the chat input and focuses it (Enter key on desktop). */
@@ -65,6 +66,7 @@ const CSS = `
 .th-pill{background:rgba(20,20,28,0.72);border-radius:14px;padding:6px 12px;max-width:60vw;box-sizing:border-box;}
 .th-map{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .th-status{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.th-status.warn{color:#ffcc33;}
 .th-vol{position:absolute;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 64px);pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:8px;}
 .th-vol > *{pointer-events:auto;}
 .th-top-right{display:flex;gap:8px;margin-left:auto;}
@@ -84,7 +86,7 @@ const CSS = `
 .th-emote{min-width:44px;min-height:44px;border:none;border-radius:10px;background:rgba(255,255,255,0.12);font-size:22px;cursor:pointer;}
 .th-anims{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%;}
 .th-anim{min-width:64px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;line-height:1.1;color:#fff;}
-.th-anim-lbl{font-size:10px;text-transform:uppercase;letter-spacing:0.5px;line-height:1.2;}
+.th-anim-lbl{font-size:11px;line-height:1.2;}
 .th-chat{pointer-events:auto;max-width:640px;width:100%;margin:0 auto;display:flex;gap:6px;align-items:center;box-sizing:border-box;}
 .th-input{flex:1;min-width:0;min-height:44px;border:none;border-radius:12px;padding:0 12px;background:rgba(255,255,255,0.94);color:#111;font-family:inherit;font-size:16px;box-sizing:border-box;}
 .th-send{min-width:64px;}
@@ -94,7 +96,7 @@ const CSS = `
 .th-gh{pointer-events:auto;display:flex;align-items:center;justify-content:center;width:44px;height:44px;color:#e6dcff;opacity:0.85;}
 .th-gh:hover{color:#fff;opacity:1;}
 .th-gh svg{width:24px;height:24px;fill:currentColor;filter:drop-shadow(0 2px 0 #000);}
-.th-privacy{pointer-events:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:#e6dcff;opacity:0.8;font-size:11px;letter-spacing:1px;text-decoration:none;white-space:nowrap;text-shadow:0 1px 2px #000;}
+.th-privacy{pointer-events:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:#e6dcff;opacity:0.8;font-size:13px;text-decoration:none;white-space:nowrap;text-shadow:0 1px 2px #000;}
 .th-privacy:hover{opacity:1;text-decoration:underline;}
 .th-controls{display:flex;gap:8px;pointer-events:none;}
 .th-round{pointer-events:auto;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:none;border-radius:50%;background:rgba(20,20,28,0.78);color:#fff;font-family:inherit;font-size:20px;line-height:1;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.35);}
@@ -135,14 +137,14 @@ function button(cls: string, text: string): HTMLButtonElement {
 function statusText(status: NetStatus, inRoom: number, inTown: number): string {
   switch (status) {
     case 'online':
-      return `🟢 ${inRoom} here · ${inTown} in the club`;
+      return `${inRoom} here · ${inTown} in the club`;
     case 'connecting':
-      return '🟡 Connecting…';
+      return 'Connecting…';
     case 'retrying':
-      return '🟠 Reconnecting…';
+      return 'Reconnecting…';
     case 'unavailable':
     default:
-      return '⚪ Offline: just you';
+      return 'Offline: just you';
   }
 }
 
@@ -182,15 +184,18 @@ export function createHud(ui: HTMLElement, h: HudHandlers): Hud {
   const top = el('div', 'th-top');
   const pill = el('div', 'th-pill');
   const mapLabel = el('div', 'th-map');
-  const statusLine = el('div', 'th-status', '🟡 Connecting…');
+  const statusLine = el('div', 'th-status warn', 'Connecting…');
   pill.append(mapLabel, statusLine);
 
   const topRight = el('div', 'th-top-right');
   /** The column under the map name that addTopControl fills (volume, wallet, help), top to bottom. */
   const topStack = el('div', 'th-vol');
-  const mapBtn = button('th-btn', '🗺️ Map');
-  const accountBtn = button('th-btn th-acct', '👤 Guest');
-  const creatorBtn = button('th-btn', '🎨 Gnome');
+  const mapBtn = button('th-btn', '');
+  setIconLabel(mapBtn, 'map', 'Map');
+  const accountBtn = button('th-btn th-acct', '');
+  setIconLabel(accountBtn, 'user', 'Guest');
+  const creatorBtn = button('th-btn', '');
+  setIconLabel(creatorBtn, 'gnome-hat', 'Gnome');
   topRight.append(mapBtn, accountBtn, creatorBtn);
   top.append(pill, topRight);
 
@@ -202,7 +207,7 @@ export function createHud(ui: HTMLElement, h: HudHandlers): Hud {
   const logWrap = el('div', 'th-logwrap');
   const log = el('div', 'th-log');
   log.setAttribute('role', 'log');
-  const toggle = button('th-toggle', '▾');
+  const toggle = button('th-toggle', '');
   logWrap.append(log, toggle);
 
   const emoteRow = el('div', 'th-emotes th-hide');
@@ -226,8 +231,8 @@ export function createHud(ui: HTMLElement, h: HudHandlers): Hud {
   input.autocomplete = 'off';
   input.setAttribute('aria-label', 'Chat message');
   const sendBtn = button('th-btn th-send', 'Send');
-  const closeChatBtn = button('th-x', '✕');
-  closeChatBtn.setAttribute('aria-label', 'Close chat');
+  const closeChatBtn = button('th-x', '');
+  setIconLabel(closeChatBtn, 'close', 'Close chat', { hideLabel: true });
   chatRow.append(input, sendBtn, closeChatBtn);
 
   const foot = el('div', 'th-foot');
@@ -240,7 +245,7 @@ export function createHud(ui: HTMLElement, h: HudHandlers): Hud {
   gh.setAttribute('aria-label', 'Source code on GitHub');
   gh.innerHTML = GH_SVG;
   gh.addEventListener('pointerdown', (e) => e.stopPropagation());
-  const privacy = el('a', 'th-privacy', 'PRIVACY');
+  const privacy = el('a', 'th-privacy', 'Privacy');
   privacy.href = 'https://github.com/cstabnick/lawn-gnome-panic/blob/main/PRIVACY.md';
   privacy.target = '_blank';
   privacy.rel = 'noopener';
@@ -249,10 +254,10 @@ export function createHud(ui: HTMLElement, h: HudHandlers): Hud {
   links.append(gh, privacy);
 
   const controls = el('div', 'th-controls');
-  const emoteBtn = button('th-round', '😀');
-  emoteBtn.setAttribute('aria-label', 'Emotes');
-  const chatBtn = button('th-round', '💬');
-  chatBtn.setAttribute('aria-label', 'Open chat');
+  const emoteBtn = button('th-round', '');
+  setIconLabel(emoteBtn, 'emote', 'Emotes', { hideLabel: true, size: 22 });
+  const chatBtn = button('th-round', '');
+  setIconLabel(chatBtn, 'chat', 'Open chat', { hideLabel: true, size: 22 });
   controls.append(emoteBtn, chatBtn);
   foot.append(links, controls);
 
@@ -263,8 +268,8 @@ export function createHud(ui: HTMLElement, h: HudHandlers): Hud {
   const panel = el('div', 'th-panel');
   const head = el('div', 'th-panel-head');
   const title = el('h2', '', 'Where to?');
-  const closeBtn = button('th-close', '✕');
-  closeBtn.setAttribute('aria-label', 'Close');
+  const closeBtn = button('th-close', '');
+  setIconLabel(closeBtn, 'close', 'Close', { hideLabel: true });
   head.append(title, closeBtn);
   panel.append(head);
 
@@ -313,8 +318,10 @@ export function createHud(ui: HTMLElement, h: HudHandlers): Hud {
   function applyLines(): void {
     const n = collapsed ? 2 : shortMq.matches ? 3 : 5;
     log.style.maxHeight = `${n * LINE_PX + PAD_PX}px`;
-    toggle.textContent = collapsed ? '▴' : '▾';
-    toggle.setAttribute('aria-label', collapsed ? 'Expand chat' : 'Collapse chat');
+    setIconLabel(toggle, collapsed ? 'chevron-up' : 'chevron-down', collapsed ? 'Show chat' : 'Hide chat', {
+      hideLabel: true,
+      size: 18,
+    });
   }
   shortMq.addEventListener('change', applyLines);
   applyLines();
@@ -376,7 +383,7 @@ export function createHud(ui: HTMLElement, h: HudHandlers): Hud {
   // Leaving the input (tap elsewhere, Tab away) closes the chat row.
   input.addEventListener('blur', () => closeChat());
 
-  // Keep focus in the input when Send or ✕ is pressed; the click then handles the action.
+  // Keep focus in the input when Send or Close is pressed; the click then handles the action.
   for (const b of [sendBtn, closeChatBtn]) {
     b.addEventListener('mousedown', (e) => e.preventDefault());
   }
@@ -395,6 +402,7 @@ export function createHud(ui: HTMLElement, h: HudHandlers): Hud {
     setStatus(status: NetStatus, inRoom: number, inTown: number) {
       const text = statusText(status, inRoom, inTown);
       if (statusLine.textContent !== text) statusLine.textContent = text;
+      statusLine.classList.toggle('warn', status !== 'online');
     },
     setAction(label: string | null) {
       if (label === currentAction) return;
@@ -422,8 +430,8 @@ export function createHud(ui: HTMLElement, h: HudHandlers): Hud {
     system(text: string) {
       appendLine(el('div', 'th-line th-sys', text));
     },
-    setAccount(label: string) {
-      accountBtn.textContent = label;
+    setAccount(name: string) {
+      setIconLabel(accountBtn, 'user', name);
     },
     get typing(): boolean {
       return chatOpen && doc.activeElement === input;
@@ -449,7 +457,7 @@ export function createHud(ui: HTMLElement, h: HudHandlers): Hud {
       });
       const edit = button('th-emote th-anim', '');
       edit.setAttribute('aria-label', 'Edit');
-      edit.append(doc.createTextNode('🎨'), el('span', 'th-anim-lbl', 'Edit'));
+      edit.append(icon('gnome-hat', 20), el('span', 'th-anim-lbl', 'Edit'));
       edit.addEventListener('click', () => {
         emoteRow.classList.add('th-hide');
         h.onCreator();

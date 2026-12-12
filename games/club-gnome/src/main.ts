@@ -87,7 +87,7 @@ const avatars = createAvatars(world, ui);
 const overlay = createOverlay(ui);
 const npcs = createNpcs(avatars);
 const pickups = createPickups(world, (n) => {
-  hud.system(`+${n} acorns 🌰`);
+  hud.system(`+${n} acorns`);
   onAcornPicked();
 });
 /** True while something full screen (the dressing room, the salon) covers the town. */
@@ -234,7 +234,7 @@ const net = createNet({
   },
 });
 
-// Animated emotes equipped in the Gnome Creator (the 😀 row shows them; keys 1-4 play them on desktop).
+// Animated emotes equipped in the Gnome Creator (the emote row shows them; keys 1-4 play them on desktop).
 let myAnims: EmoteDef[] = [];
 function refreshAnims(): void {
   void loadMyEmotes().then((list) => {
@@ -274,7 +274,7 @@ function refreshStatus(): void {
 
 function refreshAccount(): void {
   const a = accountState();
-  hud.setAccount(a.enabled && !a.signedIn ? '👤 Guest' : `👤 ${myName}`);
+  hud.setAccount(a.enabled && !a.signedIn ? 'Guest' : myName);
 }
 
 const volumeBox = document.createElement('div');
@@ -642,9 +642,9 @@ const offline = location.search.includes('offline') || location.hash.includes('o
 net.start(myName, myCharacter, room, offline);
 if (!visit) showGuestPrompt(ui);
 const gift = grantWelcome();
-if (gift > 0) hud.system(`Welcome gift: ${gift} acorns 🌰 in your Oakcount. Spend them on Acorn Row!`);
+if (gift > 0) hud.system(`Welcome gift: ${gift} acorns in your Oakcount. Spend them on Acorn Row!`);
 const daily = claimDailyAcorns();
-if (daily > 0) hud.system(`Daily visit: +${daily} acorns 🌰`);
+if (daily > 0) hud.system(`Daily visit: +${daily} acorns`);
 // After the gifts above: they are this town's own, not gains from the visit, so they are not reported.
 if (visit) watchVisitLedger(visit);
 initGuide(panelCtx, (el) => hud.addTopControl(el));

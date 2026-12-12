@@ -62,7 +62,7 @@ export function createCameraRig(camera: THREE.PerspectiveCamera, canvas: HTMLCan
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.style.cssText =
-    'min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #5b4530;background:rgba(18,12,8,0.85);color:#f4ead8;' +
+    'min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #5b4530;background:rgba(18,12,8,0.85);color:#f4ead8;' +
     'font:600 14px system-ui,sans-serif;cursor:pointer';
   box.appendChild(btn);
   ui.appendChild(box);
@@ -75,7 +75,7 @@ export function createCameraRig(camera: THREE.PerspectiveCamera, canvas: HTMLCan
   let hintTimer: ReturnType<typeof setTimeout> | null = null;
 
   function label(): void {
-    btn.textContent = mode === 'table' ? '👁 First person' : '🎲 Table view';
+    btn.textContent = mode === 'table' ? 'First person' : 'Table view';
   }
   label();
 

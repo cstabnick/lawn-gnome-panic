@@ -1,4 +1,5 @@
-// The 🌰 acorns · 🪙 chips pill under the map name. Kept in step with the Oakcount.
+// The acorns · chips pill under the map name. Kept in step with the Oakcount.
+import { icon } from '@lawn/ui';
 import { getAcorns, getChips, onOakcountChange } from '@lawn/oakcount';
 
 const STYLE_ID = 'cg-wallet-style';
@@ -18,6 +19,7 @@ function ensureStyle(): void {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   white-space: nowrap;
   user-select: none;
   pointer-events: none;
@@ -43,12 +45,19 @@ export function createWalletHud(addTopControl: (el: HTMLElement) => void): void 
   pill.className = 'cg-wallet';
   pill.setAttribute('role', 'status');
 
+  // Built once: only the two value spans change after this.
+  const acornVal = document.createElement('span');
+  const chipVal = document.createElement('span');
+  const sep = document.createElement('span');
+  sep.textContent = '·';
+  pill.append(icon('acorn', 16), acornVal, sep, icon('chip', 16), chipVal);
+
   let shownAcorns = getAcorns();
   const render = (): void => {
     const acorns = getAcorns();
     const chips = getChips();
-    const text = `🌰 ${acorns.toLocaleString('en-US')} · 🪙 ${chips.toLocaleString('en-US')}`;
-    pill.textContent = text;
+    acornVal.textContent = acorns.toLocaleString('en-US');
+    chipVal.textContent = chips.toLocaleString('en-US');
     pill.setAttribute('aria-label', `Oakcount: ${acorns.toLocaleString('en-US')} acorns, ${chips.toLocaleString('en-US')} chips`);
     if (acorns > shownAcorns) {
       pill.classList.remove('cg-wallet-pulse');

@@ -1,0 +1,17 @@
+{
+  "name": "@lawn/ui",
+  "private": true,
+  "type": "module",
+  "description": "Shared DOM UI pieces that follow docs/ui-standards.md: a small self-drawn single-weight icon set (no emoji in UI chrome) and the helpers that put an icon and a label on a button.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vitest": "5.1.0"
+  }
+}

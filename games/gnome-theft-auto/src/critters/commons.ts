@@ -3,10 +3,10 @@
 // path, which grows back). Four hives sit in flower rings; knocking one sends a swarm after the player.
 import * as THREE from 'three';
 import { buildPrefabInstances, getPrefab } from '@lawn/prefabs';
-import { critterMesh, roadDistance, setPlayerHidden } from '../critters';
-import type { Critter, CritterCtx, CritterEvent, CritterRuntime, RegionLife, SpawnGroup } from '../critters';
-import { regionAt } from '../levels';
-import { heightAt, waterAt } from '../terrain';
+import { critterMesh, roadDistance, setPlayerHidden } from '../npc/critters';
+import type { Critter, CritterCtx, CritterEvent, CritterRuntime, RegionLife, SpawnGroup } from '../npc/critters';
+import { regionAt } from '../worldBuild/levels';
+import { heightAt, waterAt } from '../terrain/terrain';
 
 const REGION = 'tallgrass-commons' as const;
 /** Tuft grid spacing (tufts are jittered within 0.7 of their grid point). */

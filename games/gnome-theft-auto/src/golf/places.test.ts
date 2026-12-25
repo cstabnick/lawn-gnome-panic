@@ -1,6 +1,6 @@
 // Hedgeworth Links' places stay inside the E01 site and out of each other's way.
 import { describe, expect, it } from 'vitest';
-import { siteRect } from '../sites';
+import { siteRect } from '../worldBuild/sites';
 import {
   CART_PATHS, CART_SPOTS, CLUBHOUSE, HEDGE_ARCHES, HEDGES, HOLES, KICKED_BOARD, LOST_BALLS, MEMBERS_GATE, MOLEHILLS,
   MAZE_HEDGES, PRO_COTTAGE, SHED, TERRACE, TURN_GATE, YARD, distToLine, inPlay, inYard,

@@ -808,6 +808,31 @@
           "yaw": -1.5707963267948966
         }
       }
+    },
+    {
+      "id": "fuel-west-outer",
+      "kind": "slot",
+      "x": -210,
+      "z": -45,
+      "data": {
+        "hw": 14,
+        "hd": 10,
+        "kind": "building",
+        "epic": "W4-17",
+        "flat": true,
+        "label": "Dustpan Dew Stop (west outer road)",
+        "yaw": 0,
+        "anchors": {
+          "pump": {
+            "dx": 0,
+            "dz": 0
+          },
+          "sign": {
+            "dx": 12,
+            "dz": 10
+          }
+        }
+      }
     }
   ],
   "data": {

@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { TILE, groundTexture, planarUv } from '../textures';
-import { addGroundToGeometry, drapedRibbon } from '../terrainMesh';
+import { TILE, groundTexture, planarUv } from '../terrain/textures';
+import { addGroundToGeometry, drapedRibbon } from '../terrain/terrainMesh';
 import {
   BARRIER_GAPS, PIT_LANE, PIT_LANE_WIDTH, TRACK, gridSlot, sampleAt, trackFrame, trackLength, trackSamples,
 } from './track';

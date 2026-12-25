@@ -88,6 +88,10 @@ const KEY_FRAME_STRICT = new Set([
   'm69-the-combine-wakes-mid', 'm69-the-combine-wakes-outro', 'mortar-for-a-mower-fit', 'mortar-for-a-mower-intro',
   'mortar-for-a-mower-outro', 'runway-intro', 'sandpit-drop-intro', 'sandpit-drop-outro', 'spade-truce-intro',
   'spade-truce-outro',
+  // GR6 side scenes re-blocked for the face (FX08): the speaker's facing side, the Last Tube restage of Tessie.
+  'sq-castaway-drydock-intro', 'sq-castaway-drydock-outro', 'sq-porcelain-blues-intro', 'sq-porcelain-blues-outro',
+  'sq-fescue-fugitive-hollow', 'sq-big-lou-embargo-intro', 'sq-grid-truthers-intro', 'sq-mulch-pyramid-intro',
+  'sq-porcelain-support-intro', 'sq-tessie-intro', 'sq-tessie-tabloid', 'sq-hose-revolt-intro',
 ]);
 
 // npm sets npm_lifecycle_event to the script's name: the report prints for `npm run cutscene-report` (or CUTSCENE_REPORT=1).

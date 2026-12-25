@@ -376,8 +376,18 @@ export const TALK_GARDENS: readonly TalkSpot[] = [
     z: 1017,
     yaw: 0,
     lines: [
-      "Boat inspection is on Tuesdays. Boats, please be present.",
+      "Boat inspection is on Mondays. Boats, please be present.",
       "All boats, please be present at the quay. It is only polite.",
+    ],
+  },
+  {
+    id: 'pl-talk-gardens-90',
+    name: 'Sylvie Pierrepont',
+    x: -1597.2,
+    z: -713.5,
+    yaw: -1.2,
+    lines: [
+      "The stones are for the Jardin. Not for the town. The town has its own water.",
     ],
   },
 ];

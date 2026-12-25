@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { installFakeDom } from '../testing/fakeDom';
 import { nearestRoad, roadSegments, type RoadSeg } from '../testing/roadSegments';
 import { trackById } from '../raceTrack/tracks';
-import { waterAt } from '../terrain';
+import { waterAt } from '../terrain/terrain';
 import type { World } from '../types';
 import { MEETS, meetOfTrack } from './meets';
 import { MEET_IDS, type MeetSpot } from './types';
@@ -18,7 +18,7 @@ const narrow = (s: RoadSeg): RoadSeg => (s.ax < -1300 && s.half === 5 ? { ...s, 
 
 beforeAll(async () => {
   installFakeDom();
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   world = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
   segs = roadSegments(world).map(narrow);
 }, 120000);

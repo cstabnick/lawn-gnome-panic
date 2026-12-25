@@ -99,6 +99,8 @@ ui = createUi(root, app, {
   },
   suggestChat: (id) => brain.suggestChat(id),
   suggestTrip: (to) => brain.suggestTrip(to),
+  zoom: (f) => view.zoom(f),
+  orbit: (d) => view.orbit(d),
 });
 
 // The neighbours: one gnome puppet each, walked by npcs.ts (in town only; hidden at home).

@@ -23,7 +23,7 @@ interface Scene {
   props: THREE.Object3D[];
 }
 
-interface Spec {
+export interface Spec {
   id: string;
   title: string;
   hint: string;
@@ -55,7 +55,7 @@ function place(kit: EventKit, at: EventAnchor, dx: number, dz: number): { x: num
   return kit.offRoad(at.x + dx, at.z + dz);
 }
 
-function make(sp: Spec): EventDef {
+export function make(sp: Spec): EventDef {
   return {
     id: sp.id,
     title: sp.title,
@@ -116,7 +116,7 @@ function make(sp: Spec): EventDef {
 }
 
 /** Move a prop to (x, z) on the ground, facing `yaw`. */
-function put(kit: EventKit, o: THREE.Object3D, x: number, z: number, yaw: number, lift = 0): void {
+export function put(kit: EventKit, o: THREE.Object3D, x: number, z: number, yaw: number, lift = 0): void {
   o.position.set(x, kit.ground(x, z) + lift, z);
   o.rotation.y = yaw;
 }
@@ -186,7 +186,7 @@ const GOOSE_CHASE = make({
   weight: 0.6,
   cooldown: 220,
   duration: 60,
-  when: (c) => c.biome === 'farmland' || c.biome === 'loch',
+  when: (c) => c.biome === 'farmland',
   cast: [{ name: 'Barley Stoop', dx: 0, dz: 5, look: { hat: 0x7a6a3a } }],
   props: [{ id: 'squirrel', dx: 0, dz: 3, scale: 1.2 }],
   lines: ['HONK-HONK yourself, you feathered tyrant!', 'It is the same goose! It is ALWAYS the same goose!', 'Somebody tell it the pond is public!'],
@@ -248,7 +248,7 @@ const SHORE_ANGLER = make({
   weight: 0.8,
   cooldown: 180,
   duration: 80,
-  when: (c) => c.biome === 'coast' || c.biome === 'loch',
+  when: (c) => c.biome === 'coast',
   cast: [{ name: 'Kelp Dabbler', dx: 0, dz: 0, look: { hat: 0x3a6a8a, shirt: 0x4a7a9a } }],
   props: [{ id: 'crate', dx: -1.2, dz: 0.4, scale: 0.6 }],
   lines: [

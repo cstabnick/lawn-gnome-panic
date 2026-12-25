@@ -4,10 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from './testing/fakeDom';
-import { onWaterCourse } from './water';
+import { onWaterCourse } from './water/water';
 
 installFakeDom();
-const { buildBiomes } = await import('./biomes');
+const { buildBiomes } = await import('./worldBuild/biomes');
 const b = buildBiomes(new THREE.Scene());
 
 // The raft's collider is 5.2 x 3.0 (the deck; see the 'driftwood-raft' setpiece, E03 L24); nothing else is that size on water.

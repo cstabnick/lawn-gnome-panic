@@ -17,7 +17,7 @@
 //   post office         (644,140)│ town hall (667,141)
 //   houses              (643,153+)│ the Green x 672..706, z 150..188, founder statue (689,168)
 //   dry plots x 588..632, z 146..196 (west)          water tower (720,176), hen pen (716,158)
-import type { TimeLabel } from '../atmosphere';
+import type { TimeLabel } from '../engine/atmosphere';
 
 export const TOWN = {
   name: 'Pebblewick',

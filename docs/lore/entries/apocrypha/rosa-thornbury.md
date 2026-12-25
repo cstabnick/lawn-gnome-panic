@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Rosa, Head Gardener Thornbury]
 sources: [docs/roadmaps/gta-parks-and-fringe.md, games/gnome-theft-auto/src/parks/layoutB.ts]

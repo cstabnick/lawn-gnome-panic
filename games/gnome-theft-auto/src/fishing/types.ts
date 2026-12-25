@@ -1,8 +1,8 @@
 // Fishing (docs/roadmaps/gta-fishing.md): shared types and tuning. Canon (R-021, R-049, the fishing ruling): fish are
 // never hurt. A Turfton rod ends in a nibble-clip (a bent pin with no point): a fish bites the bait and holds on, the gnome
 // lands it, measures it, writes a catch card and slips it back. The Bent Pin buys catch cards, not fish.
-import type { TimeLabel } from '../atmosphere';
-import type { RegionId } from '../levels';
+import type { TimeLabel } from '../engine/atmosphere';
+import type { RegionId } from '../worldBuild/levels';
 
 export type { TimeLabel, RegionId };
 

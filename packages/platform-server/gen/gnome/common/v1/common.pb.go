@@ -43,6 +43,7 @@ const (
 	// Not a game: the arcade-wide acorn account (packages/oakcount): acorns, Gnomecino chips, shop purchases.
 	Game_GAME_OAKCOUNT         Game = 13
 	Game_GAME_GNOME_THEFT_AUTO Game = 14 // gnome-theft-auto
+	Game_GAME_HOMEWARD_GNOME   Game = 15 // homeward-gnome
 )
 
 // Enum value maps for Game.
@@ -63,6 +64,7 @@ var (
 		12: "GAME_DAYG",
 		13: "GAME_OAKCOUNT",
 		14: "GAME_GNOME_THEFT_AUTO",
+		15: "GAME_HOMEWARD_GNOME",
 	}
 	Game_value = map[string]int32{
 		"GAME_UNSPECIFIED":       0,
@@ -80,6 +82,7 @@ var (
 		"GAME_DAYG":              12,
 		"GAME_OAKCOUNT":          13,
 		"GAME_GNOME_THEFT_AUTO":  14,
+		"GAME_HOMEWARD_GNOME":    15,
 	}
 )
 
@@ -114,7 +117,7 @@ var File_gnome_common_v1_common_proto protoreflect.FileDescriptor
 
 const file_gnome_common_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x1cgnome/common/v1/common.proto\x12\x0fgnome.common.v1*\xcb\x02\n" +
+	"\x1cgnome/common/v1/common.proto\x12\x0fgnome.common.v1*\xe4\x02\n" +
 	"\x04Game\x12\x14\n" +
 	"\x10GAME_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15GAME_LAWN_GNOME_PANIC\x10\x01\x12\x14\n" +
@@ -132,7 +135,8 @@ const file_gnome_common_v1_common_proto_rawDesc = "" +
 	"\x0eGAME_GNOME_JAM\x10\v\x12\r\n" +
 	"\tGAME_DAYG\x10\f\x12\x11\n" +
 	"\rGAME_OAKCOUNT\x10\r\x12\x19\n" +
-	"\x15GAME_GNOME_THEFT_AUTO\x10\x0eB\xdd\x01\n" +
+	"\x15GAME_GNOME_THEFT_AUTO\x10\x0e\x12\x17\n" +
+	"\x13GAME_HOMEWARD_GNOME\x10\x0fB\xdd\x01\n" +
 	"\x13com.gnome.common.v1B\vCommonProtoP\x01Z[github.com/cstabnick/lawn-gnome-panic/packages/platform-server/gen/gnome/common/v1;commonv1\xa2\x02\x03GCX\xaa\x02\x0fGnome.Common.V1\xca\x02\x0fGnome\\Common\\V1\xe2\x02\x1bGnome\\Common\\V1\\GPBMetadata\xea\x02\x11Gnome::Common::V1b\x06proto3"
 
 var (

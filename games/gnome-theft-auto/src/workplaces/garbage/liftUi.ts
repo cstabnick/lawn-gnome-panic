@@ -1,10 +1,12 @@
 // E25 garbage: the lift-arm minigame's on-screen controls (one big hold button, a side-view gauge of the swing and the
 // tip zone). Owns a LiftState and steps it (lift.ts).
 import { firstPad } from '@lawn/gamepad';
-import { isTyping, KEYS } from '../../keys';
+import { isTyping, KEYS } from '../../engine/keys';
 import { createLift, liftResult, stepLift } from './lift';
 import { ARM, LIFT } from './types';
 import type { LiftEvent, LiftResult, LiftState } from './types';
+import { injectStyle } from '../../core/dom';
+import { Z } from '../../ui/layers';
 
 export interface LiftUiOpts {
   heavy: boolean;
@@ -30,7 +32,7 @@ const ID = 'gta-lift-ui';
 const CSS_ID = 'gta-lift-ui-css';
 const CSS = `
 #gta-lift-ui{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 128px);
-  z-index:30;box-sizing:border-box;width:min(300px,calc(100vw - 24px));padding:8px 10px 10px;border-radius:16px;
+  z-index:${Z.hudChrome};box-sizing:border-box;width:min(300px,calc(100vw - 24px));padding:8px 10px 10px;border-radius:16px;
   background:rgba(30,36,28,.88);border:2px solid #8bc34a;color:#f3f7e8;font-family:system-ui,sans-serif;
   display:flex;flex-direction:column;align-items:center;gap:6px;user-select:none;-webkit-user-select:none;
   touch-action:none;pointer-events:auto}
@@ -90,11 +92,7 @@ const ARM_LEN = 52;
 const GROUND = 126;
 
 function ensureCss(): void {
-  if (document.getElementById(CSS_ID)) return;
-  const s = document.createElement('style');
-  s.id = CSS_ID;
-  s.textContent = CSS;
-  document.head.appendChild(s);
+  injectStyle(CSS_ID, CSS);
 }
 
 function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent?: Element): SVGElementTagNameMap[K] {

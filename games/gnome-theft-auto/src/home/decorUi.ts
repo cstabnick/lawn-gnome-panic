@@ -1,7 +1,9 @@
+import { zOf } from '../ui/layers';
 // The Decorate panel for the player's flat (E10-A2): a touch-first floor plan (tap, drag, rotate), a storage strip, a
 // furniture shop and wall / floor colours. Inside the flat the 3D room moves live; from the tablet it edits the plan only.
 import { prefabIconElement } from '@lawn/prefabs';
-import type { Economy } from '../economy';
+import { canvasDpr } from '../engine/canvasMemory';
+import type { Economy } from '../save/economy';
 import { currentInterior, refreshInterior } from '../interiors/runtime';
 import {
   addStored, clampPose, commitLayout, fits, halfSize, loadLayout, movePiece, onHomeChange, pieceById, pieceObject,
@@ -20,7 +22,7 @@ export interface DecorDeps {
 export interface DecorPanel { open(tab?: DecorTab): void; close(): void; isOpen(): boolean }
 
 const CSS = `
-.gta-decor{position:fixed;display:none;z-index:37;box-sizing:border-box;pointer-events:auto;font-family:system-ui,-apple-system,sans-serif;
+.gta-decor{position:fixed;display:none;z-index:${zOf('toasts', 2)};box-sizing:border-box;pointer-events:auto;font-family:system-ui,-apple-system,sans-serif;
   color:#f4f6f8;background:#181c20;border:2px solid rgba(255,255,255,0.22);box-shadow:0 12px 32px rgba(0,0,0,0.65);
   left:0;right:0;bottom:0;max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:14px 14px 0 0;
   padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px);flex-direction:column;gap:8px;}
@@ -112,6 +114,7 @@ interface Drag {
 }
 
 export function createDecorPanel(deps: DecorDeps): DecorPanel {
+  // local on purpose: falls back to deps.ui when there is no document.head, and it has no id guard
   const style = document.createElement('style');
   style.textContent = CSS;
   (document.head ?? deps.ui).appendChild(style);
@@ -144,7 +147,8 @@ export function createDecorPanel(deps: DecorDeps): DecorPanel {
     if (!cv) return;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
-    const dpr = window.devicePixelRatio || 1;
+    // The buffer's pixels per CSS pixel (phones lower it, canvasMemory.ts), not the screen's ratio.
+    const dpr = cv.clientWidth ? cv.width / cv.clientWidth : window.devicePixelRatio || 1;
     const { k, ox, oy } = planFit(cv);
     const W = FLAT_ROOM.w, D = FLAT_ROOM.d;
     const X = (x: number): number => ox + (x + W / 2) * k;
@@ -346,9 +350,10 @@ export function createDecorPanel(deps: DecorDeps): DecorPanel {
     canvas = c;
     c.className = 'gta-decor-plan';
     const cssW = Math.min(600, Math.max(300, root.clientWidth ? root.clientWidth - 24 : 360));
-    const dpr = window.devicePixelRatio || 1;
+    const cssH = cssW * (FLAT_ROOM.d / FLAT_ROOM.w);
+    const dpr = canvasDpr(window.devicePixelRatio || 1, cssW, cssH); // at most 1 MP on phones (canvasMemory.ts)
     c.width = Math.round(cssW * dpr);
-    c.height = Math.round(cssW * dpr * (FLAT_ROOM.d / FLAT_ROOM.w));
+    c.height = Math.round(cssH * dpr);
     c.addEventListener('pointerdown', onDown);
     c.addEventListener('pointermove', onMove);
     c.addEventListener('pointerup', onUp);
@@ -357,8 +362,9 @@ export function createDecorPanel(deps: DecorDeps): DecorPanel {
     // Match the buffer to the element's real box (the phone sheet sets its height in CSS); planFit letterboxes the room.
     const rect = c.getBoundingClientRect();
     if (rect.width && rect.height) {
-      c.width = Math.round(rect.width * dpr);
-      c.height = Math.round(rect.height * dpr);
+      const d2 = canvasDpr(window.devicePixelRatio || 1, rect.width, rect.height);
+      c.width = Math.round(rect.width * d2);
+      c.height = Math.round(rect.height * d2);
     }
 
     const tools = h('div', 'gta-decor-tools');

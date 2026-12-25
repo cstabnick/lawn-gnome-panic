@@ -4,6 +4,7 @@
 // Viewed at /admin/profiler/ (games/admin-profiler).
 import { platformUrl } from '@lawn/platform/url';
 import type { HitchReport, Profiler } from './core';
+import { gpuName } from './gpuinfo';
 
 const MAX_PER_LOAD = 300; // hitch reports per page load (the server keeps at most 500 per session)
 const MAX_SAMPLES_PER_LOAD = 720; // 'sample' reports per page load, one every 5 s: an hour (the server keeps 720 per session)
@@ -37,16 +38,13 @@ function makeId(): string {
   }
 }
 
-function gpuName(): string {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl');
-    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
-    const name = ext && gl ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return name.slice(0, 120);
-  } catch {
-    return '';
-  }
+/** The platform service on the dev machine, for a phone opening the Vite dev server over the LAN (`localhost` there is the phone). */
+export function lanDevBase(): string {
+  const env = (import.meta as unknown as { env?: { DEV?: boolean } }).env;
+  if (!env?.DEV || typeof location === 'undefined') return '';
+  const h = location.hostname;
+  if (!h || h === 'localhost' || h === '127.0.0.1') return '';
+  return `${location.protocol}//${h}:8090/api`;
 }
 
 /** The protojson Device message, read once. */
@@ -115,7 +113,7 @@ function buildId(): string {
 }
 
 export function startUpload(p: Profiler, game: string): UploadHandle {
-  const endpoint = reportEndpoint(platformUrl());
+  const endpoint = reportEndpoint(platformUrl() || lanDevBase());
   const sessionId = makeId();
   const st: UploadStatus = {
     state: endpoint ? 'idle' : 'unavailable',

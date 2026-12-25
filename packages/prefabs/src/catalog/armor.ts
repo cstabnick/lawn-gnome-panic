@@ -40,6 +40,23 @@ export const ARMOR: PrefabDef[] = [
     ],
   },
   {
+    id: 'plain-cap', name: 'Plain Cap', category: 'armor', uses: ['wear-head'],
+    tags: ['cap', 'hat', 'head', 'plain', 'cloth', 'disguise', 'watcher', 'gta'], emoji: ['🧢'],
+    about: 'A plain cloth cap with a short peak, the kind a gnome puts on to go unnoticed. Plain colours, no tint.',
+    examine: [
+      'A plain cloth cap with a short peak and no badge, the sort of thing nobody looks at twice.',
+      'Saying: the cap that is never remembered is the one that gets you past the gate.',
+      'Tip: pull the peak down when you pass a watcher. It does not help much, but the watcher feels seen.',
+      'Joke: the cap is so plain that a Hat Watch officer once tried to arrest it for being a hat.',
+      'The lining is stitched with the name of a laundry that closed in the spring, and nobody has been able to find another.',
+    ],
+    parts: [
+      { s: 'cyl', d: [0.15, 0.13, 0.02], at: [0, 0.01, 0], c: 'cloth', seg: 10 },
+      { s: 'ball', d: [0.13], at: [0, 0.07, 0], scale: [1, 0.55, 1], c: 'cloth', seg: 10 },
+      { s: 'box', d: [0.1, 0.012, 0.07], at: [0, 0.03, 0.12], rot: [-10, 0, 0], c: 'leather-dark' },
+    ],
+  },
+  {
     id: 'acorn-cap', name: 'Acorn Cap', category: 'armor', uses: ['wear-head'],
     tags: ['acorn', 'cap', 'hat', 'head', 'sprout', 'helm'], emoji: ['🌰'],
     about: 'A scaly brown acorn cup worn upside down, with its stalk on top. Plain colours, no tint.',

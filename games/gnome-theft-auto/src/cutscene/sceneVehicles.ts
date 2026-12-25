@@ -3,10 +3,10 @@
 import type * as THREE from 'three';
 import { normalizeLoadout } from '@lawn/glaze';
 import { VEHICLES } from '../config';
-import { coverLift } from '../seatCover';
-import { heightAt, waterAt } from '../terrain';
+import { coverLift } from '../vehicle/seatCover';
+import { heightAt, waterAt } from '../terrain/terrain';
 import type { Vehicle, VehicleKind } from '../types';
-import { createVehicle, removeVehicle, setVehicleHeadlights, setVehicleLook, syncVehicleMesh } from '../vehicles';
+import { createVehicle, removeVehicle, setVehicleHeadlights, setVehicleLook, syncVehicleMesh } from '../vehicle/vehicles';
 import type { ScriptVehicle, Vec3, VehicleSample } from './script';
 
 /** How a kind moves: on wheels, afloat, or in the air. */
@@ -70,4 +70,20 @@ export function seatLocal(v: Vehicle, seat: number): Vec3 {
 /** Takes a scene vehicle off stage. */
 export function removeSceneVehicle(scene: THREE.Scene, v: Vehicle): void {
   removeVehicle(scene, v);
+}
+
+/**
+ * D53 (R2-FX08): the hand-back of a plane the player keeps (#46 and the rest). The scene's last pose may be a slow or
+ * stopped one; a plane in the air given no speed falls out of the sky. Keep it flying: at least 1.3 x its stall speed,
+ * level wings and nose, no vertical speed. A plane on the ground is left as it is.
+ */
+export function handBackAircraft(v: Vehicle, groundY: number): void {
+  const stall = v.spec.stallSpeed;
+  if (!v.air || stall === undefined || v.y - groundY <= 0.5) return;
+  v.speed = Math.max(v.speed, stall * 1.3);
+  v.vy = 0;
+  v.air.pitch = 0;
+  v.air.roll = 0;
+  v.air.airborne = true;
+  v.air.stalled = false;
 }

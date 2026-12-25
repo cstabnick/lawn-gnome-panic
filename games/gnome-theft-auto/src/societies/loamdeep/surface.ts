@@ -3,7 +3,7 @@
 import type { Object3D } from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { registerHome, homeOf } from '../../homes/data';
-import { heightAt } from '../../terrain';
+import { heightAt } from '../../terrain/terrain';
 import { BURROW_DOOR, SOCIETY_INTERIORS, type SocietyDeps, type SocietyPart } from '../config';
 
 const TAU = Math.PI * 2;

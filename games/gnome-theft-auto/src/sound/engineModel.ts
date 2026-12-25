@@ -1,3 +1,4 @@
+import { clamp01, lerp } from '../core/math';
 // Pure engine-sound maths (no AudioContext): what an engine of a given vehicle sounds like, how its revs follow the
 // speed and the throttle, and the doppler shift of a moving source. engineVoice.ts turns these numbers into sound;
 // audio.ts (the player's own engine) and enginePool.ts (everyone else's) share both.
@@ -37,8 +38,6 @@ export interface EngineSpecLike {
   pitch?: number;
 }
 
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /**
  * The engine a vehicle has, from its size (mass) and liveliness (acceleration), so a vehicle added later gets a fitting

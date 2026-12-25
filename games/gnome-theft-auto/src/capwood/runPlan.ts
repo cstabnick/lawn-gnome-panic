@@ -1,7 +1,7 @@
 // The Capwood Run's dressing as plain data (E14, site `rally-route`): props, signs, story vignettes and residents along
 // the route, each placed with track.frame(s, lat) so it follows the line. run.ts turns it into meshes and colliders;
 // runPlan.test.ts checks it (clear of the road, the grid and other places). No three.js.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import type { PlanProp, PlanSign, Vignette } from '../pardonlin/plan';
 import type { Track } from '../raceTrack/trackDef';
 import { TRACKS } from '../raceTrack/tracks';

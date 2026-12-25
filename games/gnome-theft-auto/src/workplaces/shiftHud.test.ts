@@ -74,7 +74,7 @@ vi.mock('../ui/inputSource', () => ({
   onInputSourceChange: () => () => {},
 }));
 vi.mock('@lawn/gamepad', () => ({ firstPad: () => null }));
-vi.mock('../activityMode', () => ({
+vi.mock('../engine/activityMode', () => ({
   registerActivityPanel: () => () => {},
   setActivityOn: () => {},
   quietRegionBanner: () => {},

@@ -5,13 +5,13 @@ import * as THREE from 'three';
 import { installFakeDom } from './testing/fakeDom';
 import type { Vehicle, VehicleKind, World } from './types';
 import { addSkywayRoads } from './highways/roads';
-import { planRoute } from './errands';
+import { planRoute } from './traffic/errands';
 import { TRAFFIC } from './config';
 
-vi.mock('./vehicles', async (importOriginal) => {
-  const real = await importOriginal<typeof import('./vehicles')>();
+vi.mock('./vehicle/vehicles', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./vehicle/vehicles')>();
   const { VEHICLES } = await import('./config');
-  const { heightAt: land } = await import('./terrain');
+  const { heightAt: land } = await import('./terrain/terrain');
   let next = 1;
   return {
     ...real,
@@ -24,24 +24,24 @@ vi.mock('./vehicles', async (importOriginal) => {
     removeVehicle: () => undefined,
   };
 });
-vi.mock('./audio', () => ({ play: () => undefined }));
-vi.mock('./driverHands', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./driverHands')>()),
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
+vi.mock('./vehicle/driverHands', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./vehicle/driverHands')>()),
   clearHands: () => undefined,
 }));
 vi.mock('@lawn/gnome', () => ({ createGnomeModel: () => ({ object: new THREE.Group(), update: () => undefined }) }));
-vi.mock('./gnomes', () => ({ gnomeState: () => ({ position: new THREE.Vector3() }), randomTownLook: () => ({}), biomeLookFor: () => ({}) }));
+vi.mock('./npc/gnomes', () => ({ gnomeState: () => ({ position: new THREE.Vector3() }), randomTownLook: () => ({}), biomeLookFor: () => ({}) }));
 
 const LOADED_MS = 600_000;
 let world: World;
-let createTraffic: typeof import('./traffic').createTraffic;
+let createTraffic: typeof import('./traffic/traffic').createTraffic;
 
 beforeAll(async () => {
   installFakeDom();
-  const { buildWorld } = await import('./world');
+  const { buildWorld } = await import('./worldBuild/world');
   world = buildWorld(new THREE.Scene(), undefined as unknown as THREE.WebGLRenderer);
   addSkywayRoads(world.roads);
-  ({ createTraffic } = await import('./traffic'));
+  ({ createTraffic } = await import('./traffic/traffic'));
 }, LOADED_MS);
 
 /** The ground road node nearest (x, z). */

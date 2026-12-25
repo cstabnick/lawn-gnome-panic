@@ -1,7 +1,7 @@
 // The Spine Cut's dressing as plain data (E33, issue D3): the Keyhole arch, signs, vignettes and residents, each placed
 // from the route's own frame so it follows the line. spine.ts turns it into meshes and colliders; spinePlan.test.ts
 // checks it (road clear under the arch, props near the road). No three.js.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import type { PlanProp, PlanSign, Vignette } from '../pardonlin/plan';
 import type { Track } from '../raceTrack/trackDef';
 import { ROUTES } from './routes';
@@ -20,8 +20,8 @@ export interface SpinePlan {
   arch: { x: number; z: number; yaw: number; scale: number };
 }
 
-/** The arch is scaled up so its lintel top meets both rims of the gorge (rim about 25.7 m over the road bed at the keyhole). */
-export const ARCH_SCALE = 2.1;
+/** The arch is scaled up so its lintel top meets the lower rim of the gorge (rim about 28 m over the road bed at the keyhole, on the smoothed ground). */
+export const ARCH_SCALE = 2.22;
 /** Prefab height (the arch's top, without the ribbon) and the pillar centres/radius in prefab units; the colliders sit in the wall faces. */
 export const ARCH_HEIGHT = 12.6;
 const ARCH_PILLAR_X = 4.0;

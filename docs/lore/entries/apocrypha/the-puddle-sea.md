@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Brenda's Sea]
 sources: [games/gnome-theft-auto/src/data/levels/cloverfield-farms.level.json, docs/lore/rulings.md#r-038]

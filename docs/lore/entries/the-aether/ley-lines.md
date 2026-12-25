@@ -7,7 +7,7 @@ setting: the-aether
 status: canon
 games: [aether-board]
 aliases: [Ley-line]
-sources: [games/aether-board/src/world.ts, games/aether-board/src/tricks.ts, games/aether-board/src/descent/types.ts]
+sources: [games/aether-board/src/worldBuild/world.ts, games/aether-board/src/tricks.ts, games/aether-board/src/descent/types.ts]
 related: [the-aether, aether-spikes]
 ---
 

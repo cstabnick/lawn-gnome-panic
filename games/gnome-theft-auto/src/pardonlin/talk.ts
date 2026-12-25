@@ -2,7 +2,7 @@
 // characters). A TalkSpot is one gnome standing where a few signs hung, saying one short line per approach, in turn.
 // The spots are data in talk/<district>.ts; this module turns them into the ambient gnomes app.ts makes.
 import type { GnomeLook } from '@lawn/gnome';
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import { TALK_GARDENS } from './talk/gardens';
 import { TALK_LEFT_BANK } from './talk/leftBank';
 import { TALK_OLD_TOWN } from './talk/oldTown';

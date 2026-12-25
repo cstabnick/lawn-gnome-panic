@@ -12,7 +12,9 @@ import { raceSolver } from './race';
 const sim = buildSimWorld();
 type RaceObj = Extract<ObjectiveDef, { kind: 'race' }>;
 
-describe('race solver', () => {
+// R2-FX09 (carried FX22): the Fizz Cup Final passes alone but hit the 60 s default in the full suite under load, so this
+// suite (not the whole run) gets 180 s.
+describe('race solver', { timeout: 180_000 }, () => {
   it('wins the Fizz Cup Rookie Mow-Down by driving the racing line', async () => {
     const obj = questById('race-rookie-mowdown')!.objectives[0] as RaceObj;
     const s = await objectiveSession(sim, obj);

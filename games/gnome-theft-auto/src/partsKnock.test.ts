@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 
 const fakeEl = (): Record<string, unknown> => ({ style: {}, className: '', textContent: '', appendChild: () => undefined });
 (globalThis as Record<string, unknown>).document ??= { createElement: fakeEl };
 (globalThis as Record<string, unknown>).location ??= { search: '' };
 (globalThis as Record<string, unknown>).localStorage ??= { getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
 
-const { createFleetRuntime } = await import('./fleetRuntime');
-const { createVehicle, damageVehicle, repairVehicle, setPartsHooks, stepVehicle, syncVehicleMesh } = await import('./vehicles');
+const { createFleetRuntime } = await import('./services/fleetRuntime');
+const { createVehicle, damageVehicle, repairVehicle, setPartsHooks, stepVehicle, syncVehicleMesh } = await import('./vehicle/vehicles');
 import type { Fx, Vehicle, World } from './types';
 
 const fx = { spark: () => undefined, trail: () => undefined } as unknown as Fx;

@@ -5,7 +5,7 @@
 //
 // Record: [0, round(waveTime * 10), state, round(forcedAt * 10)]; state -2 = never forced (schedule), -1 = forced back
 // to the schedule, 0 calm, 1 breezy, 2 blustery.
-import { forcedSeaState, setSeaState, setWaveClockOffset, tickWaveClock, waveClockOffset, waveTime, type SeaState } from '../waves';
+import { forcedSeaState, setSeaState, setWaveClockOffset, tickWaveClock, waveClockOffset, waveTime, type SeaState } from '../water/waves';
 import type { MirrorChanges, MirrorEnt, OwnedEnt, SyncAdapter, SyncFrame, SyncLink } from './hub';
 import { SYS } from './protocol';
 

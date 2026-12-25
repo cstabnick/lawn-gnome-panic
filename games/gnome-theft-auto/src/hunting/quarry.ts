@@ -79,6 +79,7 @@ export function createQuarry(id: number, species: HuntSpecies, x: number, z: num
 }
 
 /** Smallest signed difference a - b, in (-PI, PI]. */
+// local on purpose: at exactly -PI it returns -PI, where core/math angleDiff returns PI
 function angleDiff(a: number, b: number): number {
   const d = (a - b) % TAU;
   return d > Math.PI ? d - TAU : d < -Math.PI ? d + TAU : d;

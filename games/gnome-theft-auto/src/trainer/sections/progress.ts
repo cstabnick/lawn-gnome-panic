@@ -1,14 +1,14 @@
 // The Character tab's save-backed editors: the story and quests (quest save), and hunting (the hunting save). Each action
 // edits the save with the pure functions in progressEdit.ts, writes it back to localStorage, marks the trainer as used,
 // tells the save hook, then reloads so every system reads the new save.
-import { cloudPaused, cloudSignedIn } from '../../cloudSave';
+import { cloudPaused, cloudSignedIn } from '../../save/cloudSave';
 import { SAVE_KEY } from '../../quests/quests';
 import { parseSavesJson } from '../../quests/questSave';
 import { QUESTS } from '../../quests/defs';
 import { HUNT_KEY, parseHuntSave } from '../../hunting/huntSave';
 import type { HuntSaveData } from '../../hunting/huntSave';
 import { SPECIES } from '../../hunting/species';
-import { notifySaveChanged } from '../../saveHook';
+import { notifySaveChanged } from '../../save/saveHook';
 import { markTrainerModified } from '../mark';
 import {
   clearJournal,

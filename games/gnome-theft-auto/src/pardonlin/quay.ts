@@ -4,7 +4,7 @@
 // it), and the quay stairs keep their steps (0.28 m each) so a swimmer can climb from the landing up to the street.
 // The frame is the prefab's own: u along the wall, v from the water-side face (v = 0) into the bank (v < 0), steps at v > 0.
 import type { StaticPrefabPlacement } from '@lawn/prefabs';
-import { rectColliders, type FootRect } from '../solidProps';
+import { rectColliders, type FootRect } from '../worldBuild/solidProps';
 import type { Box } from '../types';
 
 const WALL_H = 3.2;

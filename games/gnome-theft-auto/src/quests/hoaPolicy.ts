@@ -3,9 +3,12 @@
 // win; there the Watch may notice (1 hat) but sends no pursuits. Every other step is free: story heat that is the point
 // of a step (a `heatOnEnter: 4` getaway) stays. A quest overrides with QuestDef.hoa / hoaSteps.
 import type { HoaPolicy, ObjectiveDef, QuestDef } from './types';
+import { OBJECTIVE_FLAGS } from './objectiveFlags';
 
 /** Objective kinds that are mostly shooting: capped at one hat unless the quest says otherwise. */
-export const SHOOTOUT_KINDS: ReadonlySet<ObjectiveDef['kind']> = new Set(['convoy-ambush', 'boss-combine', 'survive-derby']);
+export const SHOOTOUT_KINDS: ReadonlySet<ObjectiveDef['kind']> = new Set(
+  (Object.keys(OBJECTIVE_FLAGS) as ObjectiveDef['kind'][]).filter((k) => OBJECTIVE_FLAGS[k].shootout),
+);
 
 /** The cap shoot-out kinds get by default. */
 export const SHOOTOUT_CAP = 1;

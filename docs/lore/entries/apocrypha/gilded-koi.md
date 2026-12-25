@@ -5,7 +5,7 @@ kind: creature
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Gilded Koi, The Koi]
 sources: [docs/roadmaps/gta-fishing.md, docs/lore/rulings.md#r-146, games/gnome-theft-auto/src/fishing/species.ts]

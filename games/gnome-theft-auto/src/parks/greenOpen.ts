@@ -2,6 +2,7 @@
 // court and skate blocks are "the condemned blocks" (a squat the regulars run, playable from the start), and every name,
 // map label and toast says so. This module is the one switch the map, the toasts and the Gnomlet app read.
 import { isChanged } from '../worldChanges/defs';
+import { flag } from '../core/flags';
 
 /** The after-name (W03 on). */
 export const GREEN_NAME = "Founders' Green";
@@ -17,7 +18,7 @@ let checkedAt = -Infinity;
 /** `?worldchange=...W03...` forces the Green open (screenshots), like the world-change runtime does. */
 function forcedOpen(): boolean {
   try {
-    const raw = new URLSearchParams(location.search).get('worldchange') ?? '';
+    const raw = flag('worldchange', { doc: 'forces the listed world change ids on (comma-separated), for screenshots and checks', kind: 'dev' }) ?? '';
     return raw.split(',').map((s) => s.trim()).includes('W03');
   } catch {
     return false;

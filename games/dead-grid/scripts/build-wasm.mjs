@@ -21,8 +21,8 @@ const { error, stderr } = await ascMain(
     '--shrinkLevel', '2',
     '--converge',
     '--noAssert',
-    '--initialMemory', '512',
-    '--maximumMemory', '512',
+    '--initialMemory', '1536',
+    '--maximumMemory', '1536',
     '--stackSize', '32768',
   ],
   {

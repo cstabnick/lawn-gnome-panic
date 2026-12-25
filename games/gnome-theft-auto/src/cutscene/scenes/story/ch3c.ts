@@ -3,11 +3,12 @@
 // Rewritten for E21 (row 53, "The Stopping Stone", retitled in FX23): Bracken lends the Stopping Stone, and Tansy's ridge
 // call points at the Dust Flats for air power. Registered through CH3_SCENES in ch3.ts.
 import type { SceneScript } from '../../script';
-import { beat, coverage, cut, reaction, shot } from '../../direct';
+import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, spot, up } from './kit';
 
 const BASIN = 'birdbath-basin';
 
+// local on purpose: tuple-typed parameters (not the Vec2 arrow in looks.ts)
 const towards = (a: [number, number], b: [number, number]): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /**
@@ -24,6 +25,11 @@ const BP = coverage('bracken', 'pip', -1);
 
 export const TUNDRA_INTRO: SceneScript = {
   id: 'tundra-intro',
+  setup: {
+    place: 'Frostbite Fells. The frozen basin shrine.',
+    shot: pushIn('loam', 'ws', 3, { to: 'ms', toward: 'bracken' }),
+    card: 'Father Loam, excommunicated chaplain.',
+  },
   stage: { kind: 'world' },
   music: 'frost',
   ambience: 'wind',
@@ -176,7 +182,7 @@ export const TUNDRA_OUTRO: SceneScript = {
     // 7. Button: the lamp, the Stone beneath it, and the title. The next act's breath, not the threat.
     cut({ kind: 'cut', pos: up(266.5, 45.5, 1.0), look: up(TABLE[0], TABLE[1], 0.9), fov: 38 }),
     { do: 'sfx', id: 'creak', at: 'lamp', gain: 0.3, async: true },
-    { do: 'title', text: 'END OF CHAPTER 3' },
+    { do: 'title', text: 'END OF ACT III' },
     { do: 'wait', s: 3 },
     { do: 'title', text: null },
     { do: 'wait', s: 1.2 },

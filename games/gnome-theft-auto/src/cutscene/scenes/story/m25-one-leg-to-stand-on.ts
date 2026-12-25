@@ -6,7 +6,7 @@
 // Notes: docs/design/gnome-theft-auto/direction/scenes/m25-one-leg-to-stand-on-{intro,mid,outro}.md
 import type { ScriptActor, SceneScript, Vec3 } from '../../script';
 import { beat, coverage, cut, exchangeLooks, shot } from '../../direct';
-import { waterAt } from '../../../terrain';
+import { waterAt } from '../../../terrain/terrain';
 import { carMark, markOf, spot, up } from './kit';
 
 type Look = NonNullable<ScriptActor['look']>;

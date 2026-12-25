@@ -13,6 +13,8 @@ import puppeteer from 'puppeteer-core';
 const args = process.argv.slice(2);
 const url = args.find((a) => a.startsWith('http')) ?? 'http://localhost:5198/';
 const landscape = args.includes('--landscape');
+// --desktop: 1280x800 at 1x, no touch (the desktop tier; pair with --query '&quality=high' to pin the tier).
+const desktop = args.includes('--desktop');
 const speedArg = args.indexOf('--speed');
 const speed = speedArg >= 0 ? Number(args[speedArg + 1]) : 40;
 // --cpu 4: slow the CPU down 4x (Chrome DevTools throttling), roughly a mid-range phone, so CPU-side costs show up
@@ -20,6 +22,9 @@ const speed = speedArg >= 0 ? Number(args[speedArg + 1]) : 40;
 const cpuArg = args.indexOf('--cpu');
 const cpuRate = cpuArg >= 0 ? Number(args[cpuArg + 1]) : 1;
 // --query '&quality=low&cull=0': extra URL parameters for the game (compare settings on the same route).
+// --glowcars N (W4-9): N lowriders with underglow kept on a ring round the player, to cost the underglow lights.
+const glowArg = args.indexOf('--glowcars');
+const glowCars = glowArg >= 0 ? Number(args[glowArg + 1]) : 0;
 const queryArg = args.indexOf('--query');
 const extraQuery = queryArg >= 0 ? args[queryArg + 1] : '';
 
@@ -65,7 +70,7 @@ if (!exe) {
 
 const browser = await puppeteer.launch({ executablePath: exe, headless: 'new', protocolTimeout: 900_000, args: ['--ignore-gpu-blocklist', '--use-angle=default'] });
 const page = await browser.newPage();
-await page.setViewport({ width: landscape ? 844 : 390, height: landscape ? 390 : 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.setViewport(desktop ? { width: 1280, height: 800, deviceScaleFactor: 1 } : { width: landscape ? 844 : 390, height: landscape ? 390 : 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const errors = [];
 if (cpuRate > 1) await (await page.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
 page.on('pageerror', (e) => errors.push(e.stack ?? String(e)));
@@ -100,8 +105,14 @@ const loadS = (Date.now() - t0) / 1000;
 await new Promise((r) => setTimeout(r, 2000));
 
 // Drive: the page moves the player's vehicle along the route in its own rAF loop, then reports when done.
-await page.evaluate((route, speed) => new Promise((done) => {
+await page.evaluate((route, speed, nGlow) => new Promise((done) => {
   const g = window.__gta;
+  const glow = [];
+  for (let i = 0; i < nGlow; i++) {
+    const c = g.spawn('lowrider', 0, 0, 0);
+    g.setLook(c, { ...c.look, underglow: [0x7dff6a, 0x4fb7ff, 0xff4fb0, 0xffc83a][i % 4] });
+    glow.push(c);
+  }
   window.__perf.census = [];
   // What the scene holds where a leg ends: meshes, how many are drawn, culling switched off, shadow casters.
   const census = () => {
@@ -148,6 +159,7 @@ await page.evaluate((route, speed) => new Promise((done) => {
     }
     try {
       const v = g.player.vehicle;
+      glow.forEach((c, i) => { const a = (i / glow.length) * Math.PI * 2; const r = 6 + 4 * (i % 4); c.x = px + Math.sin(a) * r; c.z = pz + Math.cos(a) * r; c.yaw = yaw; c.speed = 0; });
       if (v) { v.x = px; v.z = pz; v.yaw = yaw; v.speed = speed; v.sunk = false; }
       else g.player.respawn(px, pz, yaw);
     } catch { /* keep going: this is a measurement, not a test of the game */ }
@@ -155,7 +167,7 @@ await page.evaluate((route, speed) => new Promise((done) => {
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
-}), ROUTE, speed);
+}), ROUTE, speed, glowCars);
 
 const frames = await page.evaluate(() => window.__perf.frames);
 const census = await page.evaluate(() => window.__perf.census ?? []);
@@ -164,7 +176,7 @@ const hitches = await page.evaluate(() => (window.__lawnProfile?.reports ?? []).
 await browser.close();
 
 const pct = (a, p) => a[Math.min(a.length - 1, Math.floor(a.length * p))];
-console.log(`gta-perf: ${landscape ? '844x390' : '390x844'} @2x, ${speed} m/s${cpuRate > 1 ? `, cpu /${cpuRate}` : ''}, load ${loadS.toFixed(1)} s, ${exe}`);
+console.log(`gta-perf: ${desktop ? '1280x800 @1x' : `${landscape ? '844x390' : '390x844'} @2x`}, ${speed} m/s${cpuRate > 1 ? `, cpu /${cpuRate}` : ''}, load ${loadS.toFixed(1)} s, ${exe}`);
 console.log('leg                  frames  avg ms  p50 ms  p95 ms  max ms  >50ms  draw calls avg/max  tris avg (k)');
 for (const [name] of ROUTE) {
   const f = frames.filter((x) => x[2] === name);

@@ -6,7 +6,7 @@ tier: setting
 setting: the-yard
 status: canon
 games: [sample-3d, gnome-front, lawn-prix]
-sources: [games/sample-3d/src/config.ts, games/sample-3d/src/main.ts, games/sample-3d/src/ui/lobby.ts, games/gnome-front/src/config.ts, games/gnome-front/src/vehicles.ts, games/gnome-front/src/bots.ts, games/lawn-prix/src/courses.ts]
+sources: [games/sample-3d/src/config.ts, games/sample-3d/src/main.ts, games/sample-3d/src/ui/lobby.ts, games/gnome-front/src/config.ts, games/gnome-front/src/vehicle/vehicles.ts, games/gnome-front/src/bots.ts, games/lawn-prix/src/courses.ts]
 related: [panic-yard, the-front, dry-yard, riding-mowers]
 ---
 

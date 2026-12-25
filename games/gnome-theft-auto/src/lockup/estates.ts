@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Box } from '../types';
-import { heightAt } from '../terrain';
-import { bodyLevel } from '../water';
-import { addGroundToGeometry } from '../terrainMesh';
+import { heightAt } from '../terrain/terrain';
+import { bodyLevel } from '../water/water';
+import { addGroundToGeometry } from '../terrain/terrainMesh';
 import { ESTATES } from './config';
 import type { LocalRect } from './types';
 
@@ -57,7 +57,7 @@ function tryPrefab(id: string): THREE.Object3D | null {
 }
 
 /** Build Hangar Two and the Mossbank Boathouse into the scene (always, owned or not). */
-export function buildEstates(scene: THREE.Scene): EstateBuildings {
+export function buildLockupEstates(scene: THREE.Scene): EstateBuildings {
   const boxes: Box[] = [];
 
   // Hangar Two: floor and apron on the ground, the building on its lowest footprint point.

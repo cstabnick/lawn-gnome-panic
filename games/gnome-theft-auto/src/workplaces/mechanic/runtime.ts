@@ -5,17 +5,17 @@ import type { GnomeLook, GnomeModel } from '@lawn/gnome';
 import { defaultLoadout, normalizeLoadout, type Loadout } from '@lawn/glaze';
 import { VEHICLES } from '../../config';
 import { createAnimator, type Animator } from '../../anim/animator';
-import { makeBubbleSprite } from '../../ambientGnomes';
-import { clearClientOrder, setClientOrder } from '../../glazeClient';
+import { makeBubbleSprite } from '../../npc/ambientGnomes';
+import { clearClientOrder, setClientOrder } from '../../glaze/glazeClient';
 import { nearestRoadNode } from '../../highways/roads';
-import { createNpcChassis, driveToward } from '../../npcChassis';
-import { gnomeState, makeGnome, randomTownLook } from '../../gnomes';
-import { addInteractSpot } from '../../interactables';
+import { createNpcChassis, driveToward } from '../../vehicle/npcChassis';
+import { gnomeState, makeGnome, randomTownLook } from '../../npc/gnomes';
+import { addInteractSpot } from '../../services/interactables';
 import { WORK_ACHIEVEMENTS, WORK_JOBS } from '../../jobs/workDefs';
 import { play2d } from '../../sound/bus';
-import { heightAt } from '../../terrain';
+import { heightAt } from '../../terrain/terrain';
 import type { Blip, RoadNode, Vehicle } from '../../types';
-import { createVehicle, exitPoint, removeVehicle, setVehicleLook, syncVehicleMesh } from '../../vehicles';
+import { createVehicle, exitPoint, removeVehicle, setVehicleLook, syncVehicleMesh } from '../../vehicle/vehicles';
 import { finishShift, workLevel } from '../shift';
 import { registerWorkSounds } from '../sounds';
 import type { WorkDeps, WorkJobRuntime } from '../types';
@@ -23,6 +23,7 @@ import { showBriefCard } from './briefCard';
 import { pickBrief, scoreBrief } from './briefs';
 import { buildClientLot, type ClientLot } from './lot';
 import type { Brief } from './types';
+import { flag } from '../../core/flags';
 
 const DULL_TINT = 0x9a9a8f;
 /** Hand-back to despawn: walk to the door (at most WALK_MAX_S), react, then drive off for DRIVE_S seconds. */
@@ -72,7 +73,7 @@ export function installMechanic(deps: WorkDeps): WorkJobRuntime {
   let lastId: string | null = null;
   let card: { close(): void; isOpen(): boolean } | null = null;
   let removeSpot: (() => void) | null = null;
-  let devT = new URLSearchParams(location.search).has('mechorder') ? 0 : -1;
+  let devT = flag('mechorder', { doc: 'Dev hook: play the order step first (screenshots, smoke tests).', kind: 'dev' }) !== null ? 0 : -1;
 
   /** The board's prompt follows the open order, so the spot is replaced when the order changes. */
   function setSpot(): void {

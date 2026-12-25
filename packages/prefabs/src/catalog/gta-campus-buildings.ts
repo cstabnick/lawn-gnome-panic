@@ -221,13 +221,15 @@ export const GTA_CAMPUS_BUILDINGS: readonly PrefabDef[] = [
       { s: 'box', d: [24.5, 0.04, 0.5], at: [0, 1.05, 0.75], c: 'wool' },                                // seat strip
       { s: 'box', d: [24.5, 0.04, 0.5], at: [0, 1.55, -0.25], c: 'red' },                                // seat strip
       { s: 'box', d: [24.5, 0.04, 0.2], at: [0, 2.05, -1.0], c: 'wool' },                                // seat strip
-      { s: 'box', d: [25, 3.0, 0.3], at: [0, 1.5, -2.15], c: 0xcbbd9f },                                 // back wall, warm pale stone (face z -2.30)
-      { s: 'box', d: [11.3, 0.3, 0.16], at: [6.95, 0.15, -2.38], c: 0xa89c84, mirror: true },            // plinth course, broken at the gateway
+      { s: 'box', d: [25, 3.0, 0.3], at: [0, 1.5, -2.15], c: 0xdcd0b6 },                                 // back wall, warm pale stone (face z -2.30)
+      { s: 'box', d: [25.02, 0.03, 0.02], at: [0, 1.0, -2.31], c: 0xc4b89c },                            // block joint, low course
+      { s: 'box', d: [25.02, 0.03, 0.02], at: [0, 2.0, -2.31], c: 0xc4b89c },                            // block joint, upper course
+      { s: 'box', d: [11.3, 0.3, 0.16], at: [6.95, 0.15, -2.38], c: 0xc7b9a0, mirror: true },            // plinth course, broken at the gateway
       { s: 'box', d: [0.4, 2.45, 0.08], at: [5, 1.525, -2.34], c: 0xd8cbb0, mirror: true },              // pilasters, 0.08 proud
       { s: 'box', d: [0.4, 2.45, 0.08], at: [7.5, 1.525, -2.34], c: 0xd8cbb0, mirror: true },
       { s: 'box', d: [0.4, 2.45, 0.08], at: [10, 1.525, -2.34], c: 0xd8cbb0, mirror: true },
       { s: 'box', d: [0.4, 2.45, 0.08], at: [12.2, 1.525, -2.34], c: 0xd8cbb0, mirror: true },
-      { s: 'box', d: [25.4, 0.2, 0.28], at: [0, 2.85, -2.42], c: 0xb5a98f },                             // cornice
+      { s: 'box', d: [25.4, 0.2, 0.28], at: [0, 2.85, -2.42], c: 0xe6dcc4 },                             // cornice, lighter stone
       { s: 'box', d: [10, 0.5, 0.05], at: [0, 2.5, -2.325], c: 0xe8dfc8, name: 'fascia' },               // blank fascia band for THE CLOD letters
       { s: 'box', d: [2.0, 2.0, 0.04], at: [0, 1.0, -2.35], c: 0x2a2623 },                               // gateway, dark opening (face z -2.37)
       { s: 'box', d: [0.3, 2.0, 0.14], at: [1.15, 1.0, -2.37], c: 0xd8cbb0, mirror: true },              // gateway jambs

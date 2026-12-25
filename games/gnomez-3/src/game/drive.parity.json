@@ -1,0 +1,1128 @@
+{
+  "generatedFrom": [
+    "games/gnome-theft-auto/src/handling.ts (TUNES casual, vehicleConfig, stockSetup)",
+    "games/gnome-theft-auto/src/simdrive.ts (SUSPENSION_GAME)",
+    "games/gnome-theft-auto/src/config.ts (VEHICLES)",
+    "packages/vehicle (VehicleController, flatGround)"
+  ],
+  "dt": 0.0167,
+  "mode": "casual",
+  "suspensionGame": {
+    "bumpDamper": 1.4,
+    "reboundDamper": 0.8
+  },
+  "kinds": {
+    "push-bike": {
+      "spec": {
+        "maxSpeed": 20,
+        "accel": 17.5,
+        "radius": 0.9,
+        "halfWidth": 0.6,
+        "scale": 1.6
+      },
+      "accel": {
+        "accel90": 1.7667,
+        "topSpeed": 20.2579
+      },
+      "brake": {
+        "stopDist": 10.0087,
+        "stopTime": 1.2833
+      },
+      "turn": {
+        "yawRate": 2.7114,
+        "radius": 1.8609,
+        "maxLatAccel": 15.6371
+      },
+      "handbrake": {
+        "maxRearSlip": 0.2354,
+        "speedLost": -1.2572
+      },
+      "reverse": {
+        "speed": -8.2237,
+        "distance": 29.9123
+      },
+      "coast": {
+        "speedLeft": 0
+      },
+      "cfg": {
+        "presetName": "Casual_Mobile_Arcade",
+        "chassis": {
+          "massKg": 86.87844168652914,
+          "yawInertiaKgM2": 19.266049059225097,
+          "wheelbaseM": 1.0369565217391306,
+          "frontAxleOffsetM": 0.5184782608695653,
+          "rearAxleOffsetM": -0.5184782608695653,
+          "trackWidthM": 0.6065217391304348,
+          "comHeightM": 0.1125,
+          "forceAppHeightBlend": 0.9,
+          "aeroCdA": 0.11529867674858224,
+          "aeroClA": 0.14821928166351608,
+          "maxPitchRollDeg": 45
+        },
+        "suspension": {
+          "wheelRadiusM": 0.13304347826086957,
+          "wheelMassKg": 1.1983233336072987,
+          "travelM": 0.13695652173913042,
+          "springRateNPerM": 3858.6011342155016,
+          "bumpDamperNsPerM": 506.88159138597285,
+          "reboundDamperNsPerM": 331.0247127418599,
+          "antiRollBarNPerM": 4823.251417769377,
+          "wheelLoadRatio": 0.35
+        },
+        "tires": {
+          "longPacejka": {
+            "B": 12,
+            "C": 1.65,
+            "D": 1.4725,
+            "E": 0.3,
+            "peakSlip": 0.131
+          },
+          "latPacejkaFront": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.5831749999999998,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "latPacejkaRear": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.5931499999999998,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "relaxationLongM": 0.15,
+          "relaxationLatM": 0.12,
+          "rollingResistanceCrr": 0.015
+        },
+        "drivetrain": {
+          "mode": "DirectDrive",
+          "driveBiasFront": 0.5,
+          "limitedSlipRear": 0.9,
+          "limitedSlipFront": 0.9,
+          "combustion": {
+            "peakTorqueNm": 7.9714552192137695,
+            "gears": [
+              3.5,
+              2.25,
+              1.58,
+              1.2,
+              0.96,
+              0.78
+            ],
+            "finalDrive": 3.73,
+            "efficiency": 0.88,
+            "idleRpm": 900,
+            "redlineRpm": 7200,
+            "shiftUpRpm": 6800,
+            "shiftDownRpm": 3200
+          },
+          "directDrive": {
+            "maxTorqueNm": 24.901278397555547,
+            "maxPowerW": 18396.510027122546,
+            "fixedGearRatio": 9.71240705405373,
+            "maxRpm": 14500,
+            "regenBrakeTorqueNm": 4.98025567951111
+          },
+          "maxBrakeTorqueTotalNm": 281.3454783251919,
+          "brakeBiasFront": 0.65,
+          "handbrakeTorqueRearNm": 112.53819133007674
+        },
+        "steeringAndAssists": {
+          "maxSteerAngleDeg": 40.25,
+          "speedCurvatureLimitStrength": 0.51,
+          "counterSteerAssist": 0.6375,
+          "tractionControlStrength": 0.85,
+          "absEnabled": true,
+          "escYawDampingGain": 55.80018653449639,
+          "escStabilityFactorKstab": 0.0015,
+          "driftAssistMode": "EmergentIntentControl",
+          "airborneStabilization": 1
+        },
+        "mobileInput": {
+          "defaultScheme": "SingleJoystick",
+          "autoAccelerate": false,
+          "binarySteerOutRate": 1.8,
+          "binarySteerInRate": 3.2,
+          "analogDeadzone": 0.04,
+          "analogGamma": 2,
+          "tiltFullLockDeg": 40,
+          "tiltDeadzoneDeg": 4
+        }
+      }
+    },
+    "ride-on": {
+      "spec": {
+        "maxSpeed": 25,
+        "accel": 12.5,
+        "radius": 1.4,
+        "halfWidth": 1.05,
+        "scale": 1.5
+      },
+      "accel": {
+        "accel90": 2.7167,
+        "topSpeed": 25.1665
+      },
+      "brake": {
+        "stopDist": 14.0194,
+        "stopTime": 1.45
+      },
+      "turn": {
+        "yawRate": 2.1706,
+        "radius": 2.969,
+        "maxLatAccel": 16.5772
+      },
+      "handbrake": {
+        "maxRearSlip": 0.1916,
+        "speedLost": 2.6983
+      },
+      "reverse": {
+        "speed": -10.2517,
+        "distance": 35.8094
+      },
+      "coast": {
+        "speedLeft": 3.1202
+      },
+      "cfg": {
+        "presetName": "Casual_Mobile_Arcade",
+        "chassis": {
+          "massKg": 327.01569820004937,
+          "yawInertiaKgM2": 175.4770371933255,
+          "wheelbaseM": 1.6130434782608696,
+          "frontAxleOffsetM": 0.8065217391304348,
+          "rearAxleOffsetM": -0.8065217391304348,
+          "trackWidthM": 0.9434782608695653,
+          "comHeightM": 0.15217391304347827,
+          "forceAppHeightBlend": 0.9,
+          "aeroCdA": 0.2789943289224953,
+          "aeroClA": 0.35865406427221175,
+          "maxPitchRollDeg": 45
+        },
+        "suspension": {
+          "wheelRadiusM": 0.20695652173913046,
+          "wheelMassKg": 4.510561354483439,
+          "travelM": 0.21304347826086956,
+          "springRateNPerM": 10374.291115311911,
+          "bumpDamperNsPerM": 1699.7217243863513,
+          "reboundDamperNsPerM": 1110.022350619658,
+          "antiRollBarNPerM": 12967.863894139888,
+          "wheelLoadRatio": 0.35
+        },
+        "tires": {
+          "longPacejka": {
+            "B": 12,
+            "C": 1.65,
+            "D": 1.55,
+            "E": 0.3,
+            "peakSlip": 0.131
+          },
+          "latPacejkaFront": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.6335,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "latPacejkaRear": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.763,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "relaxationLongM": 0.15,
+          "relaxationLatM": 0.12,
+          "rollingResistanceCrr": 0.015
+        },
+        "drivetrain": {
+          "mode": "DirectDrive",
+          "driveBiasFront": 0.5,
+          "limitedSlipRear": 0.9,
+          "limitedSlipFront": 0.9,
+          "combustion": {
+            "peakTorqueNm": 46.67450445074168,
+            "gears": [
+              3.5,
+              2.25,
+              1.58,
+              1.2,
+              0.96,
+              0.78
+            ],
+            "finalDrive": 3.73,
+            "efficiency": 0.88,
+            "idleRpm": 900,
+            "redlineRpm": 7200,
+            "shiftUpRpm": 6800,
+            "shiftDownRpm": 3200
+          },
+          "directDrive": {
+            "maxTorqueNm": 76.07947633621535,
+            "maxPowerW": 56205.823128133496,
+            "fixedGearRatio": 12.086551000600197,
+            "maxRpm": 14500,
+            "regenBrakeTorqueNm": 15.21589526724307
+          },
+          "maxBrakeTorqueTotalNm": 1647.3354512026476,
+          "brakeBiasFront": 0.65,
+          "handbrakeTorqueRearNm": 549.1118170675492
+        },
+        "steeringAndAssists": {
+          "maxSteerAngleDeg": 35,
+          "speedCurvatureLimitStrength": 0.6,
+          "counterSteerAssist": 0.75,
+          "tractionControlStrength": 1,
+          "absEnabled": true,
+          "escYawDampingGain": 384.3782719472844,
+          "escStabilityFactorKstab": 0.0015,
+          "driftAssistMode": "EmergentIntentControl",
+          "airborneStabilization": 1
+        },
+        "mobileInput": {
+          "defaultScheme": "SingleJoystick",
+          "autoAccelerate": false,
+          "binarySteerOutRate": 1.8,
+          "binarySteerInRate": 3.2,
+          "analogDeadzone": 0.04,
+          "analogGamma": 2,
+          "tiltFullLockDeg": 40,
+          "tiltDeadzoneDeg": 4
+        }
+      }
+    },
+    "zero-turn": {
+      "spec": {
+        "maxSpeed": 34,
+        "accel": 20,
+        "radius": 1.4,
+        "halfWidth": 0.95,
+        "scale": 1.5
+      },
+      "accel": {
+        "accel90": 2.8,
+        "topSpeed": 34.2079
+      },
+      "brake": {
+        "stopDist": 22.9415,
+        "stopTime": 1.7333
+      },
+      "turn": {
+        "yawRate": 1.84,
+        "radius": 4.812,
+        "maxLatAccel": 18.2194
+      },
+      "handbrake": {
+        "maxRearSlip": 0.2146,
+        "speedLost": -1.3246
+      },
+      "reverse": {
+        "speed": -13.965,
+        "distance": 47.4957
+      },
+      "coast": {
+        "speedLeft": 2.257
+      },
+      "cfg": {
+        "presetName": "Casual_Mobile_Arcade",
+        "chassis": {
+          "massKg": 327.01569820004937,
+          "yawInertiaKgM2": 175.4770371933255,
+          "wheelbaseM": 1.6130434782608696,
+          "frontAxleOffsetM": 0.8065217391304348,
+          "rearAxleOffsetM": -0.8065217391304348,
+          "trackWidthM": 0.9434782608695653,
+          "comHeightM": 0.13695652173913045,
+          "forceAppHeightBlend": 0.9,
+          "aeroCdA": 0.2789943289224953,
+          "aeroClA": 0.35865406427221175,
+          "maxPitchRollDeg": 45
+        },
+        "suspension": {
+          "wheelRadiusM": 0.20695652173913046,
+          "wheelMassKg": 4.510561354483439,
+          "travelM": 0.21304347826086956,
+          "springRateNPerM": 11411.720226843103,
+          "bumpDamperNsPerM": 1869.6938968249867,
+          "reboundDamperNsPerM": 1221.024585681624,
+          "antiRollBarNPerM": 14264.650283553878,
+          "wheelLoadRatio": 0.35
+        },
+        "tires": {
+          "longPacejka": {
+            "B": 12,
+            "C": 1.65,
+            "D": 1.7050000000000003,
+            "E": 0.3,
+            "peakSlip": 0.131
+          },
+          "latPacejkaFront": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.8331500000000003,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "latPacejkaRear": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.8447,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "relaxationLongM": 0.15,
+          "relaxationLatM": 0.12,
+          "rollingResistanceCrr": 0.015
+        },
+        "drivetrain": {
+          "mode": "DirectDrive",
+          "driveBiasFront": 0.5,
+          "limitedSlipRear": 0.9,
+          "limitedSlipFront": 0.9,
+          "combustion": {
+            "peakTorqueNm": 46.67450445074168,
+            "gears": [
+              3.5,
+              2.25,
+              1.58,
+              1.2,
+              0.96,
+              0.78
+            ],
+            "finalDrive": 3.73,
+            "efficiency": 0.88,
+            "idleRpm": 900,
+            "redlineRpm": 7200,
+            "shiftUpRpm": 6800,
+            "shiftDownRpm": 3200
+          },
+          "directDrive": {
+            "maxTorqueNm": 165.5489405076046,
+            "maxPowerW": 122303.87112681849,
+            "fixedGearRatio": 8.887169853382499,
+            "maxRpm": 14500,
+            "regenBrakeTorqueNm": 33.10978810152093
+          },
+          "maxBrakeTorqueTotalNm": 1812.0689963229124,
+          "brakeBiasFront": 0.65,
+          "handbrakeTorqueRearNm": 713.845362187814
+        },
+        "steeringAndAssists": {
+          "maxSteerAngleDeg": 45.5,
+          "speedCurvatureLimitStrength": 0.51,
+          "counterSteerAssist": 0.6375,
+          "tractionControlStrength": 0.85,
+          "absEnabled": true,
+          "escYawDampingGain": 326.72153115519177,
+          "escStabilityFactorKstab": 0.0015,
+          "driftAssistMode": "EmergentIntentControl",
+          "airborneStabilization": 1
+        },
+        "mobileInput": {
+          "defaultScheme": "SingleJoystick",
+          "autoAccelerate": false,
+          "binarySteerOutRate": 1.8,
+          "binarySteerInRate": 3.2,
+          "analogDeadzone": 0.04,
+          "analogGamma": 2,
+          "tiltFullLockDeg": 40,
+          "tiltDeadzoneDeg": 4
+        }
+      }
+    },
+    "golf-cart": {
+      "spec": {
+        "maxSpeed": 21,
+        "accel": 11,
+        "radius": 1.5,
+        "halfWidth": 1.04,
+        "scale": 1.3
+      },
+      "accel": {
+        "accel90": 2.5833,
+        "topSpeed": 21.1967
+      },
+      "brake": {
+        "stopDist": 9.1251,
+        "stopTime": 1.1167
+      },
+      "turn": {
+        "yawRate": 2.3775,
+        "radius": 2.6768,
+        "maxLatAccel": 17.875
+      },
+      "handbrake": {
+        "maxRearSlip": 0.174,
+        "speedLost": 8.7714
+      },
+      "reverse": {
+        "speed": -8.6107,
+        "distance": 30.2817
+      },
+      "coast": {
+        "speedLeft": 2.2019
+      },
+      "cfg": {
+        "presetName": "Casual_Mobile_Arcade",
+        "chassis": {
+          "massKg": 402.2150078080053,
+          "yawInertiaKgM2": 247.76297658468485,
+          "wheelbaseM": 1.7282608695652173,
+          "frontAxleOffsetM": 0.8641304347826086,
+          "rearAxleOffsetM": -0.8641304347826086,
+          "trackWidthM": 1.0108695652173914,
+          "comHeightM": 0.16304347826086957,
+          "forceAppHeightBlend": 0.9,
+          "aeroCdA": 0.3202741020793951,
+          "aeroClA": 0.41172022684310017,
+          "maxPitchRollDeg": 45
+        },
+        "suspension": {
+          "wheelRadiusM": 0.22173913043478263,
+          "wheelMassKg": 5.5477932111449,
+          "travelM": 0.22826086956521738,
+          "springRateNPerM": 11909.262759924386,
+          "bumpDamperNsPerM": 2019.6954340915488,
+          "reboundDamperNsPerM": 1318.984773284277,
+          "antiRollBarNPerM": 14886.578449905483,
+          "wheelLoadRatio": 0.35
+        },
+        "tires": {
+          "longPacejka": {
+            "B": 12,
+            "C": 1.65,
+            "D": 1.7050000000000003,
+            "E": 0.3,
+            "peakSlip": 0.131
+          },
+          "latPacejkaFront": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.7968499999999998,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "latPacejkaRear": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.9392999999999998,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "relaxationLongM": 0.15,
+          "relaxationLatM": 0.12,
+          "rollingResistanceCrr": 0.015
+        },
+        "drivetrain": {
+          "mode": "DirectDrive",
+          "driveBiasFront": 0.5,
+          "limitedSlipRear": 0.9,
+          "limitedSlipFront": 0.9,
+          "combustion": {
+            "peakTorqueNm": 61.508142123563026,
+            "gears": [
+              3.5,
+              2.25,
+              1.58,
+              1.2,
+              0.96,
+              0.78
+            ],
+            "finalDrive": 3.73,
+            "efficiency": 0.88,
+            "idleRpm": 900,
+            "redlineRpm": 7200,
+            "shiftUpRpm": 6800,
+            "shiftDownRpm": 3200
+          },
+          "directDrive": {
+            "maxTorqueNm": 69.17021777098763,
+            "maxPowerW": 51101.41674200707,
+            "fixedGearRatio": 15.41651913341862,
+            "maxRpm": 14500,
+            "regenBrakeTorqueNm": 13.834043554197528
+          },
+          "maxBrakeTorqueTotalNm": 2170.8756043610483,
+          "brakeBiasFront": 0.65,
+          "handbrakeTorqueRearNm": 723.6252014536827
+        },
+        "steeringAndAssists": {
+          "maxSteerAngleDeg": 36.75,
+          "speedCurvatureLimitStrength": 0.72,
+          "counterSteerAssist": 0.8999999999999999,
+          "tractionControlStrength": 1,
+          "absEnabled": true,
+          "escYawDampingGain": 607.8451692210934,
+          "escStabilityFactorKstab": 0.0015,
+          "driftAssistMode": "EmergentIntentControl",
+          "airborneStabilization": 1
+        },
+        "mobileInput": {
+          "defaultScheme": "SingleJoystick",
+          "autoAccelerate": false,
+          "binarySteerOutRate": 1.8,
+          "binarySteerInRate": 3.2,
+          "analogDeadzone": 0.04,
+          "analogGamma": 2,
+          "tiltFullLockDeg": 40,
+          "tiltDeadzoneDeg": 4
+        }
+      }
+    },
+    "pot-rod": {
+      "spec": {
+        "maxSpeed": 13,
+        "accel": 7,
+        "radius": 1.2,
+        "halfWidth": 0.58,
+        "scale": 1.5
+      },
+      "accel": {
+        "accel90": 2.5333,
+        "topSpeed": 13.1084
+      },
+      "brake": {
+        "stopDist": 4.1221,
+        "stopTime": 0.85
+      },
+      "turn": {
+        "yawRate": 2.6047,
+        "radius": 1.7855,
+        "maxLatAccel": 14.3089
+      },
+      "handbrake": {
+        "maxRearSlip": 0.7516,
+        "speedLost": 4.9685
+      },
+      "reverse": {
+        "speed": -5.3159,
+        "distance": 18.751
+      },
+      "coast": {
+        "speedLeft": 0.2194
+      },
+      "cfg": {
+        "presetName": "Casual_Mobile_Arcade",
+        "chassis": {
+          "massKg": 205.93408399769868,
+          "yawInertiaKgM2": 81.18697216726952,
+          "wheelbaseM": 1.382608695652174,
+          "frontAxleOffsetM": 0.691304347826087,
+          "rearAxleOffsetM": -0.691304347826087,
+          "trackWidthM": 0.808695652173913,
+          "comHeightM": 0.14347826086956522,
+          "forceAppHeightBlend": 0.9,
+          "aeroCdA": 0.20497542533081284,
+          "aeroClA": 0.2635009451795841,
+          "maxPitchRollDeg": 45
+        },
+        "suspension": {
+          "wheelRadiusM": 0.1773913043478261,
+          "wheelMassKg": 2.8404701241061887,
+          "travelM": 0.18260869565217389,
+          "springRateNPerM": 6478.638941398865,
+          "bumpDamperNsPerM": 982.7199595016837,
+          "reboundDamperNsPerM": 641.7763000827323,
+          "antiRollBarNPerM": 8098.298676748583,
+          "wheelLoadRatio": 0.35
+        },
+        "tires": {
+          "longPacejka": {
+            "B": 12,
+            "C": 1.65,
+            "D": 1.395,
+            "E": 0.3,
+            "peakSlip": 0.131
+          },
+          "latPacejkaFront": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.5147,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "latPacejkaRear": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.4706,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "relaxationLongM": 0.15,
+          "relaxationLatM": 0.12,
+          "rollingResistanceCrr": 0.015
+        },
+        "drivetrain": {
+          "mode": "DirectDrive",
+          "driveBiasFront": 0.5,
+          "limitedSlipRear": 0.9,
+          "limitedSlipFront": 0.9,
+          "combustion": {
+            "peakTorqueNm": 25.193735013811413,
+            "gears": [
+              3.5,
+              2.25,
+              1.58,
+              1.2,
+              0.96,
+              0.78
+            ],
+            "finalDrive": 3.73,
+            "efficiency": 0.88,
+            "idleRpm": 900,
+            "redlineRpm": 7200,
+            "shiftUpRpm": 6800,
+            "shiftDownRpm": 3200
+          },
+          "directDrive": {
+            "maxTorqueNm": 13.951423317687684,
+            "maxPowerW": 10307.00090408482,
+            "fixedGearRatio": 19.9228862647256,
+            "maxRpm": 14500,
+            "regenBrakeTorqueNm": 2.790284663537537
+          },
+          "maxBrakeTorqueTotalNm": 889.1906475462852,
+          "brakeBiasFront": 0.65,
+          "handbrakeTorqueRearNm": 296.3968825154284
+        },
+        "steeringAndAssists": {
+          "maxSteerAngleDeg": 42,
+          "speedCurvatureLimitStrength": 0.48,
+          "counterSteerAssist": 0.6000000000000001,
+          "tractionControlStrength": 0.8,
+          "absEnabled": true,
+          "escYawDampingGain": 165.98225420863992,
+          "escStabilityFactorKstab": 0.0015,
+          "driftAssistMode": "EmergentIntentControl",
+          "airborneStabilization": 1
+        },
+        "mobileInput": {
+          "defaultScheme": "SingleJoystick",
+          "autoAccelerate": false,
+          "binarySteerOutRate": 1.8,
+          "binarySteerInRate": 3.2,
+          "analogDeadzone": 0.04,
+          "analogGamma": 2,
+          "tiltFullLockDeg": 40,
+          "tiltDeadzoneDeg": 4
+        }
+      }
+    },
+    "ranger-buggy": {
+      "spec": {
+        "maxSpeed": 21,
+        "accel": 12,
+        "radius": 1.1,
+        "halfWidth": 0.66,
+        "scale": 1.6
+      },
+      "accel": {
+        "accel90": 2.4167,
+        "topSpeed": 21.1571
+      },
+      "brake": {
+        "stopDist": 8.7778,
+        "stopTime": 1.0833
+      },
+      "turn": {
+        "yawRate": 2.9146,
+        "radius": 1.8541,
+        "maxLatAccel": 18.9737
+      },
+      "handbrake": {
+        "maxRearSlip": 0.1794,
+        "speedLost": 4.9155
+      },
+      "reverse": {
+        "speed": -8.6117,
+        "distance": 30.573
+      },
+      "coast": {
+        "speedLeft": 1.4523
+      },
+      "cfg": {
+        "presetName": "Casual_Mobile_Arcade",
+        "chassis": {
+          "massKg": 158.62168159776454,
+          "yawInertiaKgM2": 52.54646932271948,
+          "wheelbaseM": 1.2673913043478262,
+          "frontAxleOffsetM": 0.6336956521739131,
+          "rearAxleOffsetM": -0.6336956521739131,
+          "trackWidthM": 0.7413043478260871,
+          "comHeightM": 0.11358695652173914,
+          "forceAppHeightBlend": 0.9,
+          "aeroCdA": 0.1722362948960303,
+          "aeroClA": 0.22141398865784506,
+          "maxPitchRollDeg": 45
+        },
+        "suspension": {
+          "wheelRadiusM": 0.16260869565217395,
+          "wheelMassKg": 2.1878852634174417,
+          "travelM": 0.1673913043478261,
+          "springRateNPerM": 7044.990548204161,
+          "bumpDamperNsPerM": 1023.1330978051666,
+          "reboundDamperNsPerM": 668.1685536686804,
+          "antiRollBarNPerM": 8806.238185255203,
+          "wheelLoadRatio": 0.35
+        },
+        "tires": {
+          "longPacejka": {
+            "B": 12,
+            "C": 1.65,
+            "D": 1.7825,
+            "E": 0.3,
+            "peakSlip": 0.131
+          },
+          "latPacejkaFront": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.8880124999999999,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "latPacejkaRear": {
+            "B": 14,
+            "C": 1.15,
+            "D": 2.002725,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "relaxationLongM": 0.15,
+          "relaxationLatM": 0.12,
+          "rollingResistanceCrr": 0.015
+        },
+        "drivetrain": {
+          "mode": "DirectDrive",
+          "driveBiasFront": 0.5,
+          "limitedSlipRear": 0.9,
+          "limitedSlipFront": 0.9,
+          "combustion": {
+            "peakTorqueNm": 17.78845844604616,
+            "gears": [
+              3.5,
+              2.25,
+              1.58,
+              1.2,
+              0.96,
+              0.78
+            ],
+            "finalDrive": 3.73,
+            "efficiency": 0.88,
+            "idleRpm": 900,
+            "redlineRpm": 7200,
+            "shiftUpRpm": 6800,
+            "shiftDownRpm": 3200
+          },
+          "directDrive": {
+            "maxTorqueNm": 29.758564801029358,
+            "maxPowerW": 21984.96506945016,
+            "fixedGearRatio": 11.305447364506989,
+            "maxRpm": 14500,
+            "regenBrakeTorqueNm": 5.951712960205872
+          },
+          "maxBrakeTorqueTotalNm": 627.8279451545703,
+          "brakeBiasFront": 0.65,
+          "handbrakeTorqueRearNm": 209.2759817181901
+        },
+        "steeringAndAssists": {
+          "maxSteerAngleDeg": 38.5,
+          "speedCurvatureLimitStrength": 0.66,
+          "counterSteerAssist": 0.8250000000000001,
+          "tractionControlStrength": 1,
+          "absEnabled": true,
+          "escYawDampingGain": 161.1425059230064,
+          "escStabilityFactorKstab": 0.0015,
+          "driftAssistMode": "EmergentIntentControl",
+          "airborneStabilization": 1
+        },
+        "mobileInput": {
+          "defaultScheme": "SingleJoystick",
+          "autoAccelerate": false,
+          "binarySteerOutRate": 1.8,
+          "binarySteerInRate": 3.2,
+          "analogDeadzone": 0.04,
+          "analogGamma": 2,
+          "tiltFullLockDeg": 40,
+          "tiltDeadzoneDeg": 4
+        }
+      }
+    },
+    "euro-hatch": {
+      "spec": {
+        "maxSpeed": 24,
+        "accel": 13,
+        "radius": 1.1,
+        "halfWidth": 0.76,
+        "scale": 1.8
+      },
+      "accel": {
+        "accel90": 2.5333,
+        "topSpeed": 24.1299
+      },
+      "brake": {
+        "stopDist": 11.9028,
+        "stopTime": 1.1833
+      },
+      "turn": {
+        "yawRate": 2.8722,
+        "radius": 1.7167,
+        "maxLatAccel": 18.2809
+      },
+      "handbrake": {
+        "maxRearSlip": 0.1728,
+        "speedLost": 4.6633
+      },
+      "reverse": {
+        "speed": -9.8416,
+        "distance": 34.7216
+      },
+      "coast": {
+        "speedLeft": 2.2193
+      },
+      "cfg": {
+        "presetName": "Casual_Mobile_Arcade",
+        "chassis": {
+          "massKg": 158.62168159776454,
+          "yawInertiaKgM2": 52.54646932271948,
+          "wheelbaseM": 1.2673913043478262,
+          "frontAxleOffsetM": 0.6336956521739131,
+          "rearAxleOffsetM": -0.6336956521739131,
+          "trackWidthM": 0.7413043478260871,
+          "comHeightM": 0.11358695652173914,
+          "forceAppHeightBlend": 0.9,
+          "aeroCdA": 0.1722362948960303,
+          "aeroClA": 0.22141398865784506,
+          "maxPitchRollDeg": 45
+        },
+        "suspension": {
+          "wheelRadiusM": 0.16260869565217395,
+          "wheelMassKg": 2.1878852634174417,
+          "travelM": 0.1673913043478261,
+          "springRateNPerM": 6724.763705103972,
+          "bumpDamperNsPerM": 976.6270479049317,
+          "reboundDamperNsPerM": 637.7972557746494,
+          "antiRollBarNPerM": 8405.954631379966,
+          "wheelLoadRatio": 0.35
+        },
+        "tires": {
+          "longPacejka": {
+            "B": 12,
+            "C": 1.65,
+            "D": 1.7050000000000003,
+            "E": 0.3,
+            "peakSlip": 0.131
+          },
+          "latPacejkaFront": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.805925,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "latPacejkaRear": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.91565,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "relaxationLongM": 0.15,
+          "relaxationLatM": 0.12,
+          "rollingResistanceCrr": 0.015
+        },
+        "drivetrain": {
+          "mode": "DirectDrive",
+          "driveBiasFront": 0.5,
+          "limitedSlipRear": 0.9,
+          "limitedSlipFront": 0.9,
+          "combustion": {
+            "peakTorqueNm": 17.78845844604616,
+            "gears": [
+              3.5,
+              2.25,
+              1.58,
+              1.2,
+              0.96,
+              0.78
+            ],
+            "finalDrive": 3.73,
+            "efficiency": 0.88,
+            "idleRpm": 900,
+            "redlineRpm": 7200,
+            "shiftUpRpm": 6800,
+            "shiftDownRpm": 3200
+          },
+          "directDrive": {
+            "maxTorqueNm": 36.84393737270302,
+            "maxPowerW": 27219.480562176395,
+            "fixedGearRatio": 9.892266443943615,
+            "maxRpm": 14500,
+            "regenBrakeTorqueNm": 7.3687874745406035
+          },
+          "maxBrakeTorqueTotalNm": 627.8279451545703,
+          "brakeBiasFront": 0.65,
+          "handbrakeTorqueRearNm": 209.2759817181901
+        },
+        "steeringAndAssists": {
+          "maxSteerAngleDeg": 43.75,
+          "speedCurvatureLimitStrength": 0.66,
+          "counterSteerAssist": 0.8250000000000001,
+          "tractionControlStrength": 1,
+          "absEnabled": true,
+          "escYawDampingGain": 161.1425059230064,
+          "escStabilityFactorKstab": 0.0015,
+          "driftAssistMode": "EmergentIntentControl",
+          "airborneStabilization": 1
+        },
+        "mobileInput": {
+          "defaultScheme": "SingleJoystick",
+          "autoAccelerate": false,
+          "binarySteerOutRate": 1.8,
+          "binarySteerInRate": 3.2,
+          "analogDeadzone": 0.04,
+          "analogGamma": 2,
+          "tiltFullLockDeg": 40,
+          "tiltDeadzoneDeg": 4
+        }
+      }
+    },
+    "hoa-van": {
+      "spec": {
+        "maxSpeed": 27,
+        "accel": 13,
+        "radius": 2.1,
+        "halfWidth": 1.19,
+        "scale": 1.8
+      },
+      "accel": {
+        "accel90": 2.7833,
+        "topSpeed": 27.2755
+      },
+      "brake": {
+        "stopDist": 14.9353,
+        "stopTime": 1.4
+      },
+      "turn": {
+        "yawRate": 1.8731,
+        "radius": 4.3237,
+        "maxLatAccel": 17.8566
+      },
+      "handbrake": {
+        "maxRearSlip": 0.1512,
+        "speedLost": 7.2349
+      },
+      "reverse": {
+        "speed": -11.0804,
+        "distance": 38.5331
+      },
+      "coast": {
+        "speedLeft": 3.8426
+      },
+      "cfg": {
+        "presetName": "Casual_Mobile_Arcade",
+        "chassis": {
+          "massKg": 1103.6779814251665,
+          "yawInertiaKgM2": 1332.5287511868155,
+          "wheelbaseM": 2.4195652173913045,
+          "frontAxleOffsetM": 1.2097826086956522,
+          "rearAxleOffsetM": -1.2097826086956522,
+          "trackWidthM": 1.415217391304348,
+          "comHeightM": 0.20086956521739133,
+          "forceAppHeightBlend": 0.9,
+          "aeroCdA": 0.6277372400756144,
+          "aeroClA": 0.8069716446124764,
+          "maxPitchRollDeg": 45
+        },
+        "suspension": {
+          "wheelRadiusM": 0.31043478260869567,
+          "wheelMassKg": 15.223144571381608,
+          "travelM": 0.31956521739130433,
+          "springRateNPerM": 25676.37051039698,
+          "bumpDamperNsPerM": 5152.270525219253,
+          "reboundDamperNsPerM": 3364.748098102369,
+          "antiRollBarNPerM": 32095.463137996223,
+          "wheelLoadRatio": 0.35
+        },
+        "tires": {
+          "longPacejka": {
+            "B": 12,
+            "C": 1.65,
+            "D": 1.7050000000000003,
+            "E": 0.3,
+            "peakSlip": 0.131
+          },
+          "latPacejkaFront": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.7968499999999998,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "latPacejkaRear": {
+            "B": 14,
+            "C": 1.15,
+            "D": 1.9392999999999998,
+            "E": -1,
+            "peakAngleDeg": 12.4
+          },
+          "relaxationLongM": 0.15,
+          "relaxationLatM": 0.12,
+          "rollingResistanceCrr": 0.015
+        },
+        "drivetrain": {
+          "mode": "DirectDrive",
+          "driveBiasFront": 0.5,
+          "limitedSlipRear": 0.9,
+          "limitedSlipFront": 0.9,
+          "combustion": {
+            "peakTorqueNm": 236.28967878187976,
+            "gears": [
+              3.5,
+              2.25,
+              1.58,
+              1.2,
+              0.96,
+              0.78
+            ],
+            "finalDrive": 3.73,
+            "efficiency": 0.88,
+            "idleRpm": 900,
+            "redlineRpm": 7200,
+            "shiftUpRpm": 6800,
+            "shiftDownRpm": 3200
+          },
+          "directDrive": {
+            "maxTorqueNm": 288.40207889532525,
+            "maxPowerW": 213065.03431412842,
+            "fixedGearRatio": 16.786876389722494,
+            "maxRpm": 14500,
+            "regenBrakeTorqueNm": 57.68041577906505
+          },
+          "maxBrakeTorqueTotalNm": 9173.599293884743,
+          "brakeBiasFront": 0.65,
+          "handbrakeTorqueRearNm": 2779.8785739044674
+        },
+        "steeringAndAssists": {
+          "maxSteerAngleDeg": 36.75,
+          "speedCurvatureLimitStrength": 0.69,
+          "counterSteerAssist": 0.8624999999999999,
+          "tractionControlStrength": 1,
+          "absEnabled": true,
+          "escYawDampingGain": 2237.8022519930964,
+          "escStabilityFactorKstab": 0.0015,
+          "driftAssistMode": "EmergentIntentControl",
+          "airborneStabilization": 1
+        },
+        "mobileInput": {
+          "defaultScheme": "SingleJoystick",
+          "autoAccelerate": false,
+          "binarySteerOutRate": 1.8,
+          "binarySteerInRate": 3.2,
+          "analogDeadzone": 0.04,
+          "analogGamma": 2,
+          "tiltFullLockDeg": 40,
+          "tiltDeadzoneDeg": 4
+        }
+      }
+    }
+  }
+}

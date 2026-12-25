@@ -77,7 +77,8 @@ export const SQ_PORCELAIN_BLUES_INTRO: SceneScript = {
     cut({ kind: 'cut', pos: above(-540.2, 37.2, 0.45), look: above(-552, 40.5, 1.9), fov: 46 }),
     { do: 'gesture', who: 'ref2', name: 'clutch', s: 1.6, async: true },
     beat('silence'),
-    cut(shot('clara', 'mcu', { toward: 'you', side: 150 })),
+    { do: 'face', who: 'clara', at: 'you', s: 0.4 },
+    cut(shot('clara', 'mcu', { toward: 'you', side: 25 })),
     { do: 'say', who: 'clara', text: 'Do not answer it. It knocks once. Then it waits.' },
     // 4. The job, in her voice: quiet, short, and then the one hard sentence.
     ...exchangeLooks('clara', 'you'),
@@ -91,7 +92,7 @@ export const SQ_PORCELAIN_BLUES_INTRO: SceneScript = {
     { do: 'say', who: 'clara', text: 'Then crack them. Gently is for porcelain.' },
     // She names him looking at the house, not at the player: what she knows about Vesper stays unsaid.
     { do: 'face', who: 'clara', at: DOOR, s: 0.5, async: true },
-    cut(shot('clara', 'mcu', { toward: 'you', side: 165 })),
+    cut(shot('clara', 'mcu', { side: 20 })),
     { do: 'gesture', who: 'clara', name: 'think', s: 0.8 },
     { do: 'say', who: 'clara', text: 'And not one lantern goes to Vesper Thorne. He keeps a shelf.' },
     ...reaction('you', { toward: 'clara', gesture: 'nod', size: 'mcu', side: -25, hold: 'pause' }),
@@ -185,6 +186,7 @@ export const SQ_PORCELAIN_BLUES_OUTRO: SceneScript = {
     { do: 'music', track: 'warm', fade: 1.5 },
     cut(PORCH_TALK.single('clara', 'mcu')),
     { do: 'say', who: 'clara', text: 'You came back. With all three.' },
+    { do: 'face', who: 'you', at: 'clara', s: 0.4 },
     cut(PORCH_TALK.single('you', 'mcu')),
     { do: 'say', who: 'you', text: 'The scavengers send their regrets.' },
     // 2. The lanterns go to the door, one chink at a time: no counting out loud, the sound is the count.

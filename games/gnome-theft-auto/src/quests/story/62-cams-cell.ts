@@ -43,7 +43,7 @@ const QUEST: QuestDef = {
       targets: [
         { id: 'lockup-guard-1', name: 'Lockup Guard Stile', near: [115.6, -94.4], hint: 'The lockup yard, west wall of the tunnel', look: WATCH_LOOK },
         { id: 'lockup-guard-2', name: 'Lockup Guard Hasp', near: [115.6, -101.0], hint: 'The lockup yard, west wall of the tunnel', look: WATCH_LOOK },
-        { id: 'lockup-guard-3', name: 'Lockup Guard Grommet', near: [118.0, -97.6], hint: 'The lockup yard, west wall of the tunnel', look: WATCH_LOOK },
+        { id: 'lockup-guard-3', name: 'Lockup Guard Shim', near: [118.0, -97.6], hint: 'The lockup yard, west wall of the tunnel', look: WATCH_LOOK },
       ],
     },
     {

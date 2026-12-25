@@ -2,10 +2,10 @@
 // sweeper, placed from the district plans' buildings. plans.ts pardonlinResidents adds them. Pure: no three.js.
 // Buildings are picked at run time from the plans (seeded, nearest the busy spots first), never by coordinates, so the
 // townsfolk follow whatever the district rows put where.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import { euroBuilding } from '../eurokit/catalog';
 import type { EuroPlacement } from '../eurokit/street';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import {
   DISTRICTS, cornersOf, districtAt, footprintsOverlap, footprintProblem, pathPoints, roadClearance, type DistrictId, type Footprint,
 } from './layout';
@@ -116,6 +116,7 @@ function standingClear(x: number, z: number, own: EuroPlacement | null, all: rea
       if (f && footprintsOverlap(probe, f)) return false;
     }
     for (const pr of p.props) {
+      if (Math.abs(pr.x - x) > 8 || Math.abs(pr.z - z) > 8) continue; // the planting made this list long: skip what is far away
       const f = propFootprint(pr);
       if (f && footprintsOverlap(probe, { ...f, w: f.w + 0.6, d: f.d + 0.6 })) return false;
     }

@@ -1,8 +1,10 @@
 // Fishing: The Bent Pin's sheet (DOM): Shop tab (rods, bait, sell catch cards, the derby) and Journal tab (every species,
 // a silhouette until landed). Phone-friendly. Opened at Wenna's counter (atCounter true) or anywhere from the fishing
 // HUD's journal button (atCounter false: buying and selling are greyed out).
+import { el, injectStyle } from '../core/dom';
+import { Z } from '../ui/layers';
 import { prefabIconElement } from '@lawn/prefabs';
-import { KEYS } from '../keys';
+import { KEYS } from '../engine/keys';
 import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';
 import { currentGlyphSet } from '../ui/inputSource';
 import type { Sfx } from '../types';
@@ -53,7 +55,7 @@ const KEEPER_LINES = [
 ];
 
 const CSS = `
-#gta-fish-shop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;box-sizing:border-box;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;-webkit-overflow-scrolling:touch;padding:14px;background:#173a40;color:#f4ecd0;border:2px solid #2f6a70;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.55);font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:auto;}
+#gta-fish-shop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:${Z.cutscene};box-sizing:border-box;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;-webkit-overflow-scrolling:touch;padding:14px;background:#173a40;color:#f4ecd0;border:2px solid #2f6a70;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.55);font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:auto;}
 #gta-fish-shop *{box-sizing:border-box;}
 #gta-fish-shop .gf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
 #gta-fish-shop .gf-title{margin:0;font-size:20px;color:#f2c94c;}
@@ -86,20 +88,6 @@ const CSS = `
 #gta-fish-shop .gf-foot{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:#f4ecd0;opacity:0.7;text-align:center;overflow:hidden;text-overflow:ellipsis;}
 `;
 
-function injectStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = CSS;
-  document.head.appendChild(style);
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
 
 function cap(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
@@ -117,7 +105,7 @@ function button(label: string, cls: string, enabled: boolean, onClick: () => voi
 }
 
 export function createShopUi(ui: HTMLElement, deps: ShopUiDeps): ShopUi {
-  injectStyle();
+  injectStyle(STYLE_ID, CSS);
   ensureGlyphStyle();
   let opened = false;
   let tab: ShopTab = 'shop';

@@ -1,7 +1,7 @@
 // The Unmown's wildlife (E31): hares in the Long Meadow, hedgehogs and a fox at the edge of Oldroot Wood, frogs and
 // dragonflies at Reedmere, ducks on the marsh, butterflies over the meadow. Local to each browser, nothing dies.
-import type { Critter, CritterCtx, CritterRuntime, RegionLife, SpawnGroup } from '../critters';
-import { heightAt } from '../terrain';
+import type { Critter, CritterCtx, CritterRuntime, RegionLife, SpawnGroup } from '../npc/critters';
+import { heightAt } from '../terrain/terrain';
 
 const R = 'the-unmown';
 const g = (id: string, kind: SpawnGroup['kind'], x: number, z: number, count: number, spread: number, leash: number): SpawnGroup =>

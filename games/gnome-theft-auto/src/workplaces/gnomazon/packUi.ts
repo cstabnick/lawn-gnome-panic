@@ -4,6 +4,7 @@ import { prefabIconElement } from '@lawn/prefabs';
 import { BOX_CAP, BOX_SIZES, GNOMAZON } from './types';
 import type { BoxSize, Order, PackedParcel, PackOpts, PackSession, ParcelScore } from './types';
 import { KIPPY_LINES, STOCK, makeOrder, scoreParcel, stockItem } from './orders';
+import { el, injectStyle } from '../../core/dom';
 
 const CSS_ID = 'gta-pack-css';
 const ID = 'gta-pack-ui';
@@ -102,12 +103,6 @@ const CSS = `
 
 type Stage = 'pick' | 'box' | 'tape' | 'label' | 'sent';
 
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text) e.textContent = text;
-  return e;
-};
 const pickLine = (a: readonly string[]): string => a[Math.floor(Math.random() * a.length)] ?? '';
 const mmss = (s: number): string => {
   const t = Math.max(0, Math.ceil(s));
@@ -115,12 +110,7 @@ const mmss = (s: number): string => {
 };
 
 export function openPackStation(ui: HTMLElement, opts: PackOpts): PackSession {
-  if (!document.getElementById(CSS_ID)) {
-    const st = el('style');
-    st.id = CSS_ID;
-    st.textContent = CSS;
-    document.head.appendChild(st);
-  }
+  injectStyle(CSS_ID, CSS);
   document.getElementById(ID)?.remove();
 
   const root = el('div');

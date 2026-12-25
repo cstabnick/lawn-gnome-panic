@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [The Clog]
-sources: [games/gnome-theft-auto/src/boats.ts, docs/lore/rulings.md, games/gnome-theft-auto/src/wildAchievements.ts]
+sources: [games/gnome-theft-auto/src/vehicle/boats.ts, docs/lore/rulings.md, games/gnome-theft-auto/src/services/wildAchievements.ts]
 related: [walnut-dinghy, gravy-boat, turfton-waterworks, southern-drainage-canal, the-puddle-sea, cloverfield-farms]
 ---
 

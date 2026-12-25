@@ -5,10 +5,10 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, up } from './kit';
+import { towards } from '../looks';
 
 const SV = 'side-valve-bay';
 const MEET = 'skyway-night-meet';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 const RIVAL_LOOK = { hat: 0x3b5ba5, shirt: 0x23262e };
 

@@ -1,12 +1,13 @@
 // Pebblewick's set pieces and easter eggs (SIGHTS in town.ts): the welcome on arrival, the wishing well, the town
 // hall bell, the water tower valve, the notice board, the Old Chrome Combine, and the town's spot sounds.
 import { mulberry32 } from '@lawn/level';
-import type { TimeLabel } from '../atmosphere';
-import type { Economy } from '../economy';
+import type { TimeLabel } from '../engine/atmosphere';
+import type { Economy } from '../save/economy';
 import { playAt } from '../sound';
 import type { Hud, Sfx } from '../types';
 import type { TownNpcs } from './npcs';
 import type { OutskirtsStore } from './save';
+import { Z } from '../ui/layers';
 import { HEN_PEN, SIGHTS, TOWN, TOWN_ACHIEVEMENTS, TOWN_PIECES, inTown } from './town';
 
 export interface SightsDeps {
@@ -75,7 +76,7 @@ const NOTICES = [
 ];
 
 const CSS_BOARD = [
-  'position:fixed', 'left:50%', 'top:50%', 'transform:translate(-50%,-50%)', 'z-index:60', 'box-sizing:border-box',
+  'position:fixed', 'left:50%', 'top:50%', 'transform:translate(-50%,-50%)', 'z-index:' + Z.cutscene,'box-sizing:border-box',
   'width:min(480px,calc(100vw - 32px))', 'max-height:calc(100vh - 32px)', 'overflow:auto', 'padding:14px',
   'background:#f1e3c0', 'color:#2b2216', 'border:2px solid #8a6a3a', 'border-radius:10px',
   'box-shadow:0 12px 32px rgba(0,0,0,0.55)', 'font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif',

@@ -176,6 +176,11 @@ const H_YOU = markOf(HUT, 'player');
 // Both face the sea, so the whole exchange is shot from the sea side (side -1): faces, not the backs of heads.
 const HUT_TALK = coverage('driftwood', 'player', -1);
 
+/** The 'behind' camera spot, its look held at the hut's own eye level: the shore drops away to the sea, and a look aimed at the sand down there is hidden by the lip of the beach. */
+const BEHIND_HUT: CamShot = (() => {
+  const s = spot(HUT, 'behind');
+  return { ...s, look: [(s.look as Vec3)[0], s.pos[1] - 1.6, (s.look as Vec3)[2]] };
+})();
 /** Driftwood from the sea side, 50 deg to his west (dead ahead is the hand-painted board, east is the player's tube), pushing in. */
 const dwPush = (s: number): CamShot => ({ kind: 'frame', who: 'driftwood', size: 'mcu', side: -50, push: { to: 'cu', s } });
 
@@ -217,7 +222,7 @@ export const M43_OUTRO: SceneScript = {
     cut(shot('driftwood', 'mcu', { side: -50 })),
     { do: 'say', who: 'driftwood', text: "Six months I said it was real. Now it's only there." },
     // The look: the two of them from behind, and the whole Saltwater.
-    cut(spot(HUT, 'behind')),
+    cut(BEHIND_HUT),
     { do: 'music', track: null, fade: 1.2 },
     { do: 'ambience', bed: 'shore', fade: 1.0 },
     beat('silence'),
@@ -239,7 +244,7 @@ export const M43_OUTRO: SceneScript = {
     cut(dwPush(3.0)),
     { do: 'say', who: 'driftwood', text: 'Thank you for coming to see it.' },
     // Button: the bell, once, far out on the water; the two of them small against a very large sea.
-    cut(spot(HUT, 'behind')),
+    cut(BEHIND_HUT),
     { do: 'sfx', id: 'bell', at: up(148, 1260, 1), gain: 0.5, async: true },
     { do: 'wait', s: 3.2 },
   ],

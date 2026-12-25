@@ -57,7 +57,21 @@ registerWorldChange('W09', (ctx) => {
   // 0.3 m east of the line so the laundry hangs clear of it.
   const hammock = buildPrefab('fennel-hammock');
   hammock.scale.x = 1.55;
+  // Sag and bedding: a blanket drapes over the middle of the canvas as two halves dipping toward the centre (the prefab's
+  // bed is flat), and Pip's red book lies on top of it. Local x is the long axis (stretched 1.55x with the hammock).
+  const blanketMat = new THREE.MeshStandardMaterial({ color: 0x8e5a6e, roughness: 0.95 });
+  for (const s of [-1, 1]) {
+    // Each half slopes down toward the middle (inner end lowest): the sag.
+    const half = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.025, 0.62), blanketMat);
+    half.position.set(s * 0.22, 0.645, 0);
+    half.rotation.z = s * 0.16;
+    half.name = 'hammock-blanket';
+    hammock.add(half);
+  }
   root.add(put(ctx, hammock, 21.3, 88, 0.7, Math.PI / 2));
+  // The book lies on the blanket at the hammock's middle (world: the hammock's local x maps to -z).
+  const book = put(ctx, buildPrefab('red-book'), 21.3, 88 - 0.1 * 1.55, 0.7 + 0.68, Math.PI / 2 + 0.3);
+  root.add(book);
   // Hyssop's note on the wall by flat 3A's stair door (the flat doors themselves are inside).
   root.add(put(ctx, coastSign('NO LODGERS', { w: 0.5, h: 0.22, bg: 0xffffff, fg: 0x111111 }), 28.4, FACE_B + 0.06, 1.5));
   return { root };

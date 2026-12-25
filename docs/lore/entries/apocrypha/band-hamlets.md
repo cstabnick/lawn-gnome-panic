@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the outer hamlets, the three hamlets]
 sources: [games/gnome-theft-auto/src/living/config.ts, games/gnome-theft-auto/src/living/hamletEspalier.ts, games/gnome-theft-auto/src/living/hamletMittenholt.ts, games/gnome-theft-auto/src/living/hamletDunelow.ts, games/gnome-theft-auto/src/living/roadside.ts]

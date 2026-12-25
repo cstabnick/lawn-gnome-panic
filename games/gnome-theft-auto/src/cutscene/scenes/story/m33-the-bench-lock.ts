@@ -6,10 +6,10 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 const BENCH = 'side-valve-bench';
 const UNDERSPAN = 'hogweed';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- 1. Intro: the old lock ---------------------------------------------------------------------------------------------------
 const B_TANSY = markOf(BENCH, 'tansy');
@@ -24,6 +24,11 @@ const BENCH_TALK = coverage('tansy', 'player', 1);
 /** Day at the bay. Tansy turns the old lock over and does not look up; what sleeps under the bench needs a proper one. */
 export const M33_INTRO: SceneScript = {
   id: 'm33-the-bench-lock-intro',
+  setup: {
+    place: 'Old Brick Quarter. The bench lock.',
+    shot: spot(BENCH, 'bench-wide'),
+    card: 'Tansy Clayfoot, boss of Side-Valve Salvage.',
+  },
   stage: { kind: 'world' },
   sky: 'noon',
   music: 'turfton',

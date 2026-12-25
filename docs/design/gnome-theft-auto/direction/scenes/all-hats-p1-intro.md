@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `all-hats-p1-intro` in `games/gnome-theft-auto/src/cutscene/scenes/story/m64a-all-hats.ts` |
+| Scene | `all-hats-p1-intro` in `games/gnome-theft-auto/src/cutscene/scenes/story/m64-all-hats-p1p2.ts` |
 | Played by | quest `m64-all-hats-p1` (By Water) as its intro |
 | Kind and length | `intro`, aim 30-60 s; 49 s at Normal |
 | Where, when | stage `m64a-overlook-rail` (the east lip of the Dust Flats overlook, over the highway bend), dawn, `sky: golden` |

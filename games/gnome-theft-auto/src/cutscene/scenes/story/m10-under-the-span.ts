@@ -4,10 +4,10 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { markOf, up } from './kit';
+import { towards } from '../looks';
 
 const SV = 'side-valve-bay';
 const UNDERSPAN = 'hogweed';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- Side-Valve Salvage (intro, outro) ------------------------------------------------------------------------------------
 const SV_PLAYER = markOf(SV, 'player');

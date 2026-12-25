@@ -5,10 +5,10 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: canon
+status: draft
 games: [gnome-theft-auto]
 aliases: [Hat Watch station]
-sources: [docs/lore/rulings.md, docs/design/gnome-theft-auto/society.md, games/gnome-theft-auto/src/police.ts]
+sources: [docs/lore/rulings.md, docs/design/gnome-theft-auto/society.md, games/gnome-theft-auto/src/police/police.ts]
 related: [hat-watch, three-hat-heat, downtown-turfton, turfton-city-hall]
 ---
 

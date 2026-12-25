@@ -3,8 +3,8 @@
 import type * as THREE from 'three';
 import type { GnomeLook } from '@lawn/gnome';
 import type { Loadout } from '@lawn/glaze';
-import type { Economy } from '../economy';
-import type { Blip, Fx, Hud, Npc, Npcs, Player, Sfx, Traffic, Vehicle, VehicleKind, Watch, World } from '../types';
+import type { Economy } from '../save/economy';
+import type { Blip, DisguiseWear, Fx, Hud, Npc, Npcs, Player, Sfx, Traffic, Vehicle, VehicleKind, Watch, World } from '../types';
 import type { ScenePlayOptions } from '../cutscene/director';
 import type { SceneScript } from '../cutscene/script';
 import type { LiveWorld } from '../cutscene/liveArea';
@@ -86,9 +86,20 @@ export interface CutsceneHandle {
 
 /**
  * What the player has to do. Add a new `kind` here and a handler in quests.ts (the `OBJECTIVE_KINDS` table); a quest
- * lists as many objectives as it likes and they run one after another.
+ * lists as many objectives as it likes and they run one after another. Every kind takes the common `wear` (ObjectiveCommon).
  */
-export type ObjectiveDef =
+export type ObjectiveDef = ObjectiveKindDef & ObjectiveCommon;
+
+/** The fields every objective kind shares (see ObjectiveDef). */
+export interface ObjectiveCommon {
+  /**
+   * A disguise worn by the player's own gnome while this objective is the active one (the quests' `wear` dep, app.ts):
+   * prefab ids per slot. Cleared when the objective stops being active (the next one, a retry, abandon or the quest's end).
+   */
+  wear?: DisguiseWear;
+}
+
+type ObjectiveKindDef =
   | { kind: 'crack'; text: string; targets: TargetDef[] }
   /**
    * Reach a place. `scene`: a SCENES id played the moment the player arrives (the story happening where it happens);
@@ -109,6 +120,8 @@ export type ObjectiveDef =
       banter?: string[];
       /** Pay 'n' Glaze look for the vehicle: the same one a cutscene dressed it in, so the car does not lose its mods. */
       loadout?: Partial<Loadout>;
+      /** m42: the car starts wrapped in the Impound's beige tape and sheds it once the player drives it out of the pits. */
+      taped?: boolean;
     }
   | {
       kind: 'chase-follow';
@@ -453,6 +466,10 @@ export interface QuestDeps {
   npcs: Npcs;
   hud: Hud;
   cutscene: CutsceneHandle;
+  /** W4-10: the returning-player setup before a giver's quest intro (setup/prelude.ts). Absent: no setup. */
+  setupGate?: import('../setup/prelude').SetupGate;
+  /** A quest was just finished (its payout ran). */
+  onQuestFinished?(q: QuestDef): void;
   /** Put the player (on foot) back in the world at the giver's exit. */
   placePlayer(x: number, z: number, yaw: number): void;
   unlock(achievementId: string): void;
@@ -483,6 +500,12 @@ export interface QuestDeps {
    */
   onObjectiveStart?: (q: QuestDef, step: number) => void;
   /**
+   * The disguise of the active objective: called with its `wear` when an objective becomes the active one, and with null
+   * when it stops being active (the next objective, a retry after a fail, abandon, or the quest's completion). app.ts
+   * wires it to the player's gnome (player.setDisguise).
+   */
+  wear?: (wear: DisguiseWear | null) => void;
+  /**
    * E03 L09: a quest just started in play (its intro scene is over) and the player may need a ride. app.ts wires this
    * to `ensureRideNear` (quests/ensureRide.ts), which calls the Lock-Up Sling-Lift for the player's own vehicle when none
    * is close. E08 may re-point it.
@@ -510,4 +533,25 @@ export interface Run {
    * null / absent = fine. Read every frame.
    */
   failed?(): string | null;
+}
+
+// ---- Plans (plans.ts): moved to quests/types.ts so story content does not import questSim ----
+
+/** Why something failed: the bot cannot do it yet, the game is wrong, the quest data is wrong, or it depends on unbuilt work. */
+export type FailClass = 'bot' | 'bug' | 'content' | 'blocked';
+
+/** What the sim expects of a quest. The CI suite fails when a result differs from it. */
+export type Expectation = 'pass' | { status: 'fail' | 'blocked'; class: FailClass; reason: string };
+
+export type SimSuite = 'story' | 'side' | 'city' | 'newcomers' | 'races';
+
+export interface QuestPlan {
+  /** Which sim suite file runs it (<suite>.sim.test.ts, opt-in). */
+  suite: SimSuite;
+  /** Run once per ending ('A', 'B') for a quest with a 'choice' objective; absent = one run. */
+  variants?: ('A' | 'B')[];
+  /** Sim-second budget per objective (default 600). */
+  budget?: number;
+  expect: Expectation;
+  note?: string;
 }

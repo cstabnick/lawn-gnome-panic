@@ -23,7 +23,7 @@ Versions checked on 2026-11-11: phaser 4.2.1, vite 8.3.8, typescript 7.0.2.
 | Multiplayer | `colyseus` (authoritative rooms) or `peerjs` (WebRTC, P2P). |
 | Procedural generation | `simplex-noise`, `seedrandom` |
 | Level editing without a game editor | Tiled (free) exports JSON that Phaser loads natively with `this.load.tilemapTiledJSON`. LDtk is a free alternative. |
-| Audio without asset files | WebAudio oscillators (see `games/sample-dodge/src/audio.ts`); `jsfxr` for retro sound effects in code. |
+| Audio without asset files | WebAudio oscillators (see `games/sample-dodge/src/engine/audio.ts`); `jsfxr` for retro sound effects in code. |
 | Animation without an editor | Spritesheets from free packs (frame ranges in code: `this.anims.create`), or Phaser tweens. For 3D, glTF models with built-in clips played by name. |
 
 ## Unity (when needed), without hand editing

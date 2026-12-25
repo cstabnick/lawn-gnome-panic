@@ -2,8 +2,8 @@
 // a lone phone box, field gates and drystone walls. Planned as pure data (planRoadside), placed in one culled batch.
 import * as THREE from 'three';
 import { HIGHWAYS } from '../config';
-import { reservedRects } from '../sites';
-import { heightAt, waterAt } from '../terrain';
+import { reservedRects } from '../worldBuild/sites';
+import { heightAt, waterAt } from '../terrain/terrain';
 import { textPlate } from '../homes/pieces';
 import type { Box } from '../types';
 import { HAMLETS, HIGH_TARN } from './config';

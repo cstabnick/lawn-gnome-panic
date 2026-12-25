@@ -6,11 +6,11 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, shot } from '../../direct';
 import { carMark, markOf, up } from './kit';
+import { towards } from '../looks';
 
 const HUT = 'pinwheel-hut';
 const OLD = 'pinwheel-old-spin';
 const LAST = 'pinwheel-last-mast';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- Intro: the drop-off (dawn) --------------------------------------------------------------------------------------------
 

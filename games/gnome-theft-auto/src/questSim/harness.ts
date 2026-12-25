@@ -7,18 +7,18 @@
 //   ... solvers act on s, s.step() advances ...
 //   s.dispose();
 import * as THREE from 'three';
-import { buildWorld } from '../world';
+import { buildWorld } from '../worldBuild/world';
 import { installSkyways } from '../highways/install';
-import { createNpcs } from '../npcs';
-import { createWatch } from '../police';
-import { createFx } from '../fx';
+import { createNpcs } from '../npc/npcs';
+import { createWatch } from '../police/police';
+import { createFx } from '../engine/fx';
 import { createPlayer } from '../player';
-import { createEconomy, type Economy } from '../economy';
+import { createEconomy, type Economy } from '../save/economy';
 import { createQuests } from '../quests/quests';
 import { commsFor } from '../quests/comms';
 import { BAIL_MIN_ALTITUDE } from '../config';
-import { groundAt, heightAt } from '../terrain';
-import { createVehicle, stepVehicle, syncVehicleMesh, repairVehicle } from '../vehicles';
+import { groundAt, heightAt } from '../terrain/terrain';
+import { createVehicle, stepVehicle, syncVehicleMesh, repairVehicle } from '../vehicle/vehicles';
 import { bumpProbe, declareCounter, installProbeEconomy, registerProbe } from '../city/probes';
 import { compile } from '../cutscene/timeline';
 import { lineTiming } from '../cutscene/textSpeed';

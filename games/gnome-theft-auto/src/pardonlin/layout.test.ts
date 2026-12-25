@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getPrefab } from '@lawn/prefabs';
 import { euroBuilding } from '../eurokit/catalog';
-import { cornersOf, DISTRICTS, districtById, footprintProblem, footprintsOverlap, inRect, insideEuroYard, pl, type Footprint } from './layout';
+import { cornersOf, DISTRICTS, FILL_STRIPS, districtById, footprintProblem, footprintsOverlap, inRect, insideEuroYard, pl, type Footprint } from './layout';
 import { buildingFootprint, propFootprint, type DistrictPlan } from './plan';
 import { pardonlinPlans } from './plans';
 
@@ -10,7 +10,7 @@ const MIN = { vignettes: 3, signs: 6, residents: 3 } as const;
 
 const plans = pardonlinPlans();
 const inDistrict = (plan: DistrictPlan, x: number, z: number): boolean =>
-  districtById(plan.id).rects.some((r) => inRect(r, x, z, 0.01));
+  districtById(plan.id).rects.some((r) => inRect(r, x, z, 0.01)) || FILL_STRIPS.some((f) => f.district === plan.id && inRect(f.rect, x, z, 0.01));
 
 describe('Pardonlin layout helpers', () => {
   it('maps document coordinates to the world', () => {

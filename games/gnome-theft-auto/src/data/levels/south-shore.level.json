@@ -226,6 +226,31 @@
   "props": [],
   "markers": [
     {
+      "id": "fuel-south-band",
+      "kind": "slot",
+      "x": -480,
+      "z": -164,
+      "data": {
+        "hw": 14,
+        "hd": 10,
+        "kind": "building",
+        "epic": "W4-17",
+        "flat": true,
+        "label": "Sprig & Dew (south band road)",
+        "yaw": 0,
+        "anchors": {
+          "pump": {
+            "dx": 0,
+            "dz": 0
+          },
+          "sign": {
+            "dx": 12,
+            "dz": 9.5
+          }
+        }
+      }
+    },
+    {
       "id": "ocean",
       "kind": "slot",
       "x": 0,

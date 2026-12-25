@@ -58,7 +58,7 @@ export const CITY_QUESTS: readonly QuestDef[] = [
         at: homeDoor('mabel'),
         radius: 5,
         hint: 'Kerbstone Cabs garage (flat above)',
-        toastOnEnter: 'Mabel pays for it in exact change before you ask. She has been waiting since Tuesday.',
+        toastOnEnter: 'Mabel pays for it in exact change before you ask. She has been waiting since breakfast.',
       },
       {
         kind: 'visit',

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { createCritters, type CritterCtx, type CritterDeps, type CritterEvent } from '../critters';
+import { createCritters, type CritterCtx, type CritterDeps, type CritterEvent } from '../npc/critters';
 
 // dreyGang.ts imports seatWorld from vehicles.ts, which pulls in audio.ts: that module wires a window keydown
 // listener at load. Node has no window, so give it a stub before the imports run.

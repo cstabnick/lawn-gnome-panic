@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createChaseCamera } from './camera';
-import { heightAt, resetTerrainOptions, setTerrainOptions } from './terrain';
+import { createChaseCamera } from './engine/camera';
+import { heightAt, resetTerrainOptions, setTerrainOptions } from './terrain/terrain';
 import type { InputState, World } from './types';
 
 afterEach(() => resetTerrainOptions());

@@ -142,13 +142,9 @@ export type CueSfx = Sfx | 'footsteps' | 'door-creak' | 'whoosh' | 'punch' | 'th
 export type FoleySfx =
   | 'cloth' | 'paper' | 'pour' | 'clink' | 'chair' | 'keys' | 'zip' | 'bell' | 'crunch' | 'creak' | 'thunder'
   | 'gulp' | 'tap' | 'pop' | 'clatter' | 'latch' | 'squeak' | 'shovel' | 'flutter' | 'static' | 'snap' | 'rustle';
-/** Every FoleySfx id, in the order above (cueFoley.ts must have one synth per id). */
-export const FOLEY_SFX: readonly FoleySfx[] = [
-  'cloth', 'paper', 'pour', 'clink', 'chair', 'keys', 'zip', 'bell', 'crunch', 'creak', 'thunder',
-  'gulp', 'tap', 'pop', 'clatter', 'latch', 'squeak', 'shovel', 'flutter', 'static', 'snap', 'rustle',
-];
-/** Every ExtraBed id (cueBeds.ts must build each). */
-export const EXTRA_BEDS: readonly ExtraBed[] = ['snow', 'shore', 'cave', 'market', 'meadow', 'storm', 'office', 'garden'];
+
+// FOLEY_SFX, EXTRA_BEDS and INTRO_SECONDS live in scriptConsts.ts; re-exported so importers keep working.
+export { EXTRA_BEDS, FOLEY_SFX, INTRO_SECONDS } from './scriptConsts';
 
 /**
  * Shot sizes for a 'frame' shot, by how much of the frame's height the gnome fills (direction/bible.md, Camera):
@@ -269,9 +265,6 @@ export type Step =
    */
   | (Base & { do: 'intro'; who: string; name?: string; role?: string; line?: string; s?: number; freeze?: boolean });
 
-/** Default seconds a character intro card holds (the 'intro' step). */
-export const INTRO_SECONDS = 3.2;
-
 /** A pacing-checker fault code (pacing.ts) that a scene may waive on purpose. */
 export type PacingCode =
   | 'line-long' | 'line-outruns-shot' | 'shot-short' | 'shot-long' | 'dead-shot' | 'dead-air' | 'speaker-unseen'
@@ -329,6 +322,12 @@ export interface SceneScript {
   stage: SceneStage;
   /** Title card shown at the start (the quest title for quest scenes). */
   title?: string;
+  /**
+   * W4-10d: hand-written setup for a returning player (tier-1 scenes). `place` is the where line, `shot` the one
+   * establishing shot before the first line, `card` the who-card line for the first speaker (at most 70 characters).
+   * Absent: the setup module derives all three.
+   */
+  setup?: { place: string; shot: CamShot; card: string };
   actors?: ScriptActor[];
   vehicles?: ScriptVehicle[];
   props?: ScriptProp[];

@@ -19,6 +19,7 @@ import {
 } from './jobs';
 import { openSortingGame, sortingOpen } from './sortingUi';
 import { openDigGame, digOpen } from './digUi';
+import { Z } from '../../ui/layers';
 
 type RootHall = Exclude<HallId, 'rootway'>;
 
@@ -333,7 +334,7 @@ function ensureStrip(ui: HTMLElement): HTMLElement | null {
   el.setAttribute('data-gta', 'loamdeep-shift');
   el.style.cssText = [
     'position:fixed', 'left:50%', 'transform:translateX(-50%)',
-    'top:calc(env(safe-area-inset-top) + 64px)', 'z-index:30', 'pointer-events:none',
+    'top:calc(env(safe-area-inset-top) + 64px)', 'z-index:' + Z.hudChrome, 'pointer-events:none',
     'padding:6px 12px', 'border-radius:12px', 'background:rgba(20,16,12,.82)', 'color:#fff',
     'font:700 14px system-ui,sans-serif', 'white-space:nowrap', 'display:none',
   ].join(';');

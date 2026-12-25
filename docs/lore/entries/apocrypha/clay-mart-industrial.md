@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [The Industrial, The Yards]
-sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/districts.ts, games/gnome-theft-auto/src/quests/cityQuests.ts]
+sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/worldBuild/districts.ts, games/gnome-theft-auto/src/quests/cityQuests.ts]
 related: [clay-mart-warehouse, clay-mart-kilnworks, local-404-union-hall, big-wrench-grout, under-deck, turfton-gazetteer]
 ---
 
@@ -46,7 +46,7 @@ Hard-working and heavy. The air smells of firing clay and cheap oil, the roads a
 
 ## In the games
 
-Clay-Mart Industrial is the south-west district. The impound run and the Skyway job both start here: the impound clerks work the returns yard, and the ledger is taken from the Union Hall. Its district sign is `industrial` in `src/districts.ts`, a block from x -215 to -115 and z 115 to 215.
+Clay-Mart Industrial is the south-west district. The impound run and the Skyway job both start here: the impound clerks work the returns yard, and the ledger is taken from the Union Hall. Its district sign is `industrial` in `src/worldBuild/districts.ts`, a block from x -215 to -115 and z 115 to 215.
 
 ## Loose threads
 

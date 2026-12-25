@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `all-hats-p3-intro` in `src/cutscene/scenes/story/m64-all-hats.ts` |
+| Scene | `all-hats-p3-intro` in `src/cutscene/scenes/story/m64-all-hats-p3p4.ts` |
 | Played by | quest `m64-all-hats-p3` (By Road), on arrival at the Dirt Bowl gate (visit objective 0, so it plays where it happens) |
 | Kind and length | `intro`, aim 30-60 s |
 | Where, when | stage `m64-bowl-convoy` (the pits by the road gate), dusk, `sky: 'golden'` |

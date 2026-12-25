@@ -3,7 +3,7 @@
 // paths clear of buildings, vehicles on the ground (boats on water). check.ts runs these over a whole script.
 import { VEHICLES } from '../config';
 import type { Box } from '../types';
-import { groundHeight, insideBox, pushOutOfBoxes } from '../collide';
+import { groundHeight, insideBox, pushOutOfBoxes } from '../vehicle/collide';
 import type { SceneFrame, ScenePath, Vec3 } from './script';
 
 export interface LosWorld {

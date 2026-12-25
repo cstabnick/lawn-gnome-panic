@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Granny's Farmhouse, Granny's Barn]
 sources: [docs/design/gnome-theft-auto/story.md, docs/design/gnome-theft-auto/world-lore.md]

@@ -1,9 +1,11 @@
 // E25 firefighter: the hose controls while the player mans the hose: an aim pad, a Spray hold button, a Ladder hold
 // button (rescue calls), the tank gauge and "Back to the cab". Keys and pad too.
 import { firstPad } from '@lawn/gamepad';
-import { KEYS, isTyping } from '../../keys';
+import { KEYS, isTyping } from '../../engine/keys';
 import { ensureGlyphStyle } from '../../ui/glyphs';
 import { currentGlyphSet, onInputSourceChange, type GlyphSet } from '../../ui/inputSource';
+import { injectStyle } from '../../core/dom';
+import { Z } from '../../ui/layers';
 
 export interface HoseInput {
   /** Aim rates -1..1 (x: turn right +, y: raise +). */
@@ -31,7 +33,7 @@ export interface HoseUi {
 
 const CSS_ID = 'gta-hose-ui-css';
 const CSS = `
-#gta-hose-ui{position:fixed;inset:0;pointer-events:none;z-index:30;font:600 13px system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+#gta-hose-ui{position:fixed;inset:0;pointer-events:none;z-index:${Z.hudChrome};font:600 13px system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
 #gta-hose-ui *{box-sizing:border-box}
 #gta-hose-ui .hz-pad{position:absolute;left:calc(env(safe-area-inset-left,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:150px;height:150px;border-radius:50%;background:rgba(20,30,40,.45);border:2px solid rgba(255,255,255,.4);pointer-events:auto;touch-action:none}
 #gta-hose-ui .hz-knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(120,200,255,.75);border:2px solid #fff}
@@ -65,15 +67,11 @@ const KNOB_R = 28;
 const PAD_DEAD = 0.12;
 const STICK_DEAD = 0.15;
 
+// local on purpose: default bounds (-1..1) and the Math.max/Math.min nesting differ from the shared clamp
 const clamp = (v: number, lo = -1, hi = 1): number => Math.max(lo, Math.min(hi, v));
 
 export function openHoseUi(ui: HTMLElement): HoseUi {
-  if (!document.getElementById(CSS_ID)) {
-    const st = document.createElement('style');
-    st.id = CSS_ID;
-    st.textContent = CSS;
-    document.head.appendChild(st);
-  }
+  injectStyle(CSS_ID, CSS);
   document.getElementById('gta-hose-ui')?.remove();
   const root = document.createElement('div');
   root.id = 'gta-hose-ui';

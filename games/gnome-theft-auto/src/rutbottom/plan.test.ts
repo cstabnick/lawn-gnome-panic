@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
-import { siteRect } from '../sites';
+import { siteRect } from '../worldBuild/sites';
 import { TRACKS } from '../raceTrack/tracks';
 import { CLARY_SPOT, PIT_GAP, TEASEL_SPOT } from './spots';
 

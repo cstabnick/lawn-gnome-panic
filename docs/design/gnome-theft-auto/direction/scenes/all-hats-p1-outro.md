@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `all-hats-p1-outro` in `games/gnome-theft-auto/src/cutscene/scenes/story/m64a-all-hats.ts` |
+| Scene | `all-hats-p1-outro` in `games/gnome-theft-auto/src/cutscene/scenes/story/m64-all-hats-p1p2.ts` |
 | Played by | quest `m64-all-hats-p1` as its outro |
 | Kind and length | `outro`, aim 15-45 s; 24 s |
 | Where, when | stage `m64a-marina` (New Puddle Marina, the east dock), noon |

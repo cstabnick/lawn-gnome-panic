@@ -1,5 +1,6 @@
 // Deterministic live FM broadcast clock for Turfton FM.
 // Pure: no DOM, no audio, so every online player on the same station hears the same segment, song seed, and offset.
+import { mulberry32 } from '../core/math';
 import { bpmForSeed, planAt } from '@lawn/music';
 import { STATIONS, type Station, type StationId } from './content';
 import { createProgram, type Segment } from './schedule';
@@ -28,17 +29,6 @@ export function hashStationBlock(station: StationId, blockId: number): number {
   h = Math.imul(h, 0x85ebca6b);
   h ^= h >>> 13;
   return h >>> 0;
-}
-
-export function mulberry32(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 const stationById = (id: StationId): Station => STATIONS.find((s) => s.id === id) ?? STATIONS[0];
@@ -132,4 +122,10 @@ export function liveAt(station: StationId, nowSec: number = Date.now() / 1000): 
     songOffsetSec,
     songIndex: lastSongIndex,
   };
+}
+
+/** What airs right after the segment live at `nowSec` on `station` (the auto-DJ looks one segment ahead). */
+export function nextSlot(station: StationId, nowSec: number = Date.now() / 1000): LiveSlot {
+  const cur = liveAt(station, nowSec);
+  return liveAt(station, nowSec + cur.remainingSec + 0.01);
 }

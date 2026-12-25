@@ -3,8 +3,8 @@
 // Brick, the industrial quarter and Park & Arts. Adds to `plan.marks` only; the rules keep marks from overlapping.
 import { mulberry32 } from '@lawn/level';
 import { CITY_HALF, ROAD_LINES } from '../config';
-import { districtAt } from '../districts';
-import { heightAt } from '../terrain';
+import { districtAt } from '../worldBuild/districts';
+import { heightAt } from '../terrain/terrain';
 import type { Site } from './site';
 import type { DressPlan, Mark, MarkTile } from './types';
 

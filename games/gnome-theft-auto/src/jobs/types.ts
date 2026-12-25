@@ -7,9 +7,9 @@
 // (online/hub.ts) with three systems (protocol.ts): SYS.cab (a real player calls a cab; drivers take it), SYS.pax (NPC
 // passengers and parcels in a job vehicle, seen by everyone) and SYS.tow (a boat's tow line, riders and NPC tubes).
 import type * as THREE from 'three';
-import type { Economy } from '../economy';
+import type { Economy } from '../save/economy';
 import type { Phone } from '../phone/phone';
-import type { TimeLabel } from '../atmosphere';
+import type { TimeLabel } from '../engine/atmosphere';
 import type { Blip, Box, Hud, InputState, Player, Sfx, Vehicle, VehicleKind, World } from '../types';
 import type { Hub } from '../online/hub';
 

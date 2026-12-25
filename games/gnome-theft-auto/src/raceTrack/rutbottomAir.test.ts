@@ -2,13 +2,13 @@
 // A scripted run on the real sim chassis (the player's physics): full throttle, steering at a point 12 m ahead on the centre line.
 import { describe, expect, it, vi } from 'vitest';
 import { VEHICLES } from '../config';
-import { groundAt } from '../terrain';
+import { groundAt } from '../terrain/terrain';
 import type { Vehicle, World } from '../types';
 import { TRACKS } from './tracks';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
-const { createSimDrive, stepChassis } = await import('../simdrive');
+const { createSimDrive, stepChassis } = await import('../vehicle/simdrive');
 
 const T = TRACKS.rutbottom;
 const world = { boxes: [], half: 4000 } as unknown as World;

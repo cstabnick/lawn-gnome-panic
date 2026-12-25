@@ -7,7 +7,7 @@ vi.mock('../sound/bus', () => ({
   registerSound: () => {},
 }));
 
-import { regionAt } from '../levels';
+import { regionAt } from '../worldBuild/levels';
 import { LIVING_RECIPE, LIVING_SOUND_SPOTS, createLivingSound } from './sound';
 import { LIVING_SOUND_IDS } from './sounds.recipes';
 

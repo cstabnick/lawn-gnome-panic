@@ -1,7 +1,7 @@
 // Story row 61: Diggs's Medal. The sincere beat of act IV's dip. Intro (dusk): Commander Diggs at attention at his bungalow door,
 // four minutes after he said to come, with fifteen years of guard rosters pinned beside the door and one empty nail in the middle of
 // them; he says what hung on the nail, that the Association logged it as lost property, and that a commander at the lost-property
-// hatch is an incident while a stranger is a Tuesday. Mid (dusk): the HOA lost-property shed by the fort gate, wordless: the
+// hatch is an incident while a stranger is a Wednesday. Mid (dusk): the HOA lost-property shed by the fort gate, wordless: the
 // clerks have run, a rail of tagged hats stirs in the wind, and the player lifts a tin star on a faded green ribbon off its hook
 // with the beige tag still on it. Outro (dusk): the player holds the medal out; Diggs reads the tag, sits down for the first time
 // in fifteen years in the deck chair at the edge of his half-dug hole, says the sandpit was somebody's idea of a garden once and he
@@ -12,6 +12,7 @@
 import type { SceneScript, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, insert, pullOut, pushIn, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 const YARD = 'diggs-yard';
 const SHED = 'hoa-lost-property';
@@ -23,7 +24,6 @@ const NAIL = up(WALL[0], WALL[1], 1.2);
 /** The deck chair at the edge of the half-dug hole (E10 outerHomes.ts: chair at 611.7, 215.8, hole at 609, 215.8). */
 const CHAIR: Vec2 = [611.9, 215.8];
 const GATE_IN: Vec2 = [615, 209.8];
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- 1. Intro: the roster wall -----------------------------------------------------------------------------------------------
 const I_DIGGS = markOf(YARD, 'diggs');
@@ -55,11 +55,11 @@ export const M61_INTRO: SceneScript = {
     { do: 'sfx', id: 'crunch', at: 'player', gain: 0.35, async: true },
     { do: 'wait', s: 2.8 },
     // Setup: the greeting is a count of minutes.
-    cut(TALK.single('diggs', 'mcu', { height: 'low' })),
+    cut(TALK.single('diggs', 'mcu')),
     { do: 'say', who: 'diggs', text: 'Four minutes late. I will allow it.' },
     cut(TALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'You said the bungalow. Not the fort.' },
-    cut(TALK.single('diggs', 'mcu', { height: 'low' })),
+    cut(TALK.single('diggs', 'mcu')),
     { do: 'say', who: 'diggs', text: 'The fort is a duty. This is a house.' },
     // Turn: he does not point; he lets the eye go to the wall. The roster board, then the one empty nail.
     { do: 'face', who: 'diggs', at: WALL, s: 0.7, async: true },
@@ -75,7 +75,7 @@ export const M61_INTRO: SceneScript = {
     cut(TALK.single('player', 'mcu')),
     { do: 'say', who: 'player', text: 'What hung on the nail?' },
     ...reaction('diggs', { toward: 'player', hold: 'pause', side: 25 }),
-    cut(TALK.single('diggs', 'mcu', { height: 'low' })),
+    cut(TALK.single('diggs', 'mcu')),
     { do: 'say', who: 'diggs', text: 'A medal. The Association logged it as lost property.' },
     { do: 'say', who: 'diggs', text: 'I did not lose it.' },
     // The obstacle: his own rank.
@@ -84,12 +84,12 @@ export const M61_INTRO: SceneScript = {
     cut(TALK.single('diggs', 'mcu')),
     { do: 'say', who: 'diggs', text: 'A shed outside the fort gate. A commander at that hatch is an incident.' },
     cut(TALK.two('fs')),
-    { do: 'say', who: 'diggs', text: 'You are a Tuesday.' },
+    { do: 'say', who: 'diggs', text: 'You are a Wednesday.' },
     { do: 'gesture', who: 'player', name: 'shrug', s: 1.0, async: true },
     { do: 'sfx', id: 'cloth', at: 'player', gain: 0.3, async: true },
     { do: 'wait', s: 1.0 },
     // Button: the order, said as an order, and the door he has held all day.
-    cut(TALK.single('diggs', 'mcu', { height: 'low' })),
+    cut(TALK.single('diggs', 'mcu')),
     { do: 'music', track: 'turfton-dusk', fade: 2.5 },
     { do: 'say', who: 'diggs', text: 'Tea first. Then the shed. Orders.' },
     { do: 'gesture', who: 'diggs', name: 'point', s: 1.0, async: true },

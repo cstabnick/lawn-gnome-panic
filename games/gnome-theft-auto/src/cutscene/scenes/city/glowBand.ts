@@ -3,7 +3,7 @@
 // Toadstools are the band on the dais. Barnaby Jr. (the luna moth) has no prop: he is heard, not seen.
 // Quest: quests/cityQuests.ts (city-glow-band-express). Stages: quests/stages/turftonC.ts (kerb-exchange) and
 // quests/stages/turftonB.ts (amphitheater).
-import { heightAt } from '../../../terrain';
+import { heightAt } from '../../../terrain/terrain';
 import type { ScriptActor, SceneScript, Vec3 } from '../../script';
 import { markOf, spot } from '../story/kit';
 import { beat, coverage, cut, exchangeLooks, shot } from '../../direct';

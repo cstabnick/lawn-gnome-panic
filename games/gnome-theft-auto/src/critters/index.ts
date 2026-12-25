@@ -1,5 +1,5 @@
 // Every region's wildlife, in update order. app.ts passes this to createCritters.
-import type { RegionLife } from '../critters';
+import type { RegionLife } from '../npc/critters';
 import { bandsLife } from './bands';
 import { cloverfieldLife } from './cloverfield';
 import { commonsLife } from './commons';

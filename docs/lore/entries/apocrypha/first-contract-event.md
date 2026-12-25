@@ -5,7 +5,7 @@ kind: event
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [First Contract]
 sources: [games/gnome-theft-auto/src/quests/defs.ts, docs/design/gnome-theft-auto/story.md]

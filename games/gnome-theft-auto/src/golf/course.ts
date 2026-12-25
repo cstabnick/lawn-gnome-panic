@@ -1,7 +1,7 @@
 // Hedgeworth Links as a @lawn/golf course: the GTA ground (terrain.ts heightAt plus the greens' rise) and the holes'
 // lies, in the package's golf frame (gnome yards, see golf/types.ts). Pure apart from reading the terrain.
 import { featureLie, type CourseEnv, type HoleDef, type Lie, type Vec3 } from '@lawn/golf';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { fairwayAt } from './fairway';
 import {
   ARCH_GAP, GOLF_LIFT, HEDGES, HEDGE_ARCHES, HEDGE_H, HOLES, MAZE_H, MAZE_HEDGES, POTTING_SHED, YD, greenRise, toGolf, toWorld,

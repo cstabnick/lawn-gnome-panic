@@ -1,7 +1,7 @@
 // The societies save, gta-societies-v1 (E17): mole job shifts and bests, DJ Moleman's visit, Updraft rides, sermons
 // stood. Tolerant parse: anything broken falls back field by field to the empty save. Counts only grow (cloud merge
 // takes the larger of each).
-import { notifySaveChanged } from '../saveHook';
+import { defineStore, type Store } from '../save/store';
 import { MOLE_JOB_IDS, SOCIETY_SAVE_KEY, type MoleJobId, type SocietySave } from './config';
 
 export { SOCIETY_SAVE_KEY };
@@ -19,10 +19,15 @@ const count = (v: unknown): number | null => (typeof v === 'number' && Number.is
 
 /** Parse a stored save; anything malformed falls back field by field to emptySocietySave(). */
 export function parseSocietySave(raw: string | null): SocietySave {
-  const out = emptySocietySave();
-  if (!raw) return out;
+  if (!raw) return emptySocietySave();
   let p: unknown;
-  try { p = JSON.parse(raw); } catch { return out; }
+  try { p = JSON.parse(raw); } catch { return emptySocietySave(); }
+  return societyFromJson(p);
+}
+
+/** The validation half of parseSocietySave, on the already-parsed JSON (what defineStore hands its parse). */
+function societyFromJson(p: unknown): SocietySave {
+  const out = emptySocietySave();
   if (!isRec(p)) return out;
   for (const id of MOLE_JOB_IDS) {
     if (isRec(p.moleJobs)) out.moleJobs[id] = count(p.moleJobs[id]) ?? 0;
@@ -55,15 +60,28 @@ function storage(): SaveStorage | null {
   try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; }
 }
 
+/** The societies store over the given storage (null = no storage: reads are empty, writes go nowhere). */
+function societyStore(s: SaveStorage | null): Store<SocietySave> {
+  const none: SaveStorage = { getItem: () => null, setItem: () => {} };
+  return defineStore<SocietySave>({
+    key: SOCIETY_SAVE_KEY,
+    sync: 'cloud',
+    fallback: emptySocietySave,
+    parse: societyFromJson,
+    storage: s ?? none,
+  });
+}
+
 /** The current save (re-read from storage on every call, so other modules and devices stay in step). */
 export function loadSocietySave(s: SaveStorage | null = storage()): SocietySave {
-  try { return parseSocietySave(s?.getItem(SOCIETY_SAVE_KEY) ?? null); } catch { return emptySocietySave(); }
+  return societyStore(s).load();
 }
 
 /** Change the save and write it back (no-op storage in tests). Returns the new save. */
 export function updateSocietySave(change: (s: SocietySave) => void, s: SaveStorage | null = storage()): SocietySave {
-  const save = loadSocietySave(s);
+  const store = societyStore(s);
+  const save = store.load();
   change(save);
-  try { s?.setItem(SOCIETY_SAVE_KEY, JSON.stringify(save)); notifySaveChanged(); } catch { /* full or blocked storage: keep playing */ }
+  store.save(save);
   return save;
 }

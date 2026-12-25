@@ -1,7 +1,7 @@
 // The Wickets' people (FX10, G2#22): the customs gnome at the Grand Wicket and the travellers queueing at the boom.
 // plans.ts pardonlinResidents adds the residents; wickets.ts bakes the silent travellers from WICKET_QUEUE and places
 // the suitcases. The coordinates live here so the live gnomes and the baked ones stand in one line.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import type { CrowdMember } from './crowd';
 import { CONTINENTAL_CROWD_LOOKS } from './crowd';
 

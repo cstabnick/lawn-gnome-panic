@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { createCritters, type CritterCtx, type CritterDeps } from '../critters';
+import { createCritters, type CritterCtx, type CritterDeps } from '../npc/critters';
 import type { Fx, Vehicle, World } from '../types';
 import { cloverfieldLife } from './cloverfield';
 

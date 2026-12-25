@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `even-cut-p3-intro` in `src/cutscene/scenes/story/m70-even-cut.ts` |
+| Scene | `even-cut-p3-intro` in `src/cutscene/scenes/story/m70-even-cut-p3p4.ts` |
 | Played by | quest `ch5-even-cut-p3` (The Gilded Lawn-Throne) as its intro |
 | Kind and length | `intro`, aim 30-60 s (about 34 s) |
 | Where, when | stage `e70-deck-road` (the meridian at z -240, where the boss runner starts); cutaways to `dust-safehouse` (Tansy) and `city-hall-steps` (Juniper); day, `sky: 'noon'` |

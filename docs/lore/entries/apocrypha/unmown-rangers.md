@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the rangers, Burdock Haybright, Pip Tussock]
 sources: [games/gnome-theft-auto/src/unmown/station.ts, games/gnome-theft-auto/src/unmown/vignettes.ts]

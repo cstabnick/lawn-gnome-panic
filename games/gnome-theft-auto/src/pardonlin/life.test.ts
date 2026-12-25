@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { insideEuroYard } from './layout';
 import { CYCLE_OFFSET, PIGEON_SPOTS, RING_RIDE_R, buildRide, flushTarget, offsetPolyline, ringAngle, ringArc, ringSpokes } from './life';
 import { pathPoints } from './layout';
-import { ROUNDABOUTS } from '../roundabouts';
+import { ROUNDABOUTS } from '../traffic/roundabouts';
 
 const HATWHEEL = ROUNDABOUTS.find((r) => r.id === 'roundabout/hatwheel')!;
 const STREETS = ['pl-rue-haute', 'pl-rue-a', 'pl-rue-b', 'pl-boulevard', 'pl-rue-ouest', 'pl-avenue-ne', 'pl-avenue-se', 'pl-grand-route'].map((id) => pathPoints(id));

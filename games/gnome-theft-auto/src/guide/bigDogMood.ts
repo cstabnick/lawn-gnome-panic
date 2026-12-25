@@ -21,6 +21,7 @@ const NEED_KEYS = ['hunger', 'thirst', 'fun', 'clean', 'energy'] as const;
 const DEFAULT_NEED = 70;
 const DEFAULT_AFFECTION = 0;
 
+// local on purpose: a 0..100 range with one argument, not the core 0..1 style clamp.
 const clamp = (v: number): number => Math.max(0, Math.min(100, v));
 
 /** Pure: takes the parsed JSON of a Giant Pup save and returns the dog's mood. */

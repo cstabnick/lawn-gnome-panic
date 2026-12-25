@@ -5,7 +5,7 @@ kind: faction
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the coalition, All Hats, the all-hats coalition]
 sources: [docs/design/gnome-theft-auto/story-outline.md, docs/design/gnome-theft-auto/world-changes.md, games/gnome-theft-auto/src/worldChanges/rows/coalitionCamp.ts, docs/lore/rulings.md#r-234]

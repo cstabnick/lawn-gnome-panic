@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Bent Pin, The Bent Pin Bait & Tackle, Bent Pin Derby]
 sources: [docs/roadmaps/gta-fishing.md, docs/lore/rulings.md#r-146, games/gnome-theft-auto/src/fishing/species.ts, games/gnome-theft-auto/src/fishing/tackle.ts]

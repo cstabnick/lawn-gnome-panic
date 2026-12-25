@@ -8,7 +8,7 @@
 // Pure: no three.js, no DOM.
 import { TERRAIN, WORLD_HALF } from '../config';
 import { PAINT_KINDS, type PaintKind } from '../landforms';
-import { GRID_N } from '../terrain';
+import { GRID_N } from '../terrain/terrain';
 
 /**
  * The ground shader's soft blend (textures.ts groundBlendMaterial reads these; paint rules may use the scales to

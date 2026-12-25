@@ -5,7 +5,7 @@ kind: event
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the queue for nothing, the Platz queue]
 sources: [docs/lore/rulings.md#r-179, games/gnome-theft-auto/src/pardonlin/activities.ts, games/gnome-theft-auto/src/pardonlin/districts/oldTown.ts, docs/lore/rulings.md#r-255]

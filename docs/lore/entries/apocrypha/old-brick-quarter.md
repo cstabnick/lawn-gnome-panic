@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Old Brick, The Quarter]
-sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/districts.ts]
+sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/worldBuild/districts.ts]
 related: [bodega-and-sons, side-valve-salvage, shelldon-dumpster-alley, red-cap-corners, turfton-gazetteer]
 ---
 
@@ -45,7 +45,7 @@ Worn and honest, or at least it says so on the sign. Old Brick is where a gnome 
 
 ## In the games
 
-Old Brick is the south-west side of the city. Bodega & Sons, Side-Valve Salvage and Shelldon's alley are the places the city's errands start from, and the Side-Valve pair's jobs are given here. Its district sign is `old-brick` in `src/districts.ts`, a block from x -185 to -45 and z 45 to 125.
+Old Brick is the south-west side of the city. Bodega & Sons, Side-Valve Salvage and Shelldon's alley are the places the city's errands start from, and the Side-Valve pair's jobs are given here. Its district sign is `old-brick` in `src/worldBuild/districts.ts`, a block from x -185 to -45 and z 45 to 125.
 
 ## Loose threads
 

@@ -3,6 +3,7 @@
 import type { SceneScript, ScriptActor, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { carMark, markOf, pathOf, rideOf, spot, up } from './kit';
+import { PORCELAIN_GUARD_LOOK } from '../looks';
 
 /** Heading (radians, 0 = +z, PI/2 = +x) from `a` towards `b`. */
 function heading(a: Vec2, b: Vec2): number {
@@ -23,7 +24,6 @@ function markActor(stageId: string, id: string, who: string, n: number, look: Sc
 
 const CHAUFFEUR_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 const FRANK_LOOK = { hat: 0x8b5a2b, shirt: 0x6b4a2e };
-const GUARD_LOOK = { hat: 0xf4f4f8, shirt: 0xe6e8f0, skin: 0xfafafa };
 
 /** Vesper's voice when he is off screen (his cast hz). */
 const VESPER_HZ = 92;
@@ -132,9 +132,9 @@ export const VESPER_DINER: SceneScript = {
     playerAt('south-highway-diner'),
     { id: 'vesper', preset: 'vesper', at: BOOTH_VESPER.at, yaw: BOOTH_VESPER.yaw },
     markActor('south-highway-diner', 'frank', 'frank', 0, FRANK_LOOK, 'Fence-Post Frank'),
-    { id: 'guard1', look: GUARD_LOOK, name: 'Porcelain Guard', at: [-2.5, 236], yaw: 0, hidden: true },
-    { id: 'guard2', look: GUARD_LOOK, name: 'Porcelain Guard', at: [-2.5, 236], yaw: 0, hidden: true },
-    { id: 'guard3', look: GUARD_LOOK, name: 'Porcelain Guard', at: [-2.5, 236], yaw: 0, hidden: true },
+    { id: 'guard1', look: PORCELAIN_GUARD_LOOK, name: 'Porcelain Guard', at: [-2.5, 236], yaw: 0, hidden: true },
+    { id: 'guard2', look: PORCELAIN_GUARD_LOOK, name: 'Porcelain Guard', at: [-2.5, 236], yaw: 0, hidden: true },
+    { id: 'guard3', look: PORCELAIN_GUARD_LOOK, name: 'Porcelain Guard', at: [-2.5, 236], yaw: 0, hidden: true },
   ],
   vehicles: [
     { id: 'ride', ...rideOf('vesper'), at: [VESPER_LOWRIDER.at[0], VESPER_LOWRIDER.at[1]], yaw: VESPER_LOWRIDER.yaw },

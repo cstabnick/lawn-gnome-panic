@@ -1,11 +1,11 @@
 // Game glue for spec.air aircraft: reads the floor, runs flight.ts stepAir with the owned tuning, collides with buildings,
 // and reports damage through the callback (vehicles.ts passes damageVehicle).
 import type { DriveControls, Vehicle, World } from '../types';
-import { play } from '../audio';
-import { sweepCircleBoxes, wallBounce, clampToWorld } from '../collide';
+import { play } from '../engine/audio';
+import { sweepCircleBoxes, wallBounce, clampToWorld } from '../vehicle/collide';
 import { deckSurfaceBelow } from '../highways/deck';
 import { rooftopSurfaceBelow } from '../interiors/rooftops';
-import { heightAt, waterAt } from '../terrain';
+import { heightAt, waterAt } from '../terrain/terrain';
 import { initAir, stepAir } from './flight';
 import { applyAirTune } from './tuning';
 import { getCraftTune } from './craftTuneStore';

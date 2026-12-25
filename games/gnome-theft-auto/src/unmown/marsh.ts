@@ -1,8 +1,8 @@
 // Reedmere (E31): reed beds round the marsh water, the raised boardwalk and the viewing platform.
 import type * as THREE from 'three';
 import type { Box } from '../types';
-import { buildStaticCells } from '../cull';
-import { heightAt, waterAt } from '../terrain';
+import { buildStaticCells } from '../engine/cull';
+import { heightAt, waterAt } from '../terrain/terrain';
 import { addRooftop, rooftopById } from '../interiors/rooftops';
 import { BOARDWALK, BOARDWALK_WIDTH, DECK_Y, PLATFORM, UNMOWN_HIDES } from '../living/config';
 

@@ -1,7 +1,8 @@
 // Compiles a SceneScript into timed steps and samples any moment of it, purely: no three.js, no DOM. The director
 // plays a scene with these; the collision checks (los.ts, check.ts) sample the same frames without a browser.
+import { clamp01, lerp } from '../core/math';
 import { VEHICLES } from '../config';
-import { exitLocal, exitSeconds, seatPos } from '../seats';
+import { exitLocal, exitSeconds, seatPos } from '../vehicle/seats';
 import type { VehicleKind } from '../types';
 import { castOf } from './cast';
 import type {
@@ -42,8 +43,6 @@ interface Mover { pt: Pt; yaw: number; kind?: VehicleKind }
 
 const geos = new WeakMap<TimedStep, Geo>();
 
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
-const lerp = (a: number, b: number, u: number): number => a + (b - a) * u;
 const lerp3 = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 

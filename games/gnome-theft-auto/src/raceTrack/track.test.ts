@@ -5,18 +5,18 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { VehicleController, qYaw, v3 } from '@lawn/vehicle';
 import { AIRFIELD, VEHICLES } from '../config';
-import { heightAt, terrainProbe } from '../terrain';
+import { heightAt, terrainProbe } from '../terrain/terrain';
 import type { VehicleKind, World } from '../types';
-import { markersOf, markerNum, regionAt } from '../levels';
+import { markersOf, markerNum, regionAt } from '../worldBuild/levels';
 import { racingLine as plan, steerTo } from './autopilot';
 import {
   GateTracker, TRACK, gates, locate, onTrackRoad, sampleAt, trackFrame, trackLength, trackSamples,
 } from './track';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
-const { createVehicle, stepVehicle } = await import('../vehicles');
-const { mowerConfig } = await import('../simdrive');
+const { createVehicle, stepVehicle } = await import('../vehicle/vehicles');
+const { mowerConfig } = await import('../vehicle/simdrive');
 
 const world = { boxes: [], half: 900, biomeAt: () => 'desert', airfield: AIRFIELD } as unknown as World;
 const MIN_LAP = 35;

@@ -7,13 +7,13 @@ import type { GnomeLook, GnomeModel } from '@lawn/gnome';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { JobsDeps } from '../jobs/types';
 import type { Box } from '../types';
-import { createAmbientGnomes, type AmbientGnomeDef } from '../ambientGnomes';
-import { registerCull } from '../cull';
-import { gnomeState, makeGnome } from '../gnomes';
+import { createAmbientGnomes, type AmbientGnomeDef } from '../npc/ambientGnomes';
+import { registerCull } from '../engine/cull';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { buildPieces, textPlate, type HomePiece } from '../homes/pieces';
 import { playAt } from '../sound/bus';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { estateGroup, estateStage, stageScoped } from './estates';
 import { EVEN_ESTATES, estateLocal, type CountryPart, type EstateSite } from './types';
 

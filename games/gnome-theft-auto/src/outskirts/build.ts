@@ -2,9 +2,9 @@
 // as culled static cells, with their colliders.
 import * as THREE from 'three';
 import { buildPrefab, getPrefab, type StaticPrefabPlacement, type Swatch } from '@lawn/prefabs';
-import { buildStaticCells } from '../cull';
+import { buildStaticCells } from '../engine/cull';
 import { addMowablePlants } from '../flora/harvest';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { FENCE_RUNS, TOWN_PIECES } from './town';
 

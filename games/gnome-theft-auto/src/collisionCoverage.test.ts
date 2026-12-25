@@ -10,7 +10,7 @@ import './questSim/globals';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@lawn/prefabs', async (orig) => (await import('./testing/auditWorld')).wrapPrefabs(await orig()));
-vi.mock('./cull', async (orig) => (await import('./testing/auditWorld')).wrapCull(await orig()));
+vi.mock('./engine/cull', async (orig) => (await import('./testing/auditWorld')).wrapCull(await orig()));
 
 const NODE_FS = 'node:fs';
 type Fs = { writeFileSync(p: string, text: string): void };

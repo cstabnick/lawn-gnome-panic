@@ -2,16 +2,19 @@
 // tracks objectives on the HUD, awards Acorns/Kiln-Debt paydown, and triggers radio bulletins.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { notifySaveChanged } from '../saveHook';
-import { catchUpHeld, isBeforeTheEvenCut, mergeQuestSaves, migrateFinaleSave, parseSavesJson } from './questSave';
+import { catchUpHeld, isBeforeTheEvenCut, mergeQuestSaves } from './questSave';
 import type { GnomeLook } from '@lawn/gnome';
-import { randomTownLook } from '../gnomes';
-import { heightAt } from '../terrain';
-import { placeOnGround } from '../terrainMesh';
-import { trackBeam } from '../questMarkerPrefs';
+import { randomTownLook } from '../npc/gnomes';
+import { heightAt } from '../terrain/terrain';
+import { placeOnGround } from '../terrain/terrainMesh';
+import { trackBeam } from '../map/questMarkerPrefs';
 import type { Blip, Npc, World } from '../types';
 import { GIVERS, QUESTS } from './defs';
 import { SCENES } from '../cutscene/scenes';
+import type { SceneScript } from '../cutscene/script';
+import { legacyDialogueScript } from '../cutscene/legacy';
+import type { SetupInfo } from '../setup/prelude';
+import { previouslyLine } from './story/previously';
 import { interiorById, interiorToWorld } from '../interiors/registry';
 import { currentInterior } from '../interiors/runtime';
 import { airDropRun, bossCombineRun, choiceRun, surviveDerbyRun } from './objectivesAction';
@@ -23,19 +26,24 @@ import { checkpointsRun, probeRun } from './objectivesCity';
 import { passengerRun } from './objectivesPassenger';
 import { passengerShootRun } from './objectivesPassengerShoot';
 import { inspectRun } from './objectivesInspect';
-import { beatsDone, isPaced, sidePacing } from './pacing';
+import { isPaced, sidePacing } from './pacing';
 import { checkUnlock, ensureBeat } from './tessieUnlock';
 import { MAIN_COLOR, OBJECTIVE_COLOR, sideColor, unlockMet } from './unlocks';
 import { TESSIE } from '../config';
 import { createQuestPins, recoverVehicleNear } from './questPins';
 import type { QuestPins } from './questPins';
-import { hoaCap, hoaPolicyFor } from './hoaPolicy';
-import type { ChoiceOption, CutsceneRequest, CutsceneSpec, GiverDef, ObjectiveDef, QuestDef, QuestDeps, QuestSave, Run, TargetDef } from './types';
+import type { CutsceneRequest, CutsceneSpec, GiverDef, ObjectiveDef, QuestDef, QuestDeps, QuestSave, Run, TargetDef } from './types';
+import { TARGET_BASE, TARGET_COLOR, buildHoseVisual, makeGiverRing, makeLetterBadge, makeMarker } from './markers3d';
+import { hintedId, loadSaves, rememberHint } from './questSaves';
+import { acornsFor, decidePayout, paysDebt } from './payout';
+import { abandon, doRetry, refreshTracker, retryActive, startStep, stepCheck } from './runMachine';
+import { commit } from './questsState';
+import type { RunHost, RunState } from './questsState';
 
 export type { QuestDeps, Run };
+// SAVE_KEY and summarizeQuestSaves moved to questSaves.ts; re-exported so existing importers keep working.
+export { SAVE_KEY, summarizeQuestSaves } from './questSaves';
 
-export const SAVE_KEY = 'gta-quests-v1';
-const TARGET_COLOR = '#ff7a00';
 /** A target runs when the player gets this close. */
 const SPOOK_DISTANCE = 16;
 const SPOOK_COOLDOWN = 5;
@@ -44,11 +52,6 @@ export const CONTINUE_DELAY_S = 3;
 
 /** How near the player must stand to a giver to use it. */
 const GIVER_RANGE = 4.2;
-/** What a target wears under the colours its definition sets, so its poster and its body always match. */
-const TARGET_BASE: GnomeLook = {
-  hat: 0xffd23f, shirt: 0x5b4636, pants: 0x2c3e50, skin: 0xf1c27d, boots: 0x222222, beard: 0xdddddd,
-  hair: null, freckles: false, dress: false, glasses: false, bowlCut: null,
-};
 
 export interface JournalSnapshot {
   activeId: string | null;
@@ -101,8 +104,6 @@ export interface Quests {
   pins?: QuestPins;
 }
 
-type Maker = (obj: never, deps: QuestDeps, save: QuestSave, changed: () => void, say: (t: string) => void) => Run;
-
 /** A target snaps to a walk point only this near its `near` spot (E21: the far edges have few walk points, and a
  *  target 500 m from its spot is worse than one stood exactly where the quest put it). */
 const WALK_SNAP_MAX = 30;
@@ -116,58 +117,6 @@ const nearestWalk = (world: World, x: number, z: number): { x: number; z: number
   }
   return best;
 };
-
-/** A spinning gold marker over a target's head. */
-function makeMarker(): THREE.Mesh {
-  const m = new THREE.Mesh(
-    new THREE.ConeGeometry(0.28, 0.6, 4),
-    new THREE.MeshBasicMaterial({ color: 0xffd23f }),
-  );
-  m.rotation.x = Math.PI;
-  m.position.y = 2.3;
-  return m;
-}
-
-/** A glowing 3D ground ring at a quest giver. */
-function makeGiverRing(): THREE.Mesh {
-  const m = new THREE.Mesh(
-    new THREE.RingGeometry(1.5, 2.0, 28),
-    flatLayer(new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.DoubleSide, transparent: true, opacity: 0.65, depthWrite: false }), LAYER.marker),
-  );
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = 0.06;
-  return m;
-}
-
-/** A floating letter sprite ('D', 'P', 'T', 'G', 'B', '!', '?') above a quest giver, in `color`. */
-function makeLetterBadge(letter: string, color = '#ffd23f'): THREE.Sprite | THREE.Mesh {
-  if (typeof document === 'undefined') {
-    return new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.1), new THREE.MeshBasicMaterial({ color }));
-  }
-  const cv = document.createElement('canvas');
-  cv.width = 64;
-  cv.height = 64;
-  const ctx = cv.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = 'rgba(18, 20, 26, 0.85)';
-    ctx.beginPath();
-    ctx.arc(32, 32, 28, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.font = '900 34px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(letter.slice(0, 1).toUpperCase(), 32, 34);
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-  sprite.scale.set(1.2, 1.2, 1);
-  return sprite;
-}
 
 const crackRun = (obj: Extract<ObjectiveDef, { kind: 'crack' }>, deps: QuestDeps, save: QuestSave, changed: () => void, say: (t: string) => void): Run => {
   const cracked = new Set(save.cracked);
@@ -237,43 +186,6 @@ const crackRun = (obj: Extract<ObjectiveDef, { kind: 'crack' }>, deps: QuestDeps
   };
 };
 
-interface HoseVisual {
-  group: THREE.Group;
-  leftSeg: THREE.Mesh;
-  rightSeg: THREE.Mesh;
-  bulge: THREE.Mesh;
-  valve: THREE.Mesh;
-}
-
-function buildHoseVisual(scene: THREE.Scene, x: number, z: number): HoseVisual {
-  const group = new THREE.Group();
-  group.position.set(x, heightAt(x, z), z);
-
-  const hoseMat = new THREE.MeshLambertMaterial({ color: 0x2ecc71 });
-  const brassMat = new THREE.MeshLambertMaterial({ color: 0xd4af37 });
-  const redMat = new THREE.MeshLambertMaterial({ color: 0xe63946 });
-
-  const segGeo = new THREE.CylinderGeometry(0.14, 0.14, 2.2, 8);
-  segGeo.rotateZ(Math.PI / 2);
-
-  const leftSeg = new THREE.Mesh(segGeo, hoseMat);
-  leftSeg.position.set(-1.1, 0.14, 0);
-  const rightSeg = new THREE.Mesh(segGeo, hoseMat);
-  rightSeg.position.set(1.1, 0.14, 0);
-
-  const bulge = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), hoseMat);
-  bulge.position.set(-0.25, 0.18, 0);
-
-  const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.1, 10), redMat);
-  valve.position.set(0, 0.52, 0);
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.44, 8), brassMat);
-  stem.position.set(0, 0.26, 0);
-
-  group.add(leftSeg, rightSeg, bulge, stem, valve);
-  scene.add(group);
-  return { group, leftSeg, rightSeg, bulge, valve };
-}
-
 /** A giver with x, z and exit in world coordinates (interior givers are local to their room). */
 export function worldGiver(g: GiverDef): GiverDef {
   if (!g.interior) return g;
@@ -330,13 +242,16 @@ const visitRun = (obj: Extract<ObjectiveDef, { kind: 'visit' }>, deps: QuestDeps
         if (obj.scene && !script) console.warn(`[cutscene] visit: unknown scene ${obj.scene}`);
         if (script && !deps.cutscene.active) {
           arriving = true;
-          deps.cutscene.play({ kind: 'script', script }, () => {
+          const arrive = (): void => deps.cutscene.play({ kind: 'script', script }, () => {
             arriving = false;
             reached = true;
             if (obj.heatOnEnter) deps.watch?.addHeat(obj.heatOnEnter);
             if (obj.toastOnEnter) say(obj.toastOnEnter);
             changed();
           }, { onTrigger: (name, arg) => window.dispatchEvent(new CustomEvent('gta:cutscene-trigger', { detail: { name, arg, quest: null } })) });
+          // W4-10e: a returning player gets the setup before an arrival scene too (once per session, skippable).
+          if (deps.setupGate) deps.setupGate.before({ script }, (s, done) => deps.cutscene.play({ kind: 'script', script: s }, done), arrive);
+          else arrive();
           return;
         }
         reached = true;
@@ -376,45 +291,43 @@ const visitRun = (obj: Extract<ObjectiveDef, { kind: 'visit' }>, deps: QuestDeps
   };
 };
 
-/** The objective kinds. A new kind is one entry here. */
-const OBJECTIVE_KINDS: Record<ObjectiveDef['kind'], Maker> = {
-  crack: crackRun as unknown as Maker,
-  visit: visitRun as unknown as Maker,
-  'steal-deliver': ((obj: Extract<ObjectiveDef, { kind: 'steal-deliver' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    stealDeliverRun(obj, deps, changed, say)) as unknown as Maker,
-  'chase-follow': ((obj: Extract<ObjectiveDef, { kind: 'chase-follow' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    chaseFollowRun(obj, deps, changed, say)) as unknown as Maker,
-  'convoy-ambush': ((obj: Extract<ObjectiveDef, { kind: 'convoy-ambush' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    convoyAmbushRun(obj, deps, changed, say)) as unknown as Maker,
-  'air-drop': ((obj: Extract<ObjectiveDef, { kind: 'air-drop' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    airDropRun(obj, deps, changed, say)) as unknown as Maker,
-  'survive-derby': ((obj: Extract<ObjectiveDef, { kind: 'survive-derby' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    surviveDerbyRun(obj, deps, changed, say)) as unknown as Maker,
-  'boss-combine': ((obj: Extract<ObjectiveDef, { kind: 'boss-combine' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    bossCombineRun(obj, deps, changed, say)) as unknown as Maker,
-  choice: ((obj: Extract<ObjectiveDef, { kind: 'choice' }>, deps: QuestDeps, save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    choiceRun(obj, deps, save, changed, say)) as unknown as Maker,
-  'tessie-sightings': ((obj: Extract<ObjectiveDef, { kind: 'tessie-sightings' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    tessieSightingsRun(obj, deps, changed, say)) as unknown as Maker,
-  'tessie-buoys': ((obj: Extract<ObjectiveDef, { kind: 'tessie-buoys' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    tessieBuoysRun(obj, deps, changed, say)) as unknown as Maker,
-  'tessie-escort': ((obj: Extract<ObjectiveDef, { kind: 'tessie-escort' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    tessieEscortRun(obj, deps, changed, say)) as unknown as Maker,
-  'tessie-ride': ((obj: Extract<ObjectiveDef, { kind: 'tessie-ride' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    tessieRideRun(obj, deps, changed, say)) as unknown as Maker,
-  race: ((obj: Extract<ObjectiveDef, { kind: 'race' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    raceRun(obj, deps, changed, say)) as unknown as Maker,
-  checkpoints: ((obj: Extract<ObjectiveDef, { kind: 'checkpoints' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    checkpointsRun(obj, deps, changed, say)) as unknown as Maker,
-  probe: ((obj: Extract<ObjectiveDef, { kind: 'probe' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    probeRun(obj, deps, changed, say)) as unknown as Maker,
-  passenger: ((obj: Extract<ObjectiveDef, { kind: 'passenger' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    passengerRun(obj, deps, changed, say)) as unknown as Maker,
-  'passenger-shoot': ((obj: Extract<ObjectiveDef, { kind: 'passenger-shoot' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    passengerShootRun(obj, deps, changed, say)) as unknown as Maker,
-  inspect: ((obj: Extract<ObjectiveDef, { kind: 'inspect' }>, deps: QuestDeps, _save: QuestSave, changed: () => void, say: (t: string) => void) =>
-    inspectRun(obj, deps, changed, say)) as unknown as Maker,
+/** One objective kind: how to start its run. `Record` over every kind, so a new kind in `ObjectiveDef` fails to compile
+ *  here until it has an entry (and in objectiveFlags.ts until it says whether it needs a ride / is a shoot-out). */
+type ObjectiveMake<K extends ObjectiveDef['kind']> = (
+  obj: Extract<ObjectiveDef, { kind: K }>, deps: QuestDeps, save: QuestSave, changed: () => void, say: (t: string) => void,
+) => Run;
+
+/** Runners that do not read the quest save. */
+const noSave = <K extends ObjectiveDef['kind']>(
+  run: (obj: Extract<ObjectiveDef, { kind: K }>, deps: QuestDeps, changed: () => void, say: (t: string) => void) => Run,
+): ObjectiveMake<K> => (obj, deps, _save, changed, say) => run(obj, deps, changed, say);
+
+const OBJECTIVES: { [K in ObjectiveDef['kind']]: ObjectiveMake<K> } = {
+  crack: crackRun,
+  visit: visitRun,
+  'steal-deliver': noSave(stealDeliverRun),
+  'chase-follow': noSave(chaseFollowRun),
+  'convoy-ambush': noSave(convoyAmbushRun),
+  'air-drop': noSave(airDropRun),
+  'survive-derby': noSave(surviveDerbyRun),
+  'boss-combine': noSave(bossCombineRun),
+  choice: (obj, deps, save, changed, say) => choiceRun(obj, deps, save, changed, say),
+  'tessie-sightings': noSave(tessieSightingsRun),
+  'tessie-buoys': noSave(tessieBuoysRun),
+  'tessie-escort': noSave(tessieEscortRun),
+  'tessie-ride': noSave(tessieRideRun),
+  race: noSave(raceRun),
+  checkpoints: noSave(checkpointsRun),
+  probe: noSave(probeRun),
+  passenger: noSave(passengerRun),
+  'passenger-shoot': noSave(passengerShootRun),
+  inspect: noSave(inspectRun),
 };
+
+/** The one place the kind-to-runner correlation is asserted: `obj` is the entry for its own `kind`. */
+function startObjective(obj: ObjectiveDef, deps: QuestDeps, save: QuestSave, changed: () => void, say: (t: string) => void): Run {
+  return (OBJECTIVES[obj.kind] as ObjectiveMake<ObjectiveDef['kind']>)(obj as never, deps, save, changed, say);
+}
 
 export { mergeQuestSaves };
 
@@ -434,49 +347,6 @@ export function markerKind(q: QuestDef): 'main' | 'side' {
   return q.chapter !== undefined ? 'main' : 'side';
 }
 
-export function summarizeQuestSaves(text: string): string {
-  const s = parseSavesJson(text);
-  const done = Object.entries(s).filter(([id, v]) => id !== TESSIE.unlockKey && v.state === 'done').length;
-  return `${done} quest${done === 1 ? '' : 's'} done`;
-}
-
-// ---- Local Save ------------------------------------------------------------------------------------------------------
-function loadSaves(): Record<string, QuestSave> {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    const saves = parseSavesJson(raw);
-    // E22: a save from before the finale was split into parts resumes in the right part.
-    if (migrateFinaleSave(saves)) storeSaves(saves);
-    return saves;
-  } catch {
-    return {};
-  }
-}
-function storeSaves(s: Record<string, QuestSave>): void {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(s));
-  } catch {
-    /* private window or blocked storage: progress just is not remembered */
-  }
-}
-
-/** The id of the last contract the waiting-hint toast announced, so a new one is toasted once, not on every load. */
-const HINT_KEY = 'gta-hinted-contract';
-function hintedId(): string | null {
-  try {
-    return localStorage.getItem(HINT_KEY);
-  } catch {
-    return null;
-  }
-}
-function rememberHint(id: string): void {
-  try {
-    localStorage.setItem(HINT_KEY, id);
-  } catch {
-    /* blocked storage: the hint may repeat, which is harmless */
-  }
-}
-
 export function createQuests(
   deps: QuestDeps,
   questList: readonly QuestDef[] = QUESTS,
@@ -484,7 +354,8 @@ export function createQuests(
 ): Quests {
   const giversMap: Record<string, GiverDef> = Object.fromEntries(Object.entries(giversArg).map(([k, g]) => [k, worldGiver(g)]));
   const saves = loadSaves();
-  let activeId: string | null = null;
+  /** The active quest and its running objective (see runMachine.ts). */
+  const rs: RunState = { activeId: null, run: null, retryIn: 0, lastLines: '' };
 
   /** The Tessie side quest: roll its trigger beat once the story starts, and unlock it when the beat is reached. */
   function tessieCheck(force = false, check = true): void {
@@ -492,22 +363,30 @@ export function createQuests(
     const unlocked = check || force ? checkUnlock(saves, force) : false;
     dirty ||= unlocked;
     if (!dirty) return;
-    storeSaves(saves);
-    refreshPacing();
-    notifySaveChanged();
+    commit(host);
     if (unlocked) deps.onTessieUnlock?.();
   }
-  let run: Run | null = null;
   let hideTrackerIn = 0;
   /** Runners whose lines depend on the moment (in a boat or not, near or far) are re-read this often, seconds. */
   let trackerRefreshT = 0;
-  let lastLines = '';
   /** E23 L101: pinned vehicles/NPCs/props and the player's quest ride; seconds until a pending retry; wreck-recovery timer. */
   const pins = createQuestPins();
-  let retryIn = 0;
   let rideWreckT = 0;
   /** G12#1 (FX24): a `continues` part waiting to start itself where its prereq part ended, and seconds until it does. */
   let pendingContinue: { id: string; t: number } | null = null;
+  /** What the run machine calls back into: the deps, the saves, and the callbacks that stay in this file. */
+  const host: RunHost = {
+    deps,
+    saves,
+    questList,
+    pins,
+    refreshPacing: () => refreshPacing(),
+    tessieCheck: () => tessieCheck(),
+    noticeUnlocks: () => noticeUnlocks(),
+    payOut: (q, outroSpec, doneText) => payOut(q, outroSpec, doneText),
+    playQuestScene: (q, id, after) => playQuestScene(q, id, after),
+    startObjective: (obj, save, changed, say) => startObjective(obj, deps, save, changed, say),
+  };
 
   let clockT = 0;
   /** One giver's 3D marker parts. `kind` is the colour they were last set to. */
@@ -555,10 +434,10 @@ export function createQuests(
     pacing = sidePacing(saves, questList);
     offeredSet = new Set(pacing.offered);
   }
-  const waitingAt = (id: string): boolean => activeId === null && questList.some((qd) => qd.giver === id && isQuestAvailable(qd, saves));
+  const waitingAt = (id: string): boolean => rs.activeId === null && questList.some((qd) => qd.giver === id && isQuestAvailable(qd, saves));
   const isMarked = (qd: QuestDef): boolean => isQuestAvailable(qd, saves) && (markerKind(qd) === 'main' || !isPaced(qd.id) || offeredSet.has(qd.id));
   /** A giver that gets a map mark: has a main quest, an unpaced side quest or an offered side quest ready. */
-  const markedAt = (id: string): boolean => activeId === null && questList.some((qd) => qd.giver === id && isMarked(qd));
+  const markedAt = (id: string): boolean => rs.activeId === null && questList.some((qd) => qd.giver === id && isMarked(qd));
   /** The kind of the quest a giver offers next (main first, then an offered side quest). */
   const giverKind = (id: string): 'main' | 'side' => {
     const mine = questList.filter((qd) => qd.giver === id && isMarked(qd));
@@ -579,176 +458,15 @@ export function createQuests(
     return null;
   };
 
-  function refreshTracker(): void {
-    const q = activeId ? quest(activeId) : null;
-    if (!q || !run) return;
-    const lines = run.lines();
-    lastLines = lines.join('|');
-    deps.hud.setObjective({ title: q.title, lines, demo: !!q.demo });
-  }
-
-  function startStep(q: QuestDef): void {
-    run?.cleanup();
-    const save = saves[q.id];
-    const obj = q.objectives[save.step];
-    const maker = OBJECTIVE_KINDS[obj.kind];
-    run = maker(
-      obj as never,
-      deps,
-      save,
-      () => {
-        storeSaves(saves);
-        refreshPacing();
-        notifySaveChanged();
-        refreshTracker();
-        stepCheck(q);
-      },
-      (t) => deps.hud.toast(t, 3200),
-    );
-    // E23 L101: each step saves a checkpoint (a resumed save keeps its own) and applies its Hat Watch policy.
-    const p = deps.player;
-    if (p && save.checkpoint?.step !== save.step) {
-      save.checkpoint = { step: save.step, x: p.x, z: p.z, yaw: p.yaw };
-      storeSaves(saves);
-      refreshPacing();
-    }
-    deps.watch?.setCap?.(hoaCap(hoaPolicyFor(q, save.step)));
-    refreshTracker();
-  }
-
-  /** E23 L101: put the step back at its checkpoint (player, ride, watch), keeping the crack progress. */
-  function doRetry(): void {
-    if (!activeId) return;
-    const q = quest(activeId);
-    const save = saves[activeId];
-    if (!q || !save) return;
-    retryIn = 0;
-    run?.cleanup();
-    run = null;
-    const p = deps.player;
-    if (p?.vehicle) {
-      const v = p.vehicle;
-      p.exit();
-      v.driver = 'none';
-    }
-    // The runner may have removed its own vehicle (the one the player rode): forget it before recovering the ride.
-    if (deps.vehicles) pins.prune(deps.vehicles);
-    const cp = save.checkpoint ?? (p ? { step: save.step, x: p.x, z: p.z, yaw: p.yaw } : null);
-    if (cp) {
-      deps.placePlayer(cp.x, cp.z, cp.yaw);
-      const ride = pins.ride();
-      if (ride) recoverVehicleNear(ride, cp.x, cp.z, deps.world);
-    }
-    deps.watch?.clear();
-    startStep(q);
-    deps.hud.toast('Back at the start of: ' + q.objectives[save.step].text, 3500);
-  }
-
-  function retryActive(reason: string): boolean {
-    if (!activeId) return false;
-    if (retryIn > 0) return true;
-    deps.hud.banner('RETRYING…', 1500);
-    deps.hud.toast(reason, 3500);
-    retryIn = 1.5;
-    return true;
-  }
-
-  /** After progress: go on to the next objective, or finish the quest. */
-  function stepCheck(q: QuestDef): void {
-    if (!run || !run.done()) return;
-    const save = saves[q.id];
-    save.step++;
-    save.cracked = [];
-    if (save.step < q.objectives.length) {
-      storeSaves(saves);
-      refreshPacing();
-      notifySaveChanged();
-      tessieCheck();
-      noticeUnlocks();
-      const next = (): void => {
-        startStep(q);
-        deps.hud.toast('Next: ' + q.objectives[save.step].text, 3500);
-        deps.onObjectiveStart?.(q, save.step);
-      };
-      const beat = q.beats?.[save.step];
-      if (beat && SCENES[beat] && !deps.cutscene.active) {
-        // A mid-quest scene: the next objective starts once it is over.
-        run.cleanup();
-        run = null;
-        playQuestScene(q, beat, () => { if (activeId === q.id) next(); });
-        return;
-      }
-      next();
-      return;
-    }
-    // A 'choice' ending's own payoff scene wins over the quest's outro; D48: a choice-gated variant of it wins over that.
-    let ending = run.outro?.();
-    const chosen = chosenOption(q, save);
-    if (chosen?.outroWhen && (saves[chosen.outroWhen.quest]?.ending === 'B' ? 'B' : 'A') === chosen.outroWhen.is) {
-      ending = chosen.outroWhen.outro;
-    }
-    run.cleanup();
-    run = null;
-    activeId = null;
-    save.state = 'done';
-    save.doneAt = beatsDone(saves, questList);
-    pins.releaseAll();
-    retryIn = 0;
-    deps.watch?.setCap?.(null);
-    storeSaves(saves);
-    refreshPacing();
-    notifySaveChanged();
-    tessieCheck();
-    noticeUnlocks();
-    payOut(q, ending ? { kind: 'script', script: ending } : q.outro, chosen?.doneText);
-  }
-
-  /** The option a finished quest's 'choice' objective picked (save.ending), or undefined. */
-  function chosenOption(q: QuestDef, save: QuestSave): ChoiceOption | undefined {
-    const choice = q.objectives.find((o): o is Extract<ObjectiveDef, { kind: 'choice' }> => o.kind === 'choice');
-    if (!choice || !save.ending) return undefined;
-    return save.ending === 'B' ? choice.optionB : choice.optionA;
-  }
-
-  /** G12#1: the `continues` part that follows `q` (its prereq), if it is now available. */
-  function continuationOf(q: QuestDef): QuestDef | undefined {
-    return questList.find((n) => n.continues && n.prereq === q.id && isQuestAvailable(n, saves));
-  }
-
-  /** G12#1: start a `continues` part in place: its intro where the player stands, then activate it (no giver walk). */
-  function startContinuation(next: QuestDef): void {
-    const req = requestFor(next);
-    deps.cutscene.play(req, () => {
-      if (activeId !== null || !isQuestAvailable(next, saves)) return;
-      activate(next);
-      deps.hud.banner('NEW CONTRACT', 3000);
-      deps.play('whistle');
-    }, { onTrigger: triggerFor(next) });
-  }
-
-  /** Plays a quest's mid-quest scene (a SCENES id), then `after`; straight to `after` when there is none. */
-  function playQuestScene(q: QuestDef, id: string | undefined, after: () => void): void {
-    const script = id ? SCENES[id] : undefined;
-    if (id && !script) console.warn(`[cutscene] ${q.id}: unknown scene ${id}`);
-    if (!script || deps.cutscene.active) {
-      after();
-      return;
-    }
-    deps.cutscene.play({ kind: 'script', script }, after, { onTrigger: triggerFor(q) });
-  }
-
-  /** The completion payout: acorns, debt, bulletin, banner and toast. */
+  /** The completion payout: acorns, debt, bulletin, banner and toast. The decision is payout.ts's; this applies it in order. */
   function payOut(q: QuestDef, outroSpec: CutsceneSpec | undefined, doneText = q.doneText): void {
-    const reward = q.rewardAcorns ?? 250;
-    deps.economy?.earn(reward, `Quest: ${q.title}`);
-    if ((q.chapter === 1 || q.chapter === 2 || q.id === 'first-contract') && deps.economy) {
-      const debtLeft = deps.economy.state().debtRemaining;
-      if (debtLeft > 0) {
-        deps.economy.payDebt(Math.min(reward, debtLeft));
-      }
-    }
+    // The Acorns are earned first; the debt is read after that, as the paydown always was.
+    deps.economy?.earn(acornsFor(q), `Quest: ${q.title}`);
+    const debtRemaining = paysDebt(q) && deps.economy ? deps.economy.state().debtRemaining : null;
+    const pay = decidePayout(q, debtRemaining, isBeforeTheEvenCut(q.id, saves));
+    if (pay.debtPayment !== null) deps.economy?.payDebt(pay.debtPayment);
     // D7 (FX21): an act IV row played after the finale is old news; Turfton FM stays on W17's world.
-    if (!isBeforeTheEvenCut(q.id, saves)) deps.onRadioBulletin?.(q.radioBulletin ?? q.id);
+    if (pay.bulletin !== null) deps.onRadioBulletin?.(pay.bulletin);
 
     const announce = (): void => {
       deps.hud.banner('CONTRACT COMPLETE', 3500);
@@ -769,10 +487,69 @@ export function createQuests(
     const outro = outroSpec ? specRequest(q, outroSpec) : null;
     if (outro && !deps.cutscene.active) {
       deps.hud.setObjective(null);
-      deps.cutscene.play(outro, announce, { onTrigger: triggerFor(q) });
+      const go = (): void => deps.cutscene.play(outro, announce, { onTrigger: triggerFor(q) });
+      const info = deps.setupGate ? setupInfoFor(q, outro, false) : null;
+      if (info && deps.setupGate) deps.setupGate.before(info, (s, d) => deps.cutscene.play({ kind: 'script', script: s }, d), go);
+      else go();
+      deps.onQuestFinished?.(q);
     } else {
+      deps.onQuestFinished?.(q);
       announce();
     }
+  }
+
+  /** G12#1: the `continues` part that follows `q` (its prereq), if it is now available. */
+  function continuationOf(q: QuestDef): QuestDef | undefined {
+    return questList.find((n) => n.continues && n.prereq === q.id && isQuestAvailable(n, saves));
+  }
+
+  /** The setup-gate info for any request kind: a script as is, a legacy dialogue or contract through a stand-in script. */
+  function setupInfoFor(q: QuestDef, req: CutsceneRequest, withLastTime: boolean): SetupInfo | null {
+    const g = giversMap[q.giver];
+    const at: [number, number] | undefined = g ? [g.x, g.z] : undefined;
+    const lastTime = withLastTime ? previouslyLine(q, saves) : undefined;
+    if (req.kind === 'script') return { script: req.script, lastTime };
+    if (req.kind === 'dialogue') {
+      return { script: legacyDialogueScript({ room: req.room, lines: req.lines, titleCard: req.titleCard }), lastTime, at, speaker: req.lines[0]?.speaker, tier: 5 };
+    }
+    return { script: { id: 'contract-' + q.id, stage: { kind: 'room', room: req.room }, steps: [] }, lastTime, at, speaker: g?.name, tier: 4 };
+  }
+
+  /** W4-10e: plays `script` after the returning-player setup (once per session, skippable) when the gate says so. */
+  function playWithSetup(script: SceneScript, q: QuestDef | undefined, after: () => void, onTrigger?: (name: string, arg?: unknown) => void): void {
+    const go = (): void => deps.cutscene.play({ kind: 'script', script }, after, onTrigger ? { onTrigger } : undefined);
+    if (deps.setupGate && !deps.cutscene.active) {
+      deps.setupGate.before({ script, lastTime: q ? previouslyLine(q, saves) : undefined }, (s, done) => deps.cutscene.play({ kind: 'script', script: s }, done), go);
+    } else go();
+  }
+
+  /** G12#1: start a `continues` part in place: its intro where the player stands, then activate it (no giver walk). */
+  function startContinuation(next: QuestDef): void {
+    const req = requestFor(next);
+    const done = (): void => {
+      if (rs.activeId !== null || !isQuestAvailable(next, saves)) return;
+      activate(next);
+      deps.hud.banner('NEW CONTRACT', 3000);
+      deps.play('whistle');
+    };
+    if (req.kind === 'script') playWithSetup(req.script, next, done, triggerFor(next));
+    else {
+      const go = (): void => deps.cutscene.play(req, done, { onTrigger: triggerFor(next) });
+      const info = setupInfoFor(next, req, true);
+      if (info && deps.setupGate && !deps.cutscene.active) deps.setupGate.before(info, (s, d) => deps.cutscene.play({ kind: 'script', script: s }, d), go);
+      else go();
+    }
+  }
+
+  /** Plays a quest's mid-quest scene (a SCENES id), then `after`; straight to `after` when there is none. */
+  function playQuestScene(q: QuestDef, id: string | undefined, after: () => void): void {
+    const script = id ? SCENES[id] : undefined;
+    if (id && !script) console.warn(`[cutscene] ${q.id}: unknown scene ${id}`);
+    if (!script || deps.cutscene.active) {
+      after();
+      return;
+    }
+    playWithSetup(script, q, after, triggerFor(q));
   }
 
   /** A scene's 'call' steps go out as a window event any system can listen to (see docs/design/gnome-theft-auto/cutscenes.md). */
@@ -797,12 +574,10 @@ export function createQuests(
   function activate(q: QuestDef): void {
     pinned = null;
     saves[q.id] = { state: 'active', step: 0, cracked: [] };
-    storeSaves(saves);
-    refreshPacing();
-    notifySaveChanged();
+    commit(host);
     tessieCheck();
-    activeId = q.id;
-    startStep(q);
+    rs.activeId = q.id;
+    startStep(rs, host, q);
     deps.onObjectiveStart?.(q, 0);
     if (deps.player) deps.ensureRideNear?.(deps.player.x, deps.player.z, q);
   }
@@ -826,8 +601,8 @@ export function createQuests(
 
   for (const q of questList) {
     if (saves[q.id]?.state === 'active') {
-      activeId = q.id;
-      startStep(q);
+      rs.activeId = q.id;
+      startStep(rs, host, q);
       break;
     }
   }
@@ -879,8 +654,8 @@ export function createQuests(
         m.side.visible = waiting && kind === 'side' && !markersHidden;
         m.side.position.y = bob;
       }
-      run?.update(dt, px, pz);
-      if (pendingContinue && !activeId && !deps.cutscene.active) {
+      rs.run?.update(dt, px, pz);
+      if (pendingContinue && !rs.activeId && !deps.cutscene.active) {
         pendingContinue.t -= dt;
         if (pendingContinue.t <= 0) {
           const next = quest(pendingContinue.id);
@@ -888,7 +663,7 @@ export function createQuests(
           if (next && isQuestAvailable(next, saves)) startContinuation(next);
         }
       }
-      if (activeId) {
+      if (rs.activeId) {
         const pl = deps.player;
         const pv = pl?.vehicle;
         if (pv && !pv.exploded && pv !== pins.ride() && !pv.questOwned) pins.setRide(pv);
@@ -904,22 +679,22 @@ export function createQuests(
         } else {
           rideWreckT = 0;
         }
-        if (retryIn > 0) {
-          retryIn -= dt;
-          if (retryIn <= 0) doRetry();
-        } else if (run && !deps.cutscene.active) {
-          const why = run.failed?.();
-          if (why) retryActive(why);
+        if (rs.retryIn > 0) {
+          rs.retryIn -= dt;
+          if (rs.retryIn <= 0) doRetry(rs, host);
+        } else if (rs.run && !deps.cutscene.active) {
+          const why = rs.run.failed?.();
+          if (why) retryActive(rs, host, why);
         }
       }
       trackerRefreshT -= dt;
-      if (run && trackerRefreshT <= 0) {
+      if (rs.run && trackerRefreshT <= 0) {
         trackerRefreshT = 0.5;
-        if (run.lines().join('|') !== lastLines) refreshTracker();
+        if (rs.run.lines().join('|') !== rs.lastLines) refreshTracker(rs, host);
       }
-      if (run && activeId) {
-        const q = quest(activeId);
-        if (q) stepCheck(q);
+      if (rs.run && rs.activeId) {
+        const q = quest(rs.activeId);
+        if (q) stepCheck(rs, host, q);
       }
       if (hideTrackerIn > 0) {
         hideTrackerIn -= dt;
@@ -934,7 +709,7 @@ export function createQuests(
         const kind = giverKind(g.id);
         out.push({ ...giverBlipPos(g), color: kind === 'main' ? MAIN_COLOR : sideColor(g.id), quest: g.name, kind });
       }
-      if (run) out.push(...run.blips().map((b) => ({ ...b, kind: 'objective' as const })));
+      if (rs.run) out.push(...rs.run.blips().map((b) => ({ ...b, kind: 'objective' as const })));
       return out;
     },
 
@@ -966,11 +741,11 @@ export function createQuests(
 
     interact(x, z) {
       if (deps.cutscene.active) return false;
-      if (activeId !== null) {
+      if (rs.activeId !== null) {
         for (const g of Object.values(giversMap)) {
           if (Math.hypot(g.x - x, g.z - z) <= GIVER_RANGE) {
-            const cur = quest(activeId);
-            deps.hud.toast(`Finish or abandon "${cur?.title ?? activeId}" in the Quest Journal ({journal}) first!`, 4000);
+            const cur = quest(rs.activeId);
+            deps.hud.toast(`Finish or abandon "${cur?.title ?? rs.activeId}" in the Quest Journal ({journal}) first!`, 4000);
             return true;
           }
         }
@@ -985,25 +760,30 @@ export function createQuests(
         return true;
       }
       const req = requestFor(next);
-      deps.cutscene.play(req, () => {
+      const playIntro = (): void => deps.cutscene.play(req, () => {
         // A real-world scene leaves the player where its player actor ended; a room scene puts them at the door.
         if (!(req.kind === 'script' && req.script.stage.kind === 'world')) deps.placePlayer(g.exit.x, g.exit.z, g.exit.yaw);
         activate(next);
         deps.hud.banner('NEW CONTRACT', 3000);
         deps.play('whistle');
       }, { onTrigger: triggerFor(next) });
+      // W4-10b: a returning player gets a short place-and-who setup first (never twice a session, skippable).
+      const info = setupInfoFor(next, req, true);
+      if (info && deps.setupGate && !deps.cutscene.active) {
+        deps.setupGate.before(info, (s, done) => deps.cutscene.play({ kind: 'script', script: s }, done), playIntro);
+      } else playIntro();
       return true;
     },
 
     onCracked(npc) {
-      run?.onCracked(npc);
+      rs.run?.onCracked(npc);
     },
 
     getJournal() {
       return {
-        activeId,
-        activeStep: activeId ? (saves[activeId]?.step ?? 0) : 0,
-        activeLines: run ? run.lines() : [],
+        activeId: rs.activeId,
+        activeStep: rs.activeId ? (saves[rs.activeId]?.step ?? 0) : 0,
+        activeLines: rs.run ? rs.run.lines() : [],
         saves: { ...saves },
         quests: questList,
         givers: giversMap,
@@ -1012,31 +792,16 @@ export function createQuests(
     },
 
     abandonActive() {
-      if (!activeId) return false;
-      run?.cleanup();
-      run = null;
-      pins.releaseAll();
-      retryIn = 0;
-      deps.watch?.setCap?.(null);
-      delete saves[activeId];
-      activeId = null;
-      storeSaves(saves);
-      refreshPacing();
-      notifySaveChanged();
-      deps.hud.setObjective(null);
-      deps.hud.toast('Quest abandoned.', 3000);
-      return true;
+      return abandon(rs, host);
     },
 
     restartActive() {
-      if (!activeId) return false;
-      const q = quest(activeId);
-      if (!q || !saves[activeId]) return false;
-      saves[activeId].cracked = [];
-      storeSaves(saves);
-      refreshPacing();
-      notifySaveChanged();
-      startStep(q);
+      if (!rs.activeId) return false;
+      const q = quest(rs.activeId);
+      if (!q || !saves[rs.activeId]) return false;
+      saves[rs.activeId].cracked = [];
+      commit(host);
+      startStep(rs, host, q);
       const ride = pins.ride();
       if (ride && deps.player) recoverVehicleNear(ride, deps.player.x, deps.player.z, deps.world);
       deps.hud.toast('Objective step restarted.', 3000);
@@ -1044,24 +809,24 @@ export function createQuests(
     },
 
     pins,
-    retryActive,
+    retryActive: (reason) => retryActive(rs, host, reason),
     onPlayerDown() {
-      if (!activeId) return false;
+      if (!rs.activeId) return false;
       deps.hud.toast('Cracked! Retrying the step.', 3500);
-      doRetry();
+      doRetry(rs, host);
       return true;
     },
 
     waypoint() {
-      if (run) {
+      if (rs.run) {
         let best: Blip | null = null;
         let bd = Infinity;
-        for (const b of run.blips()) {
+        for (const b of rs.run.blips()) {
           const d = Math.hypot(b.x - lastPx, b.z - lastPz);
           if (d < bd) { bd = d; best = b; }
         }
         if (!best) return null;
-        const title = activeId ? (quest(activeId)?.title ?? '') : '';
+        const title = rs.activeId ? (quest(rs.activeId)?.title ?? '') : '';
         return { x: best.x, z: best.z, color: OBJECTIVE_COLOR, label: best.quest ?? title };
       }
       if (pinned) {

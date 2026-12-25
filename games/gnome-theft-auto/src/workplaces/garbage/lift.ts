@@ -2,8 +2,8 @@
 // the mark). Rules in types.ts (LiftPhase, LIFT).
 import { LIFT } from './types';
 import type { LiftEvent, LiftInput, LiftResult, LiftState } from './types';
+import { clamp } from '../../core/math';
 
-const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 export function createLift(heavy: boolean): LiftState {
   return { phase: 'grab', t: 0, phaseT: 0, swing: 0, misses: 0, tilt: 0, wasHeld: false, spilled: false, emptied: false, neat: 0, heavy };

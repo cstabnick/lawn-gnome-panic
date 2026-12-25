@@ -1,7 +1,7 @@
 // E26: the ghost car drawn in a time trial: a see-through copy of the vehicle that drove the best run, posed from the
 // trace (ghost.ts ghostPose). Never in `vehicles`: nothing collides with it.
 import type * as THREE from 'three';
-import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicles';
+import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
 import { ghostPose, type GhostTrace } from './ghost';
 
 export interface GhostView {

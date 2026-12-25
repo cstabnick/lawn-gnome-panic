@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { SKY } from './config';
 import { createParcels } from './parcels';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 
 describe('parcels', () => {
   it('lands a dropped parcel on the terrain and pays Acorns to a gnome on foot', () => {

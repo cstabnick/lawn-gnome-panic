@@ -9,17 +9,13 @@
 // The barn, the haystacks and the bales are the stage's set (built into the world); the pails, the clipboard and the tarp (a moss rug,
 // flung and settling in three frames) are scene props. The Whirligig is the player's own: it is the vehicle they flew in.
 // Notes: docs/design/gnome-theft-auto/direction/scenes/m58-the-reeves-barn-{intro,outro}.md
-import type { SceneScript, Vec2 } from '../../script';
+import type { CamShot, SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, insert, pushIn, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
 
 const SQ = 'm58-pebblewick-square';
 const S_YARROW = markOf(SQ, 'yarrow');
 const S_PLAYER = markOf(SQ, 'player');
-
-const YARD = 'm58-barn-yard';
-const Y_YARROW = markOf(YARD, 'yarrow');
-const Y_PLAYER = markOf(YARD, 'player');
 
 const TALK = coverage('yarrow', 'player', 1);
 const YARD_TALK = coverage('yarrow', 'player', -1);
@@ -116,11 +112,33 @@ export const M58_INTRO: SceneScript = {
 
 // ---- 2. Outro: the hay -----------------------------------------------------------------------------------------------------
 
-/** The Whirligig's yard spot and the barn door beyond it (the stage's set: croft-barn at (706, 34), doors on +z). */
-const WHIRLIGIG_AT: Vec2 = [706, 47];
+// The barn is at (709, 22) since R-273 item 5: croft-barn, yaw 0, its double doors on the +z (south) face at z 28.4, the
+// haystacks and bales of the yard lying between the doors and z 54. The outro's marks and cameras are set here, on that barn,
+// rather than from the stage's own (older) camera and mark list.
+/** The Whirligig's spot in the hay, in front of the barn doors and among the bales (the player's own vehicle). */
+const WHIRLIGIG_AT: Vec2 = [708, 38];
 /** Mast and rotor stand about 2.4 m over the deck (prefab whirligig-mower at scale 1.5), a little behind its middle. */
-const ROTOR: Vec2 = [706, 46.1];
+const ROTOR: Vec2 = [708, 37.1];
 const tarpAt = (h: number): [number, number, number] => up(ROTOR[0], ROTOR[1], h);
+/** Yarrow's stand by the rotor (left of it, facing it), the player's (right of it, facing it), and his entry from the left. */
+const Y_YARROW_AT: Vec2 = [704.6, 39.6];
+const Y_YARROW_FROM: Vec2 = [697.2, 35.6];
+const Y_PLAYER_AT: Vec2 = [712.4, 38.6];
+const Y_YARROW_YAW = Math.atan2(ROTOR[0] - Y_YARROW_AT[0], ROTOR[1] - Y_YARROW_AT[1]);
+const Y_PLAYER_YAW = Math.atan2(ROTOR[0] - Y_PLAYER_AT[0], ROTOR[1] - Y_PLAYER_AT[1]);
+/** A point as [x, z, height] (the `up` order). */
+type Vec3Up = [number, number, number];
+interface YardCam { pos: Vec3Up; look: Vec3Up; fov: number }
+/** The yard's cameras, on the barn at (709, 22): position and look as [x, z, height]. */
+const YARD_CAM: Record<'door' | 'wide' | 'tower', YardCam> = {
+  /** Low on the yard from the south: the Whirligig in the hay, the doors and the barn behind it. */
+  door: { pos: [709.2, 57, 1.5], look: [709.2, 30, 2.0], fov: 46 },
+  /** From the south-west across the yard: the Whirligig in front of the barn, gold light along its roof. */
+  wide: { pos: [688, 60, 4.2], look: [708, 36, 1.8], fov: 50 },
+  /** Long lens north-to-south over the roofs to the tin water tower, lit gold. */
+  tower: { pos: [690, 62, 6.5], look: [720, 176, 15], fov: 28 },
+};
+const yardCam = (c: YardCam): CamShot => ({ kind: 'cut', pos: up(c.pos[0], c.pos[1], c.pos[2]), look: up(c.look[0], c.look[1], c.look[2]), fov: c.fov });
 
 /**
  * Dusk in the yard. The player has put the Whirligig down in the hay in front of the barn doors; the rotor is still turning slowly.
@@ -136,8 +154,8 @@ export const M58_OUTRO: SceneScript = {
   ambience: 'wind',
   direction: { notes: 'docs/design/gnome-theft-auto/direction/scenes/m58-the-reeves-barn-outro.md', kind: 'outro' },
   actors: [
-    { id: 'yarrow', preset: 'yarrow', held: 'ledger-book', at: [Y_YARROW.at[0] - 5, Y_YARROW.at[1] + 4], yaw: Y_YARROW.yaw },
-    { id: 'player', player: true, held: null, at: Y_PLAYER.at, yaw: Y_PLAYER.yaw },
+    { id: 'yarrow', preset: 'yarrow', held: 'ledger-book', at: Y_YARROW_FROM, yaw: Y_YARROW_YAW },
+    { id: 'player', player: true, held: null, at: Y_PLAYER_AT, yaw: Y_PLAYER_YAW },
   ],
   vehicles: [{ id: 'whirligig', kind: 'whirligig', from: 'player', at: WHIRLIGIG_AT, yaw: 0 }],
   props: [
@@ -145,14 +163,14 @@ export const M58_OUTRO: SceneScript = {
     { id: 'tarp-1', prefab: 'moss-rug', at: tarpAt(3.7), yaw: 0.2, size: 4.2, by: 'w', hidden: true },
     { id: 'tarp-2', prefab: 'moss-rug', at: tarpAt(3.0), yaw: 0.1, size: 4.4, by: 'w', hidden: true },
     { id: 'tarp-3', prefab: 'moss-rug', at: tarpAt(2.52), yaw: 0, size: 4.5, by: 'w', hidden: true },
-    { id: 'lantern', prefab: 'camp-lantern-post', at: up(711.0, 56.4, 0), yaw: 0, size: 1.9, by: 'h' },
+    { id: 'lantern', prefab: 'camp-lantern-post', at: up(713.4, 33.6, 0), yaw: 0, size: 1.9, by: 'h' },
   ],
   steps: [
     // Hook: low on the yard, the rotor ticking down over the hay, the barn doors in gold; a hen.
-    cut(spot(YARD, 'door')),
+    cut(yardCam(YARD_CAM.door)),
     { do: 'sfx', id: 'flutter', at: 'whirligig', gain: 0.4, async: true },
-    { do: 'sfx', id: 'creak', at: [706, 4, 40], gain: 0.3, async: true },
-    { do: 'walk', who: 'yarrow', path: [[Y_YARROW.at[0], Y_YARROW.at[1]]], speed: 1.3, async: true },
+    { do: 'sfx', id: 'creak', at: [709.2, 4, 28], gain: 0.3, async: true },
+    { do: 'walk', who: 'yarrow', path: [Y_YARROW_AT], speed: 1.3, async: true },
     { do: 'wait', s: 2.4 },
     // Setup: the thanks, in writing.
     cut(YARD_TALK.single('yarrow', 'mcu', { height: 'low' })),
@@ -165,7 +183,7 @@ export const M58_OUTRO: SceneScript = {
     { do: 'gesture', who: 'yarrow', name: 'point', s: 1.0, async: true },
     { do: 'say', who: 'yarrow', text: 'In the hay, under this. On three.' },
     // The tarp: the cloth up, falling, settled over the rotor. Both of them pull.
-    cut(spot(YARD, 'wide')),
+    cut(yardCam(YARD_CAM.wide)),
     { do: 'gesture', who: 'yarrow', name: 'handsUp', s: 1.4, async: true },
     { do: 'gesture', who: 'player', name: 'handsUp', s: 1.4, async: true },
     { do: 'wait', s: 1.0 },
@@ -194,7 +212,7 @@ export const M58_OUTRO: SceneScript = {
     // The quiet. The music goes; under the ambience, water. A bell, once, from the square. Nobody says anything over it.
     { do: 'music', track: null, fade: 1.4 },
     { do: 'ambience', bed: 'water', fade: 2.0 },
-    cut(spot(YARD, 'tower')),
+    cut(yardCam(YARD_CAM.tower)),
     { do: 'wait', s: 1.6 },
     { do: 'sfx', id: 'bell', at: BELL, gain: 1.0 },
     { do: 'wait', s: 2.6 },

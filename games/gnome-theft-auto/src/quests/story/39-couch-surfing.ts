@@ -1,6 +1,6 @@
 // Story row 39 (docs/design/gnome-theft-auto/story-outline.md): Couch Surfing. Pip rings the lodge from behind a bin at the
 // Central Bus Stop: Side-Valve is chained shut, his hammock is evidence, and he needs a roof. The player rides back south into
-// Turfton quietly (the plain cap is dressing in the scenes only: nothing here promises a disguise in play), picks Pip up at the bus stop and takes him to Saucer Court, gets him past Hyssop Doormat
+// Turfton quietly in the plain cap (worn in the scenes and in play: each objective's `wear`), picks Pip up at the bus stop and takes him to Saucer Court, gets him past Hyssop Doormat
 // on the stairs (she carries the gag: her old crossing-warden's paddle turns "lodger" into "luggage"), and drives to the Under-Deck
 // culvert, where Tansy climbs out of the dark with Silt-Diver Sal behind her. The reunion is the one sincere beat (Tansy's only
 // hug, per her arc; and her one raised voice of the act, about the bay); the crew splits the four Combine parts: Tansy works the culvert and the
@@ -37,6 +37,7 @@ const QUEST: QuestDef = {
   objectives: [
     {
       kind: 'visit',
+      wear: { head: 'plain-cap' },
       text: 'Ride south into Turfton, eyes down, past the HOA watchers',
       at: DOWNTOWN_EDGE,
       radius: 18,
@@ -46,6 +47,7 @@ const QUEST: QuestDef = {
     },
     {
       kind: 'passenger',
+      wear: { head: 'plain-cap' },
       text: 'Pick up Pip and his toolbox at the Central Bus Stop and take him to Saucer Court',
       who: 'pip',
       name: 'Pip',
@@ -64,6 +66,7 @@ const QUEST: QuestDef = {
     },
     {
       kind: 'visit',
+      wear: { head: 'plain-cap' },
       text: "Get Pip past Hyssop on the stairs to flat 3B",
       at: STAIR_DOOR,
       radius: 2.8,
@@ -72,6 +75,7 @@ const QUEST: QuestDef = {
     },
     {
       kind: 'visit',
+      wear: { head: 'plain-cap' },
       text: 'Meet Tansy at the Under-Deck culvert, and bring the map',
       at: CULVERT,
       radius: 5,

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Perpetual Argument]
 sources: [games/gnome-theft-auto/src/pardonlin/districts/teacupQuays.ts, docs/lore/rulings.md#r-182]

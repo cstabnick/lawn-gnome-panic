@@ -1,6 +1,6 @@
 // Stage types and helpers, shared by stages.ts and the region files (stages/<region>.ts). See stages.ts for the conventions.
 import type { Loadout } from '@lawn/glaze';
-import type { RegionId } from '../../levels';
+import type { RegionId } from '../../worldBuild/levels';
 import type { VehicleKind } from '../../types';
 import type { CutsceneRoom } from '../types';
 

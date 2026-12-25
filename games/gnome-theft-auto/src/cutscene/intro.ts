@@ -1,6 +1,6 @@
 // The first-time intro flyover as a camera-only world-stage SceneScript: across Turfton and the biomes, then down
 // behind the player at the spawn. introTour.ts plays it; intro.test.ts checks every shot.
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { SceneScript, Step, Vec3 } from './script';
 
 const FOV = 56;

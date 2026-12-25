@@ -5,17 +5,17 @@ import { afterAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { AIRFIELD, BASE, TERRAIN } from './config';
 import { installFakeDom } from './testing/fakeDom';
-import { LAYOUT, REGION_DOCS, highways, markerNum, markersOf, regionAt, trails, waterPaths, type RegionId } from './levels';
+import { LAYOUT, REGION_DOCS, highways, markerNum, markersOf, regionAt, trails, waterPaths, type RegionId } from './worldBuild/levels';
 import { LANDFORMS, tiltAt, waterDistAt, type PaintKind } from './landforms';
-import { heightAt, heightGrid, naturalHeightAt, resetTerrainOptions, setTerrainOptions, slopeAt } from './terrain';
-import { paintAt } from './terrainPaint';
+import { heightAt, heightGrid, naturalHeightAt, resetTerrainOptions, setTerrainOptions, slopeAt } from './terrain/terrain';
+import { paintAt } from './terrain/terrainPaint';
 
 installFakeDom();
 setTerrainOptions({ amplitude: 1, testHill: false, landforms: true });
 const t0 = performance.now();
 heightGrid();
 const GRID_MS = performance.now() - t0;
-const { buildBiomes } = await import('./biomes');
+const { buildBiomes } = await import('./worldBuild/biomes');
 const built = buildBiomes(new THREE.Scene());
 
 afterAll(resetTerrainOptions);

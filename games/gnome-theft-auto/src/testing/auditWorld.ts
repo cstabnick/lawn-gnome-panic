@@ -11,7 +11,7 @@ import type { CapturedBatch } from './collisionAudit';
 export const captured: CapturedBatch[] = [];
 
 type Prefabs = typeof import('@lawn/prefabs');
-type Cull = typeof import('../cull');
+type Cull = typeof import('../engine/cull');
 
 export function wrapPrefabs(mod: Prefabs): Prefabs {
   return {
@@ -38,7 +38,7 @@ export function wrapCull(mod: Cull): Cull {
 
 /** The world as app.ts builds it (buildWorld, then the skyways), with the captured static batches. */
 export async function buildAuditWorld(): Promise<{ scene: THREE.Scene; world: World; batches: CapturedBatch[] }> {
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   const { installSkyways } = await import('../highways/install');
   captured.length = 0;
   const scene = new THREE.Scene();

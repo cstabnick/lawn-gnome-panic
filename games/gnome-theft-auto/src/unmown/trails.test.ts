@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planTrailDressing, planTrailRibbon } from './trails';
-import { heightAt } from '../terrain';
-import { regionAt } from '../levels';
+import { heightAt } from '../terrain/terrain';
+import { regionAt } from '../worldBuild/levels';
 
 type Pt = readonly [number, number];
 const LOOP: Pt[] = [

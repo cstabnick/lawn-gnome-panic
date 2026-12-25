@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Downtown, The Core]
-sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/districts.ts, games/gnome-theft-auto/src/quests/cityQuests.ts]
+sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/worldBuild/districts.ts, games/gnome-theft-auto/src/quests/cityQuests.ts]
 related: [turfton, turfton-gazetteer, turfton-city-hall, thorne-tower, kerbside-exchange, turfton-bus-stop, watch-house]
 ---
 
@@ -54,7 +54,7 @@ Clipped and civic. Hedges are cut square, the benches are painted the council's 
 
 ## In the games
 
-Downtown is the start of most city play. The Kerbside Exchange board and Dot's desk sit on its south side, the Central Bus Stop is where the taxi and the Snail-Coach drop you, and the Hat Watch patrols its streets. Its district sign is `downtown` in `src/districts.ts`; the border runs to |x| and |z| of 45, and out to 95 wherever another district does not take the block.
+Downtown is the start of most city play. The Kerbside Exchange board and Dot's desk sit on its south side, the Central Bus Stop is where the taxi and the Snail-Coach drop you, and the Hat Watch patrols its streets. Its district sign is `downtown` in `src/worldBuild/districts.ts`; the border runs to |x| and |z| of 45, and out to 95 wherever another district does not take the block.
 
 ## Loose threads
 

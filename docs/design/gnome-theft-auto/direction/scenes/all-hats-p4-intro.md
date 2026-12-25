@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `all-hats-p4-intro` in `src/cutscene/scenes/story/m64-all-hats.ts` |
+| Scene | `all-hats-p4-intro` in `src/cutscene/scenes/story/m64-all-hats-p3p4.ts` |
 | Played by | quest `m64-all-hats` (By Root, the final) as its intro |
 | Kind and length | `intro`, aim 30-60 s |
 | Where, when | stage `m64-camp-night` (the overlook camp, W16's spot), night, `sky: 'night'` |

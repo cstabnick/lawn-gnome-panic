@@ -5,7 +5,7 @@ import { installFakeDom } from '../testing/fakeDom';
 import type { DressPlan, GroundPatch } from '../cityScenery/types';
 import type { World } from '../types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 
 interface Built { plan: DressPlan; site: Awaited<ReturnType<typeof makeSite>> }
 
@@ -15,7 +15,7 @@ async function makeSite(world: World) {
 }
 
 async function buildFringe(): Promise<{ world: World; built: Built }> {
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   const { installSkyways } = await import('../highways/install');
   const { emptyPlan } = await import('../cityScenery/types');
   const { planLots, planPoles } = await import('./lots');

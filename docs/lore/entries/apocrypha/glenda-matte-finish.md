@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Glenda Clay, Matte-Finish]
 sources: [docs/design/gnome-theft-auto/society.md]

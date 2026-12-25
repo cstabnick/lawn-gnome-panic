@@ -1,0 +1,12 @@
+{
+  "title": "Wading into the spillford creek in the rain: splash and wobble",
+  "url": "http://localhost:5212/",
+  "setup": { "nosave": true, "hod": true, "loc": "spillford", "rain": "1", "clock": 700 },
+  "fps": 10,
+  "warmup": 3,
+  "duration": 15.5,
+  "steps": [
+    { "t": 0.2, "drag": [[600, 300], [0, 300]], "for": 1.0 },
+    { "t": 1.5, "hold": "forward", "for": 13.0 }
+  ]
+}

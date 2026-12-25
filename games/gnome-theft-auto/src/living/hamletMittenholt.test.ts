@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { regionAt } from '../levels';
+import { regionAt } from '../worldBuild/levels';
 import type { Box } from '../types';
 import { HAMLETS } from './config';
 import { roadDist } from './place';

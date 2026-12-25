@@ -1,13 +1,13 @@
 // The Sound section of Options: a mute toggle (the touch and pad way to mute), the World and Ambience volume sliders and
 // the Voices slider (voice/speech.ts), as Options registry rows (optionsRegistry.ts); options.ts draws them.
 
-import { isGameMuted, setMuted } from '../audio';
+import { isGameMuted, setMuted } from '../engine/audio';
 import { getWorldVolume, setWorldVolume, getAmbienceVolume, setAmbienceVolume, getMusicVolume, setMusicVolume } from './bus';
 import { getVoiceVolume, setVoiceVolume } from '../voice/speech';
 import { registerAction } from '../ui/actions';
 import { fillHint } from '../ui/glyphs';
 import { onInputSourceChange } from '../ui/inputSource';
-import { registerOption, registerOptionsSection } from '../optionsRegistry';
+import { registerOption, registerOptionsSection } from '../engine/optionsRegistry';
 
 /** The one-line note under the sliders; {mute} is the mute key, a pad glyph or the touch words. */
 const NOTE = 'World: other vehicles, gunfire, animals, footsteps, the tablet and calls. Ambience: wind, birds, city hum, water. Voices: gnomes talking, in scenes, on the phone and in the street. Radio and music: the radio and scene music. {mute} mutes everything.';

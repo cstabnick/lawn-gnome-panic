@@ -2,7 +2,7 @@
 // dressing, lore signs, Tin Shy's tins, Sal's candyfloss cart. Lore: docs/lore/entries/apocrypha/the-boardwalk-stalls.md.
 import * as THREE from 'three';
 import type { Box } from '../types';
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import { COAST } from './config';
 import { place, placeAt, signAt, solid } from './deckKit';
 

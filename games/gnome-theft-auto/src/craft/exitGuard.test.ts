@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VEHICLES } from '../config';
-import { heightAt, waterAt } from '../terrain';
+import { heightAt, waterAt } from '../terrain/terrain';
 import type { Vehicle } from '../types';
 import { flyerExit, flyerHeight } from './exitGuard';
 

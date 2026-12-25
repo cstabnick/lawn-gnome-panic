@@ -3,7 +3,7 @@
 // waypoint. The board is a Gnomlet app (D37): it renders inside the tablet with the kit. Lore: docs/lore/rulings.md
 // (R-150); roadmap docs/roadmaps/gta-city-lore-quests.md (issue 1-7).
 import type { PhoneApp } from '../phone/phone';
-import { perkForQuest } from '../perks';
+import { perkForQuest } from '../save/perks';
 import { isQuestAvailable, type Quests } from '../quests/quests';
 import { CITY_QUESTS } from '../quests/cityQuests';
 import type { GiverDef, QuestDef, QuestSave } from '../quests/types';

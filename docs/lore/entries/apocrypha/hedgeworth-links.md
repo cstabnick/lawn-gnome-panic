@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Links]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-161, docs/lore/rulings.md#r-189, docs/lore/rulings.md#r-190, docs/lore/rulings.md#r-191, docs/lore/rulings.md#r-218, games/gnome-theft-auto/src/golf/types.ts, docs/lore/rulings.md#r-258]

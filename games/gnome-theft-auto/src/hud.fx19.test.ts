@@ -2,7 +2,7 @@
 // groups (G9#14) and the map's name case (G4#33).
 import { describe, expect, it } from 'vitest';
 import { HEAT_PIPS, MINIMAP_PLACES, groupLegendRows, heatPips, minimapPlaces, regionCardText } from './hud';
-import { labelCase, PLACE_GROUP, PLACE_STYLE, type PlaceKind } from './mapIcons';
+import { labelCase, PLACE_GROUP, PLACE_STYLE, type PlaceKind } from './map/mapIcons';
 import type { Blip } from './types';
 
 describe('heatPips', () => {

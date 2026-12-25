@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { GNORMAN_LOOK, type GnomeLook, type GnomeModel } from '@lawn/gnome';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab } from '@lawn/prefabs';
-import { gnomeState, makeGnome, poseHandsUp, randomTownLook } from '../gnomes';
-import { heightAt } from '../terrain';
+import { gnomeState, makeGnome, poseHandsUp, randomTownLook } from '../npc/gnomes';
+import { heightAt } from '../terrain/terrain';
 import { SPORTS_CAST } from '../sports/types';
 import type { CourtGnomeView, PickupView } from './types';
 

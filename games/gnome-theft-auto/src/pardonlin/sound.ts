@@ -2,6 +2,7 @@
 // the boules' clack, the baker's door bell. Positional one-shots on the ambience bus (sound/bus.ts playAt), fired on
 // timers near their spots while the player is in town. app.ts updates it every frame.
 import { playAt } from '../sound/bus';
+import { mulberry32 } from '../core/math';
 import { hourOfPhase } from './clock';
 import { registerPardonlinSounds } from './sounds.recipes';
 
@@ -97,18 +98,6 @@ export function bellTolls(prevPhase: number, phase: number): { tolls: number; la
   if (mark >= 21.5 || mark < 7) return null;
   if (Number.isInteger(mark)) return { tolls: mark % 12 || 12, late: true };
   return { tolls: 1, late: false };
-}
-
-/** Small seeded PRNG so the timers are the same on every run. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 export interface PardonlinSoundOptions {

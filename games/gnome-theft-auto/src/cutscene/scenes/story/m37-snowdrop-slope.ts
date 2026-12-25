@@ -8,11 +8,11 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, exchangeLooks, pushIn, reaction, shot } from '../../direct';
 import { carMark, markOf, spot, up } from './kit';
+import { HOA_LOOK } from '../looks';
 
 const BEND = 'theo-bend-dawn';
 const FOOT = 'bootlace-tow-foot';
 const DOOR = 'woolly-sock-door';
-const HOA_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 
 // ---- 1. Intro: the bend at first light --------------------------------------------------------------------------------------
 const B_THEO = markOf(BEND, 'theo');
@@ -139,7 +139,7 @@ export const M37_MID: SceneScript = {
     { do: 'horn', vehicle: 'plow-1' },
     { do: 'wait', s: 1.0 },
     // The driver, low, through a loudhailer: the one joke the HOA is allowed.
-    cut(shot('grit', 'ms', { height: 'low', toward: 'player', side: 30 })),
+    cut(shot('grit', 'ms', { height: 'eye', toward: 'player', side: 30 })),
     { do: 'say', who: 'grit', text: 'This slope has no salt permit. Please hold still.', hz: 96 },
     ...reaction('pip', { toward: 'player', gesture: 'flinch', size: 'mcu', hold: 'pause' }),
     // The plan, said fast, and the one thing Pip is right about.

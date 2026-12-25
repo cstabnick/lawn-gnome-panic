@@ -6,8 +6,8 @@
 // Local to each browser, like the other wildlife: not relayed online.
 import * as THREE from 'three';
 import type { GnomeModel } from '@lawn/gnome';
-import type { Economy } from '../economy';
-import { regionAt } from '../levels';
+import type { Economy } from '../save/economy';
+import { regionAt } from '../worldBuild/levels';
 import { play2d, playAt } from '../sound';
 import { markTrainerModified } from '../trainer/mark';
 import { registerTrainerSection, registerTrainerSpawnable } from '../trainer/registry';

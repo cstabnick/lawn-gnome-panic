@@ -46,7 +46,7 @@ export interface Spot { x: number; z: number; yaw: number }
 export const SCOREBOARD: Spot = { x: -90, z: 37.5, yaw: Math.PI };
 /** The ball cage by the east end: E here takes a ball for a shootaround (free shooting, no opponents). */
 export const BALL_CAGE: Spot = { x: -77.5, z: 22, yaw: -Math.PI / 2 };
-/** The bench older than the court (Old Burdock's), north side, facing the court. */
+/** The bench older than the court (Old Benchley's), north side, facing the court. */
 export const OLD_BENCH: Spot = { x: -95, z: 21.5, yaw: 0 };
 /** Prompt range for SCOREBOARD and BALL_CAGE, metres. */
 export const COURT_RANGE = 2.5;
@@ -72,7 +72,7 @@ export const COURT_PEOPLE: Record<CourtPersonId, CourtPerson> = {
     stats: { speed: 80, threePt: 55, dunk: 65, defense: 60 }, number: 3 },
   pansy: { id: 'pansy', name: 'Pansy Rebound', spot: { x: -103, z: 22, yaw: Math.PI / 2 }, // the player's teammate
     stats: { speed: 65, threePt: 50, dunk: 70, defense: 85 }, number: 22 },
-  benchley: { id: 'benchley', name: 'Old Burdock Benchley', spot: OLD_BENCH, // never plays: keeps the chalk score
+  benchley: { id: 'benchley', name: 'Old Benchley', spot: OLD_BENCH, // never plays: keeps the chalk score
     stats: { speed: 20, threePt: 40, dunk: 5, defense: 30 }, number: 0 },
 };
 

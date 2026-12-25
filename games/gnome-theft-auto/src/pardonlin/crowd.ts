@@ -6,8 +6,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createGnomeModel, type GnomeLook } from '@lawn/gnome';
 import { createAnimator } from '../anim/animator';
-import { gnomeState } from '../gnomes';
-import { heightAt } from '../terrain';
+import { gnomeState } from '../npc/gnomes';
+import { heightAt } from '../terrain/terrain';
 
 export interface CrowdMember {
   x: number;

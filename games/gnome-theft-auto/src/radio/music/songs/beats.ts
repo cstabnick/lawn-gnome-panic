@@ -1,6 +1,6 @@
 // 104.1 HOA Compliance Beats: smooth jazz to trim your edges to. Rhodes, piano, organ or nylon guitar comping seventh
 // chords, a walking upright, brushes and a ride, a sax, vibes or clarinet on the tune, vinyl crackle. ii-V-I harmony
-// in ionian, dorian and mixolydian (and a minor tune or two), swung, 64-124 bpm. One SongSpec per song; the order is
+// in ionian, dorian and mixolydian (and a minor tune or two), swung, 64-128 bpm, with a bossa, a slow dance, a waltz and a lydian lanai tune among the standards. One SongSpec per song; the order is
 // the order on the dial's playlist.
 import type { SongSpec } from '../spec';
 
@@ -17,6 +17,8 @@ const VERGE_WALK: SongSpec = {
   lead: 'sax', melody: { lens: [2, 2, 4, 4, 6, 8], rest: 0.2, lo: 0, hi: 9 },
   kit: 'brush', drums: { k: 'o.......o.......', s: '....o.......o...', o: 'x...x.x.x...x.x.' },
   texture: 'vinyl', pump: 0.1, reverb: 2.6, echo: '8n.',
+  fx: { chorus: 0.3, tape: 0.2, drumRoom: 0.3, width: 0.5 }, fills: true, ghost: 0.25,
+  trim: 8,
 };
 
 const COMPLIANCE_WALTZ: SongSpec = {
@@ -32,6 +34,8 @@ const COMPLIANCE_WALTZ: SongSpec = {
   lead: 'clarinet', melody: { lens: [2, 3, 4, 6], rest: 0.25, lo: 0, hi: 9 },
   kit: 'brush', drums: { k: 'o...o...o...', s: '..o...o...o.', o: 'x.x.x.x.x.x.' },
   texture: 'vinyl', pump: 0.08, reverb: 2.8, echo: '8n',
+  fx: { tape: 0.2, drumRoom: 0.3, width: 0.5 }, fills: true, ghost: 0.2,
+  trim: 6,
 };
 
 const FOUR_HUNDRED_PAGES: SongSpec = {
@@ -47,6 +51,8 @@ const FOUR_HUNDRED_PAGES: SongSpec = {
   lead: 'flute', melody: { lens: [2, 4, 4, 6], rest: 0.3, lo: 2, hi: 9 },
   kit: 'soft', drums: { k: 'o...o...o...o...', s: '....o.......o...', h: 'x.x.x.x.x.x.x.x.' },
   texture: 'vinyl', pump: 0.05, reverb: 2.4, echo: '8n.',
+  fx: { chorus: 0.25, width: 0.35, pingPong: 0.15 }, fills: true,
+  trim: -1,
 };
 
 const ROUND_PEBBLES: SongSpec = {
@@ -62,6 +68,8 @@ const ROUND_PEBBLES: SongSpec = {
   lead: 'vibes', melody: { lens: [4, 4, 8, 8], rest: 0.3, lo: 1, hi: 9 },
   kit: 'brush', drums: { k: 'o...o...o...o...', s: '....o.......o...', o: 'x...x.x.x...x.x.' },
   texture: 'vinyl', pump: 0.12, reverb: 3.0, echo: '4n.',
+  fx: { phaser: 0.2, tape: 0.25, drumRoom: 0.3, width: 0.5 }, fills: true, ghost: 0.2,
+  trim: 1.5,
 };
 
 const SMOOTH_TRIM: SongSpec = {
@@ -77,6 +85,8 @@ const SMOOTH_TRIM: SongSpec = {
   lead: 'vibes', melody: { lens: [2, 4, 4, 6, 8], rest: 0.2, lo: 0, hi: 9 },
   kit: 'brush', drums: { k: 'o.......o.......', s: '....o.......o...', o: 'x...x.x.x...x.x.' },
   texture: 'vinyl', pump: 0.1, reverb: 2.8, echo: '8n.',
+  fx: { chorus: 0.35, tape: 0.2, drumRoom: 0.3, width: 0.5 }, fills: true, ghost: 0.3,
+  trim: 8,
 };
 
 const CLIPBOARD_BLUES: SongSpec = {
@@ -92,6 +102,8 @@ const CLIPBOARD_BLUES: SongSpec = {
   lead: 'sax', melody: { lens: [2, 2, 4, 6, 8], rest: 0.25, lo: 0, hi: 9 },
   kit: 'brush', drums: { k: 'o...o...o...o...', s: '....o.......o...', o: 'x...x.x.x...x.x.' },
   texture: 'vinyl', pump: 0.08, reverb: 2.2, echo: '4n.',
+  fx: { tape: 0.3, drumRoom: 0.3, width: 0.45, bassDrive: 0.1 }, fills: true, ghost: 0.3,
+  trim: 8,
 };
 
 const PERMIT_TO_HUM: SongSpec = {
@@ -107,6 +119,8 @@ const PERMIT_TO_HUM: SongSpec = {
   lead: 'clarinet', melody: { lens: [4, 4, 8, 8], rest: 0.3, lo: 2, hi: 9 },
   kit: 'soft', drums: { k: 'o...o...o...o...', s: '....o.......o...', h: 'o.o.o.o.o.o.o.o.' },
   texture: 'vinyl', pump: 0.05, reverb: 3.2, echo: '4n.',
+  fx: { chorus: 0.3, tape: 0.2, width: 0.5, leadDouble: 0.2 }, fills: true,
+  trim: 5,
 };
 
 const LAST_THURSDAY_IN_BEIGE: SongSpec = {
@@ -122,6 +136,8 @@ const LAST_THURSDAY_IN_BEIGE: SongSpec = {
   lead: 'flute', melody: { lens: [2, 4, 4, 6], rest: 0.25, lo: 1, hi: 9 },
   kit: 'brush', drums: { k: 'o...o...o...o...', s: '....o.......o...', o: 'x...x.x.x...x.x.' },
   texture: 'vinyl', pump: 0.08, reverb: 2.4, echo: '8n',
+  fx: { phaser: 0.25, tape: 0.2, drumRoom: 0.3, width: 0.5 }, fills: true, ghost: 0.25,
+  trim: -1,
 };
 
 const SETBACK_LOUNGE: SongSpec = {
@@ -137,6 +153,8 @@ const SETBACK_LOUNGE: SongSpec = {
   lead: 'clarinet', melody: { lens: [2, 2, 4, 6, 8], rest: 0.15, lo: 0, hi: 9 },
   kit: 'brush', drums: { k: 'o.......o.......', s: '....o.......o...', o: 'x...x.x.x...x.x.' },
   texture: 'vinyl', pump: 0.12, reverb: 2.8, echo: '4n',
+  fx: { chorus: 0.3, drumRoom: 0.3, width: 0.5, pingPong: 0.15 }, fills: true, ghost: 0.3,
+  trim: 1,
 };
 
 const VARIANCE_REQUEST: SongSpec = {
@@ -152,6 +170,8 @@ const VARIANCE_REQUEST: SongSpec = {
   lead: 'vibes', melody: { lens: [2, 4, 4, 8], rest: 0.25, lo: 1, hi: 9 },
   kit: 'brush', drums: { k: 'o...o...o...o...', s: '....o.......o...', o: 'x...x.x.x...x.x.' },
   texture: 'none', pump: 0.1, reverb: 3.0, echo: '8n.',
+  fx: { chorus: 0.3, pingPong: 0.2, drumRoom: 0.3, width: 0.5 }, fills: true, ghost: 0.2,
+  trim: -2.5,
 };
 
 const CUL_DE_SAC_SUNDAY: SongSpec = {
@@ -167,6 +187,8 @@ const CUL_DE_SAC_SUNDAY: SongSpec = {
   lead: 'vibes', melody: { lens: [2, 4, 6, 8], rest: 0.3, lo: 2, hi: 10 },
   kit: 'soft', drums: { k: 'o...o...o...o...', s: '....o.......o...', h: 'o.o.o.o.o.o.o.o.' },
   texture: 'vinyl', pump: 0.05, reverb: 3.2, echo: '4n.',
+  fx: { chorus: 0.3, tape: 0.2, width: 0.5, pingPong: 0.15 }, fills: true,
+  trim: 9.5,
 };
 
 const BYLAW_SWAY: SongSpec = {
@@ -182,6 +204,108 @@ const BYLAW_SWAY: SongSpec = {
   lead: 'flute', melody: { lens: [4, 4, 8, 8], rest: 0.3, lo: 2, hi: 9 },
   kit: 'soft', drums: { k: 'o...o...o...o...', s: '....o.......o...', h: 'x.x.x.x.x.x.x.x.' },
   texture: 'vinyl', pump: 0.05, reverb: 2.0, echo: '8n',
+  fx: { chorus: 0.35, tape: 0.2, width: 0.5, leadDouble: 0.15 }, fills: true,
+};
+
+const EASEMENT_BOSSA: SongSpec = {
+  title: 'Easement Bossa', artist: 'Juniper Vance',
+  bpm: 122, tonic: 57, mode: 'ionian', meter: 4, swing: 0.06,
+  progressions: { A: [0, [5, 1], 4, 0], B: [3, [2, 5], [1, 4], 0], C: [1, 4, 0, [3, 1]] },
+  form: [
+    { s: 'A', e: 0.3 }, { s: 'A', e: 0.5 }, { s: 'B', e: 0.6 }, { s: 'C', e: 0.4, brk: true },
+    { s: 'A', e: 0.7, up: true }, { s: 'B', e: 0.7, up: true }, { s: 'C', e: 0.55 }, { s: 'A', e: 0.4 }, { s: 'B', e: 0.3 }, { s: 'A', e: 0.25 },
+  ],
+  chordSize: 5, chord: 'nylon', comp: { steps: [0, 3, 6, 10, 12], len: 3 },
+  bass: 'upright', bassPat: [[0, 'r', 6], [6, 'f', 2], [8, 'r', 6], [14, 'f', 2]],
+  lead: 'flute', melody: { lens: [2, 2, 4, 6], rest: 0.25, lo: 1, hi: 10 },
+  kit: 'brush', drums: { k: 'o..o..o.o..o..o.', s: '..x...x...x...x.', h: 'x.xxx.xxx.xxx.xx', o: '................' },
+  texture: 'air', pump: 0.05, reverb: 2.2, echo: '8n.',
+  fx: { chorus: 0.3, pingPong: 0.2, drumRoom: 0.3, width: 0.5 }, fills: true, ghost: 0.3,
+};
+
+const NOTICE_OF_VIOLATION: SongSpec = {
+  title: 'Notice of Violation (Slow Dance)', artist: 'Reginald "Quarter-Inch" Vance',
+  bpm: 66, tonic: 44, mode: 'aeolian', meter: 4, swing: 0.12,
+  progressions: { A: [0, 5, 3, 6], B: [3, 6, 2, 5], C: [3, 5, 6, 0] },
+  form: [
+    { s: 'A', e: 0.25 }, { s: 'A', e: 0.4 }, { s: 'B', e: 0.55 }, { s: 'C', e: 0.3, brk: true },
+    { s: 'B', e: 0.7, up: true }, { s: 'A', e: 0.6 }, { s: 'B', e: 0.4 }, { s: 'C', e: 0.3 },
+  ],
+  chordSize: 5, chord: 'rhodes', comp: { steps: [0, 10], len: 10 }, pad: true,
+  bass: 'upright', bassPat: [[0, 'r', 8], [8, 'f', 4], [12, 'a', 4]],
+  lead: 'sax', melody: { lens: [4, 6, 8, 8], rest: 0.3, lo: 1, hi: 9 },
+  kit: 'brush', drums: { k: 'o...............', s: '....o.......o...', o: 'x.x.x.x.x.x.x.x.' },
+  texture: 'vinyl', pump: 0.05, reverb: 3.4, echo: '4n.',
+  fx: { chorus: 0.4, tape: 0.2, width: 0.55, leadDouble: 0.2 }, fills: true, ghost: 0.25,
+  trim: 8.5,
+};
+
+const THREE_QUARTERS_OF_AN_INCH: SongSpec = {
+  title: 'Three Quarters of an Inch', artist: 'The Gravel Quintet',
+  bpm: 114, tonic: 52, mode: 'dorian', meter: 3, swing: 0.22,
+  progressions: { A: [0, 3, [1, 4], 0], B: [3, [1, 4], 0, 0], C: [3, 6, 3, 4] },
+  form: [
+    { s: 'A', e: 0.3 }, { s: 'A', e: 0.5 }, { s: 'B', e: 0.6 }, { s: 'C', e: 0.4, brk: true },
+    { s: 'A', e: 0.7, up: true }, { s: 'B', e: 0.7 }, { s: 'C', e: 0.55 }, { s: 'A', e: 0.4 }, { s: 'B', e: 0.3 },
+  ],
+  chordSize: 4, chord: 'rhodes', comp: { steps: [0, 4, 8], len: 3 },
+  bass: 'upright', bassPat: [[0, 'r', 4], [4, 't', 4], [8, 'f', 4]],
+  lead: 'vibes', melody: { lens: [2, 3, 4, 6], rest: 0.2, lo: 0, hi: 10 },
+  kit: 'brush', drums: { k: 'o...o...o...', s: '..o...o...o.', h: 'x.xxx.xxx.xx', o: 'x.....x.....' },
+  texture: 'vinyl', pump: 0.08, reverb: 2.4, echo: '8n',
+  fx: { chorus: 0.3, tape: 0.2, drumRoom: 0.3, pingPong: 0.15, width: 0.5 }, fills: true, ghost: 0.3,
+  trim: 8.5,
+};
+
+const DRAINAGE_EASEMENT_SHUFFLE: SongSpec = {
+  title: 'Drainage Easement Shuffle', artist: 'Obsidian Brass',
+  bpm: 106, tonic: 53, mode: 'mixolydian', meter: 4, swing: 0.32,
+  progressions: { A: [0, 0, 3, 0], B: [4, 3, [0, 5], 0], C: [3, 3, 0, 0] },
+  form: [
+    { s: 'A', e: 0.3 }, { s: 'A', e: 0.5 }, { s: 'B', e: 0.6 }, { s: 'C', e: 0.35, brk: true },
+    { s: 'A', e: 0.7 }, { s: 'B', e: 0.75, up: true }, { s: 'C', e: 0.6 }, { s: 'A', e: 0.45 }, { s: 'B', e: 0.3 },
+  ],
+  chordSize: 4, chord: 'organ', comp: { steps: [0, 6, 10], len: 4 },
+  bass: 'upright', bassPat: [[0, 'r', 4], [4, 't', 4], [8, 'f', 4], [12, 'a', 4]],
+  lead: 'clarinet', melody: { lens: [2, 2, 4, 4, 6], rest: 0.2, lo: 0, hi: 9 },
+  kit: 'brush', drums: { k: 'o.......o.o.....', s: '....x.......x..o', h: 'x..xx..xx..xx..x', o: 'x.....x.....x...' },
+  texture: 'vinyl', pump: 0.08, reverb: 2.0, echo: '8n.',
+  fx: { phaser: 0.25, tape: 0.3, drumRoom: 0.3, bassDrive: 0.15, width: 0.45 }, fills: true, ghost: 0.35,
+  trim: 7,
+};
+
+const HEDGE_HEIGHT_HULLABALOO: SongSpec = {
+  title: 'Hedge Height Hullabaloo', artist: 'The Thorne Lawn Trio',
+  bpm: 128, tonic: 50, mode: 'ionian', meter: 4, swing: 0.26,
+  progressions: { A: [0, [5, 1], 4, 0], B: [[1, 4], 0, [5, 1], [4, 0]], C: [3, 4, 5, 2] },
+  form: [
+    { s: 'A', e: 0.35 }, { s: 'A', e: 0.55 }, { s: 'B', e: 0.65 }, { s: 'C', e: 0.4, brk: true },
+    { s: 'A', e: 0.75, up: true }, { s: 'B', e: 0.8, up: true }, { s: 'C', e: 0.6 }, { s: 'B', e: 0.45 }, { s: 'A', e: 0.3 },
+  ],
+  chordSize: 4, chord: 'piano', comp: { steps: [0, 3, 6, 10, 14], len: 3 },
+  bass: 'upright', bassPat: [[0, 'r', 4], [4, 't', 4], [8, 'f', 4], [12, 'a', 4]],
+  lead: 'flute', melody: { lens: [2, 2, 2, 4, 6], rest: 0.15, lo: 1, hi: 11 },
+  kit: 'brush', drums: { k: 'o.......o.......', s: '....o.......o..o', h: 'x.xxx.xxx.xxx.xx', o: 'x...x.x.x...x.x.' },
+  texture: 'none', pump: 0.1, reverb: 1.8, echo: '8n',
+  fx: { tape: 0.2, drumRoom: 0.3, pingPong: 0.15, width: 0.5, leadDouble: 0.2 }, fills: true, ghost: 0.35,
+  trim: 5,
+};
+
+const LANAI_LIGHTS: SongSpec = {
+  title: 'Lanai Lights, Lights Out', artist: 'Cress Caliper',
+  bpm: 82, tonic: 51, mode: 'lydian', meter: 4, swing: 0.1,
+  progressions: { A: [0, 1, 5, [4, 0]], B: [5, 2, 1, 4], C: [0, [1, 4], 5, 0] },
+  form: [
+    { s: 'A', e: 0.25 }, { s: 'A', e: 0.4 }, { s: 'B', e: 0.55 }, { s: 'C', e: 0.3, brk: true },
+    { s: 'A', e: 0.65, up: true }, { s: 'B', e: 0.6 }, { s: 'C', e: 0.45 }, { s: 'A', e: 0.3 },
+  ],
+  chordSize: 5, chord: 'nylon', comp: { steps: [0, 4, 8, 12], len: 4, arp: true },
+  bass: 'upright', bassPat: [[0, 'r', 8], [8, 'f', 4], [12, 't', 4]],
+  lead: 'vibes', melody: { lens: [4, 4, 6, 8], rest: 0.3, lo: 2, hi: 10 },
+  kit: 'soft', drums: { k: 'o...o...o...o...', s: '....o.......o...', h: 'x.x.x.x.x.x.x.x.' },
+  texture: 'air', pump: 0.05, reverb: 3.2, echo: '4n.',
+  fx: { chorus: 0.35, pingPong: 0.25, width: 0.55, tape: 0.15 }, fills: true, ghost: 0.15,
+  trim: 11,
 };
 
 export const BEATS_SONGS: readonly SongSpec[] = [
@@ -197,4 +321,10 @@ export const BEATS_SONGS: readonly SongSpec[] = [
   VARIANCE_REQUEST,
   CUL_DE_SAC_SUNDAY,
   BYLAW_SWAY,
+  EASEMENT_BOSSA,
+  NOTICE_OF_VIOLATION,
+  THREE_QUARTERS_OF_AN_INCH,
+  DRAINAGE_EASEMENT_SHUFFLE,
+  HEDGE_HEIGHT_HULLABALOO,
+  LANAI_LIGHTS,
 ];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRANDS } from '../brands';
+import { BRANDS } from '../worldBuild/brands';
 import { SKY } from './config';
 import { READABLE_AD_COUNT, SKY_ADS, nextAd } from './ads';
 

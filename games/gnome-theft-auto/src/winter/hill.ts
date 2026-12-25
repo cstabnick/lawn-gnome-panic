@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
-import { gnomeState, makeGnome } from '../gnomes';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { buildPieces, prefabBox, textPlate, type HomePiece } from '../homes/pieces';
 import { homeOf, registerHome } from '../homes/data';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { buildSlopeLife } from './slopeLife';
 import { handlePositions } from './tow';

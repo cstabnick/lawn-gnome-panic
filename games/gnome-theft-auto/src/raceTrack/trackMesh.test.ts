@@ -6,7 +6,7 @@ import { installFakeDom } from '../testing/fakeDom';
 
 installFakeDom();
 const { buildTrackSurface } = await import('./trackMesh');
-const { heightAt } = await import('../terrain');
+const { heightAt } = await import('../terrain/terrain');
 
 const scene = new THREE.Scene();
 buildTrackSurface(scene);

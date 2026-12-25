@@ -68,7 +68,7 @@ export const WORLD_CHANGES: readonly WorldChangeDef[] = [
     bulletin: 'Turfton FM news: the Rootwell observatory is open to the sky and empty of equipment. Students are marching about it.' },
   { id: 'W13', title: 'A root stall on Bodega\'s street', after: ['m49-loamdeep'], where: 'Bodega & Sons front; Mossy Wood edge; Tallgrass Commons',
     bulletin: 'Turfton FM news: a root stall has opened on Bodega\'s street. The roots are, the buyers say, excellent.' },
-  { id: 'W14', title: 'The mown scar', after: ['m52-the-test-cut'], where: "Hedgeworth Links; Wader's Rest",
+  { id: 'W14', title: 'The mown scar', after: ['m52-the-test-cut'], where: 'Hedgeworth Links',
     bulletin: "Turfton FM news: a clean stripe has appeared across Hedgeworth. Groundskeepers there describe it as 'a little too clean'." },
   { id: 'W15', title: 'Coalition colours', after: ['m60-the-moles-dig'], where: 'Fort Sandpit gate; Pebblewick water tower',
     bulletin: 'Turfton FM news: the Spade Guard has taken to flying a flag of many colours. The Commander has no comment, and a medal.' },

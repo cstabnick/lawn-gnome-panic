@@ -6,6 +6,7 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { above, camOf, castRide, markOf, stageCut, walkOf } from './kit';
+import { towards } from '../looks';
 
 const HOLLOW = 'unmowed-hollow';
 const GALLERY = 'patio-gallery';
@@ -27,7 +28,6 @@ const BARN_ARRIVAL = camOf(BARN, 'arrival');
 const PORCELAIN_GUARD = { hat: 0x141418, shirt: 0xf8f8fa, pants: 0xf8f8fa, skin: 0xfafafa, beard: null } as const;
 
 /** Yaw that faces from `a` toward `b` (the convention every scene uses). */
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // The intro two-hander: Bracken keeps the ring's edge, the player stops on the moss line.
 const BRACKEN_AT: Vec2 = [-357.5, 38.6];
@@ -199,9 +199,11 @@ export const FESCUE_HOLLOW: SceneScript = {
     cut(shot('sorrel', 'mcu', { toward: 'bracken', side: -30 })),
     { do: 'say', who: 'sorrel', text: 'That is the stone, back in the ring. Eighty-eight point seven. Dial it in.' },
     // Forgiveness: the heart of the scene, split under 16 words, then a held silence.
+    { do: 'face', who: 'bracken', at: 'you', s: 0.4 },
     cut(HOLLOW_TALK.single('bracken', 'mcu', { height: 'low' })),
     { do: 'say', who: 'bracken', text: 'You drove here. I can smell the engine on you.' },
     { do: 'say', who: 'bracken', text: 'Sit by the fire and be forgiven.' },
+    { do: 'face', who: 'you', at: 'bracken', s: 0.4 },
     cut(HOLLOW_TALK.single('you', 'mcu')),
     beat('silence'),
     { do: 'say', who: 'you', text: 'Thanks.' },

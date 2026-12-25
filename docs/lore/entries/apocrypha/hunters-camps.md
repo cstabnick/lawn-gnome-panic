@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Bistort's Tent, The Thermos Stand, Damp Socks Camp, The Spare Hide, Quiet Hours Social Club, Wet Boots Rack, Frost Pocket Rack, Tuft Drying Yard, Hay Bale Hide, Dry Spell Camp, Last Cup Camp, Late Lecture Camp, Quackless Blind, Reedy Blind, Tide Table Blind, The Long Wait, The Patient Stand, The Gutter Stand]
 sources: [docs/lore/rulings.md#r-207, docs/lore/rulings.md#r-141, games/gnome-theft-auto/src/country/types.ts, games/gnome-theft-auto/src/country/camps.ts]
@@ -28,15 +28,15 @@ The custom is older than the licence. Hazel Mattock's lodge only noticed the hab
 
 The twenty-six, by region (`country/camps.ts`; kind in brackets, positions in world metres):
 - **West estates:** The Thermos Stand (deer stand in a copse, -1340, -740); Bistort's Tent (tent behind a hedge corner, a sleeper, -1340, 110); Wet Boots Rack (drying rack in a copse, -1340, 360).
-- **North highlands:** Old Mullein's Shack (behind a hedge corner, -1340, -1140); Quiet Hours Social Club (shared camp, a sleeper, -1090, -1290); The Spare Hide (stand, -840, -1240); Damp Socks Camp (a tent, -40, -1390); Eyebright's Shack (260, -1440); The Long Wait (shared camp, a sleeper, 760, -1540); Frost Pocket Rack (drying rack, 1160, -1090); Fumitory's Tent (1360, -1340).
+- **North highlands:** Old Mullein's Shack (behind a hedge corner, -1340, -1140); Quiet Hours Social Club (shared camp, a sleeper, -1090, -1290); The Spare Hide (stand, -840, -1240); Damp Socks Camp (a tent, -40, -1390); Mugwort's Shack (260, -1440); The Long Wait (shared camp, a sleeper, 760, -1540); Frost Pocket Rack (drying rack, 1160, -1090); Fumitory's Tent (1360, -1340).
 - **Loch Moss:** Quackless Blind (duck blind, -840, -440); The Patient Stand (stand, -490, -740).
 - **Tallgrass Commons:** Woundwort's Tent (-840, 560); Tuft Drying Yard (drying rack, -640, 660).
 - **Cloverfield:** Hay Bale Hide (drying rack, -390, 560); Wicker's Shack (410, 460).
 - **Dust Flats:** Dry Spell Camp (shared camp, 760, 560); Last Cup Camp (shared camp, 860, 210).
 - **East campus:** Plantain's Tent (910, -640); The Gutter Stand (stand, 1310, -840); Late Lecture Camp (shared camp, 1360, 310).
-- **South shore:** Reedy Blind (duck blind, -1090, 1035); Old Pellitory's Shack (-440, 1060); Tide Table Blind (blind, 610, 960); Knapweed's Tent (1210, 1060).
+- **South shore:** Reedy Blind (duck blind, -1090, 1035); Old Pellitory's Shack (-440, 1060); Tide Table Blind (blind, 610, 960); Sneezewort's Tent (1210, 1060).
 
-The camps are named for a hunter (Bistort, Fumitory, Woundwort, Plantain, Knapweed, Wicker, Eyebright, Old Mullein, Old Pellitory), a joke about socks and weather (Damp Socks, Wet Boots, Dry Spell, Frost Pocket, Tide Table), or the long business of waiting (The Long Wait, The Patient Stand, Last Cup). The Damp Socks Camp is a tent with a washing line and no luck; the Thermos Stand is a deer stand with one very good flask.
+The camps are named for a hunter (Bistort, Fumitory, Woundwort, Plantain, Sneezewort, Wicker, Mugwort, Old Mullein, Old Pellitory), a joke about socks and weather (Damp Socks, Wet Boots, Dry Spell, Frost Pocket, Tide Table), or the long business of waiting (The Long Wait, The Patient Stand, Last Cup). The Damp Socks Camp is a tent with a washing line and no luck; the Thermos Stand is a deer stand with one very good flask.
 
 ## In the games
 

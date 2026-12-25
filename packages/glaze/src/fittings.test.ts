@@ -35,11 +35,13 @@ describe('buildFittings', () => {
     expect(f.ground.children.length).toBe(0);
   });
 
-  it('underglow adds one additive mesh to ground and nothing to group', () => {
+  it('underglow adds one additive glow group (halo + 4 strips) to ground and nothing to group', () => {
     const f = buildFittings(mounts, { ...defaultLoadout(0xd8342c), underglow: 0x44ff88 });
     expect(f.group.children.length).toBe(0);
     expect(f.ground.children.length).toBe(1);
-    const mesh = f.ground.children[0] as THREE.Mesh;
+    const glow = f.ground.children[0] as THREE.Group;
+    expect(glow.children.length).toBe(5);
+    const mesh = glow.children[0] as THREE.Mesh;
     expect(mesh).toBeInstanceOf(THREE.Mesh);
     const mat = mesh.material as THREE.MeshBasicMaterial;
     expect(mat.blending).toBe(THREE.AdditiveBlending);
@@ -68,9 +70,15 @@ describe('buildFittings', () => {
     expect(() => plain.update(1)).not.toThrow();
     const glow = buildFittings(mounts, { ...defaultLoadout(0xd8342c), underglow: 0x44ff88 });
     expect(() => glow.update(1)).not.toThrow();
-    const mat = (glow.ground.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
-    expect(mat.opacity).toBeGreaterThanOrEqual(0.28);
-    expect(mat.opacity).toBeLessThanOrEqual(0.52);
+    const mat = ((glow.ground.children[0] as THREE.Group).children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    const before = mat.opacity;
+    glow.update(0.3);
+    expect(mat.opacity).toBe(before);
+    const lo = buildFittings(mounts, { ...defaultLoadout(0xd8342c), underglow: 0x44ff88 }, { pulse: true });
+    const lm = ((lo.ground.children[0] as THREE.Group).children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    const start = lm.opacity;
+    lo.update(0.3);
+    expect(lm.opacity).not.toBe(start);
   });
 });
 

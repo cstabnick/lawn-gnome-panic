@@ -1,7 +1,7 @@
 // Tuft hunting: quarry meshes. Builds each animal's prefab on first approach and poses it from the simulation state
 // (walk cycle, wary head-up, rolled ball, flying, knocked over, hidden).
 import type * as THREE from 'three';
-import { critterMesh } from '../critters';
+import { critterMesh } from '../npc/critters';
 import type { Quarry } from './quarry';
 import { HUNT } from './species';
 

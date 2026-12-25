@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
 installFakeDom();
-const { placeRect, localToWorld, buildEstates } = await import('./estates');
+const { placeRect, localToWorld, buildLockupEstates } = await import('./estates');
 
 const inside = (boxes: { minX: number; maxX: number; minZ: number; maxZ: number }[], x: number, z: number): boolean =>
   boxes.some((b) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ);
@@ -38,9 +38,9 @@ describe('localToWorld', () => {
   });
 });
 
-describe('buildEstates', () => {
+describe('buildLockupEstates', () => {
   it('returns the 11 colliders and leaves the playable spots open', () => {
-    const { boxes } = buildEstates(new THREE.Scene());
+    const { boxes } = buildLockupEstates(new THREE.Scene());
     expect(boxes).toHaveLength(11);
     for (const [x, z] of [
       [480, -70], // hangar site
@@ -54,7 +54,7 @@ describe('buildEstates', () => {
   });
 
   it('puts the hangar back wall near z -57', () => {
-    const { boxes } = buildEstates(new THREE.Scene());
+    const { boxes } = buildLockupEstates(new THREE.Scene());
     const back = boxes.find((b) => b.minZ > -57.5 && b.maxZ < -56.5);
     expect(back).toBeDefined();
   });

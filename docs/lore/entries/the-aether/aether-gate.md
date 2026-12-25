@@ -6,7 +6,7 @@ tier: setting
 setting: the-aether
 status: canon
 games: [aether-board]
-sources: [games/aether-board/src/world.ts, games/aether-board/src/tricks.ts, games/aether-board/README.md]
+sources: [games/aether-board/src/worldBuild/world.ts, games/aether-board/src/tricks.ts, games/aether-board/README.md]
 related: [the-aether, bumper-walls]
 ---
 

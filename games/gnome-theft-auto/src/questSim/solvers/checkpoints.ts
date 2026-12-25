@@ -1,7 +1,7 @@
 // Quest sim solvers. Gates in order (courier rounds, the Skyway job, the Thorne Tower fly-by), driven / flown for real when timed.
 import { VEHICLES } from '../../config';
 import type { CheckpointDef, ObjectiveDef } from '../../quests/types';
-import { heightAt } from '../../terrain';
+import { heightAt } from '../../terrain/terrain';
 import type { Vehicle, VehicleKind, World } from '../../types';
 import type { Finding, SimCtx, SolveOpts, Solver } from '../types';
 import { SimFail } from '../types';

@@ -11,8 +11,8 @@
 import type { SceneScript, Vec2, Vec3 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** The terrace is a walkable rooftop 1.2 m above the forecourt gravel (country/manor.ts). */
 const TERRACE_LIFT = 1.2;

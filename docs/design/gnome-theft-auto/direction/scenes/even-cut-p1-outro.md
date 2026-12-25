@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `even-cut-p1-outro` in `src/cutscene/scenes/story/m70a-even-cut.ts` |
+| Scene | `even-cut-p1-outro` in `src/cutscene/scenes/story/m70-even-cut-p1p2.ts` |
 | Played by | quest `ch5-even-cut-p1` (Air Support) as its outro |
 | Kind and length | `outro`, aim 15-45 s; plays 37.5 s |
 | Where, when | `e70a-meridian`, the x = 0 road north of downtown; day, `sky: 'noon'` |

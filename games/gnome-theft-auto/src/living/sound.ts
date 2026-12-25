@@ -3,6 +3,7 @@
 // a kettle whistle at night) and the High Tarn's loon. Same pattern as pardonlin/sound.ts: fixed-seed timers per spot,
 // fired while the listener is in range. app.ts / living/runtime.ts calls update() every frame.
 import { playAt } from '../sound/bus';
+import { mulberry32 } from '../core/math';
 import { HAMLETS, HIGH_TARN, STATION } from './config';
 import { registerLivingSounds, type LivingSoundId } from './sounds.recipes';
 
@@ -68,17 +69,6 @@ export const LIVING_SOUND_SPOTS: readonly LivingSoundSpot[] = [
   ]),
 ];
 
-/** Small seeded PRNG so the timers are the same on every run. */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function windowOpen(when: LivingWindow, night: number): boolean {
   switch (when) {

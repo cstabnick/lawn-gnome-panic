@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { HAMLETS } from './config';
-import { regionAt } from '../levels';
+import { regionAt } from '../worldBuild/levels';
 import { roadDist } from './place';
 import type { Box } from '../types';
 import { DUNELOW_HOUSES, buildDunelow, dunelowPeople, planDunelow } from './hamletDunelow';

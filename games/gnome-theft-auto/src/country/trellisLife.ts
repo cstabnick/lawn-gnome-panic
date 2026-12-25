@@ -4,13 +4,13 @@
 import * as THREE from 'three';
 import type { GnomeLook } from '@lawn/gnome';
 import type { JobsDeps } from '../jobs/types';
-import { makeBubbleSprite } from '../ambientGnomes';
-import { gnomeState, makeGnome } from '../gnomes';
+import { makeBubbleSprite } from '../npc/ambientGnomes';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { buildPieces, prefabBox, signBoard, type HomePiece } from '../homes/pieces';
 import { playAt } from '../sound/bus';
 import { speakAt } from '../voice/speech';
 import { voiceFor } from '../voice/voices';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { E, MANOR, N, VINEYARD, W, type CountryPart } from './types';
 

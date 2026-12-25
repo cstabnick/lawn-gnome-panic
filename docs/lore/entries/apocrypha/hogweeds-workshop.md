@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the Underspan workshop, Hogweed's shed]
 sources: [games/gnome-theft-auto/src/societies/config.ts, games/gnome-theft-auto/src/societies/underspan/workshop.ts, games/gnome-theft-auto/src/societies/underspan/build.ts, docs/lore/rulings.md#r-165]

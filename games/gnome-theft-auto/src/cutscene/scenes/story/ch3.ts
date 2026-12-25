@@ -7,8 +7,8 @@ import { markOf, rideOf, up } from './kit';
 import { CAM_VEST_LOOK } from '../../cast';
 import { CH3B_SCENES } from './ch3b';
 import { CH3C_SCENES } from './ch3c';
+import { towards } from '../looks';
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** The HOA raid: two vans in the two lanes of the z = 60 road, westbound from past the Bodega corner to the apron. */
 const RAID_VAN_1: Point[] = [[-30, 57.5], [-120, 57.5], [-150, 57.5]];
@@ -180,6 +180,11 @@ export const SALVAGE_RAID_INTRO: SceneScript = {
     { do: 'music', track: 'villain', fade: 0.8 },
     { do: 'drive', vehicle: 'vesper-car', path: VESPER_OUT, speed: 8, arrive: false, async: true },
     { do: 'wait', s: 1.6 },
+    { do: 'stinger', id: 'chapter' },
+    { do: 'title', text: 'END OF ACT II' },
+    { do: 'wait', s: 2.4 },
+    { do: 'title', text: null },
+    { do: 'wait', s: 0.6 },
     { do: 'stinger', id: 'chapter' },
     { do: 'title', text: 'ACT III — COLD CLAY, FAR EDGES' },
     { do: 'wait', s: 3 },

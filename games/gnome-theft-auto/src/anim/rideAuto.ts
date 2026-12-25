@@ -6,6 +6,8 @@
 import type { GnomeModel } from '@lawn/gnome';
 import { createAnimator, type Animator } from './animator';
 import type { AnimId } from './types';
+import { SEAT_LEAN_MAX, VEHICLES } from '../config';
+import type { VehicleKind } from '../types';
 import { newSeatWeight, resetSeatWeight, stepSeatWeight } from './seatWeight';
 
 /** What a rider's pose depends on. Plain data so it is testable without a Vehicle. */
@@ -28,6 +30,11 @@ export interface RideInfo {
   sea?: number;
   /** Signed forward speed, m/s. When given, the rider's weight shifts forward as the vehicle brakes (seatWeight.ts). */
   speed?: number;
+}
+
+/** The driver's seat-back limit (rad, positive = backward) for this vehicle, when its spec sets one (VehicleSpec.seatBack). */
+export function seatBackOf(r: Pick<RideInfo, 'kind' | 'seat'>): number | undefined {
+  return r.seat === 0 ? VEHICLES[r.kind as VehicleKind]?.seatBack : undefined;
 }
 
 /** After this long, a plane passenger dozes and some boat passengers turn green. */
@@ -124,16 +131,24 @@ export function createRideAnimator(): RideAnimator {
       const rig = model.rig;
       if (rig) {
         const base = rig.rotation.x === wroteRx ? rig.rotation.x - wroteLean : rig.rotation.x;
+        const own = seatBackOf(info);
+        // The seat back stops the body: a style that leans back further than this vehicle's seat back allows is brought forward to it.
+        const styled = own === undefined ? base : Math.max(base, -own);
         let lean = 0;
         if (src.speed !== undefined && !info.flies) {
-          if (prevSpeed !== null) lean = stepSeatWeight(weight, -(src.speed - prevSpeed) / Math.max(dt, 1e-4), dt);
+          if (prevSpeed !== null) {
+            lean = stepSeatWeight(weight, -(src.speed - prevSpeed) / Math.max(dt, 1e-4), dt);
+            // On top of a style that already leans back (casual, cool) the seat pushes no further than the seat back (SEAT_LEAN_MAX, or less) in total.
+            lean = Math.max(lean, Math.min(0, -Math.min(own ?? SEAT_LEAN_MAX, SEAT_LEAN_MAX) - styled));
+          }
           prevSpeed = src.speed;
         } else prevSpeed = null;
-        if (lean === 0 && wroteLean === 0) wroteRx = NaN;
+        const delta = styled - base + lean;
+        if (delta === 0 && wroteLean === 0) wroteRx = NaN;
         else {
-          rig.rotation.x = base + lean;
+          rig.rotation.x = base + delta;
           wroteRx = rig.rotation.x;
-          wroteLean = lean;
+          wroteLean = delta;
         }
       }
     },

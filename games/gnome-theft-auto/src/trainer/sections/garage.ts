@@ -1,7 +1,7 @@
 // The Garage tab of the Save Trainer: what is stored in the Lock-Up, hangar and boathouse; add a vehicle; remove; free delivery.
 import type { StorageKind } from '../../lockup/types';
 import { STORAGE_KINDS } from '../../lockup/types';
-import { FLEET } from '../../fleet';
+import { FLEET } from '../../services/fleet';
 import { VEHICLES } from '../../config';
 import type { VehicleKind } from '../../types';
 import { markTrainerModified } from '../mark';

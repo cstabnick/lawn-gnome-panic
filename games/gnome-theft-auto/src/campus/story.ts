@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { buildPieces, prefabBox, signBoard, textPlate, type HomePiece } from '../homes/pieces';
-import { placeRoundBox } from '../collide';
-import { rectColliders } from '../solidProps';
-import { heightAt } from '../terrain';
+import { placeRoundBox } from '../vehicle/collide';
+import { rectColliders } from '../worldBuild/solidProps';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { SIDE_GATES } from './grounds';
 

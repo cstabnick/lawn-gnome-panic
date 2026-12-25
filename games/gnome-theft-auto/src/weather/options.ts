@@ -1,7 +1,7 @@
 // Weather option (E06): 'Weather: on / off' in the Options panel, saved in localStorage, and ?weather=. A URL value is
-// not saved. The Options row is registered like Water waves (src/waveOptions.ts).
+// not saved. The Options row is registered like Water waves (src/water/waveOptions.ts).
 import { forceWeather, isWeatherEnabled, setWeatherEnabled } from './index';
-import { registerOption } from '../optionsRegistry';
+import { registerOption } from '../engine/optionsRegistry';
 import { WEATHER_KINDS, type WeatherKind } from './types';
 
 export interface WeatherParam {
@@ -56,7 +56,7 @@ export function initWeatherOptions(search: string): void {
   if (p?.force) forceWeather(p.force.kind, p.force.intensity, true);
 }
 
-/** Register the 'Weather' row in the Options registry (E07, src/optionsRegistry.ts). */
+/** Register the 'Weather' row in the Options registry (E07, src/engine/optionsRegistry.ts). */
 export function registerWeatherOptions(): void {
   registerOption({
     section: 'world', id: 'weather', label: 'Weather', kind: 'toggle', order: 65,

@@ -150,6 +150,10 @@ import { GTA_SKY_TRAFFIC } from './gta-sky-traffic';
 import { GTA_SKYWAY_WORKS } from './gta-skyway-works';
 import { GNOMELOCK_GEAR } from './gnomelock';
 import { GNOME_SOULS } from './gnome-souls';
+import { GNOMEZ3_ITEMS } from './gnomez3-items';
+import { GNOMEZ3_SITES_A } from './gnomez3-sites-a';
+import { GNOMEZ3_SITES_B } from './gnomez3-sites-b';
+import { GNOMEZ3_WILDS } from './gnomez3-wilds';
 import { GTA_CONTINENTAL_KIT } from './gta-continental-kit';
 import { GTA_EURO_BUILDINGS_A } from './gta-euro-buildings-a';
 import { GTA_EURO_BUILDINGS_B } from './gta-euro-buildings-b';
@@ -197,6 +201,7 @@ import { GTA_CAMPUS_PROPS } from './gta-campus-props';
 import { GTA_EAST_KIT } from './gta-east-kit';
 import { GTA_EAST_FIELD_KIT } from './gta-east-field-kit';
 import { GTA_CAMPUS_GEAR } from './gta-campus-gear';
+import { GTA_RADIO_GEAR } from './gta-radio-gear';
 import { GTA_PRESERVE_KIT } from './gta-preserve-kit';
 import { GTA_PRESERVE_TRAIL } from './gta-preserve-trail';
 import { GTA_LIVING_CRITTERS } from './gta-living-critters';
@@ -247,6 +252,14 @@ import { GTA_BODEGA_SHOP } from './gta-bodega-shop';
 import { GTA_UNDERSPAN_STRUNG } from './gta-underspan-strung';
 import { GTA_GUTTER_BOWLS_WALL } from './gta-gutter-bowls-wall';
 import { GNOME_CINEMA } from './gnome-cinema';
+import { GTA_LOCH_GLEN } from './gta-loch-glen';
+import { HOMEWARD_GEAR } from './homeward-gnome-gear';
+import { HOMEWARD_PIECES_A } from './homeward-gnome-pieces-a';
+import { HOMEWARD_PIECES_B } from './homeward-gnome-pieces-b';
+import { HOMEWARD_SCENERY_A } from './homeward-gnome-scenery-a';
+import { HOMEWARD_SCENERY_B } from './homeward-gnome-scenery-b';
+import { HOMEWARD_REWARDS } from './homeward-gnome-rewards';
+import { HOMEWARD_REWARDS_NECK } from './homeward-gnome-rewards-neck';
 
 export const CATALOG: readonly PrefabDef[] = [
   ...WEAPONS, ...ARMOR, ...CONSUMABLES, ...MATERIALS, ...TRINKETS, ...DOCUMENTS, ...TOOLS, ...FURNITURE, ...PROPS, ...BOWLING, ...CASINO, ...GNOMEOKEMON,
@@ -273,7 +286,7 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_STREET_KIT, ...GTA_STREET_KIT_B, ...GTA_PARK_KIT, ...GTA_PARK_KIT_B,
   ...GTA_FRINGE_KIT, ...GTA_FRINGE_KIT_B, ...GTA_FRINGE_YARD,
   ...GNOMELOCK_GEAR,
-  ...GNOME_SOULS,
+  ...GNOME_SOULS, ...GNOMEZ3_ITEMS, ...GNOMEZ3_SITES_A, ...GNOMEZ3_SITES_B, ...GNOMEZ3_WILDS,
   ...GTA_ECONOMY, ...GTA_ECONOMY_GEAR,
   ...GTA_CONTINENTAL_KIT,
   ...GTA_EURO_BUILDINGS_A, ...GTA_EURO_BUILDINGS_B, ...GTA_EURO_BUILDINGS_C, ...GTA_EURO_BUILDINGS_D,
@@ -291,6 +304,7 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_DRAINPIPE_COURT, ...GTA_GUTTER_BOWLS, ...GTA_SPORTS_GEAR,
   ...GTA_DINER, ...GTA_MECHANIC, ...GTA_COMEDY,
   ...GTA_CAMPUS_HALLS, ...GTA_CAMPUS_BUILDINGS, ...GTA_ANTHILL_FIELD, ...GTA_PINWHEEL_CAMPUS_PROPS, ...GTA_CAMPUS_PROPS, ...GTA_CAMPUS_GEAR, ...GTA_EAST_KIT, ...GTA_EAST_FIELD_KIT,
+  ...GTA_RADIO_GEAR,
   ...GTA_PRESERVE_KIT, ...GTA_PRESERVE_TRAIL, ...GTA_LIVING_CRITTERS, ...GTA_LIVING_RIDES, ...GTA_LIVING_GEAR, ...GTA_HAMLET_KIT,
   ...GTA_JOBS3_FLEET, ...GTA_BIN_ROUND, ...GTA_FIRE_BRIGADE, ...GTA_GNOMAZON,
   ...GTA_COUNTRY_DEER, ...GTA_COUNTRY_CROPS, ...GTA_COUNTRY_CROPS_B, ...GTA_COUNTRY_CROFT, ...GTA_COUNTRY_SITE, ...GTA_COUNTRY_VINEYARD, ...GTA_COUNTRY_MANOR, ...GTA_COUNTRY_CAMP, ...GTA_COUNTRY_GEAR,
@@ -303,4 +317,6 @@ export const CATALOG: readonly PrefabDef[] = [
   ...GTA_CITY_HALL, ...GTA_DOUBLE_POT, ...GTA_CONDEMNED, ...GTA_SURVEY_KIT,
   ...GTA_TURFTON_HOMES, ...GTA_SAUCER_COURT_KIT, ...GTA_BODEGA_SHOP, ...GTA_UNDERSPAN_STRUNG, ...GTA_GUTTER_BOWLS_WALL,
   ...GNOME_CINEMA,
+  ...GTA_LOCH_GLEN,
+  ...HOMEWARD_GEAR, ...HOMEWARD_PIECES_A, ...HOMEWARD_PIECES_B, ...HOMEWARD_SCENERY_A, ...HOMEWARD_SCENERY_B, ...HOMEWARD_REWARDS, ...HOMEWARD_REWARDS_NECK,
 ];

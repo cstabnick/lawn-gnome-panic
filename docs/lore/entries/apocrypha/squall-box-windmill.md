@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Squall-Box Windmill, Cloverfield Windmill]
 sources: [docs/roadmaps/gta-environments.md, games/gnome-theft-auto/src/quests/stages.ts]

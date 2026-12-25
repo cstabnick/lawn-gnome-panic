@@ -25,7 +25,7 @@ let segs: RoadSeg[] = [];
 
 beforeAll(async () => {
   installFakeDom();
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   segs = roadSegments(buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer));
 }, 120000);
 

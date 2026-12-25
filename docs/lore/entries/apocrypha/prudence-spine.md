@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Prudence, the bookseller]
 sources: [docs/lore/rulings.md#r-179, games/gnome-theft-auto/src/pardonlin/districts/teacupQuays.ts, games/gnome-theft-auto/src/pardonlin/districts/leftBank.ts]

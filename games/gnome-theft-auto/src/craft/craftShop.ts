@@ -1,16 +1,18 @@
 // The Wingwright's Slipway: a bottom sheet that paints and tunes the boat or aircraft the player sits in, while it is stopped.
 // Opened by its own 44 px button, the L key (KEYS.craftShop) or the 'gta:craft-shop' window event (gamepad D-pad up).
+import { injectStyle } from '../core/dom';
 import { defaultLoadout, normalizeLoadout, type Loadout } from '@lawn/glaze';
-import { GLAZE_CSS, type Panel, type PanelCtx } from '../glazeUi';
-import { glazePanelsFor } from '../glazePanels';
-import { isCraftKind, ownedLoadout, saveOwnedLoadout } from '../glazeStore';
-import { isTyping, KEYS } from '../keys';
-import { aboveGround } from '../terrain';
+import { GLAZE_CSS, type Panel, type PanelCtx } from '../glaze/glazeUi';
+import { glazePanelsFor } from '../glaze/glazePanels';
+import { offers } from '../glaze/tags';
+import { ownedLoadout, saveOwnedLoadout } from '../glaze/glazeStore';
+import { isTyping, KEYS } from '../engine/keys';
+import { aboveGround } from '../terrain/terrain';
 import { registerAction } from '../ui/actions';
 import { dockButton } from '../ui/dock';
 import { ensureGlyphStyle, fillHintHtml } from '../ui/glyphs';
 import { currentGlyphSet } from '../ui/inputSource';
-import type { Hud, Sfx, Vehicle, VehicleKind } from '../types';
+import type { HudToast, Sfx, Vehicle, VehicleKind } from '../types';
 import type { CraftStat } from './model';
 import { CRAFT_PAINT_PRICE, CRAFT_PANEL_IDS, getTuneDraft, registerCraftPanels, setTuneDraft } from './craftPanels';
 import { getCraftTune, saveCraftTune } from './craftTuneStore';
@@ -36,9 +38,9 @@ export interface CraftShop {
   isOpen(): boolean;
 }
 
-/** True when the Slipway can open on `v`: a craft kind (glazeStore isCraftKind), driven by the player, not wrecked, stopped and down. */
+/** True when the Slipway can open on `v`: a vehicle that offers the 'craft-paint' tag, driven by the player, not wrecked, stopped and down. */
 export function canOpenCraftShop(v: Vehicle | null): boolean {
-  return !!v && v.driver === 'player' && isCraftKind(v.kind) && !v.exploded && !v.sunk &&
+  return !!v && v.driver === 'player' && offers(v.spec, 'craft-paint') && !v.exploded && !v.sunk &&
     Math.abs(v.speed) < 1.5 &&
     (v.air ? !v.air.airborne : (!v.spec.flies || aboveGround(v.x, v.y, v.z) < 0.3));
 }
@@ -70,18 +72,8 @@ const CRAFT_CSS = `
 
 function injectStyles(): void {
   ensureGlyphStyle();
-  if (!document.getElementById(GLAZE_STYLE_ID)) {
-    const style = document.createElement('style');
-    style.id = GLAZE_STYLE_ID;
-    style.textContent = GLAZE_CSS;
-    document.head.appendChild(style);
-  }
-  if (!document.getElementById(CRAFT_STYLE_ID)) {
-    const style = document.createElement('style');
-    style.id = CRAFT_STYLE_ID;
-    style.textContent = GLAZE_CSS.split('#gta-glaze').join('#gta-craft-shop') + CRAFT_CSS;
-    document.head.appendChild(style);
-  }
+  injectStyle(GLAZE_STYLE_ID, GLAZE_CSS);
+  injectStyle(CRAFT_STYLE_ID, GLAZE_CSS.split('#gta-glaze').join('#gta-craft-shop') + CRAFT_CSS);
 }
 
 interface OpenState {
@@ -93,7 +85,7 @@ interface OpenState {
   tabs: HTMLButtonElement[];
 }
 
-export function createCraftShop(ui: HTMLElement, hud: Hud, deps: CraftShopDeps): CraftShop {
+export function createCraftShop(ui: HTMLElement, hud: HudToast, deps: CraftShopDeps): CraftShop {
   registerCraftPanels();
   injectStyles();
 
@@ -183,6 +175,7 @@ export function createCraftShop(ui: HTMLElement, hud: Hud, deps: CraftShopDeps):
   function makeCtx(st: OpenState): PanelCtx {
     return {
       kind: st.v.kind,
+      offers: (tag) => offers(st.v.spec, tag),
       draft: () => st.draft,
       owned: () => st.owned,
       patch(p: Partial<Loadout>): void {
@@ -224,7 +217,7 @@ export function createCraftShop(ui: HTMLElement, hud: Hud, deps: CraftShopDeps):
       v,
       owned,
       draft: { ...owned },
-      panels: glazePanelsFor(v.kind).filter((p) => CRAFT_PANEL_IDS.includes(p.id)),
+      panels: glazePanelsFor(v.spec).filter((p) => CRAFT_PANEL_IDS.includes(p.id)),
       built: new Map(),
       tabs: [],
     };

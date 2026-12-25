@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { roadDistance } from '../critters';
-import { regionAt } from '../levels';
-import { waterAt } from '../terrain';
+import { roadDistance } from '../npc/critters';
+import { regionAt } from '../worldBuild/levels';
+import { waterAt } from '../terrain/terrain';
 import { SHOP_PROPS } from './shop';
 
 describe('The Bent Pin placement', () => {

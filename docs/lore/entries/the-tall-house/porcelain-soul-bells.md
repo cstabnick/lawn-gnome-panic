@@ -7,7 +7,7 @@ setting: the-tall-house
 status: canon
 games: [paragnormal]
 aliases: [Soul-Bell]
-sources: [games/paragnormal/src/sim/worldGen.ts, games/paragnormal/src/sim/engine.ts, games/paragnormal/src/view/scene.ts, games/paragnormal/src/audio.ts]
+sources: [games/paragnormal/src/sim/worldGen.ts, games/paragnormal/src/sim/engine.ts, games/paragnormal/src/view/scene.ts, games/paragnormal/src/engine/audio.ts]
 related: [garden-pet-door, gnome-souls]
 ---
 

@@ -41,6 +41,7 @@ export interface StreetRowOpts {
 }
 
 /** Small seeded PRNG (mulberry32). Same seed, same sequence. */
+// local on purpose: the state is not masked to 32 bits each step, so it is not core/math mulberry32's sequence once the float state passes 2^53
 function mulberry32(seed: number): () => number {
   let t = seed >>> 0;
   return () => {

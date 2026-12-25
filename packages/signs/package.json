@@ -1,0 +1,13 @@
+{
+  "name": "@lawn/signs",
+  "private": true,
+  "type": "module",
+  "description": "Engine-free procedural sign faces: seed + theme + text in, a plain-data face (outline, palette, decor, glyph runs) out. No three.js, no canvas, no game code.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

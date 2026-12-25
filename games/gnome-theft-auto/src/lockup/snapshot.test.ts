@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { encodeLoadout } from '@lawn/glaze';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 const { cannotStore, restoreVehicle, snapshotVehicle, storageKindOf } = await import('./snapshot');
-const { createVehicle, damageVehicle } = await import('../vehicles');
+const { createVehicle, damageVehicle } = await import('../vehicle/vehicles');
 
 describe('storageKindOf', () => {
   it('sorts ground, air and water vehicles', () => {

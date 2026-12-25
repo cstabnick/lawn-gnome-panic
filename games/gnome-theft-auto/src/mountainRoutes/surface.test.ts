@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 installFakeDom();
 const { buildRouteSurfaces } = await import('./surface');
 const { ROUTE_IDS } = await import('./routes');
-const { heightAt } = await import('../terrain');
+const { heightAt } = await import('../terrain/terrain');
 
 function build(): THREE.Scene {
   const scene = new THREE.Scene();

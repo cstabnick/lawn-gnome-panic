@@ -11,6 +11,7 @@ let factTimer: ReturnType<typeof setInterval> | undefined;
 let cleanups: Array<() => void> = [];
 let hidden = false;
 
+// local on purpose: looks an element up by id (getElementById), it does not make one.
 function el(id: string): HTMLElement | null {
   return typeof document === 'undefined' ? null : document.getElementById(id);
 }

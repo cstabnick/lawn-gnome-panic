@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { DEALERS, DEALER_IDS } from './dealers/config';
 import { BAITS, RODS } from './fishing/tackle';
 import { CRAFT_STATS } from './craft/tuning';
-import { GUN_MODS } from './gunMods';
+import { GUN_MODS } from './weapons/gunMods';
 import { JOB_TUNING, perksFor } from './jobs/defs';
 import { ESTATES } from './lockup/config';
 import { SPILL_FINE, QUOTA_BONUS, RESCUE_PAY, TOMATO_HAZARD_PAY, WORK_PAY, workPay } from './jobs/workDefs';

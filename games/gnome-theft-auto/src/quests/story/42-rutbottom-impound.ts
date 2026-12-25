@@ -64,6 +64,7 @@ const QUEST: QuestDef = {
       radius: 8,
       hint: 'The impound yard in the pits, then out through the gate on the road',
       maxDamage: 0.4,
+      taped: true,
       banter: [
         'Lulu: "Ha! Taped up like a parcel. Tear it off, sugar, it\'s just beige."',
         'Lulu: "Easy on her paint. She\'s been through enough paperwork."',

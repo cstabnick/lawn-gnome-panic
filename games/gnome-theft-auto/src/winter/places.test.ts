@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { inSite } from '../sites';
-import { setTerrainOptions, surfaceAt } from '../terrain';
+import { inSite } from '../worldBuild/sites';
+import { setTerrainOptions, surfaceAt } from '../terrain/terrain';
 import {
   COCOA_HATCH,
   LODGE,

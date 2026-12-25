@@ -1,6 +1,6 @@
 // Sim jobs: world events that change pay and how often work comes (rush hour, storm pay, celebrity clients). Pure.
-import type { TimeLabel } from '../atmosphere';
-import type { SeaState } from '../waves';
+import type { TimeLabel } from '../engine/atmosphere';
+import type { SeaState } from '../water/waves';
 import type { JobId, Surge } from './types';
 
 /** Morning and Dusk are rush hour for taxis and couriers; a blustery sea is storm pay for boats and pilots; a

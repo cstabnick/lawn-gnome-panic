@@ -3,6 +3,7 @@
 import type { ScriptActor, SceneScript, Step, Vec2 } from '../../script';
 import { cut, pushIn, shot } from '../../direct';
 import { carMark, markOf, pathOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 type Look = NonNullable<ScriptActor['look']>;
 
@@ -11,7 +12,6 @@ const MAYOR_LOOK: Look = { hat: 0x2c3e50, shirt: 0x8b1e24, beard: 0xeeeeee, glas
 /** HOA enforcers and bodyguards (no preset in cast.ts). */
 const ENFORCER_LOOK: Look = { hat: 0x18181e, shirt: 0xc9b99b };
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- Stage marks (quests/stages/turfton.ts, turftonB.ts) ---------------------------------------------------------------
 const BAY_PLAYER = markOf('side-valve-bay', 'player');

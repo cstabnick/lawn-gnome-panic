@@ -11,15 +11,17 @@
 // ticks and toks through setGnomletSound (D40).
 // While open, body[data-more="open"] tells input.ts and the pad reader to leave the game alone.
 
+import { el as elm, injectStyle } from '../core/dom';
 import { firstPad } from '@lawn/gamepad';
 import { ACTIONS, actionDef, isAvailable, isRegistered, onActionsChange, registerAction, runAction, type ActionId } from '../ui/actions';
-import { KEYS, MOVE_KEYS } from '../keys';
+import { KEYS, MOVE_KEYS } from '../engine/keys';
 import { ensureGlyphStyle, glyphText } from '../ui/glyphs';
 import { currentGlyphSet, onInputSourceChange, type GlyphSet } from '../ui/inputSource';
 import { visibleDockActions } from '../ui/dock';
 import { ensureButtonStyle } from '../ui/style';
 import { Z } from '../ui/layers';
 import { KIT_CSS, kitEmpty, sentenceCase } from './kit';
+import { TABLET_CSS, applyTabletStyle, buildStatusBar, hideShutter, showShutter } from './tabletStyle';
 import {
   GNOMLET_GROUPS, getGnomletApp, groupOf, listGnomletApps, onGnomletAppsChange, registerGnomletApp,
   type GnomletApp, type GnomletCtx, type GnomletGroup,
@@ -109,8 +111,10 @@ border-radius:9px;background:#e8453c;font:800 11px/18px system-ui,sans-serif;tex
 #gta-gnomlet .gnl-ring{outline:3px solid #7cf0ff;outline-offset:1px;border-radius:10px;}
 #gta-gnomlet .gnl-tip{font-size:11px;font-weight:400;opacity:.6;text-align:center;margin-top:14px;}
 @media (max-height:500px){#gta-gnomlet .gnl-tab{height:100%;width:min(100%,960px);border-width:6px;border-radius:20px;}
-#gta-gnomlet .gnl-bar{min-height:44px;}#gta-gnomlet .gnl-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));}#gta-gnomlet .gnl-app{min-height:76px;}#gta-gnomlet .gnl-ic{width:44px;height:44px;font-size:24px;}}
-${KIT_CSS}`;
+#gta-gnomlet .gnl-bar{min-height:44px;}#gta-gnomlet .gnl-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));}#gta-gnomlet .gnl-app{min-height:76px;}#gta-gnomlet .gnl-ic{width:44px;height:44px;font-size:24px;}
+/* G9 N9: the short landscape screen cuts the groups off; a fade sticks to its bottom edge as the scroll cue (it rests on the padding at the end). */
+#gta-gnomlet .gnl-screen::after{content:'';display:block;position:sticky;bottom:-14px;height:16px;margin-top:-16px;background:linear-gradient(transparent,rgba(18,33,38,.92));pointer-events:none;}}
+${KIT_CSS}${TABLET_CSS}`;
 
 let instance: Gnomlet | null = null;
 
@@ -144,18 +148,7 @@ export function toggleGnomletApp(appId: string): void {
 }
 
 function injectCss(): void {
-  if (document.getElementById('gta-gnomlet-style')) return;
-  const s = document.createElement('style');
-  s.id = 'gta-gnomlet-style';
-  s.textContent = GNOMLET_CSS;
-  document.head.append(s);
-}
-
-function elm<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
+  injectStyle('gta-gnomlet-style', GNOMLET_CSS);
 }
 
 function loadPins(): string[] {
@@ -256,11 +249,12 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
   const closeX = elm('button', 'gnl-icon-btn', '✕');
   closeX.type = 'button';
   closeX.setAttribute('aria-label', 'Close');
-  bar.append(backBtn, title, clock, homeBtn, closeX);
+  bar.append(backBtn, title, homeBtn, closeX);
   const screen = elm('div', 'gnl-screen');
-  tab.append(bar, screen);
+  tab.append(buildStatusBar(clock), bar, screen);
   panel.append(tab);
   ui.append(btn, pinRow, panel);
+  applyTabletStyle(panel);
 
   const ctx: GnomletCtx = {
     close: () => close(),
@@ -475,7 +469,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
     if (!isOpen) {
       here = visibleDockActions();
       isOpen = true;
-      panel.style.display = 'flex';
+      showShutter(panel);
       document.body.dataset.more = 'open';
       if (document.pointerLockElement) document.exitPointerLock();
       uiSound('open');
@@ -496,7 +490,7 @@ export function createGnomlet(ui: HTMLElement): Gnomlet {
     closeApp();
     uiSound('close');
     isOpen = false;
-    panel.style.display = 'none';
+    hideShutter(panel);
     document.body.dataset.more = '';
     window.clearInterval(clockTimer);
     setFocus(null);

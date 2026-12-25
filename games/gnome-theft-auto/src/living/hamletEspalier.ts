@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Box } from '../types';
-import type { AmbientGnomeDef } from '../ambientGnomes';
-import { propColliders } from '../solidProps';
-import { heightAt } from '../terrain';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
+import { propColliders } from '../worldBuild/solidProps';
+import { heightAt } from '../terrain/terrain';
 import { textPlate } from '../homes/pieces';
 import { addNoticeSpot } from '../homes/notices';
 import { HAMLETS } from './config';
@@ -267,7 +267,7 @@ function build(scene: THREE.Scene, boxes: Box[]): void {
     addNoticeSpot({ x: sx, z: sz, y: heightAt(sx, sz) }, [
       'TOPIARY CONTEST: entries must not resemble the judges.',
       'LOST: one pear. Answers to nothing.',
-      'The hedge between No. 3 and No. 4 is 1.2 m. It is ALSO 1.4 m. Mediation Tuesday.',
+      'The hedge between No. 3 and No. 4 is 1.2 m. It is ALSO 1.4 m. Mediation is ongoing.',
     ]);
   }
 }

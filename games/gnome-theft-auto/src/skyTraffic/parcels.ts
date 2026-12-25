@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
 import { SKY } from './config';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 
 export interface ParcelDrops {
   drop(x: number, y: number, z: number, vx: number, vz: number): void;

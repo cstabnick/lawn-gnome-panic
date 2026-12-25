@@ -29,30 +29,26 @@ export const GTA_WINTER_LODGE: readonly PrefabDef[] = [
       { s: 'box', d: [0.8, 3.2, 0.8], at: [3.0, 3.6, -1.2], c: 'stone' },                               // chimney
       { s: 'box', d: [0.95, 0.12, 0.95], at: [3.0, 5.25, -1.2], c: 'stone-dark' },                      // chimney cap
       { s: 'box', d: [1.2, 2.2, 0.04], at: [0, 1.1, 3.32], c: 'wood-dark' },                            // front door
-      { s: 'box', d: [1.0, 0.7, 0.04], at: [-3.0, 1.5, 3.32], c: 'yellow', glow: true },                 // window, left
-      { s: 'box', d: [1.0, 0.7, 0.04], at: [3.0, 1.5, 3.32], c: 'yellow', glow: true },                  // window, right
+      { s: 'box', d: [1.0, 0.7, 0.04], at: [-3.0, 1.5, 3.32], c: 0x3b4a5a },                 // window, left
+      { s: 'box', d: [1.0, 0.7, 0.04], at: [3.0, 1.5, 3.32], c: 0x3b4a5a },                  // window, right
       { s: 'box', d: [3.2, 0.2, 1.7], at: [0, 0.1, 4.05], c: 'wood-light' },                            // porch deck
       { s: 'cyl', d: [0.1, 0.1, 2.8], at: [1.4, 1.4, 4.7], c: 'wood-dark', seg: 6, mirror: true },      // porch posts
       { s: 'box', d: [3.4, 0.14, 2.2], at: [0, 2.8, 4.2], c: 'bark' },                                  // porch roof
-      { s: 'box', d: [0.04, 0.7, 1.0], at: [4.82, 1.5, -1.5], c: 'yellow', glow: true, mirror: true },                // side windows
-      { s: 'box', d: [0.04, 0.7, 1.0], at: [4.82, 1.5, 1.5], c: 'yellow', glow: true, mirror: true },                // side windows
-      { s: 'box', d: [1.0, 0.7, 0.04], at: [-3.0, 1.5, -3.32], c: 'yellow', glow: true },                 // back windows
-      { s: 'box', d: [1.0, 0.7, 0.04], at: [0, 1.5, -3.32], c: 'yellow', glow: true },                 // back windows
-      { s: 'box', d: [1.0, 0.7, 0.04], at: [3.0, 1.5, -3.32], c: 'yellow', glow: true },                 // back windows
+      { s: 'box', d: [0.04, 0.7, 1.0], at: [4.82, 1.5, -1.5], c: 0x3b4a5a, mirror: true },                // side windows
+      { s: 'box', d: [0.04, 0.7, 1.0], at: [4.82, 1.5, 1.5], c: 0x3b4a5a, mirror: true },                // side windows
+      { s: 'box', d: [1.0, 0.7, 0.04], at: [-3.0, 1.5, -3.32], c: 0x3b4a5a },                 // back windows
+      { s: 'box', d: [1.0, 0.7, 0.04], at: [0, 1.5, -3.32], c: 0x3b4a5a },                 // back windows
+      { s: 'box', d: [1.0, 0.7, 0.04], at: [3.0, 1.5, -3.32], c: 0x3b4a5a },                 // back windows
       { s: 'box', d: [0.14, 0.14, 4.4], at: [-2.6, 5.12, 2.0], c: 'wood-dark' },                         // sock boom from the ridge
       { s: 'box', d: [0.05, 0.4, 0.05], at: [-2.6, 4.9, 4.15], c: 'wood-dark' },                         // sock hanger
-      { s: 'cyl', d: [0.32, 0.31, 0.3], at: [-2.60, 4.45, 4.15], rot: [0, 0, -6.6], c: 'red', seg: 10 },                  // sock leg ring 1
-      { s: 'cyl', d: [0.31, 0.30, 0.3], at: [-2.63, 4.15, 4.15], rot: [0, 0, -6.6], c: 'white', seg: 10 },                  // sock leg ring 2
-      { s: 'cyl', d: [0.30, 0.29, 0.3], at: [-2.66, 3.85, 4.15], rot: [0, 0, -6.6], c: 'red', seg: 10 },                  // sock leg ring 3
-      { s: 'cyl', d: [0.29, 0.28, 0.3], at: [-2.69, 3.55, 4.15], rot: [0, 0, -6.6], c: 'white', seg: 10 },                  // sock leg ring 4
-      { s: 'cyl', d: [0.28, 0.27, 0.3], at: [-2.72, 3.25, 4.15], rot: [0, 0, -6.6], c: 'red', seg: 10 },                  // sock leg ring 5
-      { s: 'cyl', d: [0.27, 0.26, 0.3], at: [-2.75, 2.95, 4.15], rot: [0, 0, -6.6], c: 'white', seg: 10 },                  // sock leg ring 6
-      { s: 'cyl', d: [0.4, 0.38, 0.22], at: [-2.58, 4.72, 4.15], c: 'white', seg: 10 },                          // sock cuff, turned down
-      { s: 'ball', d: [0.33], at: [-2.88, 2.72, 4.15], c: 'red', seg: 8 },                                     // sock heel
-      { s: 'cyl', d: [0.26, 0.26, 0.45], at: [-3.12, 2.72, 4.33], rot: [0, 36.9, 90], c: 'red', seg: 10 },       // sock foot, pointing out and forward
+      { s: 'cyl', d: [0.3, 0.3, 1.2], at: [-2.6, 3.95, 4.15], c: 'red', seg: 10 },                          // sock leg, knitted red
+      { s: 'cyl', d: [0.32, 0.32, 0.12], at: [-2.6, 4.45, 4.15], c: 'white', seg: 10 },                     // sock leg, one white band
+      { s: 'cyl', d: [0.4, 0.38, 0.22], at: [-2.58, 4.72, 4.15], c: 'white', seg: 10 },                     // sock cuff, turned down
+      { s: 'ball', d: [0.36], at: [-2.6, 3.35, 4.3], c: 'white', seg: 8 },                                   // sock heel, white
+      { s: 'cyl', d: [0.38, 0.38, 1.3], at: [-2.68, 2.65, 4.71], rot: [-30, 0, -6], c: 'red', seg: 10 },    // sock foot, fatter, hangs forward and down
+      { s: 'ball', d: [0.36], at: [-2.78, 1.8, 5.21], c: 'white', seg: 8 },                                 // sock toe, white
       { s: 'cyl', d: [0.26, 0.26, 0.35], at: [-3.42, 2.72, 4.555], rot: [0, 36.9, 90], c: 'white', seg: 10 },
       { s: 'cyl', d: [0.26, 0.26, 0.3], at: [-3.68, 2.72, 4.75], rot: [0, 36.9, 90], c: 'red', seg: 10 },
-      { s: 'ball', d: [0.28], at: [-3.80, 2.72, 4.84], c: 'white', seg: 8 },                                     // sock toe
       { s: 'ball', d: [0.3], at: [-2.6, 5.15, 4.15], c: 'white', seg: 8 },                          // bobble
     ],
   },

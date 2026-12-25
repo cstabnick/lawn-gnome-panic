@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { StorageLike } from '../saveIO';
+import type { StorageLike } from '../save/saveIO';
 import { FLORA } from './kinds';
 import { MOW_SAVE_KEY, createMowRewards, emptyMowSave, mergeMowSave, parseMowSave } from './rewards';
 

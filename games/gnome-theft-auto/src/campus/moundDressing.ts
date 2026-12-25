@@ -4,10 +4,10 @@
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { getPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
-import { buildStaticCells } from '../cull';
-import { trails } from '../levels';
-import { propColliders } from '../solidProps';
-import { heightAt } from '../terrain';
+import { buildStaticCells } from '../engine/cull';
+import { trails } from '../worldBuild/levels';
+import { propColliders } from '../worldBuild/solidProps';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { OBSERVATORY } from './types';
 

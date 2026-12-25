@@ -11,8 +11,8 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, pushIn, reaction, shot } from '../../direct';
 import { markOf, spot, up } from './kit';
+import { towards } from '../looks';
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- The Mulch Club's side door (intro, outro): the stage row 11 drew (quests/stages/turfton.ts) ------------------------------
 const MCD = 'mulch-club-door';
@@ -28,6 +28,11 @@ const LOU_P = coverage('lou', 'player', 1);
 /** Row 63 intro, noon: a doorman with his arms crossed, four taps in slow time, and a postcard. */
 const INTRO: SceneScript = {
   id: 'four-taps-intro',
+  setup: {
+    place: 'Downtown Turfton. The Gnomecino door.',
+    shot: pushIn('lou', 'ws', 3, { to: 'ms', toward: 'player' }),
+    card: 'Big Lou, door of the Gnomecino.',
+  },
   stage: { kind: 'world' },
   music: 'heist',
   ambience: 'street',
@@ -176,7 +181,7 @@ const MID: SceneScript = {
     cut(HEC_MAY.single('hector', 'mcu')),
     { do: 'spawn', id: 'coffee' },
     { do: 'sfx', id: 'clink', at: 'hector', gain: 0.5, async: true },
-    { do: 'say', who: 'hector', text: 'His coffee. It was ready on Tuesday.' },
+    { do: 'say', who: 'hector', text: 'His coffee. It was ready on Thursday.' },
     cut(HEC_MAY.single('mayor', 'mcu')),
     { do: 'say', who: 'mayor', text: 'It is Friday!' },
     cut(HEC_MAY.single('hector', 'mcu')),

@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `all-hats-p2-outro` in `games/gnome-theft-auto/src/cutscene/scenes/story/m64a-all-hats.ts` |
+| Scene | `all-hats-p2-outro` in `games/gnome-theft-auto/src/cutscene/scenes/story/m64-all-hats-p1p2.ts` |
 | Played by | quest `m64-all-hats-p2` as its outro |
 | Kind and length | `outro`, aim 15-45 s; 30 s |
 | Where, when | stages `m64a-overlook-rail` and `m64a-airfield-line` (cutaway), noon |

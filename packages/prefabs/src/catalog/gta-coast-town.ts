@@ -13,26 +13,30 @@ function yawPitch(yawDeg: number, pitchDeg: number): Vec3 {
   return [r3(x / RAD), r3(y / RAD), r3(z / RAD)];
 }
 
-// ---- giant bucket rim arc: 9 tangent segments, 120 degrees around (-1, 0, 0), radius 1; the ends sink into the sand.
-const RIM_OFF = 0.075;
-const RIM_Y = [0.0, 0.02, 0.045, 0.06, 0.07, 0.06, 0.045, 0.02, 0.0];
-const RIM_PITCH = [-20, -13, -7, -3, 0, 3, 7, 13, 20];
-const RIM_GREY = [0xb9c2c8, 0x9aa6ad];
+// ---- giant bucket rim arc (R2-FX07, D63): a continuous galvanised wall, 144 degrees around (-1, 0, 0), radius 1, from -72
+// to +72; the 36-degree cuts left north and south are where the spur road passes through. The wall plates run from y 0 up to
+// the rolled lip, so the sand never shows a gap under them; ribs and a pale lip give it the tin look.
+const RIM_TOP = 0.15;
+const RIM_SEGS = 12;
+const RIM_GREY = [0xaab4ba, 0x9aa6ad];
 const rimParts: Part[] = [];
-for (let i = 0; i < 9; i++) {
-  const th = -60 + (i + 0.5) * (120 / 9);
+for (let i = 0; i < RIM_SEGS; i++) {
+  const th = -72 + (i + 0.5) * (144 / RIM_SEGS);
   const t = th * RAD;
-  const y = r3(RIM_Y[i] + RIM_OFF);
-  const rot = yawPitch(-th, RIM_PITCH[i]);
-  const lipC = i === 2 ? 0x8a5a3a : RIM_GREY[i % 2];
-  rimParts.push({ s: 'box', d: [0.1, 0.09, 0.26], at: [r3(-1 + Math.cos(t)), y, r3(Math.sin(t))], rot, c: lipC });
-  if (i >= 2 && i <= 6) {
-    const wallC = i === 6 ? 0x8a5a3a : RIM_GREY[(i + 1) % 2];
-    rimParts.push({ s: 'box', d: [0.02, 0.08, 0.26], at: [r3(-1 + 0.985 * Math.cos(t)), r3(y - 0.04), r3(0.985 * Math.sin(t))], rot, c: wallC });
-  }
+  const rot: Vec3 = [0, r3(-th), 0];
+  const wallC = i === 7 ? 0x8a5a3a : RIM_GREY[i % 2];
+  // The wall plate, from below the sand up to the lip.
+  rimParts.push({ s: 'box', d: [0.03, RIM_TOP, 0.215], at: [r3(-1 + 0.985 * Math.cos(t)), r3(RIM_TOP / 2), r3(0.985 * Math.sin(t))], rot, c: wallC });
+  // A rib band half way up, standing proud of the plate.
+  if (i % 2 === 0) rimParts.push({ s: 'box', d: [0.04, 0.008, 0.215], at: [r3(-1 + Math.cos(t)), r3(RIM_TOP * 0.45), r3(Math.sin(t))], rot, c: 0x7f8a91 });
+  // The rolled lip, wider than the plate on both faces.
+  rimParts.push({ s: 'box', d: [0.075, 0.016, 0.215], at: [r3(-1 + Math.cos(t)), r3(RIM_TOP - 0.004), r3(Math.sin(t))], rot, c: 0xd2d9dd });
 }
-rimParts.push({ s: 'ring', d: [0.035, 0.012], at: [0.06, r3(0.07 + RIM_OFF - 0.02), -0.07], rot: [0, 90, 0], c: 0x9aa6ad, seg: 8 });
-rimParts.push({ s: 'ring', d: [0.035, 0.012], at: [0.06, r3(0.07 + RIM_OFF - 0.02), 0.07], rot: [0, 90, 0], c: 0x9aa6ad, seg: 8 });
+// Two lug ears on the lip at the middle, where the handle's feet hook in (a ring each).
+for (const z of [-0.07, 0.07]) {
+  rimParts.push({ s: 'box', d: [0.05, 0.03, 0.025], at: [0.0, r3(RIM_TOP + 0.02), z], c: 0x6f7a81 });
+  rimParts.push({ s: 'ring', d: [0.035, 0.012], at: [0.0, r3(RIM_TOP + 0.045), z], rot: [0, 90, 0], c: 0x9aa6ad, seg: 8 });
+}
 
 // ---- giant bucket handle: an elliptical arch, 2.0 wide, 0.7 high, made of 12 thin rods.
 const HANDLE_OFF = 0.03;
@@ -158,7 +162,7 @@ export const GTA_COAST_TOWN: readonly PrefabDef[] = [
   {
     id: 'giant-bucket-rim-arc', name: 'Giant Bucket Rim Arc', category: 'prop', uses: ['place'],
     tags: [...TAGS, 'bucket', 'giant', 'rim', 'tin', 'galvanised', 'sand'], emoji: [],
-    about: 'Gnome Theft Auto: a 120-degree arc of the rolled rim of a giant tin bucket breaking out of sand (game scale 20). Centre of the circle at local (-1, 0, 0), radius 1, from -60 to +60 degrees: middle point at (0, ~0.19, 0), ends near (-0.5, 0, +-0.87). Two lug ears on the outside (+x) of the middle. About 0.6 across x, 1.85 along z, 0.19 tall at the middle (ends sink to y 0).',
+    about: 'Gnome Theft Auto: a 144-degree arc of the wall of a giant galvanised tin bucket standing out of sand (game scale 20, stretched 1.8 upwards). Centre of the circle at local (-1, 0, 0), radius 1, from -72 to +72 degrees (the 36-degree gaps north and south are the road cuts); a level wall 0.15 tall from y 0 with rib bands and a pale rolled lip, two lug ears with rings on the lip at the middle (0, 0.15, 0). About 0.6 across x, 1.9 along z.',
     examine: [
       'A rolled steel rim as thick as a gnome\'s arm, coming up out of the sand in a long grey curve, rust on one patch.',
       'Shore saying: the bucket is not buried, it is only waiting for a very large tide to come and fill it.',
@@ -193,12 +197,14 @@ export const GTA_COAST_TOWN: readonly PrefabDef[] = [
       'There are teeth marks on the grip, and they are not gnome-sized.',
     ],
     parts: [
-      { s: 'box', d: [0.5, 0.15, 0.04], at: [0, 0.075, 0], c: 0xd8342c },
-      { s: 'box', d: [0.12, 0.05, 0.05], at: [0, 0.16, 0], c: 0xb82a24 },
-      { s: 'cyl', d: [0.04, 0.04, 1.4], at: [0.073, 0.85, 0], rot: [0, 0, -6], c: 0xd8342c, seg: 8 },
-      { s: 'box', d: [0.04, 0.2, 0.06], at: [0.17, 1.52, 0], c: 0xd8342c },
-      { s: 'box', d: [0.04, 0.2, 0.06], at: [0.01, 1.52, 0], c: 0xd8342c },
-      { s: 'box', d: [0.24, 0.05, 0.06], at: [0.09, 1.65, 0], c: 0xd8342c },
+      // The blade: a broad red plate with shoulders and a raised centre ridge, showing 0.42 of its length.
+      { s: 'box', d: [0.5, 0.42, 0.04], at: [0, 0.21, 0], c: 0xd8342c },
+      { s: 'box', d: [0.12, 0.4, 0.06], at: [0, 0.21, 0.01], c: 0xb82a24 },
+      { s: 'box', d: [0.56, 0.04, 0.06], at: [0, 0.43, 0], c: 0xe24a40 },
+      { s: 'cyl', d: [0.05, 0.05, 1.2], at: [0.075, 1.03, 0], rot: [0, 0, -6], c: 0xd8342c, seg: 8 },
+      // The D-grip: a ring with a cross-bar, face-on to the blade's face.
+      { s: 'ring', d: [0.13, 0.03], at: [0.15, 1.52, 0], c: 0xd8342c, seg: 10 },
+      { s: 'box', d: [0.3, 0.05, 0.07], at: [0.15, 1.39, 0], c: 0xb82a24 },
     ],
   },
   {

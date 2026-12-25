@@ -3,7 +3,7 @@
 // so the mute key mutes it, and the world duck (cutscenes, shops) does not. Cutscene dialogue (director.ts), the
 // mission comms panel (briefing/) and ambient gnome barks (ambientGnomes.ts) all speak through it.
 import { createMutter, type Mutter, type SayOptions, type VoiceSpec } from '@lawn/mutter';
-import { getAudioOutput, unlockAudio } from '../audio';
+import { getAudioOutput, unlockAudio } from '../engine/audio';
 import { getListener } from '../sound/bus';
 
 const VOL_KEY = 'gta.vol.voices';

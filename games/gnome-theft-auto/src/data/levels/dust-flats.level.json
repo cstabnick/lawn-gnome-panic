@@ -936,6 +936,31 @@
           }
         }
       }
+    },
+    {
+      "id": "fuel-east-outer",
+      "kind": "slot",
+      "x": 450,
+      "z": 31.5,
+      "data": {
+        "hw": 14,
+        "hd": 10,
+        "kind": "building",
+        "epic": "W4-17",
+        "flat": true,
+        "label": "Dustpan Dew Stop (east outer road)",
+        "yaw": 0,
+        "anchors": {
+          "pump": {
+            "dx": 0,
+            "dz": 0
+          },
+          "sign": {
+            "dx": -12,
+            "dz": 10
+          }
+        }
+      }
     }
   ],
   "data": {

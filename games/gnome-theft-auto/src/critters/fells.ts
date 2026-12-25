@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
-import { type Critter, type CritterRuntime, critterMesh, type RegionLife, openSpot } from '../critters';
-import { clearHandsUp, gnomeState, makeGnome, poseHandsUp, randomGnomeName, randomTownLook } from '../gnomes';
-import { heightAt, waterAt } from '../terrain';
+import { type Critter, type CritterRuntime, critterMesh, type RegionLife, openSpot } from '../npc/critters';
+import { clearHandsUp, gnomeState, makeGnome, poseHandsUp, randomGnomeName, randomTownLook } from '../npc/gnomes';
+import { heightAt, waterAt } from '../terrain/terrain';
 import type { Box } from '../types';
 
 const REGION = 'frostbite-fells' as const;

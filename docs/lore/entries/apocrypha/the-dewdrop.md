@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E04/spine.md, docs/lore/rulings.md#r-165, docs/lore/rulings.md#r-226, games/gnome-theft-auto/src/dewdrop/config.ts, games/gnome-theft-auto/src/quests/dewdropQuests.ts]
 related: [the-underspanners, hogweed-sprocket, the-underspan, the-updraft]

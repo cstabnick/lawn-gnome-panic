@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONTROLS_NOTES, MOOD_LINES, SKIP_CONFIRM, SYSTEMS, WALK_LINES, type GuideSet } from './guideText';
-import { KEYS, keyLabel } from '../keys';
+import { KEYS, keyLabel } from '../engine/keys';
 
 const SETS: GuideSet[] = ['touch', 'keyboard', 'pad'];
 

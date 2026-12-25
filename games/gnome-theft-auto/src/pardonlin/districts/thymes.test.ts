@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heightAt, waterAt } from '../../terrain';
+import { heightAt, waterAt } from '../../terrain/terrain';
 import { distToLine, ribbonRows, type GroundPatch } from '../groundPlan';
 import { districtAt, pathPoints } from '../layout';
 import { pardonlinPlans } from '../plans';

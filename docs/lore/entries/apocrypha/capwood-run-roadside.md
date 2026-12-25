@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Gill Ford, Spore Splash, The Puffball Pop, The Hairpin Camp, The Hubcap Stump, The Pop Tyre Wall, The Fast Clock, Lost at the Summit, The Parked Mower]
 sources: [games/gnome-theft-auto/src/capwood/runPlan.ts, games/gnome-theft-auto/src/raceTrack/defs/capwoodRun.ts, docs/lore/rulings.md#r-189]

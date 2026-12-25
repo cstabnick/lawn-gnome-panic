@@ -1,6 +1,6 @@
 // Turfton FM hosts read their talk, caller, traffic and bulletin lines aloud in their own gnome voices (@lawn/mutter via
 // voice/speech.ts, over the air). One option turns it off: 'gta.radioVoice' ('off' = off), event 'gta:radio-voice'.
-import { registerOption } from '../optionsRegistry';
+import { registerOption } from '../engine/optionsRegistry';
 import { speech } from '../voice/speech';
 import { voiceFor } from '../voice/voices';
 

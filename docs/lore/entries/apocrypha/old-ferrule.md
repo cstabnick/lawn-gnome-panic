@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Ferrule]
 sources: [games/gnome-theft-auto/src/golf/clubhouse.ts]

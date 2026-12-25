@@ -5,11 +5,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab, type StaticPrefabPlacement } from '@lawn/prefabs';
 import { createGnomeModel } from '@lawn/gnome';
-import { buildStaticCells } from '../cull';
+import { buildStaticCells } from '../engine/cull';
 import { DEFAULT_LOOK } from '../config';
 import { textPlate } from '../homes/pieces';
-import { gnomeState } from '../gnomes';
-import { heightAt } from '../terrain';
+import { gnomeState } from '../npc/gnomes';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { parkHeight, pieceHeight } from './park';
 import { BOARD_LIBRARY, BOWL_OUTER, SKATE_ORIGIN, SKATE_PIECES, SKATE_RAILS, SKATE_SITE } from './types';

@@ -47,7 +47,7 @@ export const HIGH_TARN: LivingPlace = { id: 'high-tarn', name: 'the High Tarn', 
 /** Everything Off the Beaten Lane counts. */
 export const OFF_BEATEN_PLACES: readonly LivingPlace[] = [...HAMLETS, HIGH_TARN];
 
-// ---- The Unmown (sites from E28, src/sites.ts) ----------------------------------------------------------------------
+// ---- The Unmown (sites from E28, src/worldBuild/sites.ts) ----------------------------------------------------------------------
 
 /** Ranger station site: centre (-1560, -1150), 50 x 40 (x -1585..-1535, z -1170..-1130), flat. Door anchor (-1540, -1130)
  *  faces the Unmown Lane (+z side); the trailhead anchor (-1560, -1172) is on the -z side where trail/unmown-loop starts. */

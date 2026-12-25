@@ -5,14 +5,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { VEHICLES, BASE } from './config';
-import { STUNT_RAMPS } from './stunts';
-import { attachRampGround } from './ramps';
+import { STUNT_RAMPS } from './services/stunts';
+import { attachRampGround } from './worldBuild/ramps';
 import { installFakeDom } from './testing/fakeDom';
 import type { Vehicle, World } from './types';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
-const { createSimDrive, stepChassis } = await import('./simdrive');
+const { createSimDrive, stepChassis } = await import('./vehicle/simdrive');
 
 const DT = 1 / 60;
 const ramp = STUNT_RAMPS.find((r) => r.id === 'fort-sandpit')!;
@@ -21,7 +21,7 @@ describe('Fort Sandpit Wall Vault', () => {
   it('launches the ramp facing the fort wall, and the wall box is not taller than the visible wall', async () => {
     const restore = installFakeDom();
     try {
-      const { buildWorld } = await import('./world');
+      const { buildWorld } = await import('./worldBuild/world');
       const w = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
       // The ramp launches along +x (yaw PI/2) at the west wall.
       expect(Math.sin(ramp.yaw)).toBeCloseTo(1, 6);

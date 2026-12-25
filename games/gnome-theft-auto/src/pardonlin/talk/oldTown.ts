@@ -421,7 +421,7 @@ export const TALK_OLD_TOWN: readonly TalkSpot[] = [
     z: -300,
     yaw: 1.5707963267948966,
     lines: [
-      "The courtyard choir rehearses Tuesdays. Tuesdays are cancelled.",
+      "The courtyard choir rehearses Fridays. Fridays are cancelled.",
     ],
   },
   {
@@ -442,6 +442,26 @@ export const TALK_OLD_TOWN: readonly TalkSpot[] = [
     yaw: 0,
     lines: [
       "Un café? Ici, the coffee is strong and the coffee is also strong.",
+    ],
+  },
+  {
+    id: 'pl-talk-old-town-39',
+    name: 'Mathilde Wringer',
+    x: -1552,
+    z: -143,
+    yaw: 0.6,
+    lines: [
+      "Two lines, one sock, two notices. I only came to hang the towels.",
+    ],
+  },
+  {
+    id: 'pl-talk-old-town-40',
+    name: 'Basile Rustine',
+    x: -1491,
+    z: -136,
+    yaw: 0.5,
+    lines: [
+      "Every bicycle here is locked to another bicycle. Nobody has the key.",
     ],
   },
 ];

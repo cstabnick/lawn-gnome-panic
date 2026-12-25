@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Turfton Taxi, the cab]
-sources: [games/gnome-theft-auto/src/taxi.ts, games/gnome-theft-auto/src/config.ts]
+sources: [games/gnome-theft-auto/src/services/taxi.ts, games/gnome-theft-auto/src/config.ts]
 related: [mabel-kerbstone, turfton-bus-stop, snail-coach]
 ---
 

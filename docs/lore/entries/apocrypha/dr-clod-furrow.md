@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Professor Furrow]
 sources: [games/gnome-theft-auto/src/campus/interiors.ts]

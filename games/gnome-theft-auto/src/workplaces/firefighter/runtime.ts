@@ -6,22 +6,22 @@ import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { createFireField, clearFires, burningCount, douse, fuelPoint, ignite, nearestBurning, stepFires } from '../../fire/sim';
 import { createFireView } from '../../fire/view';
 import type { Fire, FireField, FuelPoint } from '../../fire/types';
-import { gnomeState, makeGnome, randomTownLook } from '../../gnomes';
+import { gnomeState, makeGnome, randomTownLook } from '../../npc/gnomes';
 import { homePlaces } from '../../homes/data';
-import { addInteractSpot } from '../../interactables';
+import { addInteractSpot } from '../../services/interactables';
 import { LAND_PLACES } from '../../jobs/places';
 import { RESCUE_PAY, WORK_ACHIEVEMENTS, WORK_JOBS } from '../../jobs/workDefs';
 import { boxesBlocked, findSafeSpot } from '../../lockup/safeSpot';
 import type { SpotProbe } from '../../lockup/types';
-import { circleClearOfStreets } from '../../parking';
+import { circleClearOfStreets } from '../../vehicle/parking';
 import { play2d, playAt } from '../../sound/bus';
 import { SIREN_VEHICLES } from '../../sound/watchVehicles';
-import { heightAt, slopeAt, waterAt } from '../../terrain';
+import { heightAt, slopeAt, waterAt } from '../../terrain/terrain';
 import type { Blip, Box, Vehicle } from '../../types';
-import { createVehicle, removeVehicle } from '../../vehicles';
+import { createVehicle, removeVehicle } from '../../vehicle/vehicles';
 import { finishShift, workLevel } from '../shift';
 import { createShiftHud } from '../shiftHud';
-import { setActivityOn, setTouchActivity } from '../../activityMode';
+import { setActivityOn, setTouchActivity } from '../../engine/activityMode';
 import { registerJobs3Sounds } from '../sounds3';
 import type { WorkDeps, WorkJobRuntime, WorkWaypoint } from '../types';
 import { FOREST_PLACES, makeCall, scoreCall } from './calls';
@@ -30,6 +30,8 @@ import { createHoseView } from './hoseView';
 import { openHoseUi, type HoseUi } from './hoseUi';
 import { buildStation, cityHydrants, updateStation, type Station } from './station';
 import { FIRE_JOB, FIRE_START_EVENT, PUMPER, type CallPlace, type FireCall } from './types';
+import { defineStore } from '../../save/store';
+import { flag } from '../../core/flags';
 
 const KINDS_KEY = 'gta-fire-kinds-v1';
 const MIN_CALL_DIST = 80;
@@ -109,23 +111,22 @@ interface HoseSession {
   arc: Float32Array;
 }
 
+// local on purpose: Math.max(lo, Math.min(hi, v)) nests the other way round from the shared clamp
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
+const kindsStore = defineStore<string[]>({
+  key: KINDS_KEY,
+  sync: 'cloud',
+  fallback: () => [],
+  parse: (raw) => (Array.isArray(raw) ? raw.filter((k): k is string => typeof k === 'string') : []),
+});
+
 function loadKinds(): Set<string> {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KINDS_KEY) ?? '[]');
-    return new Set(Array.isArray(raw) ? raw.filter((k): k is string => typeof k === 'string') : []);
-  } catch {
-    return new Set();
-  }
+  return new Set(kindsStore.load());
 }
 
 function saveKinds(s: Set<string>): void {
-  try {
-    localStorage.setItem(KINDS_KEY, JSON.stringify([...s]));
-  } catch {
-    // storage blocked: the achievement just counts again next time
-  }
+  kindsStore.save([...s]);
 }
 
 export function installFirefighter(deps: WorkDeps): WorkJobRuntime {
@@ -134,7 +135,7 @@ export function installFirefighter(deps: WorkDeps): WorkJobRuntime {
   const field: FireField = createFireField();
   const fireView = createFireView(deps.scene, deps.fx);
   const hoseView = createHoseView(deps.scene);
-  const dev = new URLSearchParams(location.search).get('firecall');
+  const dev = flag('firecall', { doc: 'Dev hook: start a fire call at once (screenshots, smoke tests).', kind: 'dev' });
   let devT = dev !== null ? 0 : -1;
   let devHose = -1;
 

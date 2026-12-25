@@ -1,3 +1,4 @@
+import { injectStyle } from '../core/dom';
 // The dock: one column for contextual buttons (Store, Handling, Pay 'n' Glaze, Slipway, Fish, Binoculars). A button
 // is on screen only while its action is possible; the module that owns it still shows and hides it. The dock places
 // them all in one spot (above the touch Fire button, clear of the minimap), gives them one style, and shows the key
@@ -140,12 +141,7 @@ export function createDock(ui: HTMLElement): HTMLElement {
   const existing = dockEl();
   if (existing) return existing;
   ensureButtonStyle();
-  if (!document.getElementById(DOCK_STYLE_ID)) {
-    const s = document.createElement('style');
-    s.id = DOCK_STYLE_ID;
-    s.textContent = DOCK_CSS;
-    document.head.appendChild(s);
-  }
+  injectStyle(DOCK_STYLE_ID, DOCK_CSS);
   const dock = document.createElement('div');
   dock.id = DOCK_ID;
   // A tap on a dock button must not also start the touch stick or a camera drag.

@@ -21,7 +21,7 @@ import type { CourtSoundId } from '../../../gnome-theft-auto/src/court/types';
 import type { FishSoundId } from '../../../gnome-theft-auto/src/fishing/types';
 import type { GolfSoundId } from '../../../gnome-theft-auto/src/golf/types';
 import type { MowSoundId } from '../../../gnome-theft-auto/src/flora/types';
-import type { GunSoundId } from '../../../gnome-theft-auto/src/gunMods';
+import type { GunSoundId } from '../../../gnome-theft-auto/src/weapons/gunMods';
 import type { SkateSoundId } from '../../../gnome-theft-auto/src/skate/types';
 import type { HuntSoundId } from '../../../gnome-theft-auto/src/hunting/sounds';
 import type { PwSoundId } from '../../../gnome-theft-auto/src/outskirts/sounds';
@@ -58,7 +58,7 @@ function playWorld(id: string, register?: () => Promise<unknown>): Trigger {
   return () =>
     Promise.all([
       import('../../../gnome-theft-auto/src/sound/bus'),
-      import('../../../gnome-theft-auto/src/audio'),
+      import('../../../gnome-theft-auto/src/engine/audio'),
       register?.(),
     ]).then(([bus, audio]) => {
       audio.unlockAudio();
@@ -74,9 +74,9 @@ function playWorld(id: string, register?: () => Promise<unknown>): Trigger {
 }
 
 /** A one-shot from audio.ts. */
-function playAudio(play: (a: typeof import('../../../gnome-theft-auto/src/audio')) => void): Trigger {
+function playAudio(play: (a: typeof import('../../../gnome-theft-auto/src/engine/audio')) => void): Trigger {
   return () =>
-    import('../../../gnome-theft-auto/src/audio').then((audio) => {
+    import('../../../gnome-theft-auto/src/engine/audio').then((audio) => {
       audio.unlockAudio();
       return () => {
         try {
@@ -93,8 +93,8 @@ function playAudio(play: (a: typeof import('../../../gnome-theft-auto/src/audio'
 function playGun(gun: GunKind, sound: GunSoundId): Trigger {
   return () =>
     Promise.all([
-      import('../../../gnome-theft-auto/src/gunSounds'),
-      import('../../../gnome-theft-auto/src/audio'),
+      import('../../../gnome-theft-auto/src/weapons/gunSounds'),
+      import('../../../gnome-theft-auto/src/engine/audio'),
     ]).then(([guns, audio]) => {
       audio.unlockAudio();
       return () => {

@@ -2,7 +2,7 @@
 // Edge lookout, and the Brim Walk's stile, waymark cairns, Old Pate's cairn, Pate's Bothy, ridge bench and the summit with
 // the Summit Register. Everything is placed from the routes' own frames and the exported spots, so it follows the lines
 // if they are nudged. hatbrim.ts turns it into meshes, colliders and sound; hatbrimPlan.test.ts checks it. No three.js.
-import type { AmbientGnomeDef } from '../ambientGnomes';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
 import type { PlanProp, PlanSign, Vignette } from '../pardonlin/plan';
 import type { Track } from '../raceTrack/trackDef';
 import { HATBAND_SPOTS } from './defs/hatband';

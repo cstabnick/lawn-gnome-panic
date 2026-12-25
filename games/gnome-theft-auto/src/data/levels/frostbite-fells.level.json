@@ -348,6 +348,31 @@
           "yaw": -1.5707963267948966
         }
       }
+    },
+    {
+      "id": "fuel-north-outer",
+      "kind": "slot",
+      "x": 36,
+      "z": -310,
+      "data": {
+        "hw": 14,
+        "hd": 10,
+        "kind": "building",
+        "epic": "W4-17",
+        "flat": true,
+        "label": "Dustpan Dew Stop (north outer road)",
+        "yaw": -1.5708,
+        "anchors": {
+          "pump": {
+            "dx": 0,
+            "dz": 0
+          },
+          "sign": {
+            "dx": -13.5,
+            "dz": -9
+          }
+        }
+      }
     }
   ],
   "data": {

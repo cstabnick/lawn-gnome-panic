@@ -22,6 +22,22 @@ export interface WorldSignals {
   climb?: number;
   /** In the seat. */
   seated?: boolean;
+  /** 0..1 how low the body is held (W5-5): 0 upright, about 0.45 a crouch, 1 on hands and knees. The layer eases it, so a posture change reads as a sit-up or a drop. */
+  crawl?: number;
+  /** How fast the body moves along the surface (m/s): the crawl's hands and knees keep pace with it. */
+  crawlSpeed?: number;
+  /** The limb-by-limb climb (climb.ts): where the hands and feet go, in the gnome's own frame measured from the model's origin (its feet when standing). */
+  limbs?: {
+    hand: { x: number; y: number; z: number };
+    hand2: { x: number; y: number; z: number };
+    lead: { x: number; y: number; z: number };
+    trail: { x: number; y: number; z: number };
+    /** 0..1: how far each hand has reached its grip. */
+    handW: number;
+    hand2W: number;
+    /** 1 when the left leg and arm lead, -1 when the right ones do. */
+    side: 1 | -1;
+  };
 }
 
 /** The seam: game objects in, the package's `Signals` (numbers and number arrays) out. Absent fields stay absent. */
@@ -34,6 +50,18 @@ export function toSignals(w: WorldSignals): Signals {
   if (w.reach !== undefined) s.reach = w.reach;
   if (w.climb !== undefined) s.climb = w.climb;
   if (w.seated !== undefined) s.seated = w.seated ? 1 : 0;
+  if (w.crawl !== undefined) s.crawl = w.crawl;
+  if (w.crawlSpeed !== undefined) s.crawlSpeed = w.crawlSpeed;
+  if (w.limbs) {
+    const l = w.limbs;
+    s.hand = [l.hand.x, l.hand.y, l.hand.z];
+    s.hand2 = [l.hand2.x, l.hand2.y, l.hand2.z];
+    s.lead = [l.lead.x, l.lead.y, l.lead.z];
+    s.trail = [l.trail.x, l.trail.y, l.trail.z];
+    s.handW = l.handW;
+    s.hand2W = l.hand2W;
+    s.side = l.side;
+  }
   return s;
 }
 

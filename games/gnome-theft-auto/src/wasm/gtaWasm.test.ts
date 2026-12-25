@@ -6,10 +6,10 @@ import {
   type GroundFacts,
 } from '../landforms';
 import { fbm, ridged, valueNoise } from '../landforms/noise';
-import { REGION_PRIORITY, regionAt, trails } from '../levels';
-import { GRID_N, heightGrid, normalAt, resetTerrainOptions, setTerrainOptions } from '../terrain';
-import { paintRawBytes } from '../terrainPaint';
-import { bridges } from '../water';
+import { REGION_PRIORITY, regionAt, trails } from '../worldBuild/levels';
+import { GRID_N, heightGrid, normalAt, resetTerrainOptions, setTerrainOptions } from '../terrain/terrain';
+import { paintRawBytes } from '../terrain/terrainPaint';
+import { bridges } from '../water/water';
 import {
   getGtaKernelRuntime, initGtaWasm, wasmBuildChunkPosNormals, wasmBuildDistanceFields, wasmSyncChunkGridAndBridges,
 } from './gtaWasm';

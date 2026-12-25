@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `even-cut-jam` in `src/cutscene/scenes/story/m70-even-cut.ts` |
+| Scene | `even-cut-jam` in `src/cutscene/scenes/story/m70-even-cut-p3p4.ts` |
 | Played by | quest `ch5-even-cut` as a beat (`beats: { 1: 'even-cut-jam' }`): right after the jam, as the crack on Vesper starts |
 | Kind and length | `arrival`, aim 10-35 s (about 18 s) |
 | Where, when | stage `e70-crossing` (the Combine jammed with its maw at z -19, where `meridian-finale`'s set lays the Stone); day, `sky: 'noon'` |

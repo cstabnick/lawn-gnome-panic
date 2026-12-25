@@ -3,17 +3,18 @@
 // garage sheet, and call any of them in from the phone's Sling-Lift (a scripted chopper, with a drop rule per kind).
 // Keeps the one-instance-per-uid rule. app.ts makes one with createLockup and calls update every frame.
 import { formatAcorns } from '../gnomlet/kit';
+import { injectStyle } from '../core/dom';
 import type * as THREE from 'three';
-import type { Economy } from '../economy';
+import type { Economy } from '../save/economy';
 import type { Phone } from '../phone/phone';
 import type { Sfx, Vehicle, VehicleKind } from '../types';
 import { AIRFIELD, MOWER_TINTS, VEHICLES } from '../config';
-import { fleetEntry } from '../fleet';
-import { removeVehicle, syncVehicleMesh } from '../vehicles';
+import { fleetEntry } from '../services/fleet';
+import { removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
 import { shareVehicle } from '../online/shared';
 import { registerAction } from '../ui/actions';
 import { dockButton } from '../ui/dock';
-import { KEYS, isTyping } from '../keys';
+import { KEYS, isTyping } from '../engine/keys';
 import { ESTATES, LOCKUP } from './config';
 import { createDeedStore } from './deeds';
 import { createLockupStore } from './store';
@@ -421,9 +422,7 @@ export function createLockup(deps: LockupDeps): Lockup {
   });
 
   // ---- The store button (shown while the player drives a vehicle into an owned site) ----
-  const style = document.createElement('style');
-  style.textContent = FAB_CSS;
-  document.head.appendChild(style);
+  injectStyle('gta-lockup-fab-style', FAB_CSS);
   const fab = document.createElement('button');
   fab.type = 'button';
   fab.className = 'gta-lockup-fab';

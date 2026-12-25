@@ -9,7 +9,7 @@ import './questSim/globals';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@lawn/prefabs', async (orig) => (await import('./testing/auditWorld')).wrapPrefabs(await orig()));
-vi.mock('./cull', async (orig) => (await import('./testing/auditWorld')).wrapCull(await orig()));
+vi.mock('./engine/cull', async (orig) => (await import('./testing/auditWorld')).wrapCull(await orig()));
 
 const NODE_FS = 'node:fs';
 type Fs = { writeFileSync(p: string, text: string): void };
@@ -25,9 +25,9 @@ describe('collision walk probe', () => {
     const { collectSolids, coverageOf, BoxIndex, describe: line } = await import('./testing/collisionAudit');
     const { COVERED_AT } = await import('./testing/collisionAllow');
     const { createPlayer } = await import('./player');
-    const { pushOutOfBoxes, sweepCapsuleBoxes, vehicleCapsule } = await import('./collide');
+    const { pushOutOfBoxes, sweepCapsuleBoxes, vehicleCapsule } = await import('./vehicle/collide');
     const { PLAYER, VEHICLES } = await import('./config');
-    const { groundAt } = await import('./terrain');
+    const { groundAt } = await import('./terrain/terrain');
     const { scene, world, batches } = await buildAuditWorld();
     const { solids } = collectSolids(scene, batches);
     const idx = new BoxIndex(world.boxes);

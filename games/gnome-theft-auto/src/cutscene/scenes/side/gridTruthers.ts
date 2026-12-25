@@ -4,9 +4,10 @@
 // sky and the bodega front, not against black ground. Re-directed against
 // docs/design/gnome-theft-auto/direction/bible.md; notes per scene in
 // docs/design/gnome-theft-auto/direction/scenes/sq-grid-truthers-*.md.
-import type { SceneScript, Vec2 } from '../../script';
+import type { SceneScript } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { above, castRide, markOf, walkOf } from './kit';
+import { towards } from '../looks';
 
 const MOSSLEY = markOf('bodega-front', 'mossley');
 const PLAYER = markOf('bodega-front', 'player');
@@ -14,7 +15,6 @@ const BURT = markOf('bodega-front', 'burt');
 const PACE = walkOf('bodega-front', 'mossley');
 const SWEEP = walkOf('bodega-front', 'bodega');
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** The intro's two-hander: the player and Mossley on one side of the line. */
 const TALK = coverage('mossley', 'you', 1);
@@ -51,6 +51,7 @@ export const GRID_TRUTHERS_INTRO: SceneScript = {
     cut(shot('mossley', 'mcu', WHISPER)),
     { do: 'say', who: 'mossley', text: 'Sixty units. Every road in Turfton, sixty units apart.' },
     { do: 'say', who: 'mossley', text: 'Does soil grow in squares?' },
+    { do: 'face', who: 'you', at: 'mossley', s: 0.3 },
     cut(TALK.single('you', 'mcu')),
     { do: 'gesture', who: 'you', name: 'shrug', async: true },
     { do: 'say', who: 'you', text: 'Somebody planned the roads. That\'s what roads are.' },
@@ -68,6 +69,7 @@ export const GRID_TRUTHERS_INTRO: SceneScript = {
     cut(shot('mossley', 'mcu', WHISPER)),
     { do: 'say', who: 'mossley', text: 'Four survey markers, one at each corner of the grid.' },
     { do: 'say', who: 'mossley', text: 'Then the dead centre. Zero, zero.' },
+    { do: 'face', who: 'you', at: 'mossley', s: 0.3 },
     cut(TALK.single('you', 'mcu')),
     { do: 'say', who: 'you', text: 'What\'s at zero, zero?' },
     // 5. Button: Mossley looks up at the sky, the camera tilts with him, the mystery sting, a held look.

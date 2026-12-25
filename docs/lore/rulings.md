@@ -743,8 +743,8 @@ as one gnome in two places.
 
 ## R-147
 
-**Question:** Turfton has six district signs in the game (`src/districts.ts`) but no lore for them. What are Turfton's districts, and what is the rest of the grid?
-**Ruling:** Turfton has six districts, with the names and borders of `src/districts.ts`: **Downtown Turfton** (the civic core around the x = 0 and z = 0 roads: City Hall, Thorne Tower, the Mulch Club, the Glaze Clinic, the Central Bus Stop and the Kerbside Exchange), the **Greenhouse Strip** (glasshouse nightlife east of Downtown: the Gnomecino, Neon-Moth Nina's stoop), **Patio Heights** (the HOA's gated flagstone terrace in the north-east corner), the **Old Brick Quarter** (the oldest streets, south-west of Downtown: Bodega & Sons, Side-Valve Salvage, Shelldon's alley), **Turfton Park & Arts** (west of Downtown: the Amphitheater, galleries, busking pitches and the back alleys the Red Caps use) and **Clay-Mart Industrial** (the south-west corner: the Clay-Mart warehouse, its returns yard, the Clay-Mart Kilnworks and the Local 404 Union Hall). Every block outside them is the **Ring Blocks**: ordinary pot-street housing with no district sign, including the block Pay 'n' Glaze stands on. The Southern Drainage Canal, the Skyway, the Ring Road and everything past the city edge are outside Turfton's grid. Each district has its own entry: `downtown-turfton`, `greenhouse-strip`, `patio-heights`, `old-brick-quarter`, `turfton-park-and-arts`, `clay-mart-industrial`, `ring-blocks`; `turfton-gazetteer` indexes them.
+**Question:** Turfton has six district signs in the game (`src/worldBuild/districts.ts`) but no lore for them. What are Turfton's districts, and what is the rest of the grid?
+**Ruling:** Turfton has six districts, with the names and borders of `src/worldBuild/districts.ts`: **Downtown Turfton** (the civic core around the x = 0 and z = 0 roads: City Hall, Thorne Tower, the Mulch Club, the Glaze Clinic, the Central Bus Stop and the Kerbside Exchange), the **Greenhouse Strip** (glasshouse nightlife east of Downtown: the Gnomecino, Neon-Moth Nina's stoop), **Patio Heights** (the HOA's gated flagstone terrace in the north-east corner), the **Old Brick Quarter** (the oldest streets, south-west of Downtown: Bodega & Sons, Side-Valve Salvage, Shelldon's alley), **Turfton Park & Arts** (west of Downtown: the Amphitheater, galleries, busking pitches and the back alleys the Red Caps use) and **Clay-Mart Industrial** (the south-west corner: the Clay-Mart warehouse, its returns yard, the Clay-Mart Kilnworks and the Local 404 Union Hall). Every block outside them is the **Ring Blocks**: ordinary pot-street housing with no district sign, including the block Pay 'n' Glaze stands on. The Southern Drainage Canal, the Skyway, the Ring Road and everything past the city edge are outside Turfton's grid. Each district has its own entry: `downtown-turfton`, `greenhouse-strip`, `patio-heights`, `old-brick-quarter`, `turfton-park-and-arts`, `clay-mart-industrial`, `ring-blocks`; `turfton-gazetteer` indexes them.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-11-23.
 **Why:** the district signs already exist in the game; the lore takes their names and borders as given so the code and the lore cannot disagree, and the city quests need named neighbourhoods to send the player to.
 
@@ -891,7 +891,7 @@ as one gnome in two places.
 ## R-168
 
 **Question:** Where exactly do the batch-3 places stand, and where does the ground differ from the story plan (E04 spine)?
-**Ruling:** The four bands and their roads: **Snowcap Rise** is the north band (`north-band`, `north-band-east`); **Saltbucket Shore** the south band (`south-band`, `south-band-east`, `coast-spur`); **Rootwell** the east band (`east-band`, `east-band-south`, `runway-spur`); **Trellisdown** the west band (`west-band`, `west-band-south`). The band roads join into one ring road round the old map. **Drainpipe Court** and **the Gutter Bowls** are inside **Founders' Green**. **The Underspan's** ground is beside the Unfinished Span at (580, -26). **Wader's Rest** is in Trellisdown, about 400 m west of Loch Moss, not on its shore. Slot ids in `src/sites.ts` stay as they are and carry these names as labels.
+**Ruling:** The four bands and their roads: **Snowcap Rise** is the north band (`north-band`, `north-band-east`); **Saltbucket Shore** the south band (`south-band`, `south-band-east`, `coast-spur`); **Rootwell** the east band (`east-band`, `east-band-south`, `runway-spur`); **Trellisdown** the west band (`west-band`, `west-band-south`). The band roads join into one ring road round the old map. **Drainpipe Court** and **the Gutter Bowls** are inside **Founders' Green**. **The Underspan's** ground is beside the Unfinished Span at (580, -26). **Wader's Rest** is in Trellisdown, about 400 m west of Loch Moss, not on its shore. Slot ids in `src/worldBuild/sites.ts` stay as they are and carry these names as labels.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-11-24.
 **Why:** E01 built the ground after E04 named the places.
 
@@ -1628,7 +1628,7 @@ Mabel sends newcomers to them.
 ## R-280
 
 **Question:** What does Turncoat Cam wear, and when does he wear the HOA's colours (G10#11)?
-**Ruling:** Cam wears the bible's look: a drab olive cap, no beard and a rust-brown Side-Valve work apron over his shirt, broom in hand. The HOA's beige valet vest is worn only at the Patio Gate in #21 and in every scene from #35 on. This replaces the earlier note that his preset was a pale cap and a tan shirt.
+**Ruling:** Cam wears the bible's look: a drab olive cap, no beard and a rust-brown Side-Valve work apron over his shirt, broom in hand. The HOA's beige valet vest is worn only at the Patio Gate in #21 and in every scene from #35 on. In the epilogue he wears the apron again. This replaces the earlier note that his preset was a pale cap and a tan shirt.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-02.
 **Why:** R1 editorial review FX22 (G10#11): porcelain white and HOA beige from the prologue gave the act II betrayal away by costume, and made the vest at the Patio Gate no change at all.
 
@@ -1645,3 +1645,133 @@ Mabel sends newcomers to them.
 **Ruling:** Each street-race meet runs its 250 envelope once a day; after that its bookie offers the 100 and says so in the house's own manner (Tuppence Pomfret at the Skyway Foot: "The house does not race the same mug twice before supper"; Monsieur Pipette at the Boucle: "The big envelope is spoken for until tomorrow"; Shingle Nan Trimm: the big bucket "has had its swim today"). Stakes of 0, 25 and 100 are always taken; races between players carry no house money. On the Opera forecourt, La Boucle's board, signs, cafe grandstand, cone count, marshals' post, flag-dropper, residents and crowd are there only while a race is on. At all hours Commissaire Aurelie Fonce keeps a folding table at the Boulevard kerb at the forecourt's south-west edge, about (-1692, -141.5), off the Opera's portico axis, with Monsieur Pipette beside her taking envelopes and one small board ("LA BOUCLE / Course autorisee. / Ask at the table."). The Saltbucket Dash's finish line now stands at the boardwalk entrance sign, (0, 1072): the route runs off the end of the coast spur across the firm sand to it. This amends R-271's line on the last of the tarmac.
 **Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-04.
 **Why:** R1 round 2 (D66: the big race stays a thrill and stops being a job; D62: the forecourt belongs to the Opera; D15 and G3#27: the Dash reaches the sea).
+
+## R-283
+
+**Question:** What is the village in Loch Moss's south glen called, who lives there, and where does it stand on the HOA's drainage plan (W3-3)?
+**Ruling:** It is Eelwick: five houses, a jetty and a green off the coil road, with five named residents (Grate Bellowes, Ottoline Sprat, Nettle Skein, Wilmot Dunlin, Barb Wrasse). Every house signed the HOA dredger petition against the drainage plan, and the village holds a small midsummer Reed-Cutting. Its goose, its tangled line and the "resting" stone heron are running jokes: the pond-liner truth stays a hint and is never said.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-05.
+**Why:** Loch Moss had no village (audit WF-1); recorded so later games reuse the names consistently.
+**Question:** Does the Yard's loud tone hold in the Far Beds (Homeward Gnome)?
+**Ruling:** No. The Far Beds are a quiet corner of the Yard: the loud tone holds in town, but out here it is quiet and the mowers are far away. Gnomes still chip and never bleed, and the Tall Ones are never seen (the downspout and water butt are their traces).
+**Applies to:** the-yard, homeward-gnome.  **Date:** 2026-12-05.
+**Why:** Homeward Gnome is a slow walk with a heavy pack; a place-scoped departure from the Yard's tone, recorded so other games do not copy the quiet back into town.
+
+## R-284
+
+**Question:** What does the Thymes look like through the Jardin (D62, G2#4, G2#9): a mossy bank, or something more formal?
+**Ruling:** The Jardin's stretch (from the Source to the first town quay, about z -540) is a formal canal: a stone coping at lawn level, a dark wall face down to the water (1.8 m below), clipped turf to the coping, no railings, and a low balustrade only either side of the landing where the parterre's cross axis (z -720) meets the water. A line of stepping stones crosses the channel there, each just proud of the water, and the sign at the landing says THE STONES ARE FOR THE JARDIN (a gnome says it, Sylvie Pierrepont). The river avenue is open at the cross axis, so the stones look straight up the lime walk to the parterre. This replaces the "low mossy bank" of the Thymes entry for the Jardin; the stretch after the town keeps the mossy bank.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D62): from the river the Jardin read as lawn and tree rows, and the water as a flat strip with a few rocks.
+
+## R-285
+
+**Question:** What fills the Old Town blocks that no lane cuts (D60, G2#2), and who quarrels in the laundry court?
+**Ruling:** Each is a shared courtyard laid in gravel or worn setts, shut from the street by a bone-stone garden wall with one gate left ajar: the washing court behind the Rue A (a pump, benches, bikes against the walls, pots on the steps), the bicycle court (every bike locked to another bike, a bird bath) and the draughts court off the Rue Haute (a table, two cups and a game nobody won). In the washing court two neighbours, Clothilde Peglin and Ysolde Hemming, have strung two lines across each other and each claims the one sock that hangs on both; each has pinned a notice (since March; since before March). It is a quarrel in the same key as Greta Clothespeg's on the Left Bank, and neither is winning.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D60): the Old Town blocks the lanes miss were bare lawn with generated trees; the lore already promised shared courtyards and a laundry quarrel nobody is winning.
+
+## R-286
+
+**Question:** What fills the Left Bank blocks between the Rue Ouest and the Boulevard (D60, G2#2): lawn with a bench, or something owned?
+**Ruling:** Walled backyards, three to five to a block, each a different neighbour's own corner: a vegetable plot in rows with a scarecrow; an espaliered pear against the dividing wall with a shed and its water butt; a table laid for one under a vine (the second chair turned to the wall); a painter's easel facing the chair of a sitter who left; a hammock; a boules court with a disputed score; a compost heap with a notice (do not feed after noon); a bird bath that three neighbours pretend is theirs; a bicycle for sale (wheels extra). The street edge is a bone-stone garden wall with coping, and in each block one gate is left ajar so a passer-by on the pavement can glimpse a yard. Low stone walls divide the yards, each with a gap for the gravel path.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX04 (D60): the blocks no lane cuts read as lawn with a bench; the Left Bank is the arty, poorer, louder bank, so its blocks are a patchwork of private little worlds.
+
+## R-287
+
+**Question:** How does the giant bucket read as a bucket (D63, G3#5), and what happens to the second Winkle on the strand (G3 N8)?
+**Ruling:** The bucket's rim is a continuous galvanised tin wall about 3-4 m proud of the sand in two 144-degree arcs either side of the coast spur, with a rolled pale lip, rib bands and two lug ears with rings on the lip at the middle where the handle's feet hook in; the 12 m gaps north and south are the road cuts. The Tall One's spade shows a broad blade and a D-grip. The rock-pool naturalist is renamed **Cockle Pennant** (entry `cockle-pennant`), so the strand has one Winkle (Winkle Dunmore, R-249). Dunelow's village deckchair board now reads "DECKCHAIRS: ON THE BEACH / Falling over included" and points at the beach stand. Marram rings the Spokewheel bell three times at the top of the turn while m43 is active, as her habit says (the barges). The pier tour step is reworded "Wave off the Hat Watch nosing about Bilge's gangplank" (no patrol boat is added). Bilge's outro: "At the foot of my own bed, the whole time."
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX07 (D63, G3 N8, N9, N11, G3#17 b, G3#31): the bucket read as a hoop over two kerbs; two Winkles shared one beach; the bell habit and the m43 step disagreed.
+
+## R-288
+
+**Question:** Which names and statuses does the round-2 hygiene pass fix (G10 N1, G5 N2, G6 N2, G10#27, G12#16)?
+**Ruling:** (1) The #62 lockup guard is **Shim** (Grommet stays the act I HOA enforcer). (2) The hunters' camps in the north highlands and on the south shore are **Mugwort's Shack** (260, -1440) and **Sneezewort's Tent** (1210, 1060); Eyebright and Knapweed are the quad students only (amends R-272). (3) **Old Burdock Benchley** is **Old Benchley** (alias kept); Burdock is the Head Ranger Burdock Haybright and the speedway's Burdock. (4) "Tuesday" is kept for the Flock, Cam's code, the prologue, the folly and Teacup Quays' chemist; the other uses moved to other days or times, about three per region (D25). (5) Status pass: an entry that lists `gnome-theft-auto` is `canon` when its name, id or an alias appears in the game's source (`npm run lore` now fails on a draft that does); seven entries that FX24 flipped with no such evidence (grape-dew, reeves-minutes, turfton-gazetteer, turfton-parks, turfton-timeline, turfton-transit, watch-house) go back to `draft`.
+**Applies to:** apocrypha, gnome-theft-auto.  **Date:** 2026-12-06.
+**Why:** R2-FX09 (GR1, D25): two characters shared a name three times, the Tuesday gag had become a tic, and 346 entries the game uses still said draft.
+
+## R-289
+
+**Question:** Which factions can run a chemical works (gunpowder) or a metal works (ammo canisters) in Dead Grid?
+**Ruling:** Chemical works and metal works can be run only by a faction at level 3 or higher, or by a faction in a republic. Below that, the industry stays off the society table and its stock stays at zero. *Superseded by R-291.*
+**Applies to:** dead-grid.  **Date:** 2026-12-06.
+**Why:** The E4 industry roadmap (docs/roadmaps/dead-grid-features.md) needs an industrial tier for gunpowder and ammo; the faction level is the tier the kernel already tracks, so the lore and the code name the same gate.
+
+## R-290
+
+**Question:** What does taming mean in Dead Grid, who can do it, and which faction does a handler belong to (E5b)?
+**Ruling:** Only an animal can be tamed, and only by a handler: a human with the handler skill. A wild animal does not follow anyone. A tamed animal belongs to the faction that tamed it and keeps to that faction's base. A handler belongs to the faction that owns their home base; if the base falls, the handler counts for no one. The society table shows each faction's tamed animals and handlers.
+**Applies to:** dead-grid.  **Date:** 2026-12-06.
+**Why:** The E5 taming roadmap (docs/roadmaps/dead-grid-features.md) needs a profession and an ownership rule before the kernel can count tamed animals; the home base is the owner the kernel already tracks, so handlers and their base share one faction.
+
+## R-291
+
+**Question:** What gates a chemical works or a metal works in Dead Grid, and how does a faction learn chemistry or metallurgy (replacing R-289)?
+**Ruling:** Chemical and metal works need a known process: research by dedicated chemists or engineers, or a rare lucky find. Level and republic no longer gate them. Research runs 0 to 100 per process, and a process is known once its research is full. Superseded R-284.
+**Applies to:** dead-grid.  **Date:** 2026-12-06.
+**Why:** The kernel research and specialist epics track the process and the people behind it, so the lore names the same gate the code uses instead of the faction level.
+
+## R-292
+
+**Question:** What is GnomeZ 3 in the lore, how does it relate to DayG and Dead Grid, and why is it called 3?
+**Ruling:** GnomeZ 3 is set in the apocrypha setting, in **the Fencelands**: a country of Tall One gardens the Tall Ones sealed with **the Long Fence** after the grey moss got out of Mossgrave (**the Long Greying**). The moss and the Hatless are the same as DayG's. Its people are gnomes and **goblins** (cast concrete, no hats, distrusted). Its key places (the Glasshouse, the Shed, the Water Butt, the Kiln, the Mast, the Fence Gate, the Grey Garden) exist in every world wherever the map puts them. Out of the world, DayG was the first zombie game, Dead Grid the second, and GnomeZ 3 the third; in the world, nobody knows why it is called 3, and the game never says. Dead Grid stays unplaced and has no gnomes.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-06.
+**Why:** the user asked for a new zombie game forked from Dead Grid and DayG with a lore-backed outbreak, a fenced world, a goblin faction and key sites; this fixes the frame before the game folder exists (docs/design/gnomez-3/README.md).
+
+## R-293
+
+**Question:** What is in the Grey Garden in GnomeZ 3, and what does it do against the moss?
+**Ruling:** The Grey Garden is a wild bed of the Tall Ones' citronella, which gnomes call **sourgrass**. The grey moss rings it but never grows into it, and the Hatless avoid it: burnt, carried or planted, sourgrass turns them aside. Boiled down, it makes **the Sourdraught**, a vile serum that holds the moss still in a gnome for a while; it delays turning, it never cures, and it leaves the drinker weak. Citronella grows big only there, so the Grey Garden is the most fought-over place in the Fencelands. What the Grey Garden really is stays a loose thread. Goblins are not playable in GnomeZ 3 for now, and nothing carries from one life to the next.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-06.
+**Why:** the user set the Grey Garden's content (citronella that repels zombies, a disgusting serum that delays zombification) and the first-version rules for goblins and lives (docs/design/gnomez-3/README.md).
+
+## R-294
+
+**Question:** Which key sites does GnomeZ 3 have besides the Grey Garden, what does holding each give, and where do they exist?
+**Ruling:** Six Tall One objects are the key sites of the Fencelands, each with a draft entry (ids the-tall-glasshouse, the-tall-shed, the-tall-kiln, the-water-butt, the-mast, the-fence-gate, because the-glasshouse, the-shed and the-kiln are Fescue ids): **the Glasshouse** (a Tall greenhouse: food output up, greenhouses unlocked), **the Shed** (a Tall garden shed: metal works, weapons, vehicle parts), **the Water Butt** (a Tall rain barrel on a stand: water for the region), **the Kiln** (a Tall pottery kiln: births up, a respawn point for the holder), **the Mast** (a Tall radio aerial: the holder's map revealed, broadcasts, rallies) and **the Fence Gate** (the one gate in the Long Fence, chained: rumours and traders from Beyond the Fence). They exist in every world wherever the map puts them. The Fence Gate is never seen open.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-06.
+**Why:** the site roadmap needs lore for each site before the game places them (docs/design/gnomez-3/README.md, "The first sites").
+
+## R-295
+
+**Question:** What do the survival items of GnomeZ 3 (sourgrass bundle, torch, candle, brazier, Sourdraught flask, Black Dew can, scrap tools) mean in the lore, and what does a spawn or a death mean?
+**Ruling:** Sourgrass is carried tied in bundles, burnt as torches, or set in a clay dish as a candle or in an iron bowl as a brazier; each turns the Hatless aside while it burns and none lasts long, so a camp is always short of sourgrass. The Sourdraught is carried in a flat flask and is drunk, never kept long. Black Dew is the amber fuel of Turfton's badlands, carried in cans for engines. Scrap tools are a spanner and a hammer wired together: what a gnome salvages when there is nothing better. A **fresh gnome** is one the Kiln has just fired, or one who walked in from the Verge with nothing; a **taking over** is a gnome picking up another's coat, name and debts. The gnome who dies shatters (clay cracks to dust), and the chronicle keeps a line for every life; the body may rise as a Hatless, which is why gnomes bury what is left. Nothing a gnome carries is theirs in the next life.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-07.
+**Why:** the survive epic (E6) names these items and the life cycle in code and prefabs, so the words are fixed before more text is written (docs/design/gnomez-3/README.md, "Citronella and the serum", "Playing a life").
+
+## R-296
+
+**Question:** How do gnomes know where the key sites are, and what do they find when they get there (GnomeZ 3)?
+**Ruling:** Gnomes carry a **crude map**, drawn by hand on whatever paper they had: the coast, the Fence, a few Tall landmarks, and **fuzzy circles** where a site is said to be. Walking inks the map in; a **rumour** (a radio broadcast, a scrap of paper at a site, a trader's talk) shrinks a circle and moves it toward the truth. The radio carries rumours of the sites; the Mast and the Fence Gate carry the most. At each site small things are left lying: a note under a lantern, a bedroll, a ring of clay figures, a boot on a stake. The notes are scraps of the living, short and practical, and none of them explains what the Tall Ones used the place for. At the Glasshouse the Hatless do not bite the fruit, at the Shed Tall nails are an arm long, at the Kiln a pot stays warm with no fire and twelve small clay figures face inward in a ring, and at the Grey Garden the only danger in the bed is other gnomes. Nobody has opened the Fence Gate or the Shed's padlock; the Mast's hum sounds like someone saying a name to an empty room.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-07.
+**Why:** the sites epic (E9) writes the scripts, notes and the map in code; this fixes the voice and the few facts the writers invented so later text agrees (docs/design/gnomez-3/README.md, "Key sites", "The crude world map").
+
+## R-297
+
+**Question:** What do gnomes call a faction, its ranks, its politics and the board a leader keeps (GnomeZ 3)?
+**Ruling:** A faction is a **Lot**, a **Band**, a **Commons**, a **Muster**, a **Company**, a **Hearth**, a **Watch** or a **Table**, and it is named for something homely: "The Kettle Commons", "The Clay Muster", "The Lantern Watch" (words: Clay, Mortar, Twig, Dewdrop, Kettle, Hearth, Pebble, Lantern, Thistle, Moss-Free, Brick, Pigeon). Founding is **setting a table**: a leader puts down mats, food and water and the gnomes who trust them sit. Ranks are **Member**, **Trusted** (a known face), **Officer** (given a job by the leader: the recruiting, the base, the trade or the squad), **Council** (the ones the Lot listens to) and **Leader**. A **Reckoning** is a count of hands held in the open when the Lot has gone hungry and sour for a day; it is called by a Council gnome, and nobody is shattered by it. A **coup** is done quietly at night by a Council gnome whose friends outnumber the leader's, and it always splits the Lot: the old leader's friends walk out and set their own table, at odds with the first. A **breakaway** is the same walk-out without the fight. The leader's **board** is a notebook pinned up in the base ("the faction board"): who is in, who is trusted, what is promised, what each squad was told. Goblins are dealt with by **tribute**: a few mats left on the Fence to climb from hostile to a **truce**, then to **neutral**, then to **friendly**; a goblin will not sit at a gnome's table before the truce.
+**Applies to:** apocrypha (planned GnomeZ 3).  **Date:** 2026-12-07.
+**Why:** the society epic (E10) writes faction names, rank titles, dialogue and the achievement texts in code; this fixes the words (docs/design/gnomez-3/README.md, "Leading a society", "Rising inside a faction").
+
+## R-298
+
+**Question:** GnomeZ 3 gives every gnome, goblin, Hatless and beast health per body part, with "bleeding", lost eyes and ears, toothache and a dentist. How do clay gnomes bleed, and what do the words on screen say?
+**Ruling:** Gnomes still do not bleed (canon fact 2). A blow to the torso, an arm or a leg leaves a **crack**, and a cracked gnome **sheds clay dust** until the crack closes or is bound; the game calls this "shedding dust" (badly: "crumbling"), and it wears the gnome down like a slow loss of strength. A **mending wrap** (a strip of rag bound tight round the crack) stops the dust at once; meds close cracks a little. Hands, eyes, mouth and ears are the small fired parts: a blow can **chip** one (out of use for a while, it settles back) or **knock it off** for good (an eye knocked out, an ear gone; the gnome lives on without it). A head blow hits hardest. A big bang (a crash, a shot at close range) **rings** a gnome's ears: it cannot hear, and a gnome who cannot hear will not talk, because it cannot hear the answer. A **bad tooth** is a cracked clay tooth that aches and slowly stiffens the jaw; pulling it with **tooth pliers** cures it, but the mouth is numb and no words come for a while. Kernel gnomes spend a meds pot on a bad tooth. The Hatless shed nothing, but they lose limbs and eyes like anyone. Nothing is red, nothing is gory: the HUD shows a clay-coloured dust mark, not a drop of blood.
+**Applies to:** apocrypha (GnomeZ 3).  **Date:** 2026-12-08.
+**Why:** the body-part epic (docs/roadmaps/gnomez-3-body-parts.md) needs words for bleeding, losses and the dentist that keep canon fact 2 and the no-gore style.
+
+## R-299
+
+**Question:** What are the wild places between settlements in the Fencelands called, who built the buildings that stand alone out there, and why does each town look different (GnomeZ 3)?
+**Ruling:** Gnomes name a stretch of wild ground after something homely plus what grows there: **Thimble Pines**, **Kettle Greywood**, **Ladle Orchard** (first words: Thimble, Kettle, Bucket, Twine, Peg, Button, Ladle, Sorrel, Cobble, Nettle, Wick, Spindle, Crock, Mallow, Bramble, Pipkin, Tallow, Hob, Dibber, Trug; second words by kind: Pines or Pinewood, Birches or Silverwood, Oaks or Oakhanger, Orchard or Apple Rows, Meadow or Lea, Heath or Furze, Greywood or Deadwood, Toadstools or Capfield, Stones or Crags). A **greywood** is a wood the grey moss got into: the trees stand bare and grey but the moss has moved on. The lone buildings (farmsteads, cabins, sheds, bunkers, watchtowers, ruins) are **homesteads**, built by gnome families before the Long Greying and mostly empty since. Each settlement was built by one crowd with one habit, so it has one look (red brick, whitewash, timber, pastel, fieldstone, concrete, tin shack, olive drab), and gnomes call a town by its look when they do not know its name ("the whitewash town past the Pines").
+**Applies to:** apocrypha (GnomeZ 3).  **Date:** 2026-12-08.
+**Why:** the world revamp (docs/roadmaps/gnomez-3-world-revamp.md) names wild areas on screen, adds homesteads and gives settlements district styles; this fixes the words before they show in the HUD.
+
+## R-300
+
+**Question:** What are the Fencelands' settlements called, and what lies between them besides wild woods (GnomeZ 3)?
+**Ruling:** Every settlement keeps one name for the life of the world, whoever holds it: a homely word plus a place ending (**Kettleford**, **Pegwick**, **Thimblebury**, **Crockhollow**; words: Thimble, Kettle, Peg, Button, Ladle, Cobble, Wick, Crock, Pipkin, Trug, Dibber, Tallow, Bucket, Twine, Sorrel, Mallow, Bramble, Nettle, Spindle, Hob, Clay, Brick, Pebble, Thistle, Lantern, Teasel, Burdock, Mortar, Pigeon, Saucer; endings: -cross, -wick, -ford, -bury, -stead, -hollow, -well, -by, -thorpe, -field, -ley, -combe, -worth, -ham, -den). Cities are **Great** something, garrisons are **<word> Garrison**, works are **<word> Works**. A faction is named for itself (R-297); a settlement is named for the place. Between settlements the gnomes farm the Tall Ones' old beds as fields (wheat, barley, cabbages, pumpkins, carrots, radishes, sunflowers, hay) behind hedgerows, graze **downs**, keep **allotments** and mown **commons** near towns, and build **suburbs** ("Thimble Gardens") out of a town's edge. The Tall Ones' **links** are still there: mown strips with a flag on a pole at the end of each and pits of sand beside them; gnomes think the holes were dug by very tidy moles, and nobody has found what the flags are for.
+**Applies to:** apocrypha (GnomeZ 3).  **Date:** 2026-12-08.
+**Why:** the world revamp's second round (docs/roadmaps/gnomez-3-world-revamp.md) gives settlements stable names and adds farmland, pasture, golf links, suburbs, allotments and commons; this fixes the words before they show on screen.

@@ -307,5 +307,5 @@ describe('Dead Grid Scenario Sweep & ML Optimizer', () => {
     expect(res.history.length).toBe(14);
     expect(lastTotal).toBe((1 + 14 * (3 - 1)) * 15);
     expect(lastDone).toBe(lastTotal);
-  }, 15000);
+  }, 60000); // was 15000: this test runs ~10 s alone and exceeded 15 s when the suite runs in parallel
 });

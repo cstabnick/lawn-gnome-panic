@@ -1,10 +1,10 @@
 // Region ambience beds (city hum, forest, tundra wind, desert, farmland, water, crowds) and their spot sounds.
 // Beds are fixed looping noise layers, built once into the ambience bus and cross-faded by target gain. Spot sounds
 // are one-shot positional plays on the ambience bus, fired on random timers by biome and time of day.
-import { BIRD_AMBIENCE_IDS, getBirdSounds } from '../birdPrefs';
-import { waterAt } from '../terrain';
+import { BIRD_AMBIENCE_IDS, getBirdSounds } from '../save/birdPrefs';
+import { waterAt } from '../terrain/terrain';
 import type { BiomeId } from '../types';
-import type { RegionId } from '../levels';
+import type { RegionId } from '../worldBuild/levels';
 import type { WeatherState } from '../weather/types';
 import { getAmbienceOverride, busOut, playAt } from './bus';
 import { noise } from './synth';
@@ -58,6 +58,7 @@ const DAY: Record<BiomeId, Partial<Mix>> = {
   preserve: { leaves: 0.035, wind: 0.02, water: 0.01 },
 };
 
+// local on purpose: a non-finite input maps to 0; the core clamp01 passes NaN through.
 const clamp01 = (v: number): number => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
 
 /**

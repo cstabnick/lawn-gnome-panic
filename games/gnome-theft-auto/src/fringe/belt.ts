@@ -1,7 +1,7 @@
 // The fringe belt round Turfton (docs/roadmaps/gta-parks-and-fringe.md, lore: docs/lore/entries/apocrypha/turfton-fringe.md).
 // Pure: no three.js, no DOM. Shared by fringe/ground.ts and fringe/lots.ts.
 import { CITY_HALF } from '../config';
-import { regionAt, type RegionId } from '../levels';
+import { regionAt, type RegionId } from '../worldBuild/levels';
 
 /** The belt starts this far from the city centre (Chebyshev: max(|x|, |z|)) and ends at OUTER. */
 export const FRINGE = {

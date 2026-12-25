@@ -33,6 +33,11 @@ const HALL_NOTICES: Vec2[] = [[10.6, -70.2], [14, -70.6], [17.4, -70.2]];
  */
 export const M67_INTRO: SceneScript = {
   id: 'm67-emergency-assessment-intro',
+  setup: {
+    place: 'Turfton Park & Arts. City Hall.',
+    shot: { kind: 'cut', pos: [3, 1.5, -61], look: [14, 4, -73], fov: 54 },
+    card: 'Hedda Galley, editor of the Turfton Tattler.',
+  },
   stage: { kind: 'world' },
   sky: 'noon',
   music: 'tension',

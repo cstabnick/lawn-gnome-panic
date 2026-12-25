@@ -4,6 +4,7 @@ import type * as THREE from 'three';
 import type { QuestSave } from '../quests/types';
 import { activeWorldChanges, bulletinChoiceOf, choiceOf, endingOf, worldBulletinKey, worldChangeDef } from './defs';
 import { worldChangeBuilder, worldStates, type WorldChangeBuilt } from './registry';
+import { flag } from '../core/flags';
 import './rows';
 
 export interface WorldChangesDeps {
@@ -30,7 +31,7 @@ const CHECK_EVERY = 0.5;
 /** `?worldchange=W03,W08`: ids forced on for screenshots and checks. Never sent as news. */
 function forcedIds(): Set<string> {
   try {
-    const raw = new URLSearchParams(location.search).get('worldchange') ?? '';
+    const raw = flag('worldchange', { doc: 'forces the listed world change ids on (comma-separated), for screenshots and checks', kind: 'dev' }) ?? '';
     return new Set(raw.split(',').map((s) => s.trim()).filter(Boolean));
   } catch {
     return new Set();

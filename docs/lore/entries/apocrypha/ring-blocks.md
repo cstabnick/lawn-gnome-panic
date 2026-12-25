@@ -8,7 +8,7 @@ era: now
 status: canon
 games: [gnome-theft-auto]
 aliases: [Ring Blocks]
-sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/districts.ts]
+sources: [docs/lore/rulings.md, games/gnome-theft-auto/src/worldBuild/districts.ts]
 related: [turfton, pay-n-glaze, ammu-gnation, turfton-gazetteer]
 ---
 
@@ -41,7 +41,7 @@ None of their own. Ring-block gnomes belong to their neighbours, their hat colou
 
 ## In the games
 
-The Ring Blocks are the grid around the six districts. Pay 'n' Glaze's shop is here, south of the Greenhouse Strip (see `greenhouse-strip`), and the hose main north of City Hall is a landmark on the Downtown road. They have no district sign in `src/districts.ts`: `districtAt` returns nothing for them, and that is the point.
+The Ring Blocks are the grid around the six districts. Pay 'n' Glaze's shop is here, south of the Greenhouse Strip (see `greenhouse-strip`), and the hose main north of City Hall is a landmark on the Downtown road. They have no district sign in `src/worldBuild/districts.ts`: `districtAt` returns nothing for them, and that is the point.
 
 ## Loose threads
 

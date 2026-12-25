@@ -1,6 +1,7 @@
 // The mission comms panel: a talking-head portrait of whoever is speaking, their name, and their line typing out in
 // their voice. 'briefing' at a quest's start (what you are doing, why, who is involved), 'call' for phone-style comms
 // when an objective changes. Never pauses the game; tap to advance, Skip to close. Appends its own container to #ui.
+import { injectStyle } from '../core/dom';
 import type { GnomeLook } from '@lawn/gnome';
 import type { VoiceSpec } from '@lawn/mutter';
 import { speech, unlockSpeech } from '../voice/speech';
@@ -148,11 +149,7 @@ body.gta-bigmap-open #gta-briefing .gb-name::before,body[data-more="open"] #gta-
 }`;
 
 function ensureStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const s = document.createElement('style');
-  s.id = STYLE_ID;
-  s.textContent = STYLE;
-  document.head.appendChild(s);
+  injectStyle(STYLE_ID, STYLE);
 }
 
 function isSpace(ch: string | undefined): boolean {

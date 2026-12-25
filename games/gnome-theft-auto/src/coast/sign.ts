@@ -4,7 +4,7 @@
 // life modules. The board is a box (so it never lies in another surface's plane).
 import * as THREE from 'three';
 import { textPlate } from '../homes/pieces';
-import { placeRoundBox } from '../collide';
+import { placeRoundBox } from '../vehicle/collide';
 import type { Box } from '../types';
 
 export interface CoastSignOpts {

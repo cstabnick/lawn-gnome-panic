@@ -7,7 +7,7 @@ setting: the-tall-house
 status: canon
 games: [paragnormal]
 aliases: [grandfather clock]
-sources: [games/paragnormal/src/sim/worldGen.ts, games/paragnormal/src/audio.ts, packages/prefabs/src/catalog/furniture.ts]
+sources: [games/paragnormal/src/sim/worldGen.ts, games/paragnormal/src/engine/audio.ts, packages/prefabs/src/catalog/furniture.ts]
 related: [the-hush, the-tall-house]
 ---
 

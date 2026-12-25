@@ -2,7 +2,7 @@
 // cast rides) as SceneScript values, so a scene stands its cast where they live and drives what they drive.
 // Heights in stages.ts camera spots are above the ground; these helpers turn them into exact world points.
 import type { Loadout } from '@lawn/glaze';
-import { heightAt } from '../../../terrain';
+import { heightAt } from '../../../terrain/terrain';
 import type { VehicleKind } from '../../../types';
 import { castById, stageById } from '../../../quests/stages';
 import type { CamShot, Vec2, Vec3 } from '../../script';

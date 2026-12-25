@@ -1,4 +1,9 @@
 import { SIM_WASM_BASE64 } from '../wasm/simBytes';
+import { buildMacroWorld, materializeRegion, type MacroWorld, type OpenWorldState } from '../world';
+// index.ts does not re-export pickStartRegion yet (foundation file), so import it directly.
+import { pickStartRegion } from '../world/materialize';
+import { createStreamKernel, type StreamKernel } from './kernelStream';
+import type { PopulationDensity } from '../world/stream/types';
 
 export const MAX_AGENTS = 262144;
 export const MAX_FACTIONS = 32;
@@ -7,7 +12,7 @@ export const MAX_BASES = 512;
 export const MAX_EVENTS = 64;
 export const CHILD_MATURITY_AGE = 250;
 
-export type GridSize = 256 | 512 | 768 | 1024;
+export type GridSize = 256 | 512 | 768 | 1024 | 2048; // 2048 is Open World only
 export type WaterStyle = 0 | 1 | 2 | 3; // 0=Coastal, 1=River Valleys, 2=Archipelago, 3=Arid Basin
 export type OverlayMode = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7; // 0=Standard, 1=Territory, 2=Loot, 3=Noise, 4=Topography, 5=Nations, 6=Water, 7=Industry & Trade
 export const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
@@ -97,6 +102,10 @@ export const TILE_NAMES = [
   'Farmland',
   'Industrial',
   'Fortified Wall',
+  'Tree',
+  'Building',
+  'Street',
+  'Park',
 ] as const;
 
 export const HUMAN_ARCHETYPES = ['Scavenger', 'Builder', 'Guard', 'Trader', 'Raider', 'Nomad'] as const;
@@ -192,6 +201,11 @@ export interface SimParams {
   initialAnimals: number;
   cityDensity: number;
   lootTable: LootTable;
+  /** Open World (optional; classic when absent). */
+  worldMode?: 'classic' | 'open';
+  worldRegions?: number;
+  regionX?: number;
+  regionY?: number;
 }
 
 export const DEFAULT_PARAMS: SimParams = {
@@ -527,12 +541,24 @@ export interface FactionInfo {
   priceMats: number;
   indWater: number;
   indWorkshop: number;
+  indChem: number;
+  indMetal: number;
+  gunpowder: number;
+  ammo: number;
   indClinic: number;
   indPower: number;
   indTower: number;
   indRadio: number;
   indGreenhouse: number;
   warTarget: number;
+  tamed: number; // tamed animals owned by this faction
+  handlers: number; // handlers whose home base this faction owns
+  chemists: number; // humans with the chemist skill (agSkill bit 4) whose home base this faction owns
+  engineers: number; // humans with the engineer skill (agSkill bit 8) whose home base this faction owns
+  resChem: number; // chemistry research progress, 0..100
+  resMetal: number; // metallurgy research progress, 0..100
+  knowChem: boolean; // chemistry is a known process
+  knowMetal: boolean; // metallurgy is a known process
 }
 
 export interface RepublicInfo {
@@ -642,6 +668,9 @@ interface SimWasmExports extends WebAssembly.Exports {
   getFacKillsPtr(): number;
   getFacFoundedPtr(): number;
   getLootTablePtr(): number;
+  beginImportWorld(size: number, seed: number): void;
+  finishImportWorld(herdCount: number): void;
+  getHerdHintPtr(): number;
   getFacWealthPtr(): number;
   getFacTradeVolPtr(): number;
   getFacPriceFoodPtr(): number;
@@ -650,6 +679,13 @@ interface SimWasmExports extends WebAssembly.Exports {
   getFacPriceMatsPtr(): number;
   getFacIndWaterPtr(): number;
   getFacIndWorkshopPtr(): number;
+  getFacIndChemPtr(): number;
+  getFacIndMetalPtr(): number;
+  getFacGunpowderPtr(): number;
+  getFacAmmoPtr(): number;
+  getFacResChemPtr(): number; // research progress 0..100, chemistry (absent before the kernel research epic: check at runtime)
+  getFacResMetalPtr(): number; // research progress 0..100, metallurgy (same)
+  getFacKnowPtr(): number; // bit 1 = chemistry known, bit 2 = metallurgy known (same)
   getFacIndClinicPtr(): number;
   getFacIndPowerPtr(): number;
   getFacIndTowerPtr(): number;
@@ -690,6 +726,8 @@ interface SimWasmExports extends WebAssembly.Exports {
   getBasePopPtr(): number;
   getBaseOwnerPtr(): number;
   getAgHomeBasePtr(): number;
+  getAgTamePtr(): number; // E5a: 0 = wild, else owner faction slot + 1 (absent before E5a: check at runtime)
+  getAgSkillPtr(): number; // E5a: bit 1 = handler
 
   generateWorld(seed: number, size: number, waterStyle: number): void;
   stepTicks(count: number): void;
@@ -723,11 +761,40 @@ function abgrToCss(abgr: number): string {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
+// Last macro world built for Open World. Building one is not free, and a
+// reset with the same seed, region count and water style reuses it.
+let macroCache: { key: string; world: MacroWorld } | null = null;
+
+function getMacroWorld(seed: number, regions: number, waterStyle: number): MacroWorld {
+  const key = `${seed}|${regions}|${waterStyle}`;
+  if (macroCache && macroCache.key === key) return macroCache.world;
+  const world = buildMacroWorld({
+    seed,
+    regions,
+    regionSize: 2048,
+    metersPerTile: 2,
+    waterStyle: waterStyle as WaterStyle,
+  });
+  macroCache = { key, world };
+  return world;
+}
+
+function clampInt(v: number, lo: number, hi: number): number {
+  if (!Number.isFinite(v)) return lo;
+  return Math.min(hi, Math.max(lo, Math.round(v)));
+}
+
 export class DeadGridSim {
   private readonly ex: SimWasmExports;
   private readonly cfgView: Float32Array;
   private readonly statsView: Int32Array;
   private readonly eventsView: Int32Array;
+  /** Set when the sim runs an Open World region; null in classic mode. */
+  openWorld: OpenWorldState | null = null;
+  /** Called by brush/disaster methods with window-local tile args (wired by the streamer). */
+  onCommand: ((kind: string, args: number[]) => void) | null = null;
+  private streamKernel: StreamKernel | null = null;
+  private lastParams: SimParams | null = null;
 
   readonly tileType: Uint8Array;
   readonly elevation: Uint8Array;
@@ -772,6 +839,13 @@ export class DeadGridSim {
   private readonly facPriceMats: Float32Array;
   private readonly facIndWater: Uint8Array;
   private readonly facIndWorkshop: Uint8Array;
+  private readonly facIndChem: Uint8Array;
+  private readonly facIndMetal: Uint8Array;
+  private readonly facGunpowder: Float32Array;
+  private readonly facAmmo: Float32Array;
+  private readonly facResChem: Float32Array;
+  private readonly facResMetal: Float32Array;
+  private readonly facKnow: Uint8Array;
   private readonly facIndClinic: Uint8Array;
   private readonly facIndPower: Uint8Array;
   private readonly facIndTower: Uint8Array;
@@ -802,6 +876,8 @@ export class DeadGridSim {
   readonly agPdMem: Uint8Array;
   readonly agAdaptTrust: Int8Array;
   readonly agHomeBase: Int16Array;
+  readonly agTame: Uint8Array;
+  readonly agSkill: Uint8Array;
 
   private readonly baseKind: Uint8Array;
   private readonly baseHp: Uint8Array;
@@ -828,7 +904,7 @@ export class DeadGridSim {
     this.statsView = new Int32Array(buf, ex.getStatsPtr(), 64);
     this.eventsView = new Int32Array(buf, ex.getEventsPtr(), MAX_EVENTS * 4);
 
-    const maxGridN = 1024 * 1024;
+    const maxGridN = 2048 * 2048;
     this.tileType = new Uint8Array(buf, ex.getTileTypePtr(), maxGridN);
     this.elevation = new Uint8Array(buf, ex.getElevationPtr(), maxGridN);
     this.lootFood = new Uint8Array(buf, ex.getLootFoodPtr(), maxGridN);
@@ -863,7 +939,7 @@ export class DeadGridSim {
     this.facColor = new Uint32Array(buf, ex.getFacColorPtr(), MAX_FACTIONS);
     this.facKills = new Uint32Array(buf, ex.getFacKillsPtr(), MAX_FACTIONS);
     this.facFounded = new Uint32Array(buf, ex.getFacFoundedPtr(), MAX_FACTIONS);
-    this.lootTableView = new Float32Array(buf, ex.getLootTablePtr(), 14 * 4);
+    this.lootTableView = new Float32Array(buf, ex.getLootTablePtr(), 18 * 4);
     this.facWealth = new Float32Array(buf, ex.getFacWealthPtr(), MAX_FACTIONS);
     this.facTradeVol = new Uint32Array(buf, ex.getFacTradeVolPtr(), MAX_FACTIONS);
     this.facPriceFood = new Float32Array(buf, ex.getFacPriceFoodPtr(), MAX_FACTIONS);
@@ -872,6 +948,16 @@ export class DeadGridSim {
     this.facPriceMats = new Float32Array(buf, ex.getFacPriceMatsPtr(), MAX_FACTIONS);
     this.facIndWater = new Uint8Array(buf, ex.getFacIndWaterPtr(), MAX_FACTIONS);
     this.facIndWorkshop = new Uint8Array(buf, ex.getFacIndWorkshopPtr(), MAX_FACTIONS);
+    this.facIndChem = new Uint8Array(buf, ex.getFacIndChemPtr(), MAX_FACTIONS);
+    this.facIndMetal = new Uint8Array(buf, ex.getFacIndMetalPtr(), MAX_FACTIONS);
+    this.facGunpowder = new Float32Array(buf, ex.getFacGunpowderPtr(), MAX_FACTIONS);
+    this.facAmmo = new Float32Array(buf, ex.getFacAmmoPtr(), MAX_FACTIONS);
+    const resChemPtr = typeof ex.getFacResChemPtr === 'function' ? ex.getFacResChemPtr() : undefined;
+    this.facResChem = resChemPtr === undefined ? new Float32Array(MAX_FACTIONS) : new Float32Array(buf, resChemPtr, MAX_FACTIONS);
+    const resMetalPtr = typeof ex.getFacResMetalPtr === 'function' ? ex.getFacResMetalPtr() : undefined;
+    this.facResMetal = resMetalPtr === undefined ? new Float32Array(MAX_FACTIONS) : new Float32Array(buf, resMetalPtr, MAX_FACTIONS);
+    const knowPtr = typeof ex.getFacKnowPtr === 'function' ? ex.getFacKnowPtr() : undefined;
+    this.facKnow = knowPtr === undefined ? new Uint8Array(MAX_FACTIONS) : new Uint8Array(buf, knowPtr, MAX_FACTIONS);
     this.facIndClinic = new Uint8Array(buf, ex.getFacIndClinicPtr(), MAX_FACTIONS);
     this.facIndPower = new Uint8Array(buf, ex.getFacIndPowerPtr(), MAX_FACTIONS);
     this.facIndTower = new Uint8Array(buf, ex.getFacIndTowerPtr(), MAX_FACTIONS);
@@ -902,6 +988,10 @@ export class DeadGridSim {
     this.agPdMem = new Uint8Array(buf, ex.getAgPdMemPtr(), MAX_AGENTS);
     this.agAdaptTrust = new Int8Array(buf, ex.getAgAdaptTrustPtr(), MAX_AGENTS);
     this.agHomeBase = new Int16Array(buf, ex.getAgHomeBasePtr(), MAX_AGENTS);
+    const tamePtr = typeof ex.getAgTamePtr === 'function' ? ex.getAgTamePtr() : undefined;
+    this.agTame = tamePtr === undefined ? new Uint8Array(MAX_AGENTS) : new Uint8Array(buf, tamePtr, MAX_AGENTS);
+    const skillPtr = typeof ex.getAgSkillPtr === 'function' ? ex.getAgSkillPtr() : undefined;
+    this.agSkill = skillPtr === undefined ? new Uint8Array(MAX_AGENTS) : new Uint8Array(buf, skillPtr, MAX_AGENTS);
 
     this.baseKind = new Uint8Array(buf, ex.getBaseKindPtr(), MAX_BASES);
     this.baseHp = new Uint8Array(buf, ex.getBaseHpPtr(), MAX_BASES);
@@ -915,11 +1005,24 @@ export class DeadGridSim {
     this.baseOwner = new Int32Array(buf, ex.getBaseOwnerPtr(), MAX_BASES);
   }
 
+  /** Streaming kernel glue, created on first use (the stream exports may not exist yet). */
+  get stream(): StreamKernel {
+    if (this.streamKernel === null) this.streamKernel = createStreamKernel(this.ex);
+    return this.streamKernel;
+  }
+
+  /** Initial population counts per 1024x1024 region, from the params last applied. */
+  get density(): PopulationDensity {
+    const p = this.lastParams ?? DEFAULT_PARAMS;
+    return { humans: p.initialHumans, zombies: p.initialZombies, animals: p.initialAnimals };
+  }
+
   get frameRgba(): Uint8ClampedArray {
     return this.frameRgbaFull.subarray(0, this.gridW * this.gridH * 4);
   }
 
   applyParams(p: SimParams): void {
+    this.lastParams = p;
     this.cfgView[0] = p.zombieSpeed;
     this.cfgView[1] = p.humanSpeed;
     this.cfgView[2] = p.animalSpeed;
@@ -950,7 +1053,7 @@ export class DeadGridSim {
   }
 
   applyLootTable(table: LootTable): void {
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 18; i++) {
       const r = table[i] ?? { food: 1, water: 1, gear: 1, respawn: 1 };
       const base = i * 4;
       this.lootTableView[base] = r.food;
@@ -960,13 +1063,59 @@ export class DeadGridSim {
     }
   }
 
+  get isOpenWorld(): boolean {
+    return this.openWorld !== null;
+  }
+
   reset(seed: number, params: SimParams): void {
     this.seed = seed >>> 0 || 1;
+    this.lastEventRead = 0;
+    if (params.worldMode === 'open') {
+      this.resetOpenWorld(params);
+      return;
+    }
+    this.openWorld = null;
     this.gridW = params.gridSize;
     this.gridH = params.gridSize;
-    this.lastEventRead = 0;
     this.applyParams(params);
     this.ex.generateWorld(this.seed, params.gridSize, params.waterStyle);
+  }
+
+  /** Builds the macro world, materializes one 2048x2048 region and loads it into the kernel. */
+  private resetOpenWorld(params: SimParams): void {
+    const regions = clampInt(params.worldRegions ?? 16, 2, 64);
+    const world = getMacroWorld(this.seed, regions, params.waterStyle);
+    let rx: number;
+    let ry: number;
+    if (params.regionX === undefined || params.regionY === undefined) {
+      ({ rx, ry } = pickStartRegion(world));
+    } else {
+      rx = clampInt(params.regionX, 0, regions - 1);
+      ry = clampInt(params.regionY, 0, regions - 1);
+    }
+    const region = materializeRegion(world, rx, ry);
+
+    this.gridW = 2048;
+    this.gridH = 2048;
+    this.applyParams(params);
+    this.ex.beginImportWorld(2048, this.seed);
+    this.tileType.set(region.tile);
+    this.elevation.set(region.elevation);
+    this.waterDepth.set(region.water);
+    this.roadCond.set(region.roadCond);
+
+    const herdCount = Math.min(region.herds.length, 64);
+    const hints = new DataView(this.ex.memory.buffer, this.ex.getHerdHintPtr(), 64 * 6);
+    for (let i = 0; i < herdCount; i++) {
+      const h = region.herds[i];
+      const off = i * 6;
+      hints.setUint16(off, clampInt(h.x, 0, 2047), true);
+      hints.setUint16(off + 2, clampInt(h.y, 0, 2047), true);
+      hints.setUint8(off + 4, h.species);
+      hints.setUint8(off + 5, clampInt(h.count, 0, 255));
+    }
+    this.ex.finishImportWorld(herdCount);
+    this.openWorld = { world, rx, ry, region, window: { originX: rx * 2048, originY: ry * 2048 } };
   }
 
   step(ticks: number): void {
@@ -978,50 +1127,62 @@ export class DeadGridSim {
   }
 
   brushSpawnZombies(cx: number, cy: number, radius = 12, count = 200): void {
+    this.onCommand?.('brushSpawnZombies', [cx | 0, cy | 0, radius | 0, count | 0]);
     this.ex.brushSpawnZombies(cx | 0, cy | 0, radius | 0, count | 0);
   }
 
   brushSpawnHumans(cx: number, cy: number, radius = 10, count = 45): void {
+    this.onCommand?.('brushSpawnHumans', [cx | 0, cy | 0, radius | 0, count | 0]);
     this.ex.brushSpawnHumans(cx | 0, cy | 0, radius | 0, count | 0);
   }
 
   brushSpawnAnimals(cx: number, cy: number, radius = 12, count = 40): void {
+    this.onCommand?.('brushSpawnAnimals', [cx | 0, cy | 0, radius | 0, count | 0]);
     this.ex.brushSpawnAnimals(cx | 0, cy | 0, radius | 0, count | 0);
   }
 
   brushAirdrop(cx: number, cy: number, radius = 8): void {
+    this.onCommand?.('brushAirdrop', [cx | 0, cy | 0, radius | 0]);
     this.ex.brushAirdrop(cx | 0, cy | 0, radius | 0);
   }
 
   brushClear(cx: number, cy: number, radius = 14): void {
+    this.onCommand?.('brushClear', [cx | 0, cy | 0, radius | 0]);
     this.ex.brushClear(cx | 0, cy | 0, radius | 0);
   }
 
   disasterWildfire(cx: number, cy: number, radius = 14): void {
+    this.onCommand?.('disasterWildfire', [cx | 0, cy | 0, radius | 0]);
     this.ex.disasterWildfire(cx | 0, cy | 0, radius | 0);
   }
 
   brushExtinguish(cx: number, cy: number, radius = 14): void {
+    this.onCommand?.('brushExtinguish', [cx | 0, cy | 0, radius | 0]);
     this.ex.brushExtinguish(cx | 0, cy | 0, radius | 0);
   }
 
   disasterFlood(cx: number, cy: number, radius = 14): void {
+    this.onCommand?.('disasterFlood', [cx | 0, cy | 0, radius | 0]);
     this.ex.disasterFlood(cx | 0, cy | 0, radius | 0);
   }
 
   disasterQuake(cx: number, cy: number, radius = 16): void {
+    this.onCommand?.('disasterQuake', [cx | 0, cy | 0, radius | 0]);
     this.ex.disasterQuake(cx | 0, cy | 0, radius | 0);
   }
 
   disasterPlague(cx: number, cy: number, radius = 18): void {
+    this.onCommand?.('disasterPlague', [cx | 0, cy | 0, radius | 0]);
     this.ex.disasterPlague(cx | 0, cy | 0, radius | 0);
   }
 
   disasterDrought(cx: number, cy: number, radius = 20): void {
+    this.onCommand?.('disasterDrought', [cx | 0, cy | 0, radius | 0]);
     this.ex.disasterDrought(cx | 0, cy | 0, radius | 0);
   }
 
   brushPaintZone(cx: number, cy: number, radius = 10, tileType = 9): void {
+    this.onCommand?.('brushPaintZone', [cx | 0, cy | 0, radius | 0, tileType | 0]);
     this.ex.brushPaintZone(cx | 0, cy | 0, radius | 0, tileType | 0);
   }
 
@@ -1123,6 +1284,28 @@ export class DeadGridSim {
 
   readFactions(): FactionInfo[] {
     const out: FactionInfo[] = [];
+    // One pass over the agents per snapshot, shared by every faction.
+    const tamed = new Uint32Array(MAX_FACTIONS);
+    const handlers = new Uint32Array(MAX_FACTIONS);
+    const chemists = new Uint32Array(MAX_FACTIONS);
+    const engineers = new Uint32Array(MAX_FACTIONS);
+    for (let i = 0; i < MAX_AGENTS; i++) {
+      const k = this.agKind[i];
+      if (k === 3) {
+        const t = this.agTame[i];
+        if (t > 0 && t <= MAX_FACTIONS) tamed[t - 1]++;
+      } else if (k === 1) {
+        const skill = this.agSkill[i];
+        if ((skill & (1 | 4 | 8)) === 0) continue;
+        const hb = this.agHomeBase[i];
+        if (hb < 0 || hb >= MAX_BASES) continue;
+        const o = this.baseOwner[hb];
+        if (o < 0 || o >= MAX_FACTIONS) continue;
+        if ((skill & 1) !== 0) handlers[o]++;
+        if ((skill & 4) !== 0) chemists[o]++;
+        if ((skill & 8) !== 0) engineers[o]++;
+      }
+    }
     for (let f = 0; f < MAX_FACTIONS; f++) {
       if (this.facActive[f] === 0) continue;
       const rep = this.facRepublic[f];
@@ -1150,12 +1333,24 @@ export class DeadGridSim {
         priceMats: Math.round(this.facPriceMats[f] * 100) / 100,
         indWater: this.facIndWater[f],
         indWorkshop: this.facIndWorkshop[f],
+        indChem: this.facIndChem[f],
+        indMetal: this.facIndMetal[f],
+        gunpowder: Math.round(this.facGunpowder[f]),
+        ammo: Math.round(this.facAmmo[f]),
         indClinic: this.facIndClinic[f],
         indPower: this.facIndPower[f],
         indTower: this.facIndTower[f],
         indRadio: this.facIndRadio[f],
         indGreenhouse: this.facIndGreenhouse[f],
         warTarget: this.facWarTarget[f] < MAX_FACTIONS ? this.facWarTarget[f] : -1,
+        tamed: tamed[f],
+        handlers: handlers[f],
+        chemists: chemists[f],
+        engineers: engineers[f],
+        resChem: Math.min(100, Math.max(0, Math.round(this.facResChem[f]))),
+        resMetal: Math.min(100, Math.max(0, Math.round(this.facResMetal[f]))),
+        knowChem: (this.facKnow[f] & 1) !== 0,
+        knowMetal: (this.facKnow[f] & 2) !== 0,
       });
     }
     return out;

@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/pardonlin/districts/gardens.ts, docs/lore/rulings.md#r-182]
 related: [the-little-gardens, wilhelmina-marrow, pardonlin]

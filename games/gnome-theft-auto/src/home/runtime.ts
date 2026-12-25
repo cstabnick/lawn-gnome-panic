@@ -1,9 +1,9 @@
 // The home's game logic (E10): Flat 3B is a registered property, the 1,500-Acorn loan is signed at the First Kiln Bank
 // during the move-in quest, sleeping in the bed passes time and saves, plus probes, the Interior Decorator achievement
 // and the Home app on the Gnomlet tablet. Layout rules live in home/layout.ts; the room and the panel are elsewhere.
-import type { Economy } from '../economy';
-import { notifySaveChanged } from '../saveHook';
-import { ownsProperty, buyProperty, registerProperty } from '../ownership';
+import type { Economy } from '../save/economy';
+import { notifySaveChanged } from '../save/saveHook';
+import { ownsProperty, buyProperty, registerProperty } from '../save/ownership';
 import { registerProbe } from '../city/probes';
 import { registerGnomletApp, type GnomletCtx } from '../gnomlet/registry';
 import { openGnomlet } from '../gnomlet/gnomlet';

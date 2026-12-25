@@ -263,7 +263,7 @@ export function planTeacupQuays(): DistrictPlan {
   put('bike-rack', -1528.3, 119.5, { yaw: PI / 2 });
 
   // ---- Vignettes ------------------------------------------------------------------------------------------------
-  // 1. The espresso since Tuesday (the Sips' table), x -1523.5, z 152.
+  // 1. The espresso since breakfast (the Sips' table), x -1523.5, z 152.
   tableSet(-1524.4, 152.4, [PI / 2, -PI / 2], { item: false });
   put('pl-newspaper', -1524.55, 152.3, { y: TABLE_TOP + 0.02, yaw: 0.3 });
   put('pl-espresso-cup', -1524.4, 152.4, { y: TABLE_TOP + 0.06 });

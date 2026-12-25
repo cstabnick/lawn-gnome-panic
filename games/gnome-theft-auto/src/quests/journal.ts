@@ -2,14 +2,14 @@
 // and Items, with Abandon and Restart Step recovery controls, and the perk (perks.ts) each side quest unlocks. Open quests
 // pin their giver as the map waypoint. Renders inside the Gnomlet with the kit (R1 FX20, D37).
 import { placeName } from '../city/places';
-import { KEYS } from '../keys';
-import { perkActive, perkForQuest } from '../perks';
+import { KEYS } from '../engine/keys';
+import { perkActive, perkForQuest } from '../save/perks';
 import { registerAction } from '../ui/actions';
 import { fillHint } from '../ui/glyphs';
 import { mountGnomletApp, type GnomletCtx } from '../gnomlet/registry';
 import { closeGnomlet, openGnomlet, toggleGnomletApp, isGnomletOpen } from '../gnomlet/gnomlet';
 import { kitCard, kitBtn, kitChip, kitEl, kitEmpty, kitSection, kitTabs, NONE } from '../gnomlet/kit';
-import type { Hud } from '../types';
+import type { HudToast } from '../types';
 import { isPaced, sidePacing } from './pacing';
 import { isBeforeTheEvenCut } from './questSave';
 import { isQuestAvailable, type Quests } from './quests';
@@ -30,9 +30,14 @@ const TABS: readonly { id: Tab; label: string }[] = [
   { id: 'items', label: 'Items' },
 ];
 
-/** The Story or Side tag for a quest: '★ Ch.N' (story) or '? Side' (side, from its giver). */
+/** D64: the story chip reads "Act I" to "Act IV"; the finale's chapter 5 is still act IV. */
+export function actChipText(chapter: number): string {
+  return `★ Act ${['I', 'II', 'III', 'IV'][Math.min(Math.max(chapter, 1), 4) - 1]}`;
+}
+
+/** The Story or Side tag for a quest: '★ Act N' (story) or '? Side' (side, from its giver). */
 function tagChip(q: QuestDef): HTMLElement {
-  if (q.chapter !== undefined) return kitChip(`★ Ch.${q.chapter}`, 'sale');
+  if (q.chapter !== undefined) return kitChip(actChipText(q.chapter), 'sale');
   return kitChip('? Side', 'info');
 }
 
@@ -56,7 +61,7 @@ function perkLine(q: QuestDef, done: boolean): string | undefined {
 /** Strips the {{ }} marks the story text uses for highlighted names. */
 const stripTags = (s: string): string => s.replace(/\{\{|\}\}/g, '');
 
-export function createQuestJournal(_ui: HTMLElement, quests: Quests, hud: Hud): { isOpen(): boolean; toggle(): void; close(): void; open(): void } {
+export function createQuestJournal(_ui: HTMLElement, quests: Quests, hud: HudToast): { isOpen(): boolean; toggle(): void; close(): void; open(): void } {
   let root: HTMLElement | null = null;
   let gctx: GnomletCtx | null = null;
   let mounted = false;

@@ -42,8 +42,8 @@ function png(Buffer: BufCtor, deflateSync: (b: Uint8Array) => Uint8Array, w: num
 
 it.skipIf(!env.MAPDUMP)('map dump', async () => {
   installFakeDom();
-  const { heightAt, waterAt } = await import('./terrain');
-  const { highways, REGIONS, REGION_IDS, markersOf, markerNum } = await import('./levels');
+  const { heightAt, waterAt } = await import('./terrain/terrain');
+  const { highways, REGIONS, REGION_IDS, markersOf, markerNum } = await import('./worldBuild/levels');
   const { WORLD_HALF, CITY_HALF } = await import('./config');
   const mpp = Number(env.MAPDUMP_MPP ?? 3);
   const W = Math.round((2 * WORLD_HALF) / mpp);
@@ -85,7 +85,7 @@ it.skipIf(!env.MAPDUMP)('map dump', async () => {
   rect(-CITY_HALF, -CITY_HALF, CITY_HALF, CITY_HALF, [120, 120, 120]);
   for (const m of markersOf('reserve')) rect(m.x - markerNum(m, 'hw'), m.z - markerNum(m, 'hd'), m.x + markerNum(m, 'hw'), m.z + markerNum(m, 'hd'), [220, 30, 30]);
   if (env.MAPDUMP_BOXES) {
-    const { buildWorld } = await import('./world');
+    const { buildWorld } = await import('./worldBuild/world');
     const world = buildWorld(new THREE.Scene(), undefined as unknown as THREE.WebGLRenderer);
     for (const b of world.boxes) rect(b.minX, b.minZ, b.maxX, b.maxZ, [255, 0, 255]);
   }

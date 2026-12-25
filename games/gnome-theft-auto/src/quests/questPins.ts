@@ -3,8 +3,8 @@
 // retry brings the quest ride back beside the player.
 import type * as THREE from 'three';
 import type { Npc, Vehicle, World } from '../types';
-import { repaintVehicle, repairVehicle, syncVehicleMesh } from '../vehicles';
-import { heightAt } from '../terrain';
+import { repaintVehicle, repairVehicle, syncVehicleMesh } from '../vehicle/vehicles';
+import { heightAt } from '../terrain/terrain';
 import { clearVehicleSpawn } from './objectivesDrive';
 
 export interface QuestPins {

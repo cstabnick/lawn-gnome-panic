@@ -2,7 +2,7 @@
 // data, no DOM: the Kerbside Exchange app (city/exchangeApp.ts) reads it to name each job's client, and writers read it
 // to keep voices consistent. Speaker keys are comms/cast keys (quests/comms.ts CALLER_NAMES, cutscene/cast.ts CAST,
 // voice/voices.ts VOICES). `persona` is an idle/walk personality id from src/anim/persona.ts (PERSONAS).
-import type { DistrictId } from '../districts';
+import type { DistrictId } from '../worldBuild/districts';
 
 /** Same strings as anim/persona.ts Persona (repeated so this table does not import the animation system). */
 export type CityPersona = 'plain' | 'swagger' | 'shuffle' | 'tiptoe' | 'sulk' | 'jaunty' | 'nervous' | 'proud' | 'sleepy' | 'pompous';

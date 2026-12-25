@@ -5,7 +5,7 @@ kind: concept
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/societies/config.ts, docs/lore/rulings.md#r-208]
 related: [loamdeep, the-burrowfolk, old-mother-tumblesoil, nubbin, loamdeep-clans, rootway-hall, lamplight-hall, postern-hall, hearth-hall]

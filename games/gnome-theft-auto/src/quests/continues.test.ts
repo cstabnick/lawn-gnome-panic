@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../audio', () => ({ play: vi.fn(), setEngine: vi.fn(), setSkid: vi.fn(), unlockAudio: vi.fn() }));
+vi.mock('../engine/audio', () => ({ play: vi.fn(), setEngine: vi.fn(), setSkid: vi.fn(), unlockAudio: vi.fn() }));
 import { CONTINUE_DELAY_S, createQuests, SAVE_KEY } from './quests';
 import type { CutsceneRequest, GiverDef, QuestDef, QuestDeps, QuestSave } from './types';
 

@@ -133,7 +133,14 @@ defineInterior({
     putIf(kit, 'mole-table-round', 3.0, 2.0, 0);
     putIf(kit, 'supper-cloche', 3.0, 2.0, 0, { y: 0.55 });
     putIf(kit, 'mole-stool', 2.3, 2.5, 0);
-    kit.sign('SUPPER (FROM MUM).\nSTILL WARM.\nIT IS ALWAYS STILL WARM.',3.55, 1.5, 2.1, -Math.PI / 2, { w: 1.3, h: 0.7, bg: 0x5a3b22, fg: 0xf6e6c0 });
+    // Signs on the ring: each hangs at radius r on the room side of its wall, square to the wall's normal (the ring is
+    // round, so a flat board at the wall's own spot ran into the wall at its ends).
+    const onRing = (x: number, z: number, r: number): { x: number; z: number; yaw: number } => {
+      const a = Math.atan2(z, x);
+      return { x: Math.cos(a) * r, z: Math.sin(a) * r, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)) };
+    };
+    const supper = onRing(3.55, 2.1, 3.7);
+    kit.sign('SUPPER (FROM MUM).\nSTILL WARM.\nIT IS ALWAYS STILL WARM.', supper.x, 1.5, supper.z, supper.yaw, { w: 1.3, h: 0.7, bg: 0x5a3b22, fg: 0xf6e6c0 });
 
     // The hat stand: the only hat in Loamdeep is on the aerial.
     putIf(kit, 'hat-stand-empty', -3.5, 0.5, 0, { size: 1.6, by: 'h', solid: false });
@@ -148,12 +155,16 @@ defineInterior({
     // NOT THE TRANSMITTER: a thin root and a big sign.
     const root = kit.block(0.08, 3.36, 0.08, 3.4, -1.9, { solid: false, color: 0xd8c8a0 });
     root.rotation.z = 0.04;
-    kit.sign('NOT THE TRANSMITTER', 3.15, 1.4, -1.9, -Math.PI / 2, { w: 1.6, h: 0.5, bg: 0x2a1d10, fg: 0xf2d27a });
+    const transmitter = onRing(3.15, -1.9, 3.7);
+    kit.sign('NOT THE TRANSMITTER', transmitter.x, 1.4, transmitter.z, transmitter.yaw, { w: 1.6, h: 0.5, bg: 0x2a1d10, fg: 0xf2d27a });
 
-    // Wall signs, on the ring facing the centre.
-    kit.sign('THE FLOOR YOU ARE STANDING ON IS THE SPEAKER', -3.74, 1.9, 1.2, Math.PI / 2, { w: 1.6, h: 0.7, bg: 0x2a1d10, fg: 0xf2d27a });
-    kit.sign('TO CRESS,\nFROM BELOW', 3.74, 1.9, 0.6, -Math.PI / 2, { w: 1.2, h: 0.7, bg: 0x5a3b22, fg: 0xf6e6c0 });
-    kit.sign("PLEASE DO NOT SAY 'MOWER' AND 'KICK DRUM' IN THE SAME BREATH. SAY 'SEAT'.", 0, 2.5, -3.76, 0, { w: 2.2, h: 0.7, bg: 0x2a1d10, fg: 0xf2d27a });
+    // Wall signs, on the ring facing the centre (onRing): on the room side of the wall, square to the wall's normal.
+    const floor = onRing(-3.74, 1.2, 3.7);
+    kit.sign('THE FLOOR YOU ARE STANDING ON IS THE SPEAKER', floor.x, 1.9, floor.z, floor.yaw, { w: 1.6, h: 0.7, bg: 0x2a1d10, fg: 0xf2d27a });
+    const cress = onRing(3.74, 0.6, 3.7);
+    kit.sign('TO CRESS,\nFROM BELOW', cress.x, 1.9, cress.z, cress.yaw, { w: 1.2, h: 0.7, bg: 0x5a3b22, fg: 0xf6e6c0 });
+    const mower = onRing(0, -3.76, 3.6);
+    kit.sign("PLEASE DO NOT SAY 'MOWER' AND 'KICK DRUM' IN THE SAME BREATH. SAY 'SEAT'.", mower.x, 2.5, mower.z, mower.yaw, { w: 2.2, h: 0.7, bg: 0x2a1d10, fg: 0xf2d27a });
 
     // Listen at the decks: 1.6 m south of them.
     kit.spot({

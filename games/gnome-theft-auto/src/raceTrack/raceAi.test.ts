@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AIRFIELD } from '../config';
 import type { Vehicle, World } from '../types';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 
 // Some modules read location.search when they load; the test runs in node.
 (globalThis as { location?: { search: string } }).location ??= { search: '' };
@@ -137,7 +137,7 @@ describe('race rival on the street routes', () => {
   });
 });
 
-const { createNpcChassis, dropNpcChassis } = await import('../npcChassis');
+const { createNpcChassis, dropNpcChassis } = await import('../vehicle/npcChassis');
 
 describe('race rival at a raised pace (street-race stake x1.06, grip x1.03)', () => {
   for (const model of ['arcade', 'chassis'] as const) {

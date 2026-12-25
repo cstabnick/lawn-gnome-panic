@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createCritters, type CritterCtx, type CritterDeps, type CritterRuntime } from '../critters';
+import { createCritters, type CritterCtx, type CritterDeps, type CritterRuntime } from '../npc/critters';
 import { SNOWCAP_BEARS } from '../winter/types';
 import type { Fx, World } from '../types';
 import { BEAR_SHRUGS } from './fells';

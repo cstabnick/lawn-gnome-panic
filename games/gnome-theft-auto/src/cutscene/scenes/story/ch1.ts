@@ -3,15 +3,14 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { carMark, markOf, pathOf, rideOf, spot, up } from './kit';
+import { towards, HOA_LOOK } from '../looks';
 
 const PIP = markOf('bus-stop', 'pip');
 const SV = 'side-valve-bay';
 const MCD = 'mulch-club-door';
 const PB = 'picnic-median';
 const GUARD_LOOK = { hat: 0x18181e, shirt: 0x23262e };
-const HOA_LOOK = { hat: 0x18181e, shirt: 0xc9b99b };
 const DON_LOOK = { hat: 0x141414, shirt: 0xefe6d2, beard: 0xdddddd };
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 // ---- Prologue intro ----------------------------------------------------------------------------------------------------
 
@@ -126,6 +125,11 @@ export const PROLOGUE_INTRO: SceneScript = {
     { do: 'title', text: 'GNOME THEFT AUTO' },
     { do: 'shake', amp: 0.06, s: 0.5 },
     { do: 'wait', s: 2.2 },
+    { do: 'title', text: null },
+    // Act I opens under the game title: the act card follows it (D64, bookend decision).
+    { do: 'wait', s: 0.4 },
+    { do: 'title', text: 'ACT I — THE RIDE-ON' },
+    { do: 'wait', s: 2.4 },
     { do: 'title', text: null },
   ],
 };
@@ -273,6 +277,12 @@ const BOSS = coverage('don', 'player', -1);
  */
 export const FIRST_CONTRACT_INTRO: SceneScript = {
   id: 'first-contract-intro',
+  // W4-10e: a room scene has no world place to derive, so the Mulch Club's own place is written out.
+  setup: {
+    place: 'Downtown Turfton. The Mulch Club.',
+    shot: { kind: 'dolly', from: [0, 2.2, 6], to: [0, 1.9, 4.2], look: [0, 1.2, -4.2], s: 3.6 },
+    card: 'Don Compost, Boss of the Mulch Club.',
+  },
   stage: { kind: 'room', room: 'mulch-club' },
   music: 'heist',
   ambience: 'room',

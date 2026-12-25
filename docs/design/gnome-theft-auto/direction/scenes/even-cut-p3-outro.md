@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `even-cut-p3-outro` in `src/cutscene/scenes/story/m70-even-cut.ts` |
+| Scene | `even-cut-p3-outro` in `src/cutscene/scenes/story/m70-even-cut-p3p4.ts` |
 | Played by | quest `ch5-even-cut-p3` as its outro |
 | Kind and length | `outro`, aim 15-45 s (about 18 s) |
 | Where, when | stage `e70-guard-kerb` (the z = -120 crossing, where the deck fight's runner ends); Tansy at `dust-safehouse`; day, `sky: 'noon'` |

@@ -1,6 +1,6 @@
 // Sim jobs: the career save (levels, XP, counters) under 'gta-jobs-v1', and the quest-facing stats. Pure parsing; the
 // store writes localStorage and calls notifySaveChanged() (saveHook.ts) like every save module.
-import { notifySaveChanged } from '../saveHook';
+import { defineStore } from '../save/store';
 import { LEVEL_XP, MAX_LEVEL } from './defs';
 import {
   JOB_IDS, WORK_JOB_IDS, type GigKind, type JobId, type JobRecord, type JobsSave, type JobStats, type PayResult, type WorkJobId,
@@ -41,10 +41,15 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 
 /** Never throws; anything bad -> emptySave() fields. */
 export function parseSave(raw: string | null): JobsSave {
-  const s = emptySave();
-  if (!raw) return s;
+  if (!raw) return emptySave();
   let o: unknown;
-  try { o = JSON.parse(raw); } catch { return s; }
+  try { o = JSON.parse(raw); } catch { return emptySave(); }
+  return parseJobsJson(o);
+}
+
+/** The same tolerant parse, from already-parsed JSON (what defineStore hands its parse hook). */
+export function parseJobsJson(o: unknown): JobsSave {
+  const s = emptySave();
   if (typeof o !== 'object' || o === null || (o as { v?: unknown }).v !== 1) return s;
   const src = o as Record<string, unknown>;
   const jobs = typeof src.jobs === 'object' && src.jobs !== null ? (src.jobs as Record<string, unknown>) : {};
@@ -186,18 +191,13 @@ function defaultStorage(): Store | undefined {
 }
 
 export function createJobsStore(storage: Store | undefined = defaultStorage()): JobsStore {
-  let raw: string | null = null;
-  try { raw = storage?.getItem(JOBS_SAVE_KEY) ?? null; } catch { raw = null; }
-  const s = parseSave(raw);
+  // The registry store (key 'gta-jobs-v1'); it swallows storage errors, so progress stays in memory on quota or private mode.
+  const store = defineStore<JobsSave>({ key: 'gta-jobs-v1', sync: 'cloud', fallback: emptySave, parse: parseJobsJson, storage });
+  const s = store.load();
   return {
     get: () => s,
     commit() {
-      try {
-        storage?.setItem(JOBS_SAVE_KEY, serializeSave(s));
-        notifySaveChanged();
-      } catch {
-        // Quota or private mode: progress stays in memory.
-      }
+      store.save(s);
     },
   };
 }

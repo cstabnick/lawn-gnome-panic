@@ -57,6 +57,11 @@ const SAX_GOD = coverage('saxifrage', 'godwit', 1);
  */
 const INTRO: SceneScript = {
   id: 'm51-the-flock-stands-intro',
+  setup: {
+    place: 'Trellisdown. The dawn row.',
+    shot: spot(DAWN, 'dawn'),
+    card: 'Mother Saxifrage Wader, of the One Leg.',
+  },
   stage: { kind: 'world' },
   sky: 'golden',
   music: 'mystery',

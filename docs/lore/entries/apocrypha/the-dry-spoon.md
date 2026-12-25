@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Dry Spoon]
 sources: [games/gnome-theft-auto/src/outskirts/town.ts, docs/roadmaps/gta-outskirts-town.md, docs/lore/rulings.md#r-154]

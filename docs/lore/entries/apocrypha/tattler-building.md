@@ -22,7 +22,7 @@ The Turfton Tattler's offices: a square block of stained, rain-streaked dark bri
 
 ## In the games
 
-It stands on the x = -100, z = 30 block of Turfton Park & Arts, a square dark-brick block with the tank on its roof and the mower mural on the side wall facing the street. Its shape, tank and mural are set in `src/towers/landmarks.ts`.
+It stands on the x = -90, z = -30 block of Turfton Park & Arts, beside Kiln-Shield Plaza: a square dark-brick block with the tank on its roof and the mower mural on the side wall facing the street. Its shape, tank and mural are set in `src/towers/landmarks.ts`.
 
 ## Loose threads
 

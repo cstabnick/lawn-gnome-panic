@@ -4,6 +4,7 @@
 import type { ScriptActor, ScriptVehicle, SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { markOf, pathOf, rideOf, spot, up } from './kit';
+import { towards } from '../looks';
 
 type Look = NonNullable<ScriptActor['look']>;
 
@@ -13,7 +14,6 @@ const MABEL_LOOK: Look = { hat: 0xf2c230, shirt: 0x2b2b2b, hair: { color: 0xbbbb
 const GUARD_LOOK: Look = { hat: 0x18181e, shirt: 0x23262e };
 const PRESS_LOOK: Look = { hat: 0x6b6b6b, shirt: 0xe6e0c8 };
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** A cast member's own vehicle (rideOf: kind and Pay 'n' Glaze look) at a point. */
 function ride(id: string, castId: string, at: Vec2, yaw: number, extra: Partial<ScriptVehicle> = {}): ScriptVehicle {

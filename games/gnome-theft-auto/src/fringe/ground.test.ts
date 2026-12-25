@@ -5,11 +5,11 @@ import { installFakeDom } from '../testing/fakeDom';
 import type { World } from '../types';
 import { FRINGE } from './belt';
 
-vi.mock('../audio', () => ({ play: () => undefined }));
+vi.mock('../engine/audio', () => ({ play: () => undefined }));
 
 async function build(): Promise<World> {
   installFakeDom();
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   const { installSkyways } = await import('../highways/install');
   const world: World = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
   installSkyways(new THREE.Scene(), world);

@@ -7,10 +7,10 @@
 import type { SceneScript, ScriptVehicle, Vec2 } from '../../script';
 import { beat, coverage, cut, shot } from '../../direct';
 import { markOf, up } from './kit';
+import { towards } from '../looks';
 
 const PEN = 'bowl-impound';
 const TOWER = 'rutbottom-tower';
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** The Carburettors' paint, one per ride: Lulu's orange, then the rest of the crew. */
 const TINTS = [0xff6a00, 0x8e44ad, 0xd8342c, 0x2a6fdb, 0xf2c12e, 0x2f9e5a];

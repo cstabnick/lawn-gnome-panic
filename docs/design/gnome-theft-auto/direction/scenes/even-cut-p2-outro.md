@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `even-cut-p2-outro` in `src/cutscene/scenes/story/m70a-even-cut.ts` |
+| Scene | `even-cut-p2-outro` in `src/cutscene/scenes/story/m70-even-cut-p1p2.ts` |
 | Played by | quest `ch5-even-cut-p2` (Deck Drop) as its outro |
 | Kind and length | `outro`, aim 15-45 s; plays 17.8 s |
 | Where, when | `e70a-meridian`, over and on the Combine at the drop zone (z -240); day, `sky: 'noon'` |

@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative, dirname, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gameSource, matchName } from './lore-status.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LORE = join(ROOT, 'docs', 'lore');
@@ -132,6 +133,17 @@ function load() {
   }
   for (const e of entries) for (const r of e.related) if (!byId.has(r)) errors.push(`${e.rel}: related "${r}" is not an entry id`);
   errors.push(...checkGameRows(settingIds));
+  // Status audit (R2-FX09, GR1): a draft entry whose name appears in a listed game's source is plainly used: make it canon.
+  // DRAFT_OK lists entries that match by accident (a name that is also a plain phrase), each with its reason.
+  const DRAFT_OK = new Map([]);
+  const AUDITED_GAMES = ['gnome-theft-auto']; // add a game once its drafts have been passed the same way
+  for (const e of entries) {
+    if (e.status !== 'draft' || DRAFT_OK.has(e.id)) continue;
+    for (const g of e.games.filter((x) => AUDITED_GAMES.includes(x))) {
+      const hit = matchName(e, gameSource(ROOT, g));
+      if (hit) { errors.push(`${e.rel}: status is draft but "${hit}" appears in games/${g}/src: set status: canon (or list it in DRAFT_OK in tools/lore.mjs with a reason)`); break; }
+    }
+  }
   // Two entries claiming the same name or alias inside one setting is a contradiction waiting to happen.
   const names = new Map();
   for (const e of entries) for (const n of [e.name, ...e.aliases]) {

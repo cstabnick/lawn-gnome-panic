@@ -1,5 +1,5 @@
 // The quests and givers across Turfton and the four outer biomes.
-import { marker, markerNum } from '../levels';
+import { marker, markerNum } from '../worldBuild/levels';
 import { CHAPTER_1_QUESTS } from './chapter1';
 import { HOME_QUESTS } from './homeQuests';
 import { STORY_GIVERS, STORY_QUESTS } from './story';

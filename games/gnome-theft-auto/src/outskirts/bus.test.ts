@@ -3,7 +3,7 @@ import type * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { installFakeDom } from '../testing/fakeDom';
 import { ROAD_LINES, ROAD_WIDTH } from '../config';
-import type { Economy } from '../economy';
+import type { Economy } from '../save/economy';
 import type { Box, Hud, World } from '../types';
 import { TOWN } from './town';
 

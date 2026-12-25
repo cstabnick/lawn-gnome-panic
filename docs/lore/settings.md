@@ -7,11 +7,11 @@ A setting is a world that one or more games share. Each `## \`id\`` heading belo
 |---|---|
 | `core` | none directly: the facts every setting starts from |
 | `fescue` | gnomes-of-gnomomia, gnomeokemon |
-| `the-yard` | sample-3d (Lawn Gnome Panic), lawn-prix, gnome-front, gnome-golf, gnome-bowling, gnome-blackjack, gnome-party, gnomylpics, music-room, faster-than-lawn, mower-chain, gnaft, club-gnome, incregnomtal, cooking-gnoma, gnome-billiards, gba-gjam, wordle-gnome, gnomillion, snigms, gnome-cinema, gnome-pop |
+| `the-yard` | sample-3d (Lawn Gnome Panic), lawn-prix, gnome-front, gnome-golf, gnome-bowling, gnome-blackjack, gnome-party, gnomylpics, music-room, faster-than-lawn, mower-chain, gnaft, club-gnome, incregnomtal, cooking-gnoma, gnome-billiards, gba-gjam, wordle-gnome, gnomillion, snigms, gnome-cinema, homeward-gnome, gnome-pop |
 | `the-tall-house` | paragnormal |
 | `the-aether` | aether-board, gnome-set-radio |
 | `unplaced` | peak-climb, gnome-sweet-gnome, water-flow, dead-grid |
-| `apocrypha` | gnome-company, giant-pup, tribute-schedule, gnome-theft-auto, nothing-left-to-collect, dayg, gnomelock, gnome-souls, hedge-protocol |
+| `apocrypha` | gnome-company, giant-pup, tribute-schedule, gnome-theft-auto, nothing-left-to-collect, dayg, gnomelock, gnome-souls, hedge-protocol, gnomez-3 |
 | `none` | gnome-creator, prefab-gallery, sample-dodge, me, admin-profiler |
 
 ## `core` Core
@@ -101,6 +101,7 @@ Parodies and one-offs. Their lore is theirs; no other game has to agree with it,
   a semi-horror Souls-parody in the Sunken Spigot culvert where gnomes wield a two-handed greatsword against
   Hollow Gnomes and Slink, the Uncoiled Hose); `games/hedge-protocol` (Metal Gnome: a top-down stealth game in
   the New Neighbours' Yard over the back fence, held by the Neatline, whose Metal Gnome is a mower on two legs).
+- **Games:** `games/gnomez-3` (GnomeZ 3: zombie-gnome survival in the Fencelands, the country inside the Long Fence after the Long Greying, with gnomes, goblins and the Hatless; design in `docs/design/gnomez-3/README.md`; R-292, R-293, R-299, R-300).
 
 ## `none` No setting
 

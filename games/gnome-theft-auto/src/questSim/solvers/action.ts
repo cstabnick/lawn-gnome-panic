@@ -1,6 +1,6 @@
 // Quest sim solvers. Set-piece objectives: air-drop, survive-derby, boss-combine.
 import type { World } from '../../types';
-import { heightAt } from '../../terrain';
+import { heightAt } from '../../terrain/terrain';
 import type { Finding, Solver } from '../types';
 import { SimFail } from '../types';
 import { getInto, nearestVehicle, objectiveBlips, runUntil, travelTo } from '../util';

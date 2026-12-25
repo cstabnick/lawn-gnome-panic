@@ -1,6 +1,7 @@
 // Birding: the binocular scope. Hold or tap to raise, look, zoom, snap.
 import * as THREE from 'three';
-import { KEYS, isTyping } from '../keys';
+import { KEYS, isTyping } from '../engine/keys';
+import { clamp } from '../core/math';
 import { BIRDING, type ScopeFrame } from './types';
 
 export interface Scope {
@@ -41,10 +42,6 @@ const scratchLook = new THREE.Vector3();
 function forwardOf(yaw: number, pitch: number, out: THREE.Vector3): THREE.Vector3 {
   const cp = Math.cos(pitch);
   return out.set(Math.sin(yaw) * cp, -Math.sin(pitch), Math.cos(yaw) * cp);
-}
-
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
 }
 
 /** The gamepad currently in use (the first connected one), or null. */

@@ -3,12 +3,13 @@
 // "Decorate" spot. The bank's letters, signs and the neighbour through the wall stay as fixed dressing. Locked until the
 // loan is signed (ownership.ts). The door is on the Saucer Court stairwell (homes/types.ts SAUCER_COURT).
 import * as THREE from 'three';
+import { flag } from '../../core/flags';
 import { defineInterior, INTERIOR_THEMES } from '../registry';
 import type { InteriorKit, InteriorTheme } from '../types';
 import { FLAT_ID, FLOOR_COLOURS, WALL_COLOURS } from '../../home/types';
 import { clearPieceObjects, homeHooks, loadLayout, placedCount, registerPieceObject, stockOf } from '../../home/layout';
 import { SAUCER_COURT } from '../../homes/types';
-import { ownsProperty } from '../../ownership';
+import { ownsProperty } from '../../save/ownership';
 import { isChanged, choiceOf } from '../../worldChanges/defs';
 import type { QuestSave } from '../../quests/types';
 
@@ -48,7 +49,7 @@ function finishColour(list: readonly { id: string; color: number }[], id: string
 function pipLivesHere(): boolean {
   try {
     if (isChanged('W09')) return true;
-    return (new URLSearchParams(location.search).get('worldchange') ?? '').split(',').includes('W09');
+    return (flag('worldchange', { doc: 'showcase: comma list of world-change ids forced on (W09 lodges Pip)', kind: 'dev' }) ?? '').split(',').includes('W09');
   } catch {
     return false;
   }
@@ -57,7 +58,7 @@ function pipLivesHere(): boolean {
 /** D5: the Penthouse key hangs by the door once #21 is done and the player pocketed it (option A). `?key=1` forces it for shots. */
 function keyHangs(): boolean {
   try {
-    if (new URLSearchParams(location.search).get('key') === '1') return true;
+    if (flag('key', { doc: 'showcase: 1 forces the Penthouse key to hang by the door', kind: 'dev' }) === '1') return true;
     const saves = JSON.parse(localStorage.getItem('gta-quests-v1') ?? '{}') as Record<string, QuestSave>;
     return saves['m21-penthouse-viewing']?.state === 'done' && choiceOf(saves, 'm21-penthouse-viewing') === 'A';
   } catch {
@@ -109,7 +110,8 @@ defineInterior({
     kit.sign('PROPERTY OF THE FIRST KILN BANK.\nPLEASE DO NOT ENJOY THE WALLS.', -5.95, 1.6, 0, Math.PI / 2, {
       w: 2.2, h: 0.6, bg: 0xf5f0e1, fg: 0x263238,
     });
-    kit.sign('FLAT 3B: 1,500 ACORNS\n(PLUS FEELINGS)', 5.95, 1.5, -1, -Math.PI / 2, {
+    // Lowered from 1.5 m: on entry it sat under the HUD buttons on the right (G1#4).
+    kit.sign('FLAT 3B: 1,500 ACORNS\n(PLUS FEELINGS)', 5.95, 0.95, -1, -Math.PI / 2, {
       w: 1.0, h: 0.45, bg: 0xfff176, fg: 0x263238,
     });
     kit.sign('LOAN REPAYMENT DUE:\nEVERY DAY', 5.95, 1.9, 2.5, -Math.PI / 2, {

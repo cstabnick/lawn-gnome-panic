@@ -2,7 +2,7 @@
 // plants handed to flora first), ground patches, marks and cables. Everything static, merged per cell and culled.
 import type * as THREE from 'three';
 import type { StaticPrefabPlacement } from '@lawn/prefabs';
-import { buildStaticCells } from '../cull';
+import { buildStaticCells } from '../engine/cull';
 import { addMowablePlants } from '../flora/harvest';
 import { buildCables, buildMarks, buildPatches } from './decals';
 import type { DressClass, DressPlan } from './types';

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [The Waterworks, Turfton Locks, Cloverfield Sluices]
 sources: [games/gnome-theft-auto/src/data/levels/loch-moss.level.json, games/gnome-theft-auto/src/data/levels/cloverfield-farms.level.json, games/gnome-theft-auto/src/data/levels/mossy-wood.level.json, docs/lore/rulings.md]

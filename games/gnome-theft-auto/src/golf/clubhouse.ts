@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { getPrefab } from '@lawn/prefabs';
 import type { Box } from '../types';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { buildPieces, litWindow, prefabBox, textPlate, type HomePiece } from '../homes/pieces';
 import { homeOf, registerHome } from '../homes/data';
 import { defineInterior, interiorById, leaveInterior } from '../interiors';

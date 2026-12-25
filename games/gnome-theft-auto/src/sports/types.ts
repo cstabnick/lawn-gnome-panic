@@ -16,7 +16,7 @@ export const SPORTS_CAST: Readonly<Record<SportsCastKey, SportsPerson>> = {
   pansy: { key: 'pansy', name: 'Pansy Rebound', hz: 150,
     look: { hat: 0x2f8f5a, shirt: 0xf2c230, pants: 0x2f8f5a, beard: null, hair: { color: 0x8a4a2a, style: 'bun' },
       equipment: { head: 'drainpipe-sweatband' } } },
-  benchley: { key: 'benchley', name: 'Old Burdock Benchley', hz: 78,
+  benchley: { key: 'benchley', name: 'Old Benchley', hz: 78,
     look: { hat: 0x5a5a5a, shirt: 0x7a5a3a, pants: 0x4a3a2a, beard: 0xf4f4f0, glasses: true } },
   // The Gutter Bowls.
   fennel: { key: 'fennel', name: 'Fennel Gripwax', hz: 124,

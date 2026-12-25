@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-vi.mock('../../audio', () => ({}));
+vi.mock('../../engine/audio', () => ({}));
 import './coalitionCamp';
 import { CAMP } from './coalitionCamp';
 import { worldChangeBuilder } from '../registry';

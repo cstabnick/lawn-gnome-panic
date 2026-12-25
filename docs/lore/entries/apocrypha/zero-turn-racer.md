@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Zero-Turn]
 sources: [games/gnome-theft-auto/src/config.ts, docs/design/gnome-theft-auto/brands.md]

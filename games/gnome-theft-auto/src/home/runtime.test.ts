@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createEconomy } from '../economy';
-import { createOwnership, installOwnership, listProperties, ownsProperty } from '../ownership';
+import { createEconomy } from '../save/economy';
+import { createOwnership, installOwnership, listProperties, ownsProperty } from '../save/ownership';
 import { FLAT_ID } from './types';
 import { loadLayout, resetLayoutCache } from './layout';
 import { HOME_QUEST_ID, installHome, type HomeDeps } from './runtime';

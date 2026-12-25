@@ -3,9 +3,9 @@
 // nothing is removed (R-021, R-049): a hit bear only shrugs.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { type Critter, type CritterRuntime, critterMesh, type RegionLife } from '../critters';
+import { type Critter, type CritterRuntime, critterMesh, type RegionLife } from '../npc/critters';
 import { textPlate } from '../homes/pieces';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { BEAR_DECK, type BearSpot, SNOWCAP_BEARS } from '../winter/types';
 import { BEAR_SHRUGS } from './fells';
 

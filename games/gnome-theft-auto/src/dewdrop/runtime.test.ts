@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../vehicles', () => ({ createVehicle: vi.fn(), removeVehicle: vi.fn() }));
-vi.mock('../interactables', () => ({ addInteractSpot: vi.fn(() => () => {}) }));
+vi.mock('../vehicle/vehicles', () => ({ createVehicle: vi.fn(), removeVehicle: vi.fn() }));
+vi.mock('../services/interactables', () => ({ addInteractSpot: vi.fn(() => () => {}) }));
 
 import { HAMSTER_HOUR_SECONDS } from './config';
 import { hamsterStep, type HamsterState } from './runtime';

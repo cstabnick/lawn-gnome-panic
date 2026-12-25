@@ -38,6 +38,11 @@ const FACE_HEAP = (p: Vec2): number => Math.atan2(-232 - p[0], -42 - p[1]);
  */
 export const M69_INTRO: SceneScript = {
   id: 'm69-the-combine-wakes-intro',
+  setup: {
+    place: 'Mossy Wood. The Compost Heap.',
+    shot: pushIn('ernie', 'ws', 3, { to: 'ms', toward: 'player' }),
+    card: 'Ash-Shovel Ernie, stoker of the Compost Heap.',
+  },
   stage: { kind: 'world' },
   sky: 'golden',
   music: 'tension',
@@ -96,6 +101,7 @@ export const M69_INTRO: SceneScript = {
   ],
 };
 
+// local on purpose: a function declaration, not the arrow in looks.ts
 function towards(a: Vec2, b: Vec2): number {
   return Math.atan2(b[0] - a[0], b[1] - a[1]);
 }
@@ -242,6 +248,9 @@ export const M69_OUTRO: SceneScript = {
     { do: 'say', who: 'hyssop', text: 'Come home. I will log the hour.' },
     cut(pullOut('hyssop', 'ms', 4.0, { to: 'ws', toward: 'player', side: 40 })),
     { do: 'wait', s: 2.2 },
+    { do: 'title', text: 'END OF ACT IV' },
+    { do: 'wait', s: 3 },
+    { do: 'title', text: null },
   ],
 };
 

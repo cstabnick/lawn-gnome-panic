@@ -133,6 +133,11 @@ const ROUND = coverage('chard', 'watch-a', 1);
 
 export const DRESS_REHEARSAL_INTRO: SceneScript = {
   id: 'dress-rehearsal-intro',
+  setup: {
+    place: 'Mossy Wood. An Even-Estates site.',
+    shot: pushIn('chard', 'ws', 3, { to: 'ms', toward: 'watch-a' }),
+    card: 'Chard Levelright, foreman of Even-Estates.',
+  },
   stage: { kind: 'world' },
   sky: 'night',
   music: 'heist',

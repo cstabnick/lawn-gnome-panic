@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { buildPrefab } from '@lawn/prefabs';
 import { TESSIE } from '../config';
-import { waterAt } from '../terrain';
-import { loopRoute, steerToward } from '../boatTraffic';
-import { createVehicle, removeVehicle, stepVehicle } from '../vehicles';
+import { waterAt } from '../terrain/terrain';
+import { loopRoute, steerToward } from '../traffic/boatTraffic';
+import { createVehicle, removeVehicle, stepVehicle } from '../vehicle/vehicles';
 import type { Blip } from '../types';
-import { trackBeam } from '../questMarkerPrefs';
+import { trackBeam } from '../map/questMarkerPrefs';
 import type { ObjectiveDef, QuestDeps, Run } from './types';
 
 const TARGET_COLOR = '#ff7a00';

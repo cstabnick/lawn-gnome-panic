@@ -5,10 +5,10 @@ import { installFakeDom } from '../testing/fakeDom';
 
 it('every quarry spawn is off the roads, out of water and in its region', async () => {
   installFakeDom();
-  const { buildWorld } = await import('../world');
-  const { roadDistance } = await import('../critters');
-  const { regionAt } = await import('../levels');
-  const { waterAt } = await import('../terrain');
+  const { buildWorld } = await import('../worldBuild/world');
+  const { roadDistance } = await import('../npc/critters');
+  const { regionAt } = await import('../worldBuild/levels');
+  const { waterAt } = await import('../terrain/terrain');
   const { spawnPlan } = await import('./hunting');
   const { HUNT, SPECIES } = await import('./species');
   const world = buildWorld(new THREE.Scene(), undefined as unknown as THREE.WebGLRenderer);

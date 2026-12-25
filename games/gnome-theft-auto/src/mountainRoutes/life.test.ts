@@ -2,9 +2,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
 
-vi.mock('../audio', () => ({ play: () => undefined, getAudioOutput: () => null }));
+vi.mock('../engine/audio', () => ({ play: () => undefined, getAudioOutput: () => null }));
 
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { World } from '../types';
 import type { MountainDeps } from './deps';
 import { createMountainLife } from './life';

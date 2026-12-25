@@ -1,7 +1,7 @@
 // Small wildlife in the outer bands and a few old regions (E31): hares and hedgehogs in Trellisdown, hares on
 // Snowcap Rise, crabs on the Saltbucket beach, frogs and ducks at Loch Moss, butterflies in the Tallgrass and the dunes.
 // No deer (E16 owns those). Pure data: the runtime does the wandering; centres are nudged to open land at spawn.
-import type { RegionLife, SpawnGroup } from '../critters';
+import type { RegionLife, SpawnGroup } from '../npc/critters';
 
 const g = (
   id: string, kind: SpawnGroup['kind'], region: SpawnGroup['region'], x: number, z: number, count: number,

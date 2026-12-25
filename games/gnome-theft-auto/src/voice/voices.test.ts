@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { VoiceSpec } from '@lawn/mutter';
 import { CAST } from '../cutscene/cast';
-import { AMBIENT_GNOMES } from '../ambientGnomes';
+import { AMBIENT_GNOMES } from '../npc/ambientGnomes';
 import { VOICES, playerVoice, voiceFor } from './voices';
 
 describe('VOICES', () => {

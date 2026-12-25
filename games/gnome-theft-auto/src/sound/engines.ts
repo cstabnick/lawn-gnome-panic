@@ -8,6 +8,7 @@
 //
 // A vehicle added later needs nothing here: it falls back to engineModel.ts's guess. To give it a character, call
 // registerEngineSound('<kind or fleet variant id>', { ... }) once at load.
+import { clamp01 } from '../core/math';
 import { engineProfile, type EngineProfile, type EngineSpecLike } from './engineModel';
 import type { EngineParams } from './engineVoice';
 
@@ -175,7 +176,6 @@ export function engineSoundFor(spec: EngineSpecLike & { kind?: string }, variant
   return out;
 }
 
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
 /** Firing frequency for revs 0..1 along the profile's pitch curve. Rises monotonically from idleHz to maxHz. */
 export function engineHz(p: EngineSound, revs: number): number {

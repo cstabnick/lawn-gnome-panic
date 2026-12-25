@@ -11,6 +11,7 @@ import '../golf/clubhouse';
 import '../homes/interiors';
 import './index';
 import '../pardonlin/interiors';
+import '../shops/interiors';
 import '../societies/flock/tent';
 import '../societies/loamdeep/interior';
 import '../societies/loamdeep/moleman';

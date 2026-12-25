@@ -5,10 +5,10 @@ kind: concept
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Perks, Favours]
-sources: [games/gnome-theft-auto/src/perks.ts]
+sources: [games/gnome-theft-auto/src/save/perks.ts]
 related: [mossley-inkcap, shelldon-mucilage, big-lou-gta, clara-porcelain, elder-bracken-gta, baroness-brenda, driftwood-castaway, tessie, fizz-cup]
 ---
 

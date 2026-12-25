@@ -2,6 +2,7 @@
 // the rider's input, the sea and dt. Rules: tubing/types.ts TOW and the roadmap issue 1.4.
 import { TOW, towTuning } from './types';
 import type { BoatPose, Sea, TowMode, TubeEvent, TubeInput, TubeScore, TubeState } from './types';
+import { clamp } from '../core/math';
 
 /** A floating wake ramp: a rectangle (centre x, z; `length` along its forward (sin yaw, cos yaw), `width` across). */
 export interface WakeRamp { x: number; z: number; yaw: number; length: number; width: number; kick: number }
@@ -19,7 +20,6 @@ export function rampKick(t: TubeState, r: WakeRamp): boolean {
   return true;
 }
 
-const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** The slot index 0..2 (anything else is clamped). */
 function slotIndex(slot: number): number {

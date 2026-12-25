@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E25-jobs-3.md]
 related: [fire-station-no-1, watering-can-pumper, asphalt-the-cat]

@@ -82,6 +82,33 @@ export function exportScenarioJson(name: string, seed: number, params: SimParams
   );
 }
 
+// Open World fields are optional. Bad values are dropped or clamped so an old or
+// hand-edited file always imports. Classic input gains no keys.
+function normaliseOpenWorldFields(p: SimParams): void {
+  if (p.worldMode !== undefined && p.worldMode !== 'open' && p.worldMode !== 'classic') {
+    delete p.worldMode;
+  }
+  if (p.worldRegions !== undefined) {
+    if (typeof p.worldRegions === 'number' && Number.isFinite(p.worldRegions)) {
+      p.worldRegions = Math.min(64, Math.max(2, Math.round(p.worldRegions)));
+    } else {
+      delete p.worldRegions;
+    }
+  }
+  const maxRegion = (p.worldRegions ?? 16) - 1;
+  for (const key of ['regionX', 'regionY'] as const) {
+    if (p[key] === undefined) continue;
+    if (typeof p[key] === 'number' && Number.isFinite(p[key])) {
+      p[key] = Math.min(maxRegion, Math.max(0, Math.round(p[key])));
+    } else {
+      delete p[key];
+    }
+  }
+  if (p.worldMode === 'open') {
+    p.gridSize = 2048;
+  }
+}
+
 export function importScenarioJson(jsonText: string): { name: string; seed: number; params: SimParams } {
   const data = JSON.parse(jsonText);
   if (!data || typeof data !== 'object' || !data.params) {
@@ -92,9 +119,10 @@ export function importScenarioJson(jsonText: string): { name: string; seed: numb
     ...data.params,
     lootTable: cloneLootTable(data.params.lootTable ?? DEFAULT_LOOT_TABLE),
   };
-  if (merged.gridSize !== 512 && merged.gridSize !== 768 && merged.gridSize !== 1024) {
+  if (merged.gridSize !== 512 && merged.gridSize !== 768 && merged.gridSize !== 1024 && merged.gridSize !== 2048) {
     merged.gridSize = 512;
   }
+  normaliseOpenWorldFields(merged);
   const seed = typeof data.seed === 'number' && data.seed > 0 ? Math.floor(data.seed) : 1337;
   const name = typeof data.name === 'string' && data.name.trim() ? data.name.trim() : 'Imported Scenario';
   return { name, seed, params: merged };

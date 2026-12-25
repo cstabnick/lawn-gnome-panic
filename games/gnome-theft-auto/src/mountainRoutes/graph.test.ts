@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { installFakeDom } from '../testing/fakeDom';
 import type { RoadNode, World } from '../types';
 import { addSkywayRoads } from '../highways/roads';
-import { roadRoute } from '../route';
+import { roadRoute } from '../traffic/route';
 import { routesOfKind, ROUTES } from './routes';
 import { addMountainRoads } from './graph';
 
@@ -12,7 +12,7 @@ let before = 0;
 
 beforeAll(async () => {
   installFakeDom();
-  const { buildWorld } = await import('../world');
+  const { buildWorld } = await import('../worldBuild/world');
   world = buildWorld(new THREE.Scene(), undefined as unknown as THREE.WebGLRenderer);
   addSkywayRoads(world.roads);
   before = world.roads.nodes.length;

@@ -2,7 +2,7 @@
 // is checked against (layout.test.ts). Pure maths: no three.js, no DOM. World: +x east, +z south, metres.
 // Pardonlin's level document (src/data/levels/pardonlin.level.json) has its origin at world (-1600, 100).
 import { HIGHWAYS } from '../config';
-import { REGIONS, trails } from '../levels';
+import { REGIONS, trails } from '../worldBuild/levels';
 
 /** World position of a point given in Pardonlin's level-document coordinates. */
 export const PL_ORIGIN = { x: -1600, z: 100 } as const;
@@ -93,6 +93,25 @@ export function districtById(id: DistrictId): District {
 export function inRect(r: Rect, x: number, z: number, margin = 0): boolean {
   return x >= r.minX - margin && x <= r.maxX + margin && z >= r.minZ - margin && z <= r.maxZ + margin;
 }
+
+/**
+ * W4-14: ground inside the town strip that no district owns (the verges between the districts, the far corners). The
+ * districts' own plans, signs and townsfolk leave it alone; only the planting (fill.ts) grows there, filed under the
+ * neighbouring district. Not part of DISTRICTS, so districtAt() does not know it.
+ */
+export const FILL_STRIPS: readonly { district: DistrictId; rect: Rect }[] = [
+  { district: 'old-town', rect: { minX: -1585, maxX: -1400, minZ: -540, maxZ: -460 } },
+  { district: 'teacup-quays', rect: { minX: -1595, maxX: -1400, minZ: -52, maxZ: -8 } },
+  { district: 'teacup-quays', rect: { minX: -1585, maxX: -1495, minZ: 500, maxZ: 1005 } },
+  { district: 'left-bank', rect: { minX: -1795, maxX: -1640, minZ: -540, maxZ: -460 } },
+  { district: 'left-bank', rect: { minX: -1700, maxX: -1626, minZ: 400, maxZ: 900 } },
+  { district: 'left-bank', rect: { minX: -1795, maxX: -1626, minZ: 900, maxZ: 1005 } },
+  { district: 'gardens', rect: { minX: -1795, maxX: -1400, minZ: -900, maxZ: -890 } },
+  { district: 'gardens', rect: { minX: -1495, maxX: -1400, minZ: 500, maxZ: 1005 } },
+  { district: 'gardens', rect: { minX: -1795, maxX: -1660, minZ: 1005, maxZ: 1100 } },
+  { district: 'gardens', rect: { minX: -1660, maxX: -1400, minZ: 1095, maxZ: 1100 } },
+  { district: 'gardens', rect: { minX: -1405, maxX: -1400, minZ: 1005, maxZ: 1100 } },
+];
 
 /** The district a point is in, or null. */
 export function districtAt(x: number, z: number): DistrictId | null {
@@ -258,4 +277,9 @@ export function roadClearance(x: number, z: number): number {
     if (d < best) best = d;
   }
   return best;
+}
+
+/** The district a planted prop belongs to: the district it stands in, else the one whose strip it stands in. */
+export function fillDistrictAt(x: number, z: number): DistrictId | null {
+  return districtAt(x, z) ?? FILL_STRIPS.find((f) => inRect(f.rect, x, z))?.district ?? null;
 }

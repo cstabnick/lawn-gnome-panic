@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { getPrefab } from '@lawn/prefabs';
-import { regionAt } from '../levels';
-import { waterAt } from '../terrain';
+import { regionAt } from '../worldBuild/levels';
+import { waterAt } from '../terrain/terrain';
 import { rooftopById } from '../interiors/rooftops';
 import type { Box } from '../types';
 import { pieceBox, roadDist } from './place';

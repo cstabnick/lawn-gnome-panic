@@ -28,6 +28,7 @@ const MAX_REACH = 1.7;
 const HIP = new THREE.Vector3(0, 0.3, 0);
 const SHOULDER_R = new THREE.Vector3(-0.27, 0.62, 0);
 const SHOULDER_L = new THREE.Vector3(0.27, 0.62, 0);
+// local on purpose: Math.max(0, Math.min(1, k)) nests the other way round from the shared clamp01
 const clamp01 = (k: number): number => Math.max(0, Math.min(1, k));
 const ease = (k: number): number => { const c = clamp01(k); return c * c * (3 - 2 * c); };
 

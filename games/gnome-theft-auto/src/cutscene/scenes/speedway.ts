@@ -7,7 +7,7 @@
 // - Podium: the winner's car rolls into the pit lane, a cut to the steps, Burdock's call and the runner-up's answer.
 import { BURDOCK_LOOK, BURDOCK_NAME, RACE_INTROS, RACE_PODIUMS, RACE_QUESTS, type RaceBeat } from '../../quests/races';
 import type { ObjectiveDef, RaceRival } from '../../quests/types';
-import { heightAt } from '../../terrain';
+import { heightAt } from '../../terrain/terrain';
 import { PODIUM, gridSlot, trackFrame, trackLength } from '../../raceTrack/track';
 import { beat, coverage, cut, shot } from '../direct';
 import type { CamShot, Gesture, SceneScript, Step, Vec2, Vec3 } from '../script';

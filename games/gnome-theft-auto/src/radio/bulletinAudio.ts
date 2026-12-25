@@ -1,7 +1,7 @@
 // News bulletin alert stinger + SamJs "News bulletin" spoken announcement routed through a broadcast radio EQ.
 import SamJs from 'sam-js';
 import { isMuted } from '@lawn/music';
-import { getAudioOutput } from '../audio';
+import { getAudioOutput } from '../engine/audio';
 
 const SAM_SAMPLE_RATE = 22050;
 let cachedPcm: Float32Array | null | undefined;

@@ -2,11 +2,11 @@
 // and app.ts used to read v.sim.ctrl.telemetry right after it: a TypeError that stopped the frame loop (the game froze).
 import { describe, expect, it, vi } from 'vitest';
 import { VEHICLES } from './config';
-import { checkSink } from './swim';
-import { heightAt, waterAt } from './terrain';
+import { checkSink } from './vehicle/swim';
+import { heightAt, waterAt } from './terrain/terrain';
 import type { Vehicle } from './types';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 
 // node:fs is loaded untyped: the game's tsconfig has no node types.
 const NODE_FS = 'node:fs';
@@ -24,9 +24,9 @@ describe('sinking with the physics drive', () => {
     expect(v.sim).toBeUndefined();
   });
 
-  it('app.ts never reads v.sim.ctrl in the driving step (it reads the chassis it kept before checkSink)', async () => {
+  it('the driving step (app/frame/drive.ts) never reads v.sim.ctrl (it reads the chassis it kept before checkSink)', async () => {
     const fs = (await import(/* @vite-ignore */ NODE_FS)) as Fs;
-    const src = fs.readFileSync(new URL('./app.ts', import.meta.url), 'utf8');
+    const src = fs.readFileSync(new URL('./app/frame/drive.ts', import.meta.url), 'utf8');
     const step = src.slice(src.indexOf('else if (v.sim) {'), src.indexOf('if (v.sunk && v.driver === \'player\')'));
     expect(step.length).toBeGreaterThan(0);
     expect(step).toContain('checkSink(v)');

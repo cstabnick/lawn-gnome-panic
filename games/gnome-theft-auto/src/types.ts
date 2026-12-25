@@ -3,12 +3,12 @@
 // Turning right (clockwise seen from above) DECREASES yaw. The camera sits behind, so screen-right is the gnome's right.
 import type * as THREE from 'three';
 import type { GnomeLook, GnomeModel } from '@lawn/gnome';
-import type { SimDrive } from './simdrive';
-import type { MountPose } from './mount';
+import type { SimDrive } from './vehicle/simdrive';
+import type { MountPose } from './vehicle/mount';
 import type { GlazeRig, Loadout } from '@lawn/glaze';
-import type { GunLoadout, ModdedGun } from './gunMods';
+import type { GunLoadout, ModdedGun } from './weapons/gunMods';
 import type { AirSpec, AirState } from './craft/model';
-import type { SkimState } from './skim';
+import type { SkimState } from './vehicle/skim';
 import type { ReactionKind, SocialMemory, Temper } from './social/types';
 
 export type VehicleKind =
@@ -96,7 +96,11 @@ export type BiomeId = 'city' | 'desert' | 'forest' | 'tundra' | 'farmland' | 'lo
  * round prefabs (trunks, silos, towers, fountains) then do not snag a vehicle on a square corner padded to the diagonal.
  * Code that reads the min/max fields directly still sees the bounding square, which is the conservative answer.
  */
-export interface Box { minX: number; maxX: number; minZ: number; maxZ: number; h: number; shape?: 'round' }
+export interface Box {
+  minX: number; maxX: number; minZ: number; maxZ: number; h: number; shape?: 'round';
+  /** A box that hangs: its bottom, metres. A body whose feet are at least BODY_CLEARANCE below it passes under (a parapet on the Double Pot slab, over the road). Unset: solid from the ground. */
+  y0?: number;
+}
 
 /** One placed vending machine. `object` is the prefab group (origin on the ground, rotation.y = yaw, front/chute on its local +z); `box` is its collider in world.boxes. */
 export interface VendingSpot {
@@ -187,8 +191,33 @@ export interface World {
   hitLamp?(x: number, y: number, z: number, fx?: Fx, play?: (sfx: Sfx) => void): boolean;
 }
 
+/**
+ * Everything the Pay 'n' Glaze / Wingwright's Slipway menus can sell, one tag per shop section. The ONE list: a vehicle
+ * lists the tags it really supports in `VehicleSpec.customize`, glaze/tags.ts maps each tag to its menu option, and the
+ * menu shows an option only when its tag is on the vehicle. A new section is a new tag here plus a row in glaze/tags.ts.
+ */
+export const CUSTOMIZE_TAGS = [
+  // Paint tab
+  'paint', 'finish', 'decal', 'underglow',
+  // Wheels tab
+  'wheels', 'ride-height',
+  // Lights tab
+  'lights',
+  // Body tab
+  'spoiler', 'seat', 'steering', 'ornament', 'extras',
+  // Trim tab
+  'grille', 'bumper', 'canopy', 'mirrors', 'exhaust', 'horn',
+  // Repair tab
+  'repair',
+  // Wingwright's Slipway tabs (boats and aircraft)
+  'craft-paint', 'craft-tune',
+] as const;
+export type CustomizeTag = (typeof CUSTOMIZE_TAGS)[number];
+
 export interface VehicleSpec {
   kind: VehicleKind;
+  /** What the shops may customise on this vehicle (CUSTOMIZE_TAGS). Absent or empty: the shops offer it nothing. */
+  customize?: readonly CustomizeTag[];
   name: string;
   /** @lawn/prefabs id built for the body. */
   prefab: string;
@@ -206,6 +235,8 @@ export interface VehicleSpec {
   halfWidth?: number;
   /** Where the rider's feet go, in the vehicle root's local space (after scaling). */
   seat: [number, number, number];
+  /** Most the driver's rig may rotate backward (rad) before the head meets the seat back; guarded by anim/seatBack.test.ts. Absent: no seat back close enough to matter (the seat's own push stops at SEAT_LEAN_MAX). */
+  seatBack?: number;
   /** Passenger seats for online riders (seat 1 is [0]), same space as `seat`. Absent: the driver rides alone. */
   passengerSeats?: [number, number, number][];
   flies: boolean;
@@ -217,12 +248,16 @@ export interface VehicleSpec {
   stallSpeed?: number;
   /** Highest altitude; FLY.ceiling when absent. */
   ceiling?: number;
+  /** First person: hide this vehicle's own body while the player sits in it (a closed cabin whose bonnet would fill the lower third). firstPerson.ts. */
+  fpHideBody?: boolean;
   /** Open to the sky (a mower, plane or float): a gnome climbs in over the rim from any side. Default true. */
   openTop?: boolean;
   /** Closed vehicles (openTop false): the doors a gnome gets in and out through. Each door's `at` is its centre in root space (scaled). */
   doors?: readonly MountDoor[];
   /** How a gnome gets in and out (mount.ts MOUNT_STYLES). Default: 'vault' for open-top, 'door' for closed. */
   mountStyle?: MountStyle;
+  /** Step heights (m above the ground the gnome stands on) for the climb in (anim/procedural/climb.ts). Absent: one step at half the seat height, two for a seat above 0.8 m. */
+  climb?: { step: number; step2?: number };
   /** A boat (boats.ts stepBoat drives it, it floats on waterAt). */
   boat?: boolean;
   /** The rider stands instead of sitting (skis, E12): player.ts draws the gnome upright at the seat. */
@@ -383,7 +418,7 @@ export interface InputState {
 
 export interface Input {
   /** Returns the state and clears the edge flags and camera deltas. */
-  read(): InputState;
+  read(frameDt?: number): InputState;
   /** Hide or show the touch controls (hidden during cutscenes). */
   setVisible(visible: boolean): void;
   /** Show the touch buttons that fit: on foot (Jump, Fire, Swap, Enter), driving (Fire, Exit), flying (Up, Down, Fire, Exit). */
@@ -393,7 +428,7 @@ export interface Input {
   /** Change the label of the touch enter/exit button (e.g. "Steal", "Exit", hidden when null). */
   setEnterLabel(label: string | null): void;
   /** R1 FX03 activity mode: keep only these cluster buttons (and the stick or not); null gives the mode's buttons back. */
-  setActivity(t: import('./activityMode').TouchActivity | null): void;
+  setActivity(t: import('./engine/activityMode').TouchActivity | null): void;
   /** D30: the gun is put away (activityMode.activityHidesGun()): hide Guns / Reload / Aim / Fire on foot. */
   setHolstered(on: boolean): void;
   /** Seat shot (passenger shooting in a car): hide the driving buttons (gas, brake, horn, boost, handbrake/hop, radio, banger); Fire, Reload and Enter stay. Sets body[data-seatshot]. */
@@ -448,6 +483,9 @@ export interface ChaseCamera {
   setHoldLook(on: boolean): void;
 }
 
+/** A disguise: prefab ids (@lawn/prefabs) worn by the player's gnome in each equipment slot. */
+export type DisguiseWear = { head?: string; back?: string; neck?: string; hand?: string };
+
 export interface Player {
   x: number; y: number; z: number;
   yaw: number;
@@ -461,6 +499,11 @@ export interface Player {
   /** The seat in `vehicle`: 0 = driver, 1.. = a passenger seat (see seats.ts). */
   seat: number;
   model: GnomeModel;
+  /**
+   * Wear a disguise on the gnome's own model (the look's item in each slot is hidden while worn), replacing any earlier
+   * one. null takes it all off (the look's own items come back, except a hand the game has overridden: the water gun's).
+   */
+  setDisguise?(wear: DisguiseWear | null): void;
   /** Walk relative to camYaw, jump, collide with world.boxes and bounds, animate the model. */
   updateFoot(input: InputState, camYaw: number, dt: number, world: World): void;
   /** Keep the model seated on this.vehicle (sitting pose). `lean` is the weight-shift roll in radians, + = towards the rider's right. */
@@ -859,5 +902,9 @@ export interface Hud {
   /** The big map: open / close it, or open it centred on a world point at `scale` screen px per world unit (clamped). */
   bigMap?: { open(): void; close(): void; isOpen(): boolean; zoomTo(x: number, z: number, scale: number): void };
 }
+
+/** What most modules need from the HUD (epics 3O, 5F): take `hud: HudToast` instead of the whole Hud when only toast is used. */
+export type HudToast = Pick<Hud, 'toast'>;
+export type Toast = Hud['toast'];
 
 export type Sfx = 'squirt' | 'crack' | 'steal' | 'door' | 'alarm' | 'whistle' | 'washed' | 'bump' | 'gunshot' | 'shotgun' | 'reload' | 'chute' | 'handbrake' | 'handbrake-release' | 'boom' | 'boost' | 'stunt' | 'splash' | 'shutter' | 'smash' | 'drink' | 'hoa-shot' | 'gnome-hit' | 'player-crack';

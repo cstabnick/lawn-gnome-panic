@@ -2,8 +2,9 @@
 // basketball action, the shootaround strip and the result card. DOM only, no game logic: the runtime calls the setters
 // every frame and reads touch(). courtControl() is the pure mapping from input and touch to the player's control.
 import type { InputState } from '../types';
-import { registerActivityPanel, setActivityOn, setTouchActivity } from '../activityMode';
+import { registerActivityPanel, setActivityOn, setTouchActivity } from '../engine/activityMode';
 import { currentGlyphSet, onInputSourceChange } from '../ui/inputSource';
+import { Z } from '../ui/layers';
 import type { CourtControl, CourtTouch, PickupView } from './types';
 
 export interface CourtHud {
@@ -85,7 +86,7 @@ export function createCourtHud(ui: HTMLElement): CourtHud {
   const pressed = { shootHeld: false, turboHeld: false, passPressed: false, fakePressed: false, quitPressed: false };
 
   const box = div(
-    'position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:40;display:none;' + FONT,
+    'position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:' + Z.bigMap + ';display:none;' + FONT,
   );
   box.id = 'court-hud';
   box.addEventListener('pointerdown', stop);

@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { flatLayer, LAYER } from '@lawn/depth';
 import type { Box } from '../types';
-import type { AmbientGnomeDef } from '../ambientGnomes';
-import { heightAt, waterAt } from '../terrain';
-import { BODIES, shorePoint } from '../water';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
+import { heightAt, waterAt } from '../terrain/terrain';
+import { BODIES, shorePoint } from '../water/water';
 import { textPlate } from '../homes/pieces';
 import { addRooftop, rooftopById } from '../interiors/rooftops';
 import { pieceBox, placePieces, prefabBounds, roadDist, seeded, type Piece } from './place';

@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Burl]
 sources: [docs/design/gnome-theft-auto/characters.md, docs/lore/rulings.md#r-168]

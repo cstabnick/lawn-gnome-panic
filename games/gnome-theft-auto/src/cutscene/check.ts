@@ -2,7 +2,7 @@
 // (los.ts checkFrame), then every walk and drive path (checkPath). Used by cutscenes.test.ts (npm test), the in-game
 // `?cutscenecheck` report and the intro test. Run it on a scene before shipping it.
 import type { Box } from '../types';
-import { heightAt, waterAt } from '../terrain';
+import { heightAt, waterAt } from '../terrain/terrain';
 import { checkFrame, checkPath, type LosIssue, type LosOptions, type LosWorld } from './los';
 import { roomColliders } from './rooms';
 import { vehicleGroundFor } from './sceneVehicles';

@@ -2,6 +2,7 @@
 // overlay (vignette, lens rings, reticle, zoom and target labels, touch buttons), call arrows at the screen edge and
 // the shutter flash. One container (#gta-birding-ui) appended to the shared #ui. Styled inline, like huntHud.ts.
 // The binoculars button lives in the dock; the field journal is a More menu action.
+import { injectStyle } from '../core/dom';
 import { registerAction } from '../ui/actions';
 import { dockButton } from '../ui/dock';
 import { fillHint } from '../ui/glyphs';
@@ -74,13 +75,6 @@ const STYLE_ID = 'gta-birding-style';
 const HIDE_CSS = 'body.gta-bigmap-open #gta-birding-ui, body[data-more="open"] #gta-birding-ui, body.gta-in-scene #gta-birding-ui,'
   + ' body[data-activity] #gta-birding-ui, body[data-workpanel] #gta-birding-ui{display:none !important;}';
 
-function injectStyle(): void {
-  if (document.getElementById(STYLE_ID)) return;
-  const st = document.createElement('style');
-  st.id = STYLE_ID;
-  st.textContent = HIDE_CSS;
-  document.head.appendChild(st);
-}
 
 function makeDiv(css: string, text?: string): HTMLDivElement {
   const d = document.createElement('div');
@@ -120,7 +114,7 @@ function makeButton(text: string, aria: string, css: string, onPress: () => void
 }
 
 export function createScopeUi(ui: HTMLElement, handlers: ScopeUiHandlers): ScopeUi {
-  injectStyle();
+  injectStyle(STYLE_ID, HIDE_CSS);
   const root = document.createElement('div');
   root.id = 'gta-birding-ui';
   root.style.cssText = 'pointer-events:none;';

@@ -3,10 +3,10 @@
 // Nothing heavy runs per frame while off duty: update() returns after a cheap check.
 import { getMyGnome } from '@lawn/gnome';
 import { SYS } from '../online/protocol';
-import { passengerCount } from '../seats';
+import { passengerCount } from '../vehicle/seats';
 import type { VehicleSpec } from '../types';
-import { aboveGround, waterAt } from '../terrain';
-import { seaState, waveSlope, waveTime } from '../waves';
+import { aboveGround, waterAt } from '../terrain/terrain';
+import { seaState, waveSlope, waveTime } from '../water/waves';
 import { speakAt } from '../voice/speech';
 import { CHATTER, JOBS, JOB_ACHIEVEMENTS, JOB_TUNING as J, perksFor } from './defs';
 import { anyJobAtLevel, bindJobStats, levelOf, levelProgress, recordFail, recordGig, sharedJobsStore, statsOf } from './career';

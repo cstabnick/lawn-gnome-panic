@@ -1,0 +1,15 @@
+{
+  "title": "GnomeZ 3: Fenceland toon look (walk, then drive a cart)",
+  "url": "http://localhost:5213/",
+  "setup": { "spawn": "fresh", "difficulty": "easy", "vehicle": "golf-cart", "hour": 10 },
+  "warmup": 45,
+  "size": [960, 600],
+  "fps": 8,
+  "duration": 9,
+  "steps": [
+    { "t": 0.3, "hold": "forward", "for": 2.5 },
+    { "t": 3.0, "press": "KeyF" },
+    { "t": 4.0, "hold": "forward", "for": 4.5 },
+    { "t": 5.5, "hold": "right", "for": 1.2 }
+  ]
+}

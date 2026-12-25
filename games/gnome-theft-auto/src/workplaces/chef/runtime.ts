@@ -1,7 +1,7 @@
 // E24 chef job runtime: starts a shift when the kitchen's "Work a shift" spot fires, runs the kitchen, then pays, books
 // the career, takes good dishes home as snacks and unlocks the chef achievements. Plan: docs/roadmaps/gta-batch-3/E24/.
 import { play2d } from '../../sound/bus';
-import { addItem, registerItem } from '../../inventory';
+import { addItem, registerItem } from '../../save/inventory';
 import { currentInterior, interiorToWorld } from '../../interiors';
 import { enterInterior } from '../../interiors/runtime';
 import { sharedJobsStore } from '../../jobs/career';
@@ -12,6 +12,8 @@ import type { WorkDeps, WorkJobRuntime } from '../types';
 import { SAGE_LINES, DISHES, isRush, makeTickets } from './menu';
 import { openKitchen } from './kitchenUi';
 import { CHEF_KITCHEN_ID, CHEF_START_EVENT, DISH_IDS, dishItemId, type KitchenSession, type ShiftSummary } from './types';
+import { defineStore } from '../../save/store';
+import { flag } from '../../core/flags';
 
 /** Localstorage key: the dish ids the player has ever served (The Whole Menu). */
 const MENU_KEY = 'gta-chef-menu-v1';
@@ -52,22 +54,19 @@ function chefView(): ChefView {
 const pick = (a: readonly string[]): string => a[Math.floor(Math.random() * a.length)] ?? '';
 
 /** Dish ids served before (localStorage; empty when unavailable). */
+const menuStore = defineStore<string[]>({
+  key: MENU_KEY,
+  sync: 'cloud',
+  fallback: () => [],
+  parse: (arr) => (Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string') : []),
+});
+
 function loadMenu(): Set<string> {
-  try {
-    const raw = localStorage.getItem(MENU_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(arr) ? arr.filter((x) => typeof x === 'string') : []);
-  } catch {
-    return new Set();
-  }
+  return new Set(menuStore.load());
 }
 
 function saveMenu(s: Set<string>): void {
-  try {
-    localStorage.setItem(MENU_KEY, JSON.stringify([...s]));
-  } catch {
-    // Storage is full or blocked: the achievement just cannot remember this time.
-  }
+  menuStore.save([...s]);
 }
 
 export function installChef(deps: WorkDeps): WorkJobRuntime {
@@ -171,7 +170,7 @@ export function installChef(deps: WorkDeps): WorkJobRuntime {
   window.addEventListener(CHEF_START_EVENT, start);
 
   // Dev hook: ?chefshift walks into the diner kitchen, then starts a shift 2 s later (screenshots and smoke tests).
-  if (new URLSearchParams(location.search).has('chefshift')) {
+  if (flag('chefshift', { doc: 'Dev hook: walk into the diner kitchen and start a shift (screenshots, smoke tests).', kind: 'dev' }) !== null) {
     setTimeout(() => {
       enterInterior(CHEF_KITCHEN_ID);
       setTimeout(start, 2000);

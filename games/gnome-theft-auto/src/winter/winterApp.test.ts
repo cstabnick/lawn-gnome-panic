@@ -1,7 +1,7 @@
 // Winter sports (E12): the Snowdrop app and the Hot Cocoa item. Node has no DOM, so this file brings a tiny element stand-in.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { _resetGnomletApps, getGnomletApp } from '../gnomlet/registry';
-import { ITEMS, itemDef } from '../inventory';
+import { ITEMS, itemDef } from '../save/inventory';
 import { createWinterStore } from './save';
 import { BLACK_DIAMOND_S } from './types';
 import { registerWinterApp, registerWinterItems, type WinterAppCtx } from './winterApp';

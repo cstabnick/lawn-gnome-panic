@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Burl's Lot]
 sources: [docs/design/gnome-theft-auto/environments.md, docs/lore/rulings.md#r-168]

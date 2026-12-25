@@ -21,7 +21,7 @@ export const CAMPS: readonly CampDef[] = [
     loot: { acorns: 10, prompt: 'Look in the flask pouch' } },
   { id: 'camp-north-4', name: 'Damp Socks Camp', kind: 'tent', x: -40, z: -1390, yaw: 0,
     loot: { item: 'crab-apple', n: 2, prompt: 'Check the sock bag' } },
-  { id: 'camp-north-5', name: "Eyebright's Shack", kind: 'shack', x: 260, z: -1440, yaw: E,
+  { id: 'camp-north-5', name: "Mugwort's Shack", kind: 'shack', x: 260, z: -1440, yaw: E,
     loot: { acorns: 18, prompt: 'Check the tin on the sill' } },
   { id: 'camp-north-6', name: 'The Long Wait', kind: 'camp', x: 760, z: -1540, yaw: 0, sleeper: true,
     loot: { item: 'seed-cake', n: 2, prompt: 'Look in the hamper' } },
@@ -63,6 +63,6 @@ export const CAMPS: readonly CampDef[] = [
     loot: { acorns: 22, prompt: 'Look in the biscuit tin' } },
   { id: 'camp-south-3', name: 'Tide Table Blind', kind: 'blind', x: 610, z: 960, yaw: N,
     loot: { item: 'crab-apple', n: 1, prompt: 'Look in the pack' } },
-  { id: 'camp-south-4', name: "Knapweed's Tent", kind: 'tent', x: 1210, z: 1060, yaw: N,
+  { id: 'camp-south-4', name: "Sneezewort's Tent", kind: 'tent', x: 1210, z: 1060, yaw: N,
     loot: { acorns: 5, prompt: 'Lift the tent flap' } },
 ];

@@ -3,13 +3,13 @@
 // rings round Thorne Tower). Running out of time or wrecking the ride puts the run back to gate 0; it never fails.
 import * as THREE from 'three';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { pushOutOfBoxes } from '../collide';
+import { pushOutOfBoxes } from '../vehicle/collide';
 import { VEHICLES } from '../config';
-import { heightAt } from '../terrain';
-import { placeOnGround } from '../terrainMesh';
-import { trackBeam } from '../questMarkerPrefs';
+import { heightAt } from '../terrain/terrain';
+import { placeOnGround } from '../terrain/terrainMesh';
+import { trackBeam } from '../map/questMarkerPrefs';
 import type { Blip, Vehicle } from '../types';
-import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicles';
+import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
 import { restoreVehicle } from './questPins';
 import type { CheckpointDef, ObjectiveDef, QuestDeps, Run } from './types';
 import { readProbe } from '../city/probes';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CRITTER_SPECS } from '../critters';
-import { regionAt } from '../levels';
-import { reservedRects } from '../sites';
+import { CRITTER_SPECS } from '../npc/critters';
+import { regionAt } from '../worldBuild/levels';
+import { reservedRects } from '../worldBuild/sites';
 import { bandsLife } from './bands';
 
 const ALLOWED = new Set(['hare', 'hedgehog', 'fox', 'frog', 'duck', 'crab', 'butterfly', 'dragonfly', 'squirrel']);

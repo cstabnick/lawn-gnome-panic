@@ -7,9 +7,9 @@ import landscapeJson from '../data/landscape.json';
 import {
   LAYOUT, REGION_CELL, REGION_DOCS, REGION_IDS, REGION_PRIORITY, REGIONS, highways, regionAtExact,
   trails, waterBodies, waterPaths, type RegionId,
-} from '../levels';
-import { reservedRects } from '../sites';
-import type { BridgeSpan } from '../water';
+} from '../worldBuild/levels';
+import { reservedRects } from '../worldBuild/sites';
+import type { BridgeSpan } from '../water/water';
 import { KERNEL_WASM_BASE64 } from './kernelBytes';
 
 export const CULL_CLASS_ORDER = [

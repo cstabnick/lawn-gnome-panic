@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `all-hats-p4-guard` in `src/cutscene/scenes/story/m64-all-hats.ts` |
+| Scene | `all-hats-p4-guard` in `src/cutscene/scenes/story/m64-all-hats-p3p4.ts` |
 | Played by | quest `m64-all-hats`, visit objective 1 (the top of the track from the highway) |
 | Kind and length | `arrival`, aim 10-35 s |
 | Where, when | stage `m64-camp-night`, night; Granny's Ride-On headlamps are the practical light |

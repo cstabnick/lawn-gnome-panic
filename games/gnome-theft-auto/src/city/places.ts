@@ -1,8 +1,8 @@
 // Place names for any map point, as gnomes say them (lore R-147): a Turfton district, "the Ring Blocks" for the rest of
 // the grid, else the region. Pure: the journal and the Kerbside Exchange board label every job with it.
 import { CITY_HALF } from '../config';
-import { DISTRICT_NAMES, districtAt } from '../districts';
-import { regionAt } from '../levels';
+import { DISTRICT_NAMES, districtAt } from '../worldBuild/districts';
+import { regionAt } from '../worldBuild/levels';
 
 /** Region display names. A region missing here (a new one) shows its id, title-cased. */
 const REGION_NAMES: Readonly<Record<string, string>> = {

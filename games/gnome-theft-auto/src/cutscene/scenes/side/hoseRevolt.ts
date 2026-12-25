@@ -71,7 +71,8 @@ export const HOSE_REVOLT_INTRO: SceneScript = {
     cut(BRENDA_LOW),
     { do: 'say', who: 'brenda', text: 'The Tall-One hoses. Lovely, pressurised, and taxed by the metre.' },
     beat('pause'),
-    // The turn: a gang member objects, and the Baroness overrules him.
+    // The turn: a gang member objects, and the Baroness overrules him. The player steps back off the throne's line.
+    { do: 'walk', who: 'you', path: [[-39, 210.4]], speed: 1.2, async: true },
     cut(OBJECT.single('b4', 'mcu')),
     { do: 'say', who: 'b4', text: 'Majesty, the committee is my auntie. Can we not?' },
     cut(OBJECT.single('brenda', 'mcu', { height: 'low' })),
@@ -86,6 +87,7 @@ export const HOSE_REVOLT_INTRO: SceneScript = {
     { do: 'gesture', who: 'b4', name: 'cheer', s: 1.4 },
     cut(OBJECT.single('brenda', 'mcu', { height: 'low' })),
     { do: 'say', who: 'brenda', text: 'And the last, at Vesper\'s country club. Flood the eighteenth.' },
+    { do: 'face', who: 'you', at: 'brenda', s: 0.4 },
     cut(DECREE.single('you', 'mcu')),
     { do: 'say', who: 'you', text: 'Four hoses. Then the club.' },
     cut(BRENDA_LOW),

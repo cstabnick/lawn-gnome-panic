@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../audio', () => ({
+vi.mock('../engine/audio', () => ({
   play: vi.fn(),
   setEngine: vi.fn(),
   setSkid: vi.fn(),

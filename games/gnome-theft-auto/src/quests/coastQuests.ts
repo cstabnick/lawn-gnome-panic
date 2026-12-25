@@ -161,7 +161,7 @@ export const COAST_QUEST_DEFS: QuestDef[] = [
       { kind: 'visit', text: "Walk the tour: the Queen's anchor on the beach", at: ANCHOR, radius: 6, hint: "The Queen's anchor", toastOnEnter: 'Anchor, one. Tourists, none. A gull has taken the first row.' },
       { kind: 'visit', text: 'Stop two: Long Spoon Pier, down the handle', at: PIER_HANDLE, radius: 6, hint: 'Long Spoon Pier' },
       { kind: 'visit', text: 'Stop three: the mouth of the Saltcut, by boat or on foot', at: SALTCUT_MOUTH, radius: 20, hint: 'The Saltcut mouth', toastOnEnter: 'The Saltcut. Where the Puddle Sea learned to run downhill.' },
-      { kind: 'visit', text: "Draw the Hat Watch patrol off Bilge's gangplank, at the end of the pier", at: [300, 1250], radius: 6, hint: 'Long Spoon Pier', heatOnEnter: 1, toastOnEnter: 'A patrol is nosing about the gangplank. Wave, and keep moving.' },
+      { kind: 'visit', text: "Wave off the Hat Watch nosing about Bilge's gangplank, at the end of the pier", at: [300, 1250], radius: 6, hint: 'Long Spoon Pier', heatOnEnter: 1, toastOnEnter: 'A patrol is nosing about the gangplank. Wave, and keep moving.' },
       { kind: 'visit', text: 'Report back to Captain Bilge in her cabin', at: BILGE_SPOT, radius: 3, hint: 'The Bathtub Queen', interior: QUEEN_CABIN_INTERIOR },
     ],
     doneText: 'Pirate Tours, Mostly: done. Captain Bilge calls it a cruise.',
@@ -185,7 +185,7 @@ export const COAST_QUEST_DEFS: QuestDef[] = [
       kind: 'dialogue',
       room: 'street',
       lines: [
-        { speaker: BILGE, text: 'You found it. Under my own bed, the whole time. I did say it was honest.', look: BILGE_LOOK },
+        { speaker: BILGE, text: 'You found it. At the foot of my own bed, the whole time. I did say it was honest.', look: BILGE_LOOK },
       ],
     },
     objectives: [

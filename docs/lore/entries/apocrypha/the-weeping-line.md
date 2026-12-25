@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Weeping Line, The Weeping Tube]
 sources: [games/gnome-theft-auto/src/outskirts/town.ts, docs/roadmaps/gta-outskirts-town.md, docs/lore/rulings.md#r-154]

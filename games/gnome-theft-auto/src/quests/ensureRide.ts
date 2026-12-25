@@ -2,6 +2,7 @@
 import type { Vehicle } from '../types';
 import type { Lockup } from '../lockup/runtime';
 import type { QuestDef } from './types';
+import { OBJECTIVE_FLAGS } from './objectiveFlags';
 
 export interface RideDeps {
   player: { x: number; z: number; vehicle: Vehicle | null };
@@ -16,10 +17,9 @@ export interface RideDeps {
 export const RIDE_NEAR = 60;
 
 /** Objective kinds that bring their own vehicle, or are done on foot / by other means: no ride needed. */
-const NO_RIDE_KINDS: ReadonlySet<string> = new Set([
-  'crack', 'choice', 'steal-deliver', 'air-drop', 'boss-combine', 'race', 'checkpoints',
-  'tessie-sightings', 'tessie-buoys', 'tessie-escort', 'tessie-ride',
-]);
+const NO_RIDE_KINDS: ReadonlySet<string> = new Set(
+  Object.entries(OBJECTIVE_FLAGS).filter(([, f]) => !f.needsRide).map(([k]) => k),
+);
 
 /** False when the first objective supplies or forbids a vehicle (spawnAt, race, boat, on-foot kinds). */
 export function questNeedsRide(q: QuestDef): boolean {

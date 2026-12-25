@@ -2,7 +2,7 @@
 // only be partly covered. Every entry says why. Keep it short: a new solid thing gets a collider, not a line here.
 // Prefabs that are never solid are in solidProps.ts WALK_THROUGH (the world build skips them too); spots kept clear for
 // stages, cutscenes and quests are in solidProps.ts KEEP_CLEAR. Used by collisionCoverage.test.ts.
-import { KEEP_CLEAR } from '../solidProps';
+import { KEEP_CLEAR } from '../worldBuild/solidProps';
 import type { Solid } from './collisionAudit';
 
 /** A solid counts as covered when at least this fraction of its footprint samples are stopped by a collider. */

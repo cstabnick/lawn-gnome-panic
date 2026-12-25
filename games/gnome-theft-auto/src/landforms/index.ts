@@ -7,7 +7,7 @@
 //
 // Pure: no three.js, no DOM.
 import { TERRAIN } from '../config';
-import { LAYOUT, REGION_DOCS, REGION_IDS, regionAt, type RegionId } from '../levels';
+import { LAYOUT, REGION_DOCS, REGION_IDS, regionAt, type RegionId } from '../worldBuild/levels';
 import { borderDistAt, riverDistAt } from './fields';
 import { smoothstep } from './noise';
 import type { GroundFacts, Landform, LandformInput, PaintKind } from './types';

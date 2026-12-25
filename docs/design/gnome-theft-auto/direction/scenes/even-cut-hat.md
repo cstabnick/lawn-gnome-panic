@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `even-cut-hat` in `src/cutscene/scenes/story/m70-even-cut.ts` |
+| Scene | `even-cut-hat` in `src/cutscene/scenes/story/m70-even-cut-p3p4.ts` |
 | Played by | quest `ch5-even-cut` as a beat (`beats: { 2: 'even-cut-hat' }`): Vesper cracked, as the choice starts |
 | Kind and length | `arrival`, aim 10-35 s (about 31 s) |
 | Where, when | stage `e70-crossing`, the throne on the road at (3.5, -9), the choice beacons at (+-12, 0); day, `sky: 'noon'` |

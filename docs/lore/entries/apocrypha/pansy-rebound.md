@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E19-courts-and-skate-park.md, games/gnome-theft-auto/src/court/types.ts, docs/lore/rulings.md]
 related: [drainpipe-court, cardoon-trowelly, lintel-crossover]

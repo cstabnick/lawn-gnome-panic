@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Scene | `all-hats-p2-intro` in `games/gnome-theft-auto/src/cutscene/scenes/story/m64a-all-hats.ts` |
+| Scene | `all-hats-p2-intro` in `games/gnome-theft-auto/src/cutscene/scenes/story/m64-all-hats-p1p2.ts` |
 | Played by | quest `m64-all-hats-p2` (By Air) as its intro |
 | Kind and length | `intro`, aim 30-60 s; 57 s |
 | Where, when | stages `m64a-overlook-rail` (open and close) and `m64a-airfield-line` (the apron), noon |

@@ -99,6 +99,9 @@ export class Profiler {
   private live = false;
   private section_: string | null = null;
   private sectionStart = 0;
+  /** ms of timed() calls made directly inside the open section (they are its children). */
+  private sectionChild = 0;
+  private readonly stack: { child: number }[] = [];
   private renderFn: (() => RenderStats) | null = null;
   private lastBegin = -1;
   private readonly liveWin = new FrameWindow();
@@ -157,24 +160,42 @@ export class Profiler {
   section(name: string | null): void {
     if (!this.collecting) return;
     const t = this.now();
-    if (this.section_ !== null) this.addTime(this.section_, this.sectionStart, t - this.sectionStart);
+    if (this.section_ !== null) {
+      const ms = t - this.sectionStart;
+      this.addTime(this.section_, this.sectionStart, ms);
+      if (this.sectionChild > 0) this.addTime(`${this.section_}/self`, this.sectionStart, Math.max(0, ms - this.sectionChild), false);
+    }
     this.section_ = name;
     this.sectionStart = t;
+    this.sectionChild = 0;
   }
 
-  private addTime(name: string, t0: number, ms: number): void {
+  private addTime(name: string, t0: number, ms: number, span = true): void {
     this.times.set(name, (this.times.get(name) ?? 0) + ms);
-    if (this.inFrame && this.spans.length < MAX_SPANS) this.spans.push({ name, start: r1(t0 - this.frameStart), ms: r1(ms) });
+    if (span && this.inFrame && this.spans.length < MAX_SPANS) this.spans.push({ name, start: r1(t0 - this.frameStart), ms: r1(ms) });
   }
 
-  /** Runs `fn` and adds its time under `name` for this frame. */
+  /**
+   * Runs `fn` and adds its time under `name` for this frame. Calls nest: a timed() inside another timed() (or inside
+   * a section) is a child, and the parent also gets a `<name>/self` entry with the time not spent in children, so
+   * `render` can be split into `render/shadow`, `render/matrices` and `render/self` (name children `parent/child`).
+   * Times are inclusive: a parent's total still includes its children.
+   */
   timed<T>(name: string, fn: () => T): T {
     if (!this.collecting) return fn();
     const t0 = this.now();
+    const node = { child: 0 };
+    this.stack.push(node);
     try {
       return fn();
     } finally {
-      this.addTime(name, t0, this.now() - t0);
+      this.stack.pop();
+      const ms = this.now() - t0;
+      this.addTime(name, t0, ms);
+      if (node.child > 0) this.addTime(`${name}/self`, t0, Math.max(0, ms - node.child), false);
+      const parent = this.stack[this.stack.length - 1];
+      if (parent) parent.child += ms;
+      else this.sectionChild += ms;
     }
   }
 
@@ -183,6 +204,8 @@ export class Profiler {
     this.times.clear();
     this.spans = [];
     this.section_ = null;
+    this.sectionChild = 0;
+    this.stack.length = 0;
     this.frameStart = this.now();
     if (this.lastBegin >= 0) {
       const gap = this.frameStart - this.lastBegin;

@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [docs/roadmaps/gta-batch-3/E26-street-racing.md, docs/lore/rulings.md#r-215]
 related: [turfton-street-racing, skyway-foot, the-carburettors, lugnut-lulu, ratchet-gaskin]

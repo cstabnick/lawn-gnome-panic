@@ -1,7 +1,7 @@
 // Life in the Underspan (E17 issue B3): Hogweed and the Underspanners, the Roost arrival (Updraft rides), the Chute.
-import type { AmbientGnomeDef } from '../../ambientGnomes';
-import { createAmbientGnomes } from '../../ambientGnomes';
-import { addInteractSpot } from '../../interactables';
+import type { AmbientGnomeDef } from '../../npc/ambientGnomes';
+import { createAmbientGnomes } from '../../npc/ambientGnomes';
+import { addInteractSpot } from '../../services/interactables';
 import { currentInterior } from '../../interiors';
 import { homeOf, registerHome } from '../../homes/data';
 import { playAt } from '../../sound/bus';

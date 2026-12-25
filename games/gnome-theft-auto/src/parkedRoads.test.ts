@@ -3,11 +3,11 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { installFakeDom } from './testing/fakeDom';
-import { clearOfRoads, PARK_CLEAR, type SpotChecks } from './fleet';
-import { DEBRIS, createDebris } from './debris';
+import { clearOfRoads, PARK_CLEAR, type SpotChecks } from './services/fleet';
+import { DEBRIS, createDebris } from './vehicle/debris';
 import type { ParkedSpot, Vehicle } from './types';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
 
 // A road along z: |x| < 5.
 const band: SpotChecks = { onRoad: (x) => Math.abs(x) < 5, blocked: () => false };
@@ -49,8 +49,8 @@ describe('clearOfRoads', () => {
 
   it('on the real map, no parked land vehicle touches a road after clearOfRoads', async () => {
     installFakeDom();
-    const { buildWorld } = await import('./world');
-    const { worldSpotChecks } = await import('./fleetRuntime');
+    const { buildWorld } = await import('./worldBuild/world');
+    const { worldSpotChecks } = await import('./services/fleetRuntime');
     const { VEHICLES } = await import('./config');
     const world = buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
     const checks = worldSpotChecks(world);
@@ -89,12 +89,12 @@ describe('legal parking on the real map', () => {
   }
   async function world() {
     installFakeDom();
-    const { buildWorld } = await import('./world');
+    const { buildWorld } = await import('./worldBuild/world');
     return buildWorld(new THREE.Scene(), null as unknown as THREE.WebGLRenderer);
   }
   /** Footprint sample points (corners, edge midpoints, centre) of `kind` at a pose. */
   async function corners(kind: import('./types').VehicleKind, x: number, z: number, yaw: number): Promise<Pt[]> {
-    const { footprintOf, footprintPoints } = await import('./parking');
+    const { footprintOf, footprintPoints } = await import('./vehicle/parking');
     return footprintPoints(footprintOf(kind), x, z, yaw);
   }
   async function violations(spots: readonly { kind: import('./types').VehicleKind; x: number; z: number; yaw: number }[]) {
@@ -111,8 +111,8 @@ describe('legal parking on the real map', () => {
 
   it('world.parked as dealt at load (planParked + parkLegally): no footprint on a sidewalk or in a lane, none lost', async () => {
     const w = await world();
-    const { planParked, parkLegally, clearOfRoads } = await import('./fleet');
-    const { worldParkingGround, worldSpotChecks } = await import('./fleetRuntime');
+    const { planParked, parkLegally, clearOfRoads } = await import('./services/fleet');
+    const { worldParkingGround, worldSpotChecks } = await import('./services/fleetRuntime');
     const cfg2 = await import('./config');
     const { SPAWN } = cfg2;
     // The bugs this guards: raw kerb spots hang into the lanes, and the old asphalt-only nudge left them on sidewalks.
@@ -142,8 +142,8 @@ describe('legal parking on the real map', () => {
 
   it('fleet.spawn (the trainer\'s spawn at the crosshair) never leaves a vehicle on a sidewalk or in a lane', async () => {
     const w = await world();
-    const { createFleetRuntime, worldParkingGround } = await import('./fleetRuntime');
-    const { setPartsHooks } = await import('./vehicles');
+    const { createFleetRuntime, worldParkingGround } = await import('./services/fleetRuntime');
+    const { setPartsHooks } = await import('./vehicle/vehicles');
     const scene = new THREE.Scene();
     const vehicles: Vehicle[] = [];
     const el = { style: {}, appendChild: () => undefined } as unknown as HTMLElement;
@@ -167,7 +167,7 @@ describe('legal parking on the real map', () => {
   it('Sling-Lift drop spots (findSafeSpot with the app probe) keep the whole drop circle off sidewalks and lanes', async () => {
     const w = await world();
     const { findSafeSpot, boxesBlocked } = await import('./lockup/safeSpot');
-    const { circleClearOfStreets } = await import('./parking');
+    const { circleClearOfStreets } = await import('./vehicle/parking');
     const { cfg, sidewalk, lane } = await streets();
     const hit = boxesBlocked(w.boxes, w.half);
     const probe = {
@@ -188,8 +188,8 @@ describe('legal parking on the real map', () => {
 
   it('moving traffic lanes and the taxi drop-off stay off the sidewalks (they drive, so a lane is their place)', async () => {
     const w = await world();
-    const { simGraph, lanePose } = await import('./trafficSim');
-    const { dropSpot } = await import('./taxi');
+    const { simGraph, lanePose } = await import('./traffic/trafficSim');
+    const { dropSpot } = await import('./services/taxi');
     const { cfg, sidewalk } = await streets();
     const g = simGraph(w.roads.nodes, w.roads.laneOffset);
     let n = 0;

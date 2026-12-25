@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAST } from '../quests/stages';
 import { CITY_CAST } from '../city/cityCast';
-import { siteRect, type SiteId } from '../sites';
+import { siteRect, type SiteId } from '../worldBuild/sites';
 import { HOMES, WORKS, homeDoor, homeOf, workOf } from './data';
 import { HOME_DOORS } from './types';
 

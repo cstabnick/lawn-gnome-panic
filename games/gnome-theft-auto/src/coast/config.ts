@@ -59,7 +59,7 @@ export const COAST = {
     bowl: { minX: 289, maxX: 311, minZ: 1236, maxZ: 1254 } as Rect,
     /** The plank spur joining the boardwalk's east end to the handle (on the ground, flat site). */
     spur: { minX: 210, maxX: 304, minZ: 1120, maxZ: 1130 } as Rect,
-    deckY: -3.0,
+    deckY: -2.25,
     /** Marram Teaspoon's hut on the handle (west side of the bowl). */
     marramHut: { x: 292, z: 1244, yaw: Math.PI / 2 } as Spot,
   },
@@ -84,7 +84,7 @@ export const COAST = {
     x: 300, z: 1268,
     /** Deck rectangle (walkable) and its height (= pier deck, so the gangplank is level). */
     deck: { minX: 276, maxX: 324, minZ: 1260, maxZ: 1276 } as Rect,
-    deckY: -3.0,
+    deckY: -2.25,
     /** The gangplank from the bowl (z 1254) to the deck's north rail (z 1260). */
     gangplank: { minX: 297, maxX: 303, minZ: 1253, maxZ: 1261 } as Rect,
     /** Captain Samphire Bilge's cabin door on the aft deck (E05 interior 'bathtub-queen-cabin'). */

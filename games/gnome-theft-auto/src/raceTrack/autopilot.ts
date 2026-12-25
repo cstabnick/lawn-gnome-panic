@@ -2,9 +2,10 @@
 // nerve. track.test.ts uses it to prove the minimum lap time; `?autopilot[=grip]` lets it drive the player's vehicle
 // round the track (demos, scripted checks, the lap GIF).
 import type { InputState, Vehicle } from '../types';
-import { angleDiff } from '../collide';
+import { angleDiff } from '../vehicle/collide';
 import { SPEEDWAY } from './track';
 import type { Track } from './trackDef';
+import { flag } from '../core/flags';
 
 /** Where to aim (distance along the lap) and the speed to hold, at distance `s` going `speed`, with cornering nerve `grip` (lateral g). */
 export function racingLine(s: number, speed: number, grip: number, track: Track = SPEEDWAY): { aimS: number; target: number } {
@@ -23,9 +24,9 @@ export function steerTo(x: number, z: number, yaw: number, aimS: number, track: 
   return Math.max(-1, Math.min(1, -2 * angleDiff(Math.atan2(aim.x - x, aim.z - z), yaw)));
 }
 
-const query = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
-const ON = !!query?.has('autopilot');
-const GRIP = Number(query?.get('autopilot')) || 0.9;
+const autopilot = flag('autopilot', { doc: 'Dev hook: autopilot the race; the value sets the grip (default 0.9).', kind: 'dev' });
+const ON = autopilot !== null;
+const GRIP = Number(autopilot) || 0.9;
 let hint = -1;
 
 /** With `?autopilot`, the player's ground vehicle is driven round the track (input replaced); otherwise `inp` unchanged. */

@@ -8,8 +8,8 @@
 import * as THREE from 'three';
 import { buildStaticPrefabs, type StaticPrefabPlacement } from '@lawn/prefabs';
 import type { GnomeLook } from '@lawn/gnome';
-import type { AmbientGnomeDef } from '../ambientGnomes';
-import { heightAt } from '../terrain';
+import type { AmbientGnomeDef } from '../npc/ambientGnomes';
+import { heightAt } from '../terrain/terrain';
 import { bakeGnomeCrowd, CONTINENTAL_CROWD_LOOKS, type CrowdMember } from './crowd';
 import { bakeryQueueOpen } from './clock';
 import { seededRandom } from './life';

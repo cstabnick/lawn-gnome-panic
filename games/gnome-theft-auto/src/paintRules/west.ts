@@ -7,8 +7,8 @@
 //     round the ritual circle so that is the one dry patch.
 import { BEDS, BED, CROFT } from '../farm/types';
 import { distToPolyline, fbm, smoothstep, valueNoise } from '../landforms/noise';
-import { regionAt } from '../levels';
-import { reservedRects } from '../sites';
+import { regionAt } from '../worldBuild/levels';
+import { reservedRects } from '../worldBuild/sites';
 import { spitRadius } from '../societies/flock/spit';
 import { WADERS_REST } from '../societies/config';
 import { forCellsIn, paintCode, setOverlay, type PaintGrids } from './types';

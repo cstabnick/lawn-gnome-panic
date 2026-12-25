@@ -1,7 +1,7 @@
 // Pebblewick's save (key 'gta-outskirts-v1'): arrived yet, the counters bought from, souvenirs, wishes in the well,
 // the jackpot and the night knock. Tolerant parse like fishing/fishSave.ts: broken fields are dropped. Everything here
 // only grows, so the cloud merge (mergeOutskirtsSaves) is a union.
-import { notifySaveChanged } from '../saveHook';
+import { defineStore } from '../save/store';
 import type { CounterId } from './town';
 
 export const OUTSKIRTS_KEY = 'gta-outskirts-v1';
@@ -57,6 +57,11 @@ export function parseOutskirtsSave(raw: string | null): OutskirtsSave {
   } catch {
     return emptyOutskirtsSave();
   }
+  return parseOutskirtsJson(p);
+}
+
+/** The same tolerant parse, from already-parsed JSON (what defineStore hands its parse hook). */
+export function parseOutskirtsJson(p: unknown): OutskirtsSave {
   if (!p || typeof p !== 'object' || (p as { v?: unknown }).v !== 1) return emptyOutskirtsSave();
   const o = p as Record<string, unknown>;
   const out = emptyOutskirtsSave();
@@ -94,20 +99,16 @@ function memoryStorage(): Storage2 {
 
 export function createOutskirtsStore(storage?: Storage2): OutskirtsStore {
   const st: Storage2 = storage ?? (typeof localStorage !== 'undefined' ? localStorage : memoryStorage());
-  let s: OutskirtsSave;
-  try {
-    s = parseOutskirtsSave(st.getItem(OUTSKIRTS_KEY));
-  } catch {
-    s = emptyOutskirtsSave();
-  }
-  const write = (): void => {
-    try {
-      st.setItem(OUTSKIRTS_KEY, JSON.stringify(s));
-    } catch {
-      // storage full or blocked: keep playing
-    }
-    notifySaveChanged();
-  };
+  // The registry store (key 'gta-outskirts-v1'); it swallows storage errors so the game keeps going.
+  const store = defineStore<OutskirtsSave>({
+    key: 'gta-outskirts-v1',
+    sync: 'cloud',
+    fallback: emptyOutskirtsSave,
+    parse: parseOutskirtsJson,
+    storage: st,
+  });
+  const s = store.load();
+  const write = (): void => store.save(s);
   const flag = (k: 'visited' | 'wellJackpot' | 'knocked'): boolean => {
     if (s[k]) return false;
     s[k] = true;

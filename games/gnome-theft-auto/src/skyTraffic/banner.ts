@@ -2,8 +2,9 @@
 // cheaply (one vertex array written in place), shows one ad as a large canvas texture readable from the ground on both
 // sides, takes bullet hits, and can be torn loose to fall and fade.
 import * as THREE from 'three';
-import { BRANDS } from '../brands';
-import { heightAt } from '../terrain';
+import { BRANDS } from '../worldBuild/brands';
+import { TEXT_CANVAS_SCALE, releaseCanvasAfterUpload } from '../engine/canvasMemory';
+import { heightAt } from '../terrain/terrain';
 import { SKY } from './config';
 import type { AdDef } from './types';
 
@@ -39,8 +40,10 @@ function isLightColour(n: number): boolean {
 function drawAd(cv: HTMLCanvasElement, ad: AdDef): void {
   const ctx = cv.getContext('2d');
   if (!ctx) return;
-  const W = cv.width;
-  const H = cv.height;
+  // Laid out in adCanvasW x adCanvasH px whatever the canvas size (phones paint half scale: canvasMemory.ts).
+  const W = SKY.adCanvasW;
+  const H = SKY.adCanvasH;
+  ctx.scale(cv.width / W, cv.height / H);
   const brand = BRANDS[ad.brand];
 
   let bg: string;
@@ -98,13 +101,14 @@ export function adTexture(ad: AdDef): THREE.CanvasTexture {
   }
 
   const cv = document.createElement('canvas');
-  cv.width = SKY.adCanvasW;
-  cv.height = SKY.adCanvasH;
+  cv.width = Math.round(SKY.adCanvasW * TEXT_CANVAS_SCALE);
+  cv.height = Math.round(SKY.adCanvasH * TEXT_CANVAS_SCALE);
   drawAd(cv, ad);
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  releaseCanvasAfterUpload(tex);
   tex.needsUpdate = true;
 
   textureCache.set(ad.id, tex);

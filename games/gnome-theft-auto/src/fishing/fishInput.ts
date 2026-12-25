@@ -2,7 +2,7 @@
 // (B toggles, A or RT holds, LB cycles bait), plus the HUD's touch buttons feeding the same intents, and haptics (phone
 // vibrate, gamepad rumble). Nothing here allocates per frame: the intent object and the buzz patterns are reused.
 
-import { KEYS, isTyping } from '../keys';
+import { KEYS, isTyping } from '../engine/keys';
 
 export interface FishIntent {
   /** Toggle fishing on or off (edge). */

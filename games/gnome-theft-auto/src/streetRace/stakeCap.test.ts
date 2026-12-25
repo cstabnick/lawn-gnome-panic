@@ -1,6 +1,6 @@
 // R2-FX06 (D66): the top-stake cap. The payout and the offer gate together: one meet pays at most one top-stake win a day.
 import { describe, expect, it } from 'vitest';
-import { CYCLE_SECONDS } from '../atmosphere';
+import { CYCLE_SECONDS } from '../engine/atmosphere';
 import { pickupPayout, STAKE_FIELD } from './session';
 import { createStakeCap, gameDay } from './stakeCap';
 

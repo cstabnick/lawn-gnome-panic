@@ -2,7 +2,7 @@
 // Ghosts stay on this device ('gta-race-ghosts-v1', not cloud-saved: they are big).
 import type { TrackId } from '../raceTrack/tracks';
 import type { VehicleKind } from '../types';
-import { angleDiff } from '../collide';
+import { angleDiff } from '../vehicle/collide';
 
 export const GHOST_KEY = 'gta-race-ghosts-v1';
 /** Samples per second. */

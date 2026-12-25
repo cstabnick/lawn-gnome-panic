@@ -1,14 +1,14 @@
 // E25 garbage job runtime: start a round at the depot, drive the Bin Lorry to each bin, lift it, tip the load at the
 // heap, get paid.
 import { boxesBlocked } from '../../lockup/safeSpot';
-import { addInteractSpot } from '../../interactables';
+import { addInteractSpot } from '../../services/interactables';
 import { WORK_ACHIEVEMENTS, WORK_JOBS, SPILL_FINE } from '../../jobs/workDefs';
-import { setTouchActivity } from '../../activityMode';
+import { setTouchActivity } from '../../engine/activityMode';
 import { play2d } from '../../sound/bus';
-import { heightAt, waterAt } from '../../terrain';
+import { heightAt, waterAt } from '../../terrain/terrain';
 import type { Blip, Vehicle } from '../../types';
-import { createSimDrive } from '../../simdrive';
-import { createVehicle, removeVehicle } from '../../vehicles';
+import { createSimDrive } from '../../vehicle/simdrive';
+import { createVehicle, removeVehicle } from '../../vehicle/vehicles';
 import { finishShift, workLevel } from '../shift';
 import { createShiftHud } from '../shiftHud';
 import { registerJobs3Sounds } from '../sounds3';
@@ -19,6 +19,7 @@ import { openLiftUi, type LiftUi } from './liftUi';
 import { binLocal, binOnArm, makeRound } from './round';
 import { GARBAGE, GARBAGE_START_EVENT, LIFT } from './types';
 import type { BinRound, BinStop, LiftEvent, LiftResult } from './types';
+import { flag } from '../../core/flags';
 
 const MAGS_LINES = [
   'Every bin. Lids down. If it spills, the HOA bills.',
@@ -36,7 +37,7 @@ export function installGarbage(deps: WorkDeps): WorkJobRuntime {
   registerJobs3Sounds();
   const shiftHud = createShiftHud(deps.ui);
   const binView = createBinView(deps.scene);
-  const dev = new URLSearchParams(location.search).get('binround');
+  const dev = flag('binround', { doc: 'Dev hook: start a bin round at once (screenshots, smoke tests).', kind: 'dev' });
   let devT = dev !== null ? 0 : -1;
 
   let depot: Depot | null = null;

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Resin Shrine]
 sources: [docs/design/gnome-theft-auto/world-lore.md, docs/design/gnome-theft-auto/story.md]

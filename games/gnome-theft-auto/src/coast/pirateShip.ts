@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import type { JobsDeps } from '../jobs/types';
 import type { Box } from '../types';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { CAST } from '../cutscene/cast';
 import { addRooftop, rooftopById } from '../interiors/rooftops';
 import { defineInterior, interiorById } from '../interiors/registry';
@@ -14,7 +14,7 @@ import { parseSavesJson } from '../quests/questSave';
 import { lightPool, nightGlowMat } from './nightLights';
 import { coastSign, signPostBoxes } from './sign';
 import { solidProp } from './deckKit';
-import { placeRoundBox } from '../collide';
+import { placeRoundBox } from '../vehicle/collide';
 import type { CoastPart } from './types';
 
 export const QUEEN_CABIN_INTERIOR = 'bathtub-queen-cabin';

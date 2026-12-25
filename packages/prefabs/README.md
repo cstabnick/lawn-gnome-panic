@@ -36,6 +36,36 @@ non-moving scenery to collapse dozens of props into 1–3 draw calls total (disp
 Never dispose meshes from `buildPrefab()` directly; skip them when tearing a scene down (Gnomomia's `interiors.ts`
 does: `userData.prefab` marks a prefab root).
 
+## Styled sprites (2D pictures baked from the 3D prefabs)
+
+`src/sprite/` bakes any prefab into a 2D sprite once, keeps it in memory, and runs it through a style shader. Use it
+for inventory icons, 2D games, cards and effects instead of drawing art by hand.
+
+```ts
+import { prefabSprite, prefabSpriteElement, bakePrefabSprite, prefabSpriteSheet, prewarmPrefabSprites, clearPrefabSprites } from '@lawn/prefabs';
+
+slot.append(prefabSpriteElement('glaze-pot', '🧪', 32, { style: 'toon' })); // <img> baked at 2x, or the emoji
+img.src = prefabSprite('iron-sword', { size: 128, style: 'ink' })!;        // cached data URL
+ctx.drawImage(bakePrefabSprite('acorn', { style: 'pixel' })!, x, y);        // cached canvas (2D games, Phaser addCanvas)
+const sheet = prefabSpriteSheet('lantern', { frames: 8, style: 'toon' });   // one row of turntable frames
+prewarmPrefabSprites(ids, { size: 64, style: 'toon' });                      // bake during idle time, before the UI opens
+prefabSprite('acorn', { style: { name: 'toon', outline: 3, outlineColor: 0x223355, bands: 3 } }); // tune a preset
+```
+
+| Style | Look |
+|---|---|
+| `plain` | The lit model, soft edges (like `prefabIcon`) |
+| `toon` | Flat colour bands, punchier colour, dark outline and crease lines |
+| `ink` | Black and white cel shading on paper, hatching in the shadows, black outline and creases |
+| `pixel` | Low-res pixel art (`pixelSize` screen px per art px), reduced palette, 1-art-pixel outline |
+| `mono` | Greyscale |
+
+Fields any style can override: `outline` (px; art px for pixel), `outlineColor`, `pixelSize`, `bands` (colour steps,
+0 = none), `saturation` (0 grey, 1 as is), `creases` (0..1 inner line strength). How it works: one offscreen renderer
+draws a colour pass and a view-space normal pass, then a fullscreen shader (`src/sprite/styles.ts`) quantises colour,
+traces the outline from the alpha and the creases from the normals. Keyed by id, size, tint, yaw, variant and style;
+`clearPrefabSprites()` frees them.
+
 ## Add a prefab
 
 1. Pick the catalog file in `src/catalog/` by category, append a `PrefabDef` (format and units in `src/types.ts`, colour
@@ -49,6 +79,8 @@ The rules handed to Haiku workers (modelling, examine voice) are in `docs/roadma
 
 ## Who uses it
 
+- `games/gnomez-3`: bag icons are styled sprites (`src/ui/inventoryPanel.ts`; the Look button cycles toon, ink, pixel,
+  plain; `?icons=<style>` and `?bag=open` for demos).
 - `games/gnomes-of-gnomomia`: inventory, equipment and shop icons (`src/itemArt.ts`; 199 of 200 items get a prefab,
   the rest keep their emoji; an item can name one with `prefab: 'id'`), "Examine" cycles the item's line then the
   prefab's lines, and every house's furniture is built from `src/catalog/furniture.ts` and can be examined.

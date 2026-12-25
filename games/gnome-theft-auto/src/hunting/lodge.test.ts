@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { roadDistance } from '../critters';
-import { regionAt } from '../levels';
+import { roadDistance } from '../npc/critters';
+import { regionAt } from '../worldBuild/levels';
 import { LODGE_PROPS } from './lodge';
 
 describe('Tuft & Tally Lodge placement', () => {

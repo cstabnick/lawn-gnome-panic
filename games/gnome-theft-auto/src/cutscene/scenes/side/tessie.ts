@@ -16,12 +16,22 @@ function surf(x: number, z: number, h = 0): Vec3 {
 
 const notes = (id: string): { notes: string } => ({ notes: `docs/design/gnome-theft-auto/direction/scenes/${id}.md` });
 const DRIFT_DOCK = markOf('loch-dock', 'driftwood');
+/** The intro is staged at the Last Tube (Saltbucket shore, after m43): Driftwood faces the sea (+z), the player beside him. */
+const COAST_DRIFT_MARK = markOf('coast-last-tube', 'driftwood');
+/** Driftwood's quarter turn from the surf to the player (binoculars still on the water), so the singles' eyeline holds. */
+const COAST_DRIFT = { at: COAST_DRIFT_MARK.at, yaw: Math.atan2(163 - 158, 1158 - 1154) };
+const COAST_YOU = { at: [163, 1158] as [number, number], yaw: Math.atan2(158 - 163, 1154 - 1158) };
+/** Saltwater off the Last Tube (waterLevelAt on the sea, -8.27): the intro's water, not the loch. */
+const SEA = -8.27;
+function sea(x: number, z: number, h = 0): Vec3 {
+  return [x, SEA + h, z];
+}
 const PLAYER_DOCK = markOf('loch-dock', 'player');
 const REPORTER = markOf('loch-dock', 'tattler-reporter');
 const TATTLER_LOOK = { hat: 0xf2c230, shirt: 0x3a3a3a };
 /** Where something big turns over, close enough to the dock to see from the shore. */
-const GLIMPSE: [number, number] = [-703, -612];
-const DOCK = coverage('driftwood', 'you', 1, 65);
+const GLIMPSE: [number, number] = [158, 1212];
+const DOCK = coverage('driftwood', 'you', 1, 30);
 /** The cyan ring's two-hander, from the water side (the bank rises behind the player). */
 const SHORE = coverage('driftwood', 'you', -1, 40);
 
@@ -36,37 +46,37 @@ export const TESSIE_INTRO: SceneScript = {
   title: 'The Loch Moss Monster',
   ambience: 'water',
   actors: [
-    { id: 'you', player: true, at: PLAYER_DOCK.at, yaw: PLAYER_DOCK.yaw },
-    { id: 'driftwood', preset: 'driftwood', at: DRIFT_DOCK.at, yaw: DRIFT_DOCK.yaw, held: 'loch-binoculars' },
+    { id: 'you', player: true, at: COAST_YOU.at, yaw: COAST_YOU.yaw },
+    { id: 'driftwood', preset: 'driftwood', at: COAST_DRIFT.at, yaw: COAST_DRIFT.yaw, held: 'loch-binoculars' },
   ],
   vehicles: [
-    castRide('driftwood', 'dinghy'),
+    castRide('driftwood', 'dinghy', [151, 1194], 0),
     { id: 'tessie', kind: 'tessie', at: GLIMPSE, yaw: 2.6, hidden: true },
-    { id: 'patrol', kind: 'hoa-patrol-boat', at: [-694, -626], yaw: 2.0 },
+    { id: 'patrol', kind: 'hoa-patrol-boat', at: [176, 1222], yaw: 2.0 },
   ],
   steps: [
     // 1. Hook: low on the water, a ripple against the wind. No music: the loch and nothing else.
-    { do: 'cam', shot: { kind: 'cut', pos: surf(-716, -578, 0.8), look: surf(GLIMPSE[0], GLIMPSE[1], 0.3), fov: 38 } },
-    { do: 'sfx', id: 'splash', at: surf(GLIMPSE[0], GLIMPSE[1]), gain: 0.5 },
+    { do: 'cam', shot: { kind: 'cut', pos: sea(166, 1194, 0.8), look: sea(GLIMPSE[0], GLIMPSE[1], 0.3), fov: 38 } },
+    { do: 'sfx', id: 'splash', at: sea(GLIMPSE[0], GLIMPSE[1]), gain: 0.5 },
     { do: 'wait', s: 2.2 },
     // 2. Driftwood on the shore, binoculars up, facing the water; the player behind him.
-    cut(shot('driftwood', 'ms', { side: 28 })),
+    cut(DOCK.single('driftwood', 'ms')),
     { do: 'gesture', who: 'driftwood', name: 'lean', s: 1.6, async: true },
     { do: 'wait', s: 1.1 },
     cut(DOCK.single('you', 'mcu')),
     { do: 'say', who: 'you', text: 'What are you looking at?' },
-    cut(shot('driftwood', 'mcu', { side: 28 })),
-    { do: 'say', who: 'driftwood', text: 'Hush. The loch is thinking. It\'s rude to interrupt.' },
+    cut(DOCK.single('driftwood', 'mcu')),
+    { do: 'say', who: 'driftwood', text: 'Hush. The sea is thinking. Rude to interrupt. Saw her out here, not in her loch.' },
     // 3. The glimpse: picture first. A shell breaks the surface and rolls under.
-    { do: 'cam', shot: { kind: 'track', pos: surf(-716, -578, 0.8), who: 'tessie', fov: 34 } },
+    { do: 'cam', shot: { kind: 'track', pos: sea(166, 1194, 2.2), who: 'tessie', fov: 34 } },
     { do: 'spawn', id: 'tessie', at: GLIMPSE, yaw: 2.6 },
     { do: 'sfx', id: 'splash', at: 'tessie' },
     { do: 'stinger', id: 'reveal', async: true },
-    { do: 'drive', vehicle: 'tessie', path: [GLIMPSE, [-696, -626], [-690, -640]], speed: 2.2, depart: false, arrive: false, async: true },
+    { do: 'drive', vehicle: 'tessie', path: [GLIMPSE, [166, 1220], [172, 1228]], speed: 2.2, depart: false, arrive: false, async: true },
     { do: 'wait', s: 2.6 },
     { do: 'despawn', id: 'tessie' },
-    { do: 'sfx', id: 'splash', at: surf(-692, -634), gain: 0.7 },
-    cut(shot('driftwood', 'mcu', { side: 28 })),
+    { do: 'sfx', id: 'splash', at: sea(172, 1228), gain: 0.7 },
+    cut(DOCK.single('driftwood', 'mcu')),
     { do: 'gesture', who: 'driftwood', name: 'point', s: 1.2, async: true },
     { do: 'say', who: 'driftwood', text: 'There. Did you see her?' },
     cut(DOCK.single('you', 'mcu')),
@@ -78,9 +88,9 @@ export const TESSIE_INTRO: SceneScript = {
     { do: 'music', track: 'mystery', fade: 1.6 },
     beat('pause'),
     // 5. The turn: the HOA patrol boat crosses where she went down.
-    { do: 'cam', shot: { kind: 'track', pos: surf(-713, -579, 1.2), who: 'patrol', fov: 36 } },
+    { do: 'cam', shot: { kind: 'track', pos: sea(152, 1196, 1.2), who: 'patrol', fov: 36 } },
     { do: 'sfx', id: 'engine-rev', at: 'patrol', gain: 0.6, async: true },
-    { do: 'drive', vehicle: 'patrol', path: [[-694, -626], [-676, -640], [-656, -652]], speed: 5, depart: false, arrive: false, async: true },
+    { do: 'drive', vehicle: 'patrol', path: [[176, 1222], [164, 1232], [150, 1240]], speed: 5, depart: false, arrive: false, async: true },
     { do: 'wait', s: 2.4 },
     cut(DOCK.single('driftwood', 'mcu')),
     { do: 'say', who: 'driftwood', text: 'HOA patrol. They want her loch drained for eighteen holes of golf.' },
@@ -101,11 +111,11 @@ export const TESSIE_INTRO: SceneScript = {
     cut(DOCK.single('driftwood', 'mcu')),
     { do: 'say', who: 'driftwood', text: 'Drop four sonar buoys while they look the other way.' },
     // 8. Button: he turns back to the water, binoculars up. Far out, something rolls over once.
-    { do: 'face', who: 'driftwood', at: [-713, -590], s: 0.6, async: true },
-    { do: 'cam', shot: { kind: 'cut', pos: surf(-717, -575, 1.1), look: 'driftwood', fov: 40 } },
+    { do: 'face', who: 'driftwood', at: GLIMPSE, s: 0.6, async: true },
+    { do: 'cam', shot: { kind: 'cut', pos: above(152, 1156, 1.4), look: 'driftwood', fov: 40 } },
     { do: 'gesture', who: 'driftwood', name: 'lean', s: 1.6, async: true },
     beat('beat'),
-    { do: 'sfx', id: 'splash', at: surf(-690, -640), gain: 0.4 },
+    { do: 'sfx', id: 'splash', at: sea(166, 1210), gain: 0.4 },
     { do: 'stinger', id: 'mystery' },
     beat('pause'),
   ],
@@ -257,6 +267,7 @@ export const TESSIE_TABLOID: SceneScript = {
     { do: 'despawn', id: 'tessie' },
     beat('beat'),
     // 5. Button: Driftwood, the only one still looking at the water.
+    { do: 'face', who: 'driftwood', at: 'you', s: 0.4, async: true },
     cut(shot('driftwood', 'mcu', { toward: 'you', side: 25 })),
     { do: 'gesture', who: 'driftwood', name: 'shrug', s: 1.4, async: true },
     { do: 'say', who: 'driftwood', text: 'Nobody believes the Tattler. That\'s the one mercy.' },

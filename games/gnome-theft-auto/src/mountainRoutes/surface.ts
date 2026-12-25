@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAYER, flatLayer } from '@lawn/depth';
-import { TILE, groundTexture, planarUv, type GroundKind } from '../textures';
-import { addGroundToGeometry, drapedRibbon } from '../terrainMesh';
-import { paintAt } from '../terrainPaint';
+import { TILE, groundTexture, planarUv, type GroundKind } from '../terrain/textures';
+import { addGroundToGeometry, drapedRibbon } from '../terrain/terrainMesh';
+import { paintAt } from '../terrain/terrainPaint';
 import { HIGHWAYS, ROAD_WIDTH } from '../config';
 import { distToPolyline } from '../landforms/noise';
 import type { Track } from '../raceTrack/trackDef';

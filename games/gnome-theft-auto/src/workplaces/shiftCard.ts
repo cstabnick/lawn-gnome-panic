@@ -1,3 +1,4 @@
+import { injectStyle } from '../core/dom';
 // E24: the end-of-shift card (pay lines, stars, level bar, one OK button). DOM only, appended to #ui, phone-sized.
 export interface ShiftCardView {
   icon: string;
@@ -37,12 +38,7 @@ export function quoteText(q: string): string {
 /** Show the card (replaces one already up). Closes on OK, Enter or Escape. */
 export function showShiftCard(ui: HTMLElement, v: ShiftCardView): void {
   if (typeof document === 'undefined') return;
-  if (!document.getElementById(STYLE_ID)) {
-    const st = document.createElement('style');
-    st.id = STYLE_ID;
-    st.textContent = CSS;
-    document.head.appendChild(st);
-  }
+  injectStyle(STYLE_ID, CSS);
   closeShiftCard();
   const el = document.createElement('div');
   el.id = 'gta-shift-card';

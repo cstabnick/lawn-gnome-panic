@@ -3,8 +3,8 @@ import { BED, BEDS, CROFT } from '../farm/types';
 import { PAINT_KINDS } from '../landforms';
 import { spitRadius } from '../societies/flock/spit';
 import { WADERS_REST } from '../societies/config';
-import { GRID_N, resetTerrainOptions, setTerrainOptions } from '../terrain';
-import { paintRuledBytes, paintShadeBytes } from '../terrainPaint';
+import { GRID_N, resetTerrainOptions, setTerrainOptions } from '../terrain/terrain';
+import { paintRuledBytes, paintShadeBytes } from '../terrain/terrainPaint';
 import { DRY_RING, westPaintRule } from './west';
 import { forCellsIn, type PaintGrids } from './types';
 

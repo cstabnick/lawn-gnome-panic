@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Ranger Buggy, Snail-Shell Camper, Ninety-Nine Cone Van]
 sources: [games/gnome-theft-auto/src/config.ts, games/gnome-theft-auto/src/living/config.ts, games/gnome-theft-auto/src/living/parked.ts]

@@ -6,7 +6,7 @@ tier: setting
 setting: the-aether
 status: canon
 games: [aether-board]
-sources: [games/aether-board/src/world.ts, games/aether-board/src/physics.ts, packages/prefabs/src/catalog/aether-board.ts]
+sources: [games/aether-board/src/worldBuild/world.ts, games/aether-board/src/physics.ts, packages/prefabs/src/catalog/aether-board.ts]
 related: [the-aether, aether-gate, aether-spikes]
 ---
 

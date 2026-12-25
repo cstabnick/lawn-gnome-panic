@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { buildGutterBowls } from './build';
 import { parkHeight } from './park';
 import { SKATE_ORIGIN, SKATE_PIECES, SKATE_SITE } from './types';

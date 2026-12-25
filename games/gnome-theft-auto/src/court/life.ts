@@ -1,23 +1,23 @@
 // Drainpipe Court's life (E19 A4): the four regulars at their spots (Swish at his free throws, Lintel's crossover, Pansy
-// stretching, Old Burdock on his bench), vignettes that tell a story with props, signs and posters with jokes, and the
+// stretching, Old Benchley on his bench), vignettes that tell a story with props, signs and posters with jokes, and the
 // court's sounds. Prefabs are looked up by id and skipped while missing (getPrefab). Nothing is placed on the painted court.
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { DEFAULT_LOOK } from '../config';
-import { gnomeState, makeGnome } from '../gnomes';
+import { gnomeState, makeGnome } from '../npc/gnomes';
 import { buildPieces, prefabBox, textPlate, type HomePiece } from '../homes/pieces';
 import { SPORTS_CAST } from '../sports/types';
 import { playAt } from '../sound/bus';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 import { BALL_CAGE, COURT, COURT_PEOPLE, OLD_BENCH, SCOREBOARD } from './types';
 
 export interface CourtLife {
   boxes: Box[];
   /** t = seconds since start; px, pz = the player. gameOn: a pickup game is being played (court/render draws the
-   *  players then): hide Cardoon, Lintel and Pansy and stop the free-throw loop; Old Burdock stays on his bench. */
+   *  players then): hide Cardoon, Lintel and Pansy and stop the free-throw loop; Old Benchley stays on his bench. */
   update(dt: number, t: number, px: number, pz: number, gameOn: boolean): void;
-  /** Make Old Burdock react (arms up and a line) when the player scores in a game. */
+  /** Make Old Benchley react (arms up and a line) when the player scores in a game. */
   cheer(): void;
 }
 
@@ -167,13 +167,14 @@ export function buildCourtLife(scene: THREE.Scene): CourtLife {
     const b = buildPrefab(ballId, { lights: false });
     b.name = name;
     b.traverse((m) => { if ((m as THREE.Mesh).isMesh) m.castShadow = true; });
+    b.visible = false; // W4-1: shown by setPeople on the first update near the court, not left at (0, 0)
     life.add(b);
     return b;
   };
   const throwBall = makeBall('court-throw-ball');
   const dribbleBall = makeBall('court-dribble-ball');
 
-  // Old Burdock's cheer line, a small plate above his head turned to the player.
+  // Old Benchley's cheer line, a small plate above his head turned to the player.
   const lineMesh = textPlate('THAT\'S MY BOY!', 0, 0, 0, 0, { w: 0.9, h: 0.24, bg: PLATE_BG });
   lineMesh.visible = false;
   life.add(lineMesh);
@@ -208,7 +209,7 @@ export function buildCourtLife(scene: THREE.Scene): CourtLife {
       const near = Math.hypot(px - COURT.x, pz - COURT.z) <= SOUND_RANGE + 12;
       setPeople(!gameOn);
 
-      // Old Burdock: sits, now and then raises a hand at a shot; cheers on a score.
+      // Old Benchley: sits, now and then raises a hand at a shot; cheers on a score.
       {
         const s = burdock.spot;
         burdock.model.update(gnomeState(s.x, ground(s.x, s.z), s.z, s.yaw, 0, true), dt);

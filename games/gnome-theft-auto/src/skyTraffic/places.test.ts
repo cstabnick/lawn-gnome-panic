@@ -2,9 +2,9 @@ import '../questSim/globals';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { AIRFIELD, ROOTWELL_AIRFIELD } from '../config';
 import { GNOMECINO_DOOR } from '../portal/gnomecinoDoor';
-import { pushOutOfBoxes } from '../collide';
+import { pushOutOfBoxes } from '../vehicle/collide';
 import { deckContactsAt } from '../highways/deck';
-import { waterAt } from '../terrain';
+import { waterAt } from '../terrain/terrain';
 import { buildSimWorld, type SimWorld } from '../questSim/harness';
 import { AMBULANCE_STOPS, DROP_ZONES, SKY_BEHAVIOURS } from './behaviours';
 

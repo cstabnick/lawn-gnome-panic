@@ -4,7 +4,7 @@ One vehicle-handling model for every driving mechanic in the arcade, from a mowe
 Pure TypeScript maths: no three.js, no DOM, no game code. Based on the research note [`docs/design/driving-physics-research.md`](../../docs/design/driving-physics-research.md)
 (single rigid body, four raycast wheels, layered input / assists / drivetrain / suspension-tyre core / presentation).
 
-First user: Gnome Theft Auto, where every ground vehicle drives with it. See `games/gnome-theft-auto/src/handling.ts` (profiles and ranges) and `src/simdrive.ts` (how a game plugs in). Second user: Lawn Prix's experimental sim handling (`games/lawn-prix/src/simDrive.ts`), which adds `fitKart` (sag and tyre relaxation for chassis scaled down to kart size) and a steer lock from the wheelbase.
+First user: Gnome Theft Auto, where every ground vehicle drives with it. See `games/gnome-theft-auto/src/vehicle/handling.ts` (profiles and ranges) and `src/vehicle/simdrive.ts` (how a game plugs in). Second user: Lawn Prix's experimental sim handling (`games/lawn-prix/src/simDrive.ts`), which adds `fitKart` (sag and tyre relaxation for chassis scaled down to kart size) and a steer lock from the wheelbase.
 
 ## Use it
 
@@ -64,7 +64,7 @@ const cfg = tuneVehicle(base, { grip: 0.9, steering: 1.3, balance: -0.2 }, { top
 const safe = clampTuning(whatThePlayerPicked, vehicleRanges);   // a garage: global limits, then this vehicle's own ranges
 ```
 
-A game keeps, per vehicle, a stock setup and the ranges a garage may use (Gnome Theft Auto: `src/handling.ts`).
+A game keeps, per vehicle, a stock setup and the ranges a garage may use (Gnome Theft Auto: `src/vehicle/handling.ts`).
 
 ## Tests
 

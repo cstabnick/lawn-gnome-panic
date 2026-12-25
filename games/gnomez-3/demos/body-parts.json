@@ -1,0 +1,15 @@
+{
+  "title": "GnomeZ 3: body parts (a bang rings the ears, the HUD gnome shows it, no talking while deaf)",
+  "url": "http://localhost:5215/",
+  "setup": { "spawn": "fresh", "difficulty": "easy", "hour": 10, "blast": 95 },
+  "warmup": 30,
+  "size": [960, 600],
+  "fps": 8,
+  "duration": 12,
+  "steps": [
+    { "t": 0.3, "hold": "forward", "for": 2.0 },
+    { "t": 5.5, "click": [923, 207] },
+    { "t": 8.0, "press": "KeyT" },
+    { "t": 9.0, "hold": "forward", "for": 2.5 }
+  ]
+}

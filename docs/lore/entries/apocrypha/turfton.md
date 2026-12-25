@@ -30,7 +30,7 @@ At most one big Tall-One object stands in a block now, as a centrepiece; the res
 
 - Motifs: clipped topiary, iron railings on stone kerbs, flower beds, garden borders, stone planters.
 - Palette: cream and clay walls, slate roofs, pink and red flowers.
-- In the game: `src/landscaping.ts` lays the blocks out; the theme is `turfton` in `src/data/regionThemes.json`.
+- In the game: `src/worldBuild/landscaping.ts` lays the blocks out; the theme is `turfton` in `src/data/regionThemes.json`.
 
 ## Districts
 

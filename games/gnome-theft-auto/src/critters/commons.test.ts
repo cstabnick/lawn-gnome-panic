@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createCritters, isPlayerHidden, type CritterCtx, type CritterDeps } from '../critters';
-import { heightAt } from '../terrain';
+import { createCritters, isPlayerHidden, type CritterCtx, type CritterDeps } from '../npc/critters';
+import { heightAt } from '../terrain/terrain';
 import type { Fx, World } from '../types';
 import { buildPatches, commonsLife, GRASS_PATCHES, HIVES, inPatch, tallGrassAt } from './commons';
 

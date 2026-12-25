@@ -5,6 +5,7 @@
 import type { CamShot, SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, reaction, shot } from '../../direct';
 import { above, markOf, stageCut, walkOf } from './kit';
+import { towards } from '../looks';
 
 const TRAILER = 'driftwood-trailer';
 const RAFT = 'canal-raft';
@@ -13,7 +14,6 @@ const TRAILER_WALK = walkOf(TRAILER, 'driftwood');
 const RAFT_PLAYER = markOf(RAFT, 'player');
 const RAFT_DRIFT = markOf(RAFT, 'driftwood');
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 /** Driftwood rings his bell on the trailer's clover side; the player walks up to him from the hitch. */
 const DRIFT_AT: Vec2 = [18, 452];
@@ -46,6 +46,8 @@ export const CASTAWAY_INTRO: SceneScript = {
     // 2. Setup: his one great line, then the straight man's correction.
     cut(TALK.single('driftwood', 'mcu')),
     { do: 'say', who: 'driftwood', text: 'Tide\'s coming in. I can feel it in my hat.' },
+    // The player turns from the walk to face Driftwood before the first of their lines.
+    { do: 'face', who: 'you', at: 'driftwood', s: 0.4 },
     cut(TALK.single('you', 'mcu')),
     { do: 'say', who: 'you', text: 'That\'s clover, Driftwood.' },
     cut(TALK.single('driftwood', 'mcu')),
@@ -121,7 +123,7 @@ export const CASTAWAY_OUTRO: SceneScript = {
     { do: 'say', who: 'driftwood', text: 'Oh. It floats. Six months on a trailer and it still floats.' },
     // The player is framed on the eyeline to the raft, from the side that matches Driftwood's shots (no line jump).
     { do: 'face', who: 'you', at: 'driftwood', s: 0.5 },
-    cut(shot('you', 'mcu', { toward: 'driftwood', side: 60 })),
+    cut(shot('you', 'mcu')),
     { do: 'say', who: 'you', text: 'Was it supposed to float?' },
     cut(RAFT_SPEAKER),
     { do: 'say', who: 'driftwood', text: 'Don\'t say anything. I\'m not talking. I\'m floating.' },

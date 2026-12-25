@@ -4,11 +4,11 @@
 // scatters its den; they regroup. Nothing dies (R-021): shot squirrels are knocked over and run off.
 import * as THREE from 'three';
 import { buildPrefab } from '@lawn/prefabs';
-import { angleDiff } from '../collide';
-import type { Critter, CritterCtx, CritterRuntime, HitCause, RegionLife, SpawnGroup } from '../critters';
-import { heightAt } from '../terrain';
+import { angleDiff } from '../vehicle/collide';
+import type { Critter, CritterCtx, CritterRuntime, HitCause, RegionLife, SpawnGroup } from '../npc/critters';
+import { heightAt } from '../terrain/terrain';
 import type { Vehicle, VehicleKind } from '../types';
-import { seatWorld } from '../vehicles';
+import { seatWorld } from '../vehicle/vehicles';
 
 export const DREY_DENS: readonly { id: string; x: number; z: number; silo: boolean }[] = [
   { id: 'drey-hedge-west', x: -260, z: 520, silo: false },

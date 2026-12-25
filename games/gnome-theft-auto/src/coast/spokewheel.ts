@@ -2,15 +2,15 @@
 import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { registerCull } from '../cull';
-import { addInteractSpot } from '../interactables';
+import { registerCull } from '../engine/cull';
+import { addInteractSpot } from '../services/interactables';
 import type { JobsDeps } from '../jobs/types';
 import { parseSavesJson } from '../quests/questSave';
 import { playAt } from '../sound/bus';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box, Vehicle } from '../types';
-import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicles';
-import { waveTime } from '../waves';
+import { createVehicle, removeVehicle, syncVehicleMesh } from '../vehicle/vehicles';
+import { waveTime } from '../water/waves';
 import { COAST, COAST_ACH } from './config';
 import { nightGlowMat, onCoastNight } from './nightLights';
 import { coastSign, signPostBoxes } from './sign';
@@ -48,6 +48,18 @@ function questDone(id: string): boolean {
     return parseSavesJson(raw)[id]?.state === 'done';
   } catch {
     return false;
+  }
+}
+
+/** m43's step: Marram sees the barges from the top of the turn and rings the bell three times (lore: "three times when Marram has spotted a barge"). */
+export const BARGE_BELLS = 3;
+/** How many rings the top of the turn gets: three while m43 is the active quest, none otherwise. */
+export function topOfTurnBells(): number {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(QUEST_SAVE_KEY) : null;
+    return parseSavesJson(raw)['m43-saltbucket-boardwalk']?.state === 'active' ? BARGE_BELLS : 0;
+  } catch {
+    return 0;
   }
 }
 
@@ -294,6 +306,8 @@ export function installSpokewheel(deps: JobsDeps): CoastPart {
       syncVehicleMesh(v, dt);
       if (!r.half && r.turned >= Math.PI) {
         r.half = true;
+        const bells = topOfTurnBells();
+        if (bells > 0) ringSpokewheelBell(bells);
         deps.hud.toast('From up here you can see the whole Saltwater.');
       }
       if (r.turned >= TAU) {

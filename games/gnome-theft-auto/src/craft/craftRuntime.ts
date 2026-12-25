@@ -2,11 +2,11 @@
 // Wingwright's Slipway, wears the owned paint on boarding, lets an abandoned aircraft fall, toasts stalls and hard landings,
 // and counts the Three Ways Up achievement (engine sounds: sound/engines.ts TABLE). app.ts makes one and calls it per frame.
 import type * as THREE from 'three';
-import { play } from '../audio';
-import { ownedLoadout, isCraftKind } from '../glazeStore';
-import { setVehicleLook, stepVehicle } from '../vehicles';
-import type { Economy } from '../economy';
-import type { Hud, Vehicle, VehicleKind, World } from '../types';
+import { play } from '../engine/audio';
+import { ownedLoadout, isCraftKind } from '../glaze/glazeStore';
+import { setVehicleLook, stepVehicle } from '../vehicle/vehicles';
+import type { Economy } from '../save/economy';
+import type { HudToast, Vehicle, VehicleKind, World } from '../types';
 import { lastAirEvent } from './aircraft';
 import { createCraftShop, type CraftShop } from './craftShop';
 import { AIR_KINDS, spawnAirfieldCraft } from './spawns';
@@ -48,7 +48,7 @@ export function recordFlown(kind: VehicleKind, s: RuntimeStorage | null = storag
 export interface CraftRuntimeDeps {
   scene: THREE.Scene;
   ui: HTMLElement;
-  hud: Hud;
+  hud: HudToast;
   economy: Economy;
   world: World;
   vehicles: Vehicle[];

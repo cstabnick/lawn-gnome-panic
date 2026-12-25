@@ -1,7 +1,7 @@
 // The Gutter Bowls' ridable shape (batch 3 E19): SKATE_PIECES as one height function, the rails in world coordinates,
 // the ground the board rides (terrain + park), and stepped colliders so walkers and vehicles respect the pieces.
 import type { Box } from '../types';
-import { heightAt, surfaceAt } from '../terrain';
+import { heightAt, surfaceAt } from '../terrain/terrain';
 import { SKATE_ORIGIN, SKATE_PIECES, SKATE_RAILS, SKATE_SITE } from './types';
 import type { SkateGround, SkatePiece, SkateRail } from './types';
 

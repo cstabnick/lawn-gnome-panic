@@ -5,7 +5,7 @@ kind: object
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [the shield grates, the Shield Grate Key, the grate key]
 sources: [docs/design/gnome-theft-auto/story-outline.md, packages/prefabs/src/catalog/gta-story-act4.ts, docs/lore/rulings.md#r-167]

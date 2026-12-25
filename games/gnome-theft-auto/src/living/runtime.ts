@@ -2,10 +2,10 @@
 // the watches behind the six achievements; the sounds; map pins. app.ts creates it once and updates it every frame.
 // Everything here is local to this browser (critters, birds and people are, too).
 import type * as THREE from 'three';
-import { createAmbientGnomes } from '../ambientGnomes';
+import { createAmbientGnomes } from '../npc/ambientGnomes';
 import { BIRD_KEY, parseBirdSave } from '../birding/birdSave';
-import type { CritterKind } from '../critters';
-import { regionAt } from '../levels';
+import type { CritterKind } from '../npc/critters';
+import { regionAt } from '../worldBuild/levels';
 import type { Blip, VehicleKind } from '../types';
 import { createChecklistStore, sightings, CHECKLIST } from '../unmown/checklist';
 import { registerChecklistApp } from '../unmown/checklistApp';

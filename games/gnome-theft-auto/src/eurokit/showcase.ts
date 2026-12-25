@@ -1,7 +1,7 @@
 // The ?eurokit lab (E29): the European kit laid out on clear ground for smoke, zfight and screenshots. Never in the normal world.
 import type * as THREE from 'three';
 import { buildStaticPrefabs, type StaticPrefabPlacement } from '@lawn/prefabs';
-import { roundBox } from '../collide';
+import { roundBox } from '../vehicle/collide';
 import type { Box, VehicleKind } from '../types';
 import { euroBuilding } from './catalog';
 import { planStreetRow } from './street';

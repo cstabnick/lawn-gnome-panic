@@ -3,7 +3,7 @@
 // decides when and where one starts, the kit (kit.ts) spawns and drives its gnomes, cars and props and cleans them up.
 import type * as THREE from 'three';
 import type { GnomeLook } from '@lawn/gnome';
-import type { DistrictId } from '../districts';
+import type { DistrictId } from '../worldBuild/districts';
 import type { BiomeId, Fx, Npc, Player, Sfx, Vehicle, VehicleKind, World } from '../types';
 
 export type EventCategory = 'police' | 'crime' | 'scene' | 'traffic' | 'wild';

@@ -1,5 +1,5 @@
 // Weather tuning (E06). Every number a human may want to tweak lives here.
-import type { Tier } from '../quality';
+import type { Tier } from '../engine/quality';
 import type { Climate, RegionId, WeatherKind } from './types';
 
 export const WEATHER = {

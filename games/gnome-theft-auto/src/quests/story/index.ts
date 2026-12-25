@@ -1,7 +1,7 @@
 // The E20 story rows (acts I and II), flattened for defs.ts (QUESTS) and comms.ts (COMMS). Layout: kit.ts.
 import type { CommsCall } from '../comms';
 import type { GiverDef, QuestDef } from '../types';
-import type { QuestPlan } from '../../questSim/types';
+import type { QuestPlan } from '../types';
 import { ACT_I } from './actI';
 import { ACT_II } from './actII';
 import { ACT_III } from './actIII';

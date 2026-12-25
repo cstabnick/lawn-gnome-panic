@@ -2,6 +2,8 @@
 // touch both work. Each widget returns a 0..100 score through result() once finished.
 import { play2d } from '../../sound/bus';
 import type { CookStep, StepWidget } from './types';
+import { clamp } from '../../core/math';
+import { injectStyle } from '../../core/dom';
 
 const CSS_ID = 'gta-chef-steps-css';
 const CSS = `
@@ -45,11 +47,7 @@ const CSS = `
 `;
 
 function ensureCss(): void {
-  if (document.getElementById(CSS_ID)) return;
-  const s = document.createElement('style');
-  s.id = CSS_ID;
-  s.textContent = CSS;
-  document.head.appendChild(s);
+  injectStyle(CSS_ID, CSS);
 }
 
 function mk<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement): HTMLElementTagNameMap[K] {
@@ -83,7 +81,6 @@ function verdict(score: number): string {
   return 'Oops';
 }
 
-const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 interface Shell {
   el: HTMLElement;

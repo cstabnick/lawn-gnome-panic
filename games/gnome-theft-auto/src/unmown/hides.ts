@@ -2,10 +2,10 @@
 // Each hide faces its habitat (the slot is on the prefab's +z), has a rules board by the door, a feeder, and a small
 // props-only story. Walls are thin colliders with a gap at the back door, so the inside stays walkable.
 import * as THREE from 'three';
-import { buildStaticCells } from '../cull';
+import { buildStaticCells } from '../engine/cull';
 import { textPlate } from '../homes/pieces';
 import { UNMOWN_HIDES } from '../living/config';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
 
 interface HideSpec {

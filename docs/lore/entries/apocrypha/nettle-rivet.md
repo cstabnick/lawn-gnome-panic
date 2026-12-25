@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/societies/config.ts, docs/lore/rulings.md#r-211]
 related: [the-underspanners, hogweed-sprocket, the-underspan, the-roost]

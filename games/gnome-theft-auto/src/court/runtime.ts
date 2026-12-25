@@ -4,14 +4,14 @@ import type * as THREE from 'three';
 import { getMyGnome, type GnomeLook } from '@lawn/gnome';
 import { DEFAULT_LOOK } from '../config';
 import type { JobsDeps } from '../jobs/types';
-import { PLACE_STYLE } from '../mapIcons';
+import { PLACE_STYLE } from '../map/mapIcons';
 import { greenName } from '../parks/greenOpen';
 import { playAt } from '../sound/bus';
 import { registerFoundersApp } from '../sports/app';
 import { sportsStore } from '../sports/save';
 import { registerSportsSounds } from '../sports/sounds';
 import { skateApi } from '../skate/runtime';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Blip, InputState } from '../types';
 import { buildDrainpipeCourt } from './build';
 import { disposePickup, newPickup, pickupResult, pickupView, stepPickup, type PickupGame } from './game';
@@ -129,7 +129,7 @@ export function installCourt(deps: CourtDeps, opts?: CourtOpts): Court {
       deps.economy.earn(swish ? PICKUP.swishAcorns : PICKUP.winAcorns, 'Drainpipe Court');
       text = swish
         ? `You beat Swish ${h}-${a}. He gives the stake back. He asked properly.`
-        : `You and Pansy win ${h}-${a}. Old Burdock chalks it up.`;
+        : `You and Pansy win ${h}-${a}. Old Benchley chalks it up.`;
     } else {
       text = swish
         ? 'Swish keeps the court. Bring a spare.'

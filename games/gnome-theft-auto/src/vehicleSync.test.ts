@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('./audio', () => ({ play: () => undefined }));
-const { beginVehicleFrame, createVehicle, syncVehicleMesh } = await import('./vehicles');
+vi.mock('./engine/audio', () => ({ play: () => undefined }));
+const { beginVehicleFrame, createVehicle, syncVehicleMesh } = await import('./vehicle/vehicles');
 
 describe('syncVehicleMesh', () => {
   it('steps the wheels once per frame however many systems sync the vehicle, but always places it', () => {

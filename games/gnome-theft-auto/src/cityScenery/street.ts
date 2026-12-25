@@ -2,9 +2,9 @@
 // banners and bunting, kiosks and carts, alley clutter, per district. Deterministic: one seeded stream, fixed loop order.
 import { mulberry32 } from '@lawn/level';
 import { CITY_HALF, ROAD_LINES } from '../config';
-import { districtAt } from '../districts';
+import { districtAt } from '../worldBuild/districts';
 import { PARKS } from '../parks/blocks';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import { footprintRect, prefabBox, prefabHeight, rectAround, type Site } from './site';
 import { emptyPlan, type Dress, type DressPlan } from './types';
 

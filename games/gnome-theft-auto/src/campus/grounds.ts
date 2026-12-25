@@ -6,11 +6,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAYER, flatLayer } from '@lawn/depth';
 import { getPrefab } from '@lawn/prefabs';
-import { registerCull } from '../cull';
+import { registerCull } from '../engine/cull';
 import { lightPool, nightGlowMat } from '../coast/nightLights';
 import { buildPieces, prefabBox, textPlate, type HomePiece } from '../homes/pieces';
-import { heightAt } from '../terrain';
+import { heightAt } from '../terrain/terrain';
 import type { Box } from '../types';
+import { varyHandTree } from '../trees/handPlaced';
 import { CAMPUS, CAMPUS_BUILDINGS } from './types';
 
 type Pt = [number, number];
@@ -142,6 +143,7 @@ function pathSegs(): Seg[] {
   return segs;
 }
 
+// local on purpose: takes a Seg and returns the distance minus half the road width
 function distToSeg(px: number, pz: number, s: Seg): number {
   const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1];
   const l2 = dx * dx + dz * dz || 1;
@@ -179,6 +181,28 @@ function treeSpotOk(x: number, z: number, segs: Seg[]): boolean {
     if (Math.hypot(x - b.door.x, z - b.door.z) < 4) return false;
   }
   return true;
+}
+
+/** The grounds' hand-placed trees: an avenue of planes along the drive, oaks round the corners and between the halls. Pure. */
+export function planGroundTrees(segs: Seg[] = pathSegs()): HomePiece[] {
+  const planeSpots: [number, number, number][] = [
+    [1016, -209.5, 1], [1030, -209.5, 1.15], [1044, -209.5, 0.95], [1058, -209.5, 1.1], [1070, -189, 1], [1070, -176, 1.1],
+    [1010, -240, 1.05], [1020, -252, 0.95], [1000, -252, 1.1], [1045, -285, 1], [1060, -295, 1.1],
+    [1100, -90, 1], [1215, -85, 1.05], [1285, -150, 1], [1290, -180, 1.1], [1285, -120, 0.95],
+  ];
+  const oakSpots: [number, number][] = [
+    [1068, -274], [1222, -274], [1068, -130], [1222, -130], [1147, -292], [1147, -118], [1266, -255], [1060, -320],
+  ];
+  const out: HomePiece[] = [];
+  for (const [x, z, s] of planeSpots) {
+    if (!treeSpotOk(x, z, segs)) continue;
+    out.push(varyHandTree('campus', { prefab: 'euro-plane-tree', x, z, yaw: (x * 7 + z) % 6.28, scale: s, solid: true }));
+  }
+  for (const [x, z] of oakSpots) {
+    if (!treeSpotOk(x, z, segs)) continue;
+    out.push(varyHandTree('campus', { prefab: 'giant-oak', x, z, yaw: (x + z * 3) % 6.28, scale: 3, solid: true }));
+  }
+  return out;
 }
 
 // ---- Railings, gates and lamps (FX14 B1) ----------------------------------------------------------------------------
@@ -491,26 +515,9 @@ export function buildCampusGrounds(scene: THREE.Scene, boxes: Box[]): void {
   }
 
   // Trees: an avenue of planes along the drive, oaks round the corners and between the halls.
-  const planeSpots: [number, number, number][] = [
-    [1016, -209.5, 1], [1030, -209.5, 1.15], [1044, -209.5, 0.95], [1058, -209.5, 1.1], [1070, -189, 1], [1070, -176, 1.1],
-    [1010, -240, 1.05], [1020, -252, 0.95], [1000, -252, 1.1], [1045, -285, 1], [1060, -295, 1.1],
-    [1100, -90, 1], [1215, -85, 1.05], [1285, -150, 1], [1290, -180, 1.1], [1285, -120, 0.95],
-  ];
-  const oakSpots: [number, number][] = [
-    [1068, -274], [1222, -274], [1068, -130], [1222, -130], [1147, -292], [1147, -118], [1266, -255], [1060, -320],
-  ];
-  let trees = 0;
-  for (const [x, z, s] of planeSpots) {
-    if (!treeSpotOk(x, z, segs)) continue;
-    add({ prefab: 'euro-plane-tree', x, z, yaw: (x * 7 + z) % 6.28, scale: s, solid: true });
-    trees++;
-  }
-  for (const [x, z] of oakSpots) {
-    if (!treeSpotOk(x, z, segs)) continue;
-    add({ prefab: 'giant-oak', x, z, yaw: (x + z * 3) % 6.28, scale: 3, solid: true });
-    trees++;
-  }
-  if (trees < 18) console.warn(`campus grounds: only ${trees} trees placed`);
+  const groundTrees = planGroundTrees(segs);
+  for (const t of groundTrees) add(t);
+  if (groundTrees.length < 18) console.warn(`campus grounds: only ${groundTrees.length} trees placed`);
 
   // Lamps along the drive and the quad ring.
   // Each lamp gets a glowing head (one merged mesh, dark by day) and a pool of light on the ground (invisible by day).
@@ -524,7 +531,8 @@ export function buildCampusGrounds(scene: THREE.Scene, boxes: Box[]): void {
     const head = new THREE.SphereGeometry(r, 8, 6);
     head.translate(x, g(x, z) + headY, z);
     heads.push(head);
-    root.add(lightPool(x, g(x, z) + 0.02, z, 4.5));
+    // G5#13: a wider, brighter decal pool so the quad's lamps light the grass round them, not just a dot.
+    root.add(lightPool(x, g(x, z) + 0.02, z, 6.5, 0xffd08a, 0.85));
   };
   for (const [x, z] of euroLamps) { add({ prefab: 'euro-lamp-post', x, z, yaw: 0, solid: false }); lampLight(x, z, 3.9, 0.1); }
   for (const [x, z] of gardenLamps) { add({ prefab: 'garden-lamp-post', x, z, yaw: 0, solid: false }); lampLight(x, z, 1.78, 0.13); }

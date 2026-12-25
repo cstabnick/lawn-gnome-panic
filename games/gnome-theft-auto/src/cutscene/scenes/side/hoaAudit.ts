@@ -5,8 +5,8 @@
 import type { SceneScript, Vec2 } from '../../script';
 import { beat, coverage, cut, exchangeLooks, reaction, shot } from '../../direct';
 import { above, castRide, markOf, pathOf, stageCut, walkOf } from './kit';
+import { towards } from '../looks';
 
-const towards = (a: Vec2, b: Vec2): number => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 const BODEGA = 'bodega-front';
 const BURT = markOf(BODEGA, 'burt');

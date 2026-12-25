@@ -2,9 +2,9 @@
 // and Dunnock Pell the keeper by the back door. World only; the counter tab is journalUi.ts.
 import type * as THREE from 'three';
 import type { GnomeModel } from '@lawn/gnome';
-import { critterMesh } from '../critters';
-import { makeGnome, gnomeState } from '../gnomes';
-import { heightAt } from '../terrain';
+import { critterMesh } from '../npc/critters';
+import { makeGnome, gnomeState } from '../npc/gnomes';
+import { heightAt } from '../terrain/terrain';
 import type { Blip, Box } from '../types';
 import { HIDE } from './types';
 

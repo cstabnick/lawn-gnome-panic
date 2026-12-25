@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Bob]
 sources: [docs/lore/rulings.md#r-225, docs/lore/rulings.md#r-224, games/gnome-theft-auto/src/mountainRoutes/spine.ts]

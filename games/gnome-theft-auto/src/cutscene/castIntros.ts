@@ -70,7 +70,7 @@ export const CAST_INTROS: Readonly<Record<string, CharacterIntro>> = {
   cardoon: { name: 'Cardoon "Swish" Trowelly', role: 'Drainpipe Court regular.', line: 'Wins bets for a living. Gives the stake back if you ask properly.', accent: 0xe0702a },
   lintel: { name: 'Lintel Crossover', role: 'Swish\'s partner.', line: 'All fakes, no shot. Somehow it works.', accent: 0x6a3fa0 },
   pansy: { name: 'Pansy Rebound', role: 'Your teammate.', line: 'Gets every rebound. Gives every rebound back to you, grudgingly.', accent: 0x2f8f5a },
-  benchley: { name: 'Old Burdock Benchley', role: 'Keeps the score.', line: 'His bench is older than the court. So are his opinions.', accent: 0x5a5a5a },
+  benchley: { name: 'Old Benchley', role: 'Keeps the score.', line: 'His bench is older than the court. So are his opinions.', accent: 0x5a5a5a },
   fennel: { name: 'Fennel Gripwax', role: 'Gutter Bowls skater.', line: 'Lives under the deck. Feeds the strays. Keeps a list of lines.', accent: 0x3a7ac0 },
   moss: { name: 'Moss Squeegee', role: 'Dries the bowls.', line: 'A bowl is a roof on the ground. Roofs need looking after.', accent: 0x4a7a3a },
   pebble: { name: 'Pebble Nollie', role: 'Films everything.', line: 'Has never stood on a board. Has seen every trick.', accent: 0xf07aa0 },

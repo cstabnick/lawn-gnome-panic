@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { buildPrefab, getPrefab } from '@lawn/prefabs';
 import { LAYER, flatLayer } from '@lawn/depth';
 import type { Vehicle } from '../../types';
-import { heightAt } from '../../terrain';
+import { heightAt } from '../../terrain/terrain';
 import { ARM, type BinRound, type BinStop, type LiftState } from './types';
 
 export interface BinView {

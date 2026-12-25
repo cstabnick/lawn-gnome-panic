@@ -1,9 +1,10 @@
+import { Z } from '../ui/layers';
 // Small DOM helpers every trainer section uses, so the tabs look and behave alike. Styles live in TRAINER_CSS (the panel
 // injects it once). Every control is at least 44 px tall (touch) and is a real <button>/<select>/<input>, so the panel's
 // gamepad focus (D-pad moves, A clicks) reaches it. Text fields swallow key presses so typing never drives the gnome.
 
 export const TRAINER_CSS = `
-#gta-trainer{position:fixed;z-index:60;inset:auto;right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);width:min(calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)),460px);display:none;flex-direction:column;border-radius:12px;background:rgba(16,18,22,.94);color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.55);pointer-events:auto;box-sizing:border-box;overflow:hidden;}
+#gta-trainer{position:fixed;z-index:${Z.cutscene};inset:auto;right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);width:min(calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)),460px);display:none;flex-direction:column;border-radius:12px;background:rgba(16,18,22,.94);color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.55);pointer-events:auto;box-sizing:border-box;overflow:hidden;}
 #gta-trainer.open{display:flex;}
 #gta-trainer button,#gta-trainer select,#gta-trainer input,#gta-trainer textarea{font:inherit;color:#fff;touch-action:manipulation;}
 #gta-trainer .gta-tr-h{margin:10px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#ffd23f;}

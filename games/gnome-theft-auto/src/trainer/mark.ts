@@ -11,8 +11,8 @@
 //     the furthest quest progress, so a rewind made while syncing comes back.
 //   - Achievements (@lawn/achievements) are account-wide and shared by every game: the trainer only reads them. Gear is
 //     tried on for the session (not saved), perk overrides stay on this device (gta-perks-v1 is not in the bundle).
-import { exportSaveBundle, type StorageLike } from '../saveIO';
-import { notifySaveChanged } from '../saveHook';
+import { exportSaveBundle, type StorageLike } from '../save/saveIO';
+import { notifySaveChanged } from '../save/saveHook';
 
 /** In GTA_SAVE_KEYS (saveIO.ts). JSON: TrainerMark. */
 export const TRAINER_KEY = 'gta-trainer-v1';

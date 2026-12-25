@@ -11,12 +11,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-type WavesMod = typeof import('../waves');
+type WavesMod = typeof import('../water/waves');
 type SeaMod = typeof import('./seaSync');
 
 async function loadGraph(): Promise<{ waves: WavesMod; sea: SeaMod }> {
   vi.resetModules();
-  const waves = await import('../waves');
+  const waves = await import('../water/waves');
   const sea = await import('./seaSync');
   return { waves, sea };
 }

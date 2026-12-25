@@ -5,8 +5,8 @@
 import { mulberry32 } from '@lawn/level';
 import type { Swatch } from '@lawn/prefabs';
 import { CITY_HALF, HIGHWAYS } from '../config';
-import { heightAt } from '../terrain';
-import { REGION_THEMES, themeAt, themeRegion, themeSize } from '../regionThemes';
+import { heightAt } from '../terrain/terrain';
+import { REGION_THEMES, themeAt, themeRegion, themeSize } from '../terrain/regionThemes';
 import { footprintRect, growRect, prefabBox, prefabHeight, rectAround, type PlaceOpts, type Rect, type Site } from '../cityScenery/site';
 import type { DressPlan, MarkTile, PatchKind } from '../cityScenery/types';
 import { bandAt, beltDepth, beltDensity, FRINGE, FRINGE_THEMES, type Track } from './belt';

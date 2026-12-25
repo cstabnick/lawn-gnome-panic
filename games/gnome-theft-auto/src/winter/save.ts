@@ -1,5 +1,6 @@
 // Winter sports (E12): the gta-winter-v1 save (best times, runs, sled owned, ice catches, holes, bears hugged).
 // Tolerant parse like fishSave.ts: anything broken is dropped field by field; a fully broken save is an empty one.
+import { defineStore } from '../save/store';
 import { WINTER_SAVE_KEY, type RunId, type WinterSave } from './types';
 
 export { WINTER_SAVE_KEY };
@@ -31,6 +32,11 @@ export function parseWinterSave(raw: string | null): WinterSave {
   } catch {
     return emptyWinterSave();
   }
+  return winterFromJson(parsed);
+}
+
+/** The validation half of parseWinterSave, on the already-parsed JSON (what defineStore hands its parse). */
+function winterFromJson(parsed: unknown): WinterSave {
   if (!isRecord(parsed)) return emptyWinterSave();
 
   const out = emptyWinterSave();
@@ -98,25 +104,17 @@ function memoryStorage(): WinterStorage {
   };
 }
 
-function loadData(storage: WinterStorage): WinterSave {
-  try {
-    return parseWinterSave(storage.getItem(WINTER_SAVE_KEY));
-  } catch {
-    return emptyWinterSave();
-  }
-}
-
 export function createWinterStore(storage?: Pick<Storage, 'getItem' | 'setItem'>): WinterStore {
-  const store: WinterStorage = storage ?? resolveDefaultStorage() ?? memoryStorage();
-  const d = loadData(store);
+  const backing = defineStore<WinterSave>({
+    key: WINTER_SAVE_KEY,
+    sync: 'cloud',
+    fallback: emptyWinterSave,
+    parse: winterFromJson,
+    storage: storage ?? resolveDefaultStorage() ?? memoryStorage(),
+  });
+  const d = backing.load();
 
-  const save = (): void => {
-    try {
-      store.setItem(WINTER_SAVE_KEY, JSON.stringify(d));
-    } catch {
-      // Storage quota or private-mode access failure is non-fatal.
-    }
-  };
+  const save = (): void => backing.save(d);
 
   return {
     data: () => d,

@@ -1,8 +1,9 @@
 // E24 chef: the diner menu, tickets and star rules. Pure: no DOM, no three.js.
-import type { TimeLabel } from '../../atmosphere';
+import type { TimeLabel } from '../../engine/atmosphere';
 import { starsForScore, type Stars } from '../../jobs/workDefs';
 import type { CookStep, Dish, DishId, Ticket } from './types';
 import { DISH_IDS } from './types';
+import { mulberry32 } from '../../core/math';
 
 // Step helpers: the seconds allowance follows the widget rules (chop 0.6 s a tap + 1, stir 2.2 s a circle, pour 4,
 // heat 4, flip 3 a flip, plate 1.5 a item + 1).
@@ -150,18 +151,6 @@ export const REACTIONS: { good: Reaction[]; mid: Reaction[]; bad: Reaction[] } =
 /** Dishes unlocked at a chef level (dish.level <= level), in DISH_IDS order. */
 export function dishesForLevel(level: number): DishId[] {
   return DISH_IDS.filter((id) => DISHES[id].level <= level);
-}
-
-/** Small seeded PRNG (mulberry32): a float in [0, 1). */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 const CUSTOMERS = ['Fence-Post Frank', 'Booth 1', 'Booth 2', 'Booth 3', 'the counter', 'a trucker', 'a gnome in a hurry', 'a regular'];

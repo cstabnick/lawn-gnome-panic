@@ -4,7 +4,7 @@
 //
 // Online: weather is a pure function of wall-clock blocks and region (schedule.ts), so peers agree with nothing on the
 // wire. Weather on/off and the particle budget are local view choices (like Water waves). A forced kind is local too.
-import { regionAt } from '../levels';
+import { regionAt } from '../worldBuild/levels';
 import { stepWeather, weatherForTime } from './schedule';
 import type { RegionId, WeatherKind, WeatherState } from './types';
 

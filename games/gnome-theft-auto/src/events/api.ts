@@ -1,7 +1,7 @@
 // One door for tools (the trainer) to list and force-start any world event by id: the six timed "challenge" events
 // (worldEvents.ts, ids = WorldEventKind) and every street event (director.ts, ids from catalog/). app.ts binds the
 // running systems once; until then the list is still available but triggering returns false.
-import { EVENT_ROTATION, EVENT_TITLES, type WorldEventKind, type WorldEvents } from '../worldEvents';
+import { EVENT_ROTATION, EVENT_TITLES, type WorldEventKind, type WorldEvents } from '../services/worldEvents';
 import { STREET_EVENTS } from './catalog';
 import type { EventDirector } from './director';
 import type { EventCategory } from './types';

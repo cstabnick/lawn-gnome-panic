@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Rail]
 sources: [games/gnome-theft-auto/src/societies/flock/life.ts, games/gnome-theft-auto/src/societies/flock/tent.ts, docs/lore/rulings.md#r-163]

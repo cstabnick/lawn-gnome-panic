@@ -2,7 +2,7 @@
 // which family of pad), so hints show the right glyphs. Flips are debounced so a resting thumb or a stray mouse nudge
 // does not make the hints flicker.
 import { padFamily, type PadFamily } from '@lawn/gamepad';
-import { isTyping } from '../keys';
+import { isTyping } from '../engine/keys';
 
 export type InputSource = 'touch' | 'keyboard' | 'pad';
 /** What hints draw: no glyphs on touch, key caps on keyboard, the pad family's glyphs on a pad. */

@@ -5,7 +5,7 @@ kind: person
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 sources: [games/gnome-theft-auto/src/coast/beachScenes.ts, docs/lore/rulings.md#r-248]
 related: [dunelow, saltbucket-boardwalk, saltbucket-shore]

@@ -5,7 +5,7 @@ kind: place
 tier: apocrypha
 setting: apocrypha
 era: now
-status: draft
+status: canon
 games: [gnome-theft-auto]
 aliases: [Hearth, the Supper Hall]
 sources: [games/gnome-theft-auto/src/societies/config.ts, games/gnome-theft-auto/src/societies/loamdeep/hallsEast.ts, games/gnome-theft-auto/src/societies/loamdeep/folk.ts, docs/lore/rulings.md#r-164]
